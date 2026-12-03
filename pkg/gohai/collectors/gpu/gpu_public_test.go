@@ -27,6 +27,7 @@ import (
 	"os/exec"
 	"testing"
 
+	"github.com/avfs/avfs"
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
@@ -155,6 +156,7 @@ func (s *GPUPublicTestSuite) TestCollect() {
 		variant      string
 		files        map[string]string
 		links        map[string]string
+		fs           func(avfs.VFS) avfs.VFS // wraps the files and links
 		exec         func(*testing.T) source.Runner
 		validateFunc func(any, error)
 	}{
@@ -177,7 +179,7 @@ func (s *GPUPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: a cardN that is not a link is skipped",
+			name:    "linux: a cardN that is a plain file, not a link, is skipped",
 			variant: "linux",
 			files:   map[string]string{drm + "card0/dev": "226:0\n"},
 			validateFunc: func(got any, err error) {
@@ -185,6 +187,22 @@ func (s *GPUPublicTestSuite) TestCollect() {
 				i, ok := got.(*gpu.Info)
 				s.Require().True(ok)
 				s.Empty(i.Cards)
+			},
+		},
+		{
+			name:    "linux: a card link that cannot be read is partial, with the other cards",
+			variant: "linux",
+			files:   linuxFiles,
+			links:   linuxLinks,
+			fs: func(vfs avfs.VFS) avfs.VFS {
+				return sourcetest.ReadError(vfs, errors.New("permission denied"), drm+"card1")
+			},
+			validateFunc: func(got any, err error) {
+				s.EqualError(err, "read link /sys/class/drm/card1: permission denied")
+				i, ok := got.(*gpu.Info)
+				s.Require().True(ok)
+				s.Require().Len(i.Cards, 1)
+				s.Equal("0000:03:00.0", i.Cards[0].Address)
 			},
 		},
 		{
@@ -298,9 +316,11 @@ func (s *GPUPublicTestSuite) TestCollect() {
 			var c gpu.Collector
 			switch tt.variant {
 			case "linux":
-				c = &gpu.Linux{
-					FS: sourcetest.Links(s.T(), sourcetest.FS(s.T(), tt.files), tt.links),
+				vfs := sourcetest.Links(s.T(), sourcetest.FS(s.T(), tt.files), tt.links)
+				if tt.fs != nil {
+					vfs = tt.fs(vfs)
 				}
+				c = &gpu.Linux{FS: vfs}
 			case "darwin":
 				d := &gpu.Darwin{}
 				if tt.exec != nil {

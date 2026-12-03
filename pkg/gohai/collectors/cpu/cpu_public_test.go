@@ -268,7 +268,7 @@ func (s *CPUPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: a sysfs speed that is not a number, with no Exec for lscpu",
+			name:    "linux: a sysfs speed that is not a number is partial, with the cpuinfo speed",
 			variant: "linux",
 			exec:    func(*testing.T) source.Runner { return nil },
 			fs: sourcetest.FS(s.T(), map[string]string{
@@ -276,10 +276,57 @@ func (s *CPUPublicTestSuite) TestCollect() {
 				"/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq": "soon\n",
 			}),
 			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
+				s.EqualError(
+					err,
+					`parse /sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq: strconv.ParseFloat: parsing "soon": invalid syntax`,
+				)
 				i, ok := got.(*cpu.Info)
 				s.Require().True(ok)
 				s.Equal(float64(1200), i.Speed)
+			},
+		},
+		{
+			name:    "linux: a sysfs speed and core id that cannot be read are partial, with the cpuinfo facts",
+			variant: "linux",
+			exec:    func(*testing.T) source.Runner { return nil },
+			fs: sourcetest.ReadError(
+				sourcetest.FS(s.T(), map[string]string{
+					"/proc/cpuinfo": "processor\t: 0\ncpu MHz\t: 1200\n",
+				}),
+				errors.New("permission denied"),
+				"/sys/devices/system/cpu/cpu0/topology/core_id",
+				"/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq",
+			),
+			validateFunc: func(got any, err error) {
+				s.EqualError(
+					err,
+					"read /sys/devices/system/cpu/cpu0/topology/core_id: permission denied\n"+
+						"read /sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq: permission denied",
+				)
+				i, ok := got.(*cpu.Info)
+				s.Require().True(ok)
+				s.Require().Len(i.CPUs, 1)
+				s.Equal(float64(1200), i.CPUs[0].Speed)
+				s.Empty(i.CPUs[0].CoreID)
+			},
+		},
+		{
+			name:    "linux: no processor blocks and a /proc/stat that cannot be read is partial, with count 0",
+			variant: "linux",
+			exec:    func(*testing.T) source.Runner { return nil },
+			fs: sourcetest.ReadError(
+				sourcetest.FS(s.T(), map[string]string{
+					"/proc/cpuinfo": "\n",
+					"/proc/stat":    "cpu0 1\n",
+				}),
+				errors.New("permission denied"),
+				"/proc/stat",
+			),
+			validateFunc: func(got any, err error) {
+				s.EqualError(err, "read /proc/stat: permission denied")
+				i, ok := got.(*cpu.Info)
+				s.Require().True(ok)
+				s.Equal(0, i.Count)
 			},
 		},
 		{

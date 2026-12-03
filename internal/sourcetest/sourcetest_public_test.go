@@ -156,35 +156,66 @@ func (s *SourcetestPublicTestSuite) TestReadError() {
 		name         string
 		paths        []string
 		read         string
-		validateFunc func([]byte, error)
+		link         bool // read with Readlink, not ReadFile
+		validateFunc func(string, error)
 	}{
 		{
 			name:  "a read of a named path returns the error",
 			paths: []string{"/etc/os-release"},
 			read:  "/etc/os-release",
-			validateFunc: func(b []byte, err error) {
+			validateFunc: func(got string, err error) {
 				s.ErrorIs(err, boom)
-				s.Empty(b)
+				s.Empty(got)
 			},
 		},
 		{
 			name:  "a path that is not named still reads",
 			paths: []string{"/proc/mdstat"},
 			read:  "/etc/os-release",
-			validateFunc: func(b []byte, err error) {
+			validateFunc: func(got string, err error) {
 				s.Require().NoError(err)
-				s.Equal("ID=fedora\n", string(b))
+				s.Equal("ID=fedora\n", got)
+			},
+		},
+		{
+			name:  "a readlink of a named link returns the error",
+			paths: []string{"/sys/class/drm/card0"},
+			read:  "/sys/class/drm/card0",
+			link:  true,
+			validateFunc: func(got string, err error) {
+				s.ErrorIs(err, boom)
+				s.Empty(got)
+			},
+		},
+		{
+			name:  "a link that is not named still reads",
+			paths: []string{"/proc/mdstat"},
+			read:  "/sys/class/drm/card0",
+			link:  true,
+			validateFunc: func(got string, err error) {
+				s.Require().NoError(err)
+				s.Equal("../../devices/card0", got)
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			vfs := sourcetest.ReadError(
-				sourcetest.FS(s.T(), map[string]string{"/etc/os-release": "ID=fedora\n"}),
+				sourcetest.Links(
+					s.T(),
+					sourcetest.FS(s.T(), map[string]string{"/etc/os-release": "ID=fedora\n"}),
+					map[string]string{"/sys/class/drm/card0": "../../devices/card0"},
+				),
 				boom,
 				tt.paths...,
 			)
-			tt.validateFunc(vfs.ReadFile(tt.read))
+			if tt.link {
+				tt.validateFunc(vfs.Readlink(tt.read))
+
+				return
+			}
+			b, err := vfs.ReadFile(tt.read)
+			tt.validateFunc(string(b), err)
 		})
 	}
 }

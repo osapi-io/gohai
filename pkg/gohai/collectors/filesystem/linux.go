@@ -22,6 +22,7 @@ package filesystem
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -110,15 +111,22 @@ func (l *Linux) Collect(
 	// Btrfs allocation enrichment: only mounts identified as btrfs
 	// AND carrying a UUID (lsblk-derived) are eligible. Pure sysfs
 	// reads via FS; nil FS or missing /sys/fs/btrfs paths skip cleanly.
+	// A counter that cannot be read or parsed keeps the facts with the
+	// error, so the status is partial.
+	var errs []error
 	if l.FS != nil {
 		for i := range info.Mounts {
 			m := &info.Mounts[i]
 			if m.Type == "btrfs" && m.UUID != "" {
-				m.Btrfs = readBtrfsInfo(l.FS, m.UUID)
+				btrfs, err := readBtrfsInfo(l.FS, m.UUID)
+				if err != nil {
+					errs = append(errs, fmt.Errorf("btrfs %s: %w", m.UUID, err))
+				}
+				m.Btrfs = btrfs
 			}
 		}
 	}
-	return info, nil
+	return info, errors.Join(errs...)
 }
 
 // procMounts is the kernel's mount table.

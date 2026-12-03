@@ -39,7 +39,8 @@ import (
 
 // Container holds metadata for a single Docker container. ID is the full
 // ID, which docker start, stop, exec and rm take. The fields after Status
-// come from docker inspect; they are empty when inspect fails.
+// come from docker inspect; they are empty when inspect fails, and the
+// failure is the collector's error.
 type Container struct {
 	ID      string `json:"id"`
 	Name    string `json:"name"`
@@ -187,8 +188,9 @@ type dockerJSONImage struct {
 // returns no fact when the docker command is not on the PATH. A failure
 // of docker version is an error with no fact: a daemon that is down or
 // refuses the caller, or a timeout. When docker version works and docker
-// ps or docker images fails, the facts read are kept with the error, so
-// the status is partial. A cancelled context gives no fact.
+// ps, docker inspect or docker images fails, or a line of their output
+// does not parse, the facts read are kept with the error, so the status
+// is partial. A cancelled context gives no fact.
 func collectDocker(
 	ctx context.Context,
 	exec source.Runner,
@@ -208,29 +210,38 @@ func collectDocker(
 	info := &Info{Version: version}
 	var errs []error
 	containers, err := collectContainers(ctx, exec)
-	switch {
-	case err != nil && collector.Cancelled(ctx, err):
-		return nil, fmt.Errorf("docker ps: %w", err)
-	case err != nil:
+	if err != nil {
+		if collector.Cancelled(ctx, err) {
+			return nil, fmt.Errorf("docker ps: %w", err)
+		}
 		errs = append(errs, fmt.Errorf("docker ps: %w", err))
-	default:
-		inspectContainers(ctx, exec, containers)
+	}
+	if containers != nil {
+		if err := inspectContainers(ctx, exec, containers); err != nil {
+			if collector.Cancelled(ctx, err) {
+				return nil, fmt.Errorf("docker inspect: %w", err)
+			}
+			errs = append(errs, fmt.Errorf("docker inspect: %w", err))
+		}
 		info.Containers = containers
 	}
 	images, err := collectImages(ctx, exec)
-	switch {
-	case err != nil && collector.Cancelled(ctx, err):
-		return nil, fmt.Errorf("docker images: %w", err)
-	case err != nil:
+	if err != nil {
+		if collector.Cancelled(ctx, err) {
+			return nil, fmt.Errorf("docker images: %w", err)
+		}
 		errs = append(errs, fmt.Errorf("docker images: %w", err))
-	default:
+	}
+	if images != nil {
 		info.Images = images
 	}
 	return info, errors.Join(errs...)
 }
 
 // collectContainers runs `docker ps -a --format '{{json .}}'` and
-// parses the NDJSON output (one JSON object per line).
+// parses the NDJSON output (one JSON object per line). A line that does
+// not parse is an error, and the containers of the other lines are kept
+// with it.
 func collectContainers(
 	ctx context.Context,
 	exec source.Runner,
@@ -239,6 +250,7 @@ func collectContainers(
 	if err != nil {
 		return nil, err
 	}
+	var errs []error
 	result := []Container{}
 	// One line for each object. A split has no line limit, and a container's
 	// labels can make its line longer than a bufio.Scanner takes.
@@ -248,7 +260,9 @@ func collectContainers(
 			continue
 		}
 		var c dockerJSONContainer
-		if jsonErr := json.Unmarshal([]byte(line), &c); jsonErr != nil {
+		if err := json.Unmarshal([]byte(line), &c); err != nil {
+			errs = append(errs, fmt.Errorf("parse container line: %w", err))
+
 			continue
 		}
 		result = append(result, Container{
@@ -259,19 +273,22 @@ func collectContainers(
 			Status: c.Status,
 		})
 	}
-	return result, nil
+	return result, errors.Join(errs...)
 }
 
 // inspectContainers adds what docker inspect has to each container, in one
-// call for all of them. A failed or unreadable inspect leaves the
-// containers as docker ps gave them.
+// call for all of them. A failed inspect with no output, or output that
+// does not parse, is an error, and the containers stay as docker ps gave
+// them. A container that went away after docker ps makes inspect exit
+// non-zero with the others on stdout; that is not an error, and the
+// container that went away has no details.
 func inspectContainers(
 	ctx context.Context,
 	exec source.Runner,
 	containers []Container,
-) {
+) error {
 	if len(containers) == 0 {
-		return
+		return nil
 	}
 	args := []string{"inspect"}
 	for _, c := range containers {
@@ -281,11 +298,11 @@ func inspectContainers(
 	// ps, and still gives the others on stdout.
 	out, err := exec.Execute(ctx, "docker", args...)
 	if err != nil && len(out) == 0 {
-		return
+		return err
 	}
 	var details []dockerInspect
-	if json.Unmarshal(out, &details) != nil {
-		return
+	if err := json.Unmarshal(out, &details); err != nil {
+		return fmt.Errorf("parse: %w", err)
 	}
 	byID := make(map[string]dockerInspect, len(details))
 	for _, d := range details {
@@ -298,6 +315,8 @@ func inspectContainers(
 		}
 		applyInspect(&containers[i], d)
 	}
+
+	return nil
 }
 
 // applyInspect sets the fields of c that docker inspect has, sorted so that
@@ -343,7 +362,8 @@ func applyInspect(
 }
 
 // collectImages runs `docker images --format '{{json .}}'` and parses
-// the NDJSON output.
+// the NDJSON output. A line that does not parse is an error, and the
+// images of the other lines are kept with it.
 func collectImages(
 	ctx context.Context,
 	exec source.Runner,
@@ -352,6 +372,7 @@ func collectImages(
 	if err != nil {
 		return nil, err
 	}
+	var errs []error
 	result := []Image{}
 	// One line for each object. A split has no line limit, and a container's
 	// labels can make its line longer than a bufio.Scanner takes.
@@ -361,10 +382,12 @@ func collectImages(
 			continue
 		}
 		var img dockerJSONImage
-		if jsonErr := json.Unmarshal([]byte(line), &img); jsonErr != nil {
+		if err := json.Unmarshal([]byte(line), &img); err != nil {
+			errs = append(errs, fmt.Errorf("parse image line: %w", err))
+
 			continue
 		}
 		result = append(result, Image(img))
 	}
-	return result, nil
+	return result, errors.Join(errs...)
 }

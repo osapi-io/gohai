@@ -27,6 +27,8 @@ package filesystem
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"strconv"
 	"strings"
 	"sync"
@@ -403,7 +405,9 @@ var btrfsBlockGroupTypes = []string{"data", "metadata", "system"}
 // via the injected avfs.VFS and returns BtrfsInfo populated with the
 // allocation totals + detected RAID profile. Returns nil when the
 // allocation directory is missing (non-btrfs filesystem, stripped /sys,
-// or kernel without sysfs btrfs export).
+// or kernel without sysfs btrfs export). A counter that is there but
+// cannot be read or parsed is an error, and the allocation is kept with
+// it.
 //
 // Mirrors Ohai's collect_btrfs_data: total_bytes / bytes_used parsed
 // per block-group type, and a `raid` field set from the profile
@@ -414,29 +418,35 @@ var btrfsBlockGroupTypes = []string{"data", "metadata", "system"}
 func readBtrfsInfo(
 	fs avfs.VFS,
 	uuid string,
-) *BtrfsInfo {
+) (*BtrfsInfo, error) {
 	allocRoot := "/sys/fs/btrfs/" + uuid + "/allocation"
 	if _, err := fs.Stat(allocRoot); err != nil {
-		return nil
+		return nil, nil
 	}
 	info := &BtrfsInfo{Allocation: map[string]BtrfsAllocation{}}
+	var errs []error
 	for _, bg := range btrfsBlockGroupTypes {
 		dir := allocRoot + "/" + bg
 		if _, err := fs.Stat(dir); err != nil {
 			continue
 		}
-		info.Allocation[bg] = BtrfsAllocation{
-			TotalBytes: readUint(fs, dir+"/total_bytes"),
-			BytesUsed:  readUint(fs, dir+"/bytes_used"),
+		total, err := readUint(fs, dir+"/total_bytes")
+		if err != nil {
+			errs = append(errs, err)
 		}
+		used, err := readUint(fs, dir+"/bytes_used")
+		if err != nil {
+			errs = append(errs, err)
+		}
+		info.Allocation[bg] = BtrfsAllocation{TotalBytes: total, BytesUsed: used}
 		if r := detectBtrfsRAID(fs, dir); r != "" {
 			info.RAID = r
 		}
 	}
 	if len(info.Allocation) == 0 && info.RAID == "" {
-		return nil
+		return nil, nil
 	}
-	return info
+	return info, errors.Join(errs...)
 }
 
 // btrfsRAIDProfiles is the full set of RAID profile subdirectory
@@ -464,23 +474,25 @@ func detectBtrfsRAID(
 	return ""
 }
 
-// readUint reads path through fs and returns the leading decimal
-// integer value. Returns 0 on missing file, read error, or unparseable
-// content, as the silent-on-miss convention elsewhere in
-// the package.
+// readUint reads path through fs and returns its decimal integer value.
+// A file that is not there gives 0. A file that cannot be read, or that
+// does not hold a number, is an error.
 func readUint(
 	fs avfs.VFS,
 	path string,
-) uint64 {
+) (uint64, error) {
 	b, err := fs.ReadFile(path)
+	if collector.Absent(err) {
+		return 0, nil
+	}
 	if err != nil {
-		return 0
+		return 0, fmt.Errorf("read %s: %w", path, err)
 	}
 	n, err := strconv.ParseUint(strings.TrimSpace(string(b)), 10, 64)
 	if err != nil {
-		return 0
+		return 0, fmt.Errorf("parse %s: %w", path, err)
 	}
-	return n
+	return n, nil
 }
 
 // parseZFSGetAll parses tab-separated `zfs get -p -H -t

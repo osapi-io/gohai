@@ -175,9 +175,12 @@ On Linux:
    and stepping. On ARM, `CPU implementer`, `CPU part` and `CPU revision` give
    the vendor, the model and the stepping. If
    `/sys/devices/system/cpu/cpuN/cpufreq/cpuinfo_max_freq` is there, it gives
-   the speed, and `topology/core_id` gives the core. The number of entries is
-   `count`. If the file has no `processor` lines, the `cpuN` lines of
-   `/proc/stat` give `count`. The number of different `physical id` values is
+   the speed, and `topology/core_id` gives the core. A sysfs file that is there
+   but cannot be read, or a speed that is not a number, adds its error, and the
+   entry keeps what `/proc/cpuinfo` gave, so the status is `partial`. The number
+   of entries is `count`. If the file has no `processor` lines, the `cpuN` lines
+   of `/proc/stat` give `count`. A `/proc/stat` that cannot be read adds its
+   error, and `count` is 0. The number of different `physical id` values is
    `sockets` on x86. The number of different (`physical id`, `core id`) pairs is
    `cores`, because each thread of a core is an entry of its own. The collector
    puts each entry into the `cpus[]` slice. Thus the fields of each logical CPU
