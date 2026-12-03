@@ -255,7 +255,7 @@ func (f *Facts) set(
 		}
 	case "fips":
 		if v, ok := result.(*fips.Info); ok {
-			f.Fips = v
+			f.FIPS = v
 			return true
 		}
 	case "os_release":
@@ -285,12 +285,12 @@ func (f *Facts) set(
 		}
 	case "gce":
 		if v, ok := result.(*gce.Info); ok {
-			f.Gce = v
+			f.GCE = v
 			return true
 		}
 	case "ec2":
 		if v, ok := result.(*ec2.Info); ok {
-			f.Ec2 = v
+			f.EC2 = v
 			return true
 		}
 	case "azure":

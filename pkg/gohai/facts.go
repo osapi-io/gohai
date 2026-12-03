@@ -121,14 +121,14 @@ type Facts struct {
 	DNS            *dns.Info            `json:"dns,omitempty"`
 	RootGroup      *rootgroup.Info      `json:"root_group,omitempty"`
 	Shells         *shells.Info         `json:"shells,omitempty"`
-	Fips           *fips.Info           `json:"fips,omitempty"`
+	FIPS           *fips.Info           `json:"fips,omitempty"`
 	OSRelease      *osrelease.Info      `json:"os_release,omitempty"`
 	LSB            *lsb.Info            `json:"lsb,omitempty"`
 	Init           *initd.Info          `json:"init,omitempty"`
 	Shard          *shard.Info          `json:"shard,omitempty"`
 	PackageMgr     *packagemgr.Info     `json:"package_mgr,omitempty"`
-	Gce            *gce.Info            `json:"gce,omitempty"`
-	Ec2            *ec2.Info            `json:"ec2,omitempty"`
+	GCE            *gce.Info            `json:"gce,omitempty"`
+	EC2            *ec2.Info            `json:"ec2,omitempty"`
 	Azure          *azure.Info          `json:"azure,omitempty"`
 	DigitalOcean   *digitalocean.Info   `json:"digital_ocean,omitempty"`
 	OCI            *oci.Info            `json:"oci,omitempty"`

@@ -7,7 +7,7 @@
 The collector reads the Google Compute Engine instance and project metadata from
 the link-local metadata server at
 `http://metadata.google.internal./computeMetadata/v1/`. The collector gives the
-`facts.Gce != nil` signal. If you can read the data, the host is on GCE. On a
+`facts.GCE != nil` signal. If you can read the data, the host is on GCE. On a
 host that is not on GCE, the collector cannot reach the metadata endpoint. Then
 the `gce` field is not in `Facts`, and there is no error or log message.
 
@@ -177,9 +177,9 @@ import (
 g, _ := gohai.New(gohai.WithCollectors("gce"))
 facts, _ := g.Collect(context.Background())
 
-if facts.Gce != nil {
-    fmt.Println("running on GCE in", facts.Gce.Region)
-    for _, sa := range facts.Gce.ServiceAccounts {
+if facts.GCE != nil {
+    fmt.Println("running on GCE in", facts.GCE.Region)
+    for _, sa := range facts.GCE.ServiceAccounts {
         fmt.Println("SA:", sa.Email, sa.Scopes)
     }
 }

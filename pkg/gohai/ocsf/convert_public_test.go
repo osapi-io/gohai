@@ -268,7 +268,7 @@ func (s *ConvertPublicTestSuite) TestFromFacts() {
 			name: "ec2 maps to cloud",
 			facts: &gohai.Facts{
 				CollectTime: collected,
-				Ec2: &ec2.Info{
+				EC2: &ec2.Info{
 					Region:         "us-east-1",
 					Zone:           "us-east-1a",
 					AccountUID:     "123456789012",
@@ -288,7 +288,7 @@ func (s *ConvertPublicTestSuite) TestFromFacts() {
 			name: "gce maps to cloud",
 			facts: &gohai.Facts{
 				CollectTime: collected,
-				Gce: &gce.Info{
+				GCE: &gce.Info{
 					Region:     "us-central1",
 					Zone:       "us-central1-a",
 					ProjectUID: "my-project",
