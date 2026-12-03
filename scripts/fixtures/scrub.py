@@ -342,23 +342,32 @@ def main(raw, sources, collectors_dir):
             continue
         targets = named if names == ["*"] else names
         for c in targets:
-            if kind in ("file", "glob", "dir"):
+            if kind in ("file", "glob", "dir", "exists"):
                 for p in files:
                     host_path = "/" + str(p.relative_to(raw / "fs"))
                     match = (
                         fnmatch.fnmatchcase(host_path, arg)
-                        if kind == "glob"
+                        if kind in ("glob", "exists")
                         else host_path == arg
                     )
                     if not match:
                         continue
-                    if kind == "dir":
+                    if kind == "dir" or (kind == "exists" and p.is_dir()):
                         write(c, "fs" + host_path + "/.keep", "")
+                    elif kind == "exists":
+                        # Only that the path is there: a socket or a
+                        # device has no content to keep.
+                        write(c, "fs" + host_path, "")
                     elif p.is_file():
                         data = p.read_bytes().decode(errors="surrogateescape")
                         write(c, "fs" + host_path, data)
-            elif kind in ("exec", "execgrep"):
-                line = arg if kind == "exec" else arg.split(None, 1)[1]
+            elif kind in ("exec", "execgrep", "execv"):
+                line = {
+                    "exec": lambda: arg,
+                    "execgrep": lambda: arg.split(None, 1)[1],
+                    # The first character separates the arguments.
+                    "execv": lambda: " ".join(arg[1:].split(arg[0])),
+                }[kind]()
                 if line not in commands:
                     continue
                 base = commands[line]

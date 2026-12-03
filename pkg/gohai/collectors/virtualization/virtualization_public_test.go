@@ -210,6 +210,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 		exec         func(*testing.T) source.Runner
 		prior        collector.PriorResults
 		cancel       bool
+		host         string // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
 		{
@@ -1491,11 +1492,69 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 				s.Equal("host", i.Systems["vmware"])
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real probes, a docker host in an Apple VM",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&virtualization.Info{
+					System:  "docker",
+					Role:    "host",
+					Systems: map[string]string{"apple": "guest", "docker": "host"},
+				}, got)
+			},
+		},
+		{
+			name:    "debian-13: the real probes, a docker host in an Apple VM",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&virtualization.Info{
+					System:  "docker",
+					Role:    "host",
+					Systems: map[string]string{"apple": "guest", "docker": "host"},
+				}, got)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real probes, a docker host in an Apple VM",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&virtualization.Info{
+					System:  "docker",
+					Role:    "host",
+					Systems: map[string]string{"apple": "guest", "docker": "host"},
+				}, got)
+			},
+		},
+		{
+			name:    "fedora-42: the real probes, docker and podman hosts in an Apple VM",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&virtualization.Info{
+					System: "podman",
+					Role:   "host",
+					Systems: map[string]string{
+						"apple":  "guest",
+						"docker": "host",
+						"podman": "host",
+					},
+				}, got)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c virtualization.Collector
 			switch tt.variant {
+			case "host":
+				c = virtualization.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				c = &virtualization.Linux{FS: tt.fs(), Exec: tt.exec(s.T())}
 			case "darwin":

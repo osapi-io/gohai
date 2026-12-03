@@ -32,13 +32,28 @@ while read -r _ want kind arg; do
 		done
 		;;
 	dir) [ -d "$arg" ] && mkdir -p "$tmp/fs$arg" ;;
-	exec | execgrep)
+	exists)
+		for p in $arg; do
+			"${sudo[@]}" test -e "$p" || continue
+			if "${sudo[@]}" test -d "$p"; then
+				mkdir -p "$tmp/fs$p"
+			else
+				mkdir -p "$tmp/fs$(dirname "$p")"
+				: >"$tmp/fs$p"
+			fi
+		done
+		;;
+	exec | execgrep | execv)
 		keep=.
 		[ "$kind" = execgrep ] && read -r keep arg <<<"$arg"
-		read -r -a line <<<"$arg"
+		if [ "$kind" = execv ]; then
+			IFS="${arg:0:1}" read -r -a line <<<"${arg:1}"
+		else
+			read -r -a line <<<"$arg"
+		fi
 		command -v "${line[0]}" >/dev/null 2>&1 || continue
 		n=$((n + 1))
-		printf '%s' "$arg" >"$tmp/exec/$n.line"
+		printf '%s' "${line[*]}" >"$tmp/exec/$n.line"
 		"${sudo[@]}" "${line[@]}" 2>/dev/null >"$tmp/exec/$n.all"
 		code=$?
 		grep -E -- "$keep" "$tmp/exec/$n.all" >"$tmp/exec/$n.out"

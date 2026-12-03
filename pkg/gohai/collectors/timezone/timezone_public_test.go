@@ -24,6 +24,7 @@ import (
 	"context"
 	"io/fs"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -33,6 +34,7 @@ import (
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/internal/sourcetest"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/timezone"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
@@ -144,6 +146,7 @@ func (s *TimezonePublicTestSuite) TestCollect() {
 		variant      string
 		now          func() time.Time
 		setupFS      func() avfs.VFS
+		host         string // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
 		{
@@ -474,12 +477,56 @@ func (s *TimezonePublicTestSuite) TestCollect() {
 				s.Equal(0, info.Offset)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real /etc/localtime link",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			now:     func() time.Time { return time.Unix(1767322845, 0) },
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&timezone.Info{Name: "Etc/UTC", Abbrev: "UTC", Offset: 0}, got)
+			},
+		},
+		{
+			name:    "debian-13: the real /etc/localtime link",
+			variant: "host",
+			host:    "testdata/debian-13",
+			now:     func() time.Time { return time.Unix(1767322845, 0) },
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&timezone.Info{Name: "Etc/UTC", Abbrev: "UTC", Offset: 0}, got)
+			},
+		},
+		{
+			name:    "fedora-42: the real /etc/localtime link",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			now:     func() time.Time { return time.Unix(1767322845, 0) },
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&timezone.Info{Name: "UTC", Abbrev: "UTC", Offset: 0}, got)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real /etc/localtime link",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			now:     func() time.Time { return time.Unix(1767322845, 0) },
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&timezone.Info{Name: "Etc/UTC", Abbrev: "UTC", Offset: 0}, got)
+			},
+		},
 	}
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c timezone.Collector
 			switch tt.variant {
+			case "host":
+				src := s.linkedHost(tt.host)
+				src.Now = tt.now
+				c = timezone.NewWith(src)
 			case "linux":
 				c = &timezone.Linux{FS: tt.setupFS(), Now: tt.now}
 			case "darwin":
@@ -488,4 +535,29 @@ func (s *TimezonePublicTestSuite) TestCollect() {
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})
 	}
+}
+
+// linkedHost is the sources of a captured host with its /etc/localtime
+// link back. The capture keeps no links: it holds the zone's bytes at
+// /etc/localtime and the link's target in the output of readlink, so this
+// puts the bytes at the target and links /etc/localtime to it.
+func (s *TimezonePublicTestSuite) linkedHost(
+	dir string,
+) source.Sources {
+	src := sourcetest.Host(s.T(), dir)
+	out, err := src.Exec.Execute(context.Background(), "readlink", "/etc/localtime")
+	s.Require().NoError(err)
+	target := strings.TrimSpace(string(out))
+	data, err := src.FS.ReadFile("/etc/localtime")
+	s.Require().NoError(err)
+	s.Require().NoError(src.FS.Remove("/etc/localtime"))
+	abs := target
+	if !filepath.IsAbs(abs) {
+		abs = filepath.Join("/etc", target)
+	}
+	s.Require().NoError(src.FS.MkdirAll(filepath.Dir(abs), 0o755))
+	s.Require().NoError(src.FS.WriteFile(abs, data, 0o644))
+	sourcetest.Links(s.T(), src.FS, map[string]string{"/etc/localtime": target})
+
+	return src
 }

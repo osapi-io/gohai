@@ -1,0 +1,59 @@
+Name:	cat
+Umask:	0022
+State:	R (running)
+Tgid:	402210
+Ngid:	0
+Pid:	402210
+PPid:	402208
+TracerPid:	0
+Uid:	0	0	0	0
+Gid:	0	0	0	0
+FDSize:	64
+Groups:	0 
+NStgid:	402210
+NSpid:	402210
+NSpgid:	402115
+NSsid:	402115
+Kthread:	0
+VmPeak:	    3008 kB
+VmSize:	    3008 kB
+VmLck:	       0 kB
+VmPin:	       0 kB
+VmHWM:	    1516 kB
+VmRSS:	    1516 kB
+RssAnon:	     104 kB
+RssFile:	    1412 kB
+RssShmem:	       0 kB
+VmData:	     484 kB
+VmStk:	     132 kB
+VmExe:	      44 kB
+VmLib:	    1816 kB
+VmPTE:	      44 kB
+VmSwap:	       0 kB
+HugetlbPages:	       0 kB
+CoreDumping:	0
+THP_enabled:	1
+untag_mask:	0xffffffffffffff
+Threads:	1
+SigQ:	1/7479
+SigPnd:	0000000000000000
+ShdPnd:	0000000000000000
+SigBlk:	0000000000000000
+SigIgn:	0000000000000000
+SigCgt:	0000000000000000
+CapInh:	0000000000000000
+CapPrm:	000001ffffffffff
+CapEff:	000001ffffffffff
+CapBnd:	000001ffffffffff
+CapAmb:	0000000000000000
+NoNewPrivs:	0
+Seccomp:	0
+Seccomp_filters:	0
+Speculation_Store_Bypass:	vulnerable
+SpeculationIndirectBranch:	unknown
+Cpus_allowed:	3
+Cpus_allowed_list:	0-1
+Mems_allowed:	0001
+Mems_allowed_list:	0
+voluntary_ctxt_switches:	0
+nonvoluntary_ctxt_switches:	1

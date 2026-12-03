@@ -178,6 +178,7 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 		variant      string
 		setupLinux   func() *vmware.Linux
 		setupDarwin  func() *vmware.Darwin
+		host         string // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
 		// ----- Linux -----
@@ -598,11 +599,31 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 				s.Exactly(nil, got)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real empty /proc/scsi/scsi and a failed vmware-toolbox-cmd",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Nil(got)
+			},
+		},
+		{
+			name:    "fedora-42: the real empty /proc/scsi/scsi and no vmware-toolbox-cmd",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Nil(got)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c vmware.Collector
 			switch tt.variant {
+			case "host":
+				c = vmware.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				c = tt.setupLinux()
 			case "darwin":

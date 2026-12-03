@@ -14,6 +14,14 @@
 #                   the lines of a command's output that match regexp,
 #                   for a command whose whole output is too large or
 #                   holds private data, such as ioreg's whole tree
+#             execv <sep><arg><sep><arg>...
+#                   a command line whose arguments hold spaces, split at
+#                   sep, the first character, such as the script of
+#                   sh -c: execv |sh|-c|command -v "$1"|sh|docker
+#             exists
+#                   that a path, or each path of a shell glob, is there,
+#                   for a socket or a device that a collector only
+#                   stats: an empty file, or a directory
 #
 # Each collector reads its family from the os-release or the
 # SystemVersion.plist that * gives it. Add the sources of a collector
@@ -102,3 +110,52 @@ machineid linux file /sys/class/dmi/id/product_uuid
 machineid darwin execgrep IOPlatformUUID ioreg -rd1 -c IOPlatformExpertDevice
 
 mdadm linux file /proc/mdstat
+
+systemdpaths linux exec systemd-path
+
+tc linux exec tc -s qdisc show
+
+timezone linux file /etc/localtime
+timezone linux file /etc/timezone
+timezone linux file /etc/sysconfig/clock
+timezone linux exec readlink /etc/localtime
+
+uptime linux file /proc/uptime
+uptime linux file /proc/stat
+uptime darwin exec sysctl -n kern.boottime
+
+users linux file /etc/passwd
+users linux file /etc/group
+users linux exec id -un
+users linux exec id -u
+
+virtualization linux exists /run/.containerenv
+virtualization linux exists /.dockerinit
+virtualization linux exists /proc/xen
+virtualization linux file /proc/xen/capabilities
+virtualization linux file /proc/modules
+virtualization linux file /proc/cpuinfo
+virtualization linux exists /sys/devices/virtual/misc/kvm
+virtualization linux exists /proc/bc/0
+virtualization linux exists /proc/vz
+virtualization linux file /var/lib/hyperv/.kvp_pool_3
+virtualization linux file /proc/self/status
+virtualization linux file /proc/self/cgroup
+virtualization linux exists /dev/lxd/sock
+virtualization linux exists /var/lib/lxd/devlxd
+virtualization linux exists /var/snap/lxd/common/lxd/devlxd
+virtualization linux file /sys/class/dmi/id/product_name
+virtualization linux file /sys/class/dmi/id/sys_vendor
+virtualization linux exists /var/run/docker.sock
+virtualization linux exists /run/docker.sock
+virtualization linux exists /run/user/*/docker.sock
+virtualization linux exec systemd-detect-virt --vm
+virtualization linux exec systemd-detect-virt --container
+virtualization linux execv |sh|-c|command -v "$1"|sh|docker
+virtualization linux execv |sh|-c|command -v "$1"|sh|podman
+virtualization linux execv |sh|-c|command -v "$1"|sh|nova
+virtualization linux execv |sh|-c|command -v "$1"|sh|lxc-version
+virtualization linux execv |sh|-c|command -v "$1"|sh|lxc-start
+
+vmware linux file /proc/scsi/scsi
+vmware linux exec vmware-toolbox-cmd -v

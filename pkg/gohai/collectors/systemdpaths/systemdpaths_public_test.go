@@ -126,6 +126,19 @@ func (s *SystemdPathsPublicTestSuite) TestNew() {
 }
 
 func (s *SystemdPathsPublicTestSuite) TestCollect() {
+	// realPaths checks a real host's systemd-path: 66 lines of "name:
+	// path", run as root, with the distro's binary search path.
+	realPaths := func(searchBinaries string) func(any, error) {
+		return func(got any, err error) {
+			s.Require().NoError(err)
+			info := got.(*systemdpaths.Info)
+			s.Len(info.Paths, 66)
+			s.Equal("/usr/lib/systemd/system", info.Paths["systemd-system-unit"])
+			s.Equal("/tmp", info.Paths["temporary"])
+			s.Equal("/root", info.Paths["user"])
+			s.Equal(searchBinaries, info.Paths["search-binaries"])
+		}
+	}
 	fullOutput := []byte(`systemd: /usr/lib/systemd
 systemd-search-system-unit: /etc/systemd/system.control
 systemd-system-unit: /etc/systemd/system
@@ -137,6 +150,7 @@ user-runtime: /run/user/1000
 		name         string
 		variant      string
 		exec         func(*testing.T) source.Runner
+		host         string // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
 		{
@@ -291,11 +305,41 @@ user-runtime: /run/user/1000
 				s.Exactly(nil, got)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real systemd-path",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: realPaths(
+				"/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin",
+			),
+		},
+		{
+			name:         "debian-13: the real systemd-path",
+			variant:      "host",
+			host:         "testdata/debian-13",
+			validateFunc: realPaths("/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"),
+		},
+		{
+			name:    "fedora-42: the real systemd-path",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: realPaths(
+				"/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/var/lib/snapd/snap/bin",
+			),
+		},
+		{
+			name:         "opensuse-leap-16.0: the real systemd-path",
+			variant:      "host",
+			host:         "testdata/opensuse-leap-16.0",
+			validateFunc: realPaths("/usr/sbin:/usr/bin:/sbin:/bin"),
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c systemdpaths.Collector
 			switch tt.variant {
+			case "host":
+				c = systemdpaths.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				c = &systemdpaths.Linux{Exec: tt.exec(s.T())}
 			case "darwin":
