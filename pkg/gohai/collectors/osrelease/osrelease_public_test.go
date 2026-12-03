@@ -266,13 +266,15 @@ VARIANT_ID=workstation
 					vfs = memfs.New()
 				case tt.usrLib:
 					f := memfs.New()
-					_ = f.MkdirAll("/usr/lib", 0o755)
-					_ = f.WriteFile("/usr/lib/os-release", []byte(tt.content), fs.FileMode(0o644))
+					s.Require().NoError(f.MkdirAll("/usr/lib", 0o755))
+					s.Require().
+						NoError(f.WriteFile("/usr/lib/os-release", []byte(tt.content), fs.FileMode(0o644)))
 					vfs = f
 				default:
 					f := memfs.New()
-					_ = f.MkdirAll("/etc", 0o755)
-					_ = f.WriteFile("/etc/os-release", []byte(tt.content), fs.FileMode(0o644))
+					s.Require().NoError(f.MkdirAll("/etc", 0o755))
+					s.Require().
+						NoError(f.WriteFile("/etc/os-release", []byte(tt.content), fs.FileMode(0o644)))
 					vfs = f
 				}
 				c = &osrelease.Linux{FS: vfs}

@@ -2451,7 +2451,8 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 				return
 			}
 			ifs, ifsErr := tt.ifsFn()
-			counters, _ := tt.countersFn()
+			counters, err := tt.countersFn()
+			s.Require().NoError(err)
 			var c network.Collector
 			switch tt.variant {
 			case "darwin":

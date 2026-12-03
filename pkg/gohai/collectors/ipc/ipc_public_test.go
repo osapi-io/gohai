@@ -121,26 +121,30 @@ func (s *IPCPublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupFS: func() *memfs.MemFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc/sys/kernel", 0o755)
-				_ = f.WriteFile(
+				s.Require().NoError(f.MkdirAll("/proc/sys/kernel", 0o755))
+				s.Require().NoError(f.WriteFile(
 					"/proc/sys/kernel/sem",
 					[]byte("250\t32000\t32\t128\n"),
 					fs.FileMode(0o444),
-				)
-				_ = f.WriteFile("/proc/sys/kernel/msgmnb", []byte("65536\n"), fs.FileMode(0o444))
-				_ = f.WriteFile("/proc/sys/kernel/msgmni", []byte("32000\n"), fs.FileMode(0o444))
-				_ = f.WriteFile("/proc/sys/kernel/msgmax", []byte("8192\n"), fs.FileMode(0o444))
-				_ = f.WriteFile(
+				))
+				s.Require().
+					NoError(f.WriteFile("/proc/sys/kernel/msgmnb", []byte("65536\n"), fs.FileMode(0o444)))
+				s.Require().
+					NoError(f.WriteFile("/proc/sys/kernel/msgmni", []byte("32000\n"), fs.FileMode(0o444)))
+				s.Require().
+					NoError(f.WriteFile("/proc/sys/kernel/msgmax", []byte("8192\n"), fs.FileMode(0o444)))
+				s.Require().NoError(f.WriteFile(
 					"/proc/sys/kernel/shmall",
 					[]byte("18446744073692774399\n"),
 					fs.FileMode(0o444),
-				)
-				_ = f.WriteFile(
+				))
+				s.Require().NoError(f.WriteFile(
 					"/proc/sys/kernel/shmmax",
 					[]byte("18446744073692774399\n"),
 					fs.FileMode(0o444),
-				)
-				_ = f.WriteFile("/proc/sys/kernel/shmmni", []byte("4096\n"), fs.FileMode(0o444))
+				))
+				s.Require().
+					NoError(f.WriteFile("/proc/sys/kernel/shmmni", []byte("4096\n"), fs.FileMode(0o444)))
 				return f
 			},
 			validateFunc: func(got any, err error) {
@@ -180,7 +184,7 @@ func (s *IPCPublicTestSuite) TestCollect() {
 				f := memfs.New()
 				// A directory where the file should be: ReadFile fails
 				// with an error that is not fs.ErrNotExist.
-				_ = f.MkdirAll("/proc/sys/kernel/shmmax", 0o755)
+				s.Require().NoError(f.MkdirAll("/proc/sys/kernel/shmmax", 0o755))
 				return f
 			},
 			validateFunc: func(got any, err error) {
@@ -193,8 +197,9 @@ func (s *IPCPublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupFS: func() *memfs.MemFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc/sys/kernel", 0o755)
-				_ = f.WriteFile("/proc/sys/kernel/sem", []byte("250\t32000\n"), fs.FileMode(0o444))
+				s.Require().NoError(f.MkdirAll("/proc/sys/kernel", 0o755))
+				s.Require().
+					NoError(f.WriteFile("/proc/sys/kernel/sem", []byte("250\t32000\n"), fs.FileMode(0o444)))
 				return f
 			},
 			validateFunc: func(got any, err error) {
@@ -213,8 +218,9 @@ func (s *IPCPublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupFS: func() *memfs.MemFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc/sys/kernel", 0o755)
-				_ = f.WriteFile("/proc/sys/kernel/sem", []byte("250\n"), fs.FileMode(0o444))
+				s.Require().NoError(f.MkdirAll("/proc/sys/kernel", 0o755))
+				s.Require().
+					NoError(f.WriteFile("/proc/sys/kernel/sem", []byte("250\n"), fs.FileMode(0o444)))
 				return f
 			},
 			validateFunc: func(got any, err error) {
@@ -233,12 +239,12 @@ func (s *IPCPublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupFS: func() *memfs.MemFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc/sys/kernel", 0o755)
-				_ = f.WriteFile(
+				s.Require().NoError(f.MkdirAll("/proc/sys/kernel", 0o755))
+				s.Require().NoError(f.WriteFile(
 					"/proc/sys/kernel/sem",
 					[]byte("250 32000 32\n"),
 					fs.FileMode(0o444),
-				)
+				))
 				return f
 			},
 			validateFunc: func(got any, err error) {

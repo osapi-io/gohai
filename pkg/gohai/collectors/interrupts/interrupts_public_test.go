@@ -135,8 +135,9 @@ func (s *InterruptsPublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc", 0o755)
-				_ = f.WriteFile("/proc/interrupts", twoCPUInterrupts, fs.FileMode(0o444))
+				s.Require().NoError(f.MkdirAll("/proc", 0o755))
+				s.Require().
+					NoError(f.WriteFile("/proc/interrupts", twoCPUInterrupts, fs.FileMode(0o444)))
 				return f
 			},
 			validateFunc: func(got any, err error) {
@@ -156,11 +157,12 @@ func (s *InterruptsPublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc", 0o755)
+				s.Require().NoError(f.MkdirAll("/proc", 0o755))
 				content := "           CPU0\n" +
 					"  0:         46   IO-APIC   2-edge      " + strings.Repeat("x", 70000) + "\n" +
 					"  1:          5   IO-APIC   1-edge      i8042\n"
-				_ = f.WriteFile("/proc/interrupts", []byte(content), fs.FileMode(0o444))
+				s.Require().
+					NoError(f.WriteFile("/proc/interrupts", []byte(content), fs.FileMode(0o444)))
 				return f
 			},
 			validateFunc: func(got any, err error) {
@@ -177,8 +179,8 @@ func (s *InterruptsPublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc", 0o755)
-				_ = f.WriteFile("/proc/interrupts", []byte{}, fs.FileMode(0o444))
+				s.Require().NoError(f.MkdirAll("/proc", 0o755))
+				s.Require().NoError(f.WriteFile("/proc/interrupts", []byte{}, fs.FileMode(0o444)))
 				return f
 			},
 			validateFunc: func(got any, err error) {
@@ -218,14 +220,14 @@ func (s *InterruptsPublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc", 0o755)
-				_ = f.WriteFile("/proc/interrupts",
+				s.Require().NoError(f.MkdirAll("/proc", 0o755))
+				s.Require().NoError(f.WriteFile("/proc/interrupts",
 					[]byte(
 						"           CPU0       CPU1\n"+
 							"XYZ:          5   text after one count\n"+
 							"  0:         46          0   IO-APIC   2-edge      timer\n",
 					),
-					fs.FileMode(0o444))
+					fs.FileMode(0o444)))
 				return f
 			},
 			validateFunc: func(got any, err error) {
@@ -243,15 +245,15 @@ func (s *InterruptsPublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc", 0o755)
-				_ = f.WriteFile("/proc/interrupts",
+				s.Require().NoError(f.MkdirAll("/proc", 0o755))
+				s.Require().NoError(f.WriteFile("/proc/interrupts",
 					[]byte(
 						"           CPU0       CPU1\n"+
 							" 11:      12345      23456     GICv3  27 Level     arch_timer\n"+
 							" 14:          0          0     GICv3  33 Edge      uart-pl011, serial\n"+
 							"IPI0:       100        200       Rescheduling interrupts\n",
 					),
-					fs.FileMode(0o444))
+					fs.FileMode(0o444)))
 				return f
 			},
 			validateFunc: func(got any, err error) {
@@ -284,15 +286,15 @@ func (s *InterruptsPublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc", 0o755)
-				_ = f.WriteFile("/proc/interrupts",
+				s.Require().NoError(f.MkdirAll("/proc", 0o755))
+				s.Require().NoError(f.WriteFile("/proc/interrupts",
 					[]byte(
 						"           CPU0       CPU1\n"+
 							"  0:         10          2   IO-APIC-edge      timer\n"+
 							" 16:          5          0   IO-APIC-fasteoi   ehci_hcd:usb1\n"+
 							" 24:          0          0   PCI-MSI-edge      eth0\n",
 					),
-					fs.FileMode(0o444))
+					fs.FileMode(0o444)))
 				return f
 			},
 			validateFunc: func(got any, err error) {
@@ -326,14 +328,14 @@ func (s *InterruptsPublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc", 0o755)
-				_ = f.WriteFile(
+				s.Require().NoError(f.MkdirAll("/proc", 0o755))
+				s.Require().NoError(f.WriteFile(
 					"/proc/interrupts",
 					[]byte(
 						"           CPU0\n  0:        10   IO-APIC   2-edge   timer\nno colon here\n",
 					),
 					fs.FileMode(0o444),
-				)
+				))
 				return f
 			},
 			validateFunc: func(got any, err error) {
@@ -350,10 +352,10 @@ func (s *InterruptsPublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc", 0o755)
-				_ = f.WriteFile("/proc/interrupts",
+				s.Require().NoError(f.MkdirAll("/proc", 0o755))
+				s.Require().NoError(f.WriteFile("/proc/interrupts",
 					[]byte("           CPU0\n  7:          0   IO-APIC\n"),
-					fs.FileMode(0o444))
+					fs.FileMode(0o444)))
 				return f
 			},
 			validateFunc: func(got any, err error) {
@@ -370,10 +372,10 @@ func (s *InterruptsPublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc", 0o755)
-				_ = f.WriteFile("/proc/interrupts",
+				s.Require().NoError(f.MkdirAll("/proc", 0o755))
+				s.Require().NoError(f.WriteFile("/proc/interrupts",
 					[]byte("           CPU0\n  8:          3   IO-APIC   8-edge\n"),
-					fs.FileMode(0o444))
+					fs.FileMode(0o444)))
 				return f
 			},
 			validateFunc: func(got any, err error) {
