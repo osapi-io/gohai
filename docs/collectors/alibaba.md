@@ -83,11 +83,11 @@ is the same as Ohai's `has_ali_dmi?`.
 
 ## Platform support
 
-| Platform | Supported                              |
-| -------- | -------------------------------------- |
-| Linux    | ✅                                     |
-| macOS    | ✅ (useful only on an Alibaba ECS)     |
-| Other    | ✅ (only meaningful on an Alibaba ECS) |
+| Platform | Supported                                                                    |
+| -------- | ---------------------------------------------------------------------------- |
+| Linux    | ✅                                                                           |
+| macOS    | no fact: Alibaba Cloud has no macOS hosts, so the collector sends no request |
+| Other    | ✅ (only meaningful on an Alibaba ECS)                                       |
 
 ## Example output
 

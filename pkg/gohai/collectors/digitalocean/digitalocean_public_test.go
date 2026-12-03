@@ -21,6 +21,7 @@
 package digitalocean_test
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -110,6 +111,7 @@ func (s *DigitalOceanPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
 		prior        collector.PriorResults
+		family       string // the host's family; "" is debian
 		handler      func(w http.ResponseWriter, r *http.Request)
 		closed       bool
 		validateFunc func(any, bool, error)
@@ -151,6 +153,16 @@ func (s *DigitalOceanPublicTestSuite) TestCollect() {
 						IPv4: "10.132.0.2", IPv4Mask: "255.255.0.0", IPv4GW: "10.132.0.1",
 					},
 				}, info.Interfaces)
+			},
+		},
+		{
+			name:    "macOS is not DO: no request",
+			family:  "darwin",
+			handler: func(http.ResponseWriter, *http.Request) {},
+			validateFunc: func(out any, httpCalled bool, err error) {
+				s.Require().NoError(err)
+				s.False(httpCalled)
+				s.Exactly(nil, out)
 			},
 		},
 		{
@@ -236,7 +248,12 @@ func (s *DigitalOceanPublicTestSuite) TestCollect() {
 				defer srv.Close()
 			}
 
-			c := digitalocean.NewWith(source.Sources{HTTP: sourcetest.Server(srv.URL)})
+			c := digitalocean.NewWith(
+				source.Sources{
+					HTTP:   sourcetest.Server(srv.URL),
+					Family: cmp.Or(tt.family, "debian"),
+				},
+			)
 
 			prior := tt.prior
 			if prior == nil {

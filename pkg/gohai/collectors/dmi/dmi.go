@@ -24,8 +24,8 @@
 // Engine", "Amazon EC2", etc.), inventory hardware, and drive
 // compliance tooling. On Linux the data comes from
 // /sys/class/dmi/id/* through the collector's FS (no root needed). macOS has no SMBIOS
-// equivalent, so the collector returns an empty Info there. The macOS
-// `hardware` collector covers that ground.
+// equivalent, so the collector returns no fact there and its status is
+// absent. The macOS `hardware` collector covers that ground.
 package dmi
 
 import (

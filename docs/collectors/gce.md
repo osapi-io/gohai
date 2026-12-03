@@ -92,11 +92,11 @@ sources lists the other changes.
 
 ## Platform support
 
-| Platform | Supported                    |
-| -------- | ---------------------------- |
-| Linux    | ✅                           |
-| macOS    | ✅ (useful only on a GCE VM) |
-| Other    | ✅ (useful only on a GCE VM) |
+| Platform | Supported                                                          |
+| -------- | ------------------------------------------------------------------ |
+| Linux    | ✅                                                                 |
+| macOS    | no fact: GCE has no macOS hosts, so the collector sends no request |
+| Other    | ✅ (useful only on a GCE VM)                                       |
 
 The collector operates on all operating systems, because it sends an HTTP
 request. It does not read a file. It returns data only on hosts where
