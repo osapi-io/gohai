@@ -184,11 +184,11 @@ func (s *CollectPublicTestSuite) TestRunCollect() {
 			},
 		},
 		{
-			name: "collect refuses an unknown category",
+			name: "collect refuses an unknown category, and names the command",
 			args: []string{"collect", "--no-defaults", "--category", "nope"},
 			validateFunc: func(code int, _, errOut string) {
 				s.Equal(1, code)
-				s.Contains(errOut, "nope")
+				s.Contains(errOut, `error: collect: unknown category "nope"`)
 			},
 		},
 		{

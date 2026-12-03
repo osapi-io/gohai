@@ -327,7 +327,9 @@ func (s *GohaiPublicTestSuite) TestBuiltinCollectors() {
 			src:  debian,
 			validateFunc: func(cs []collector.Collector) {
 				specs := map[string]gohai.CollectorSpec{}
-				for _, spec := range gohai.Collectors() {
+				all, err := gohai.Collectors()
+				s.Require().NoError(err)
+				for _, spec := range all {
 					specs[spec.Name] = spec
 				}
 				s.Len(specs, len(cs))

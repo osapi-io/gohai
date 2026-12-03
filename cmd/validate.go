@@ -62,6 +62,19 @@ Examples:
 	return cmd
 }
 
+// schemaError is the error of validate for a document that breaks the
+// schema. Its text is short, because validate prints the details first, and
+// it wraps the details, so that errors.As reaches the error of the schema.
+type schemaError struct {
+	err error
+}
+
+// Error is the text that Execute prints after the details.
+func (schemaError) Error() string { return "schema validation failed" }
+
+// Unwrap is the error of the schema, with the details.
+func (e schemaError) Unwrap() error { return e.err }
+
 // errNoInput is the error of validate when there is no JSON to read.
 var errNoInput = errors.New("no input: pass --file or pipe JSON to stdin")
 
@@ -82,7 +95,7 @@ func runValidate(
 		cli.Print(errOut, cli.Mute(errOut, err.Error()))
 		cli.Print(errOut, "")
 
-		return errors.New("schema validation failed")
+		return schemaError{err: err}
 	}
 
 	cli.Print(out, cli.Success(out, "schema valid"))

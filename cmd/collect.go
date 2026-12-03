@@ -163,20 +163,32 @@ func registerCollectorFlags(
 	}
 	names := reg.Names()
 	slices.Sort(names)
-	for _, n := range names {
-		cmd.Flags().Bool("collector."+n, false, fmt.Sprintf("Enable the %s collector", n))
-		cmd.Flags().Bool("no-collector."+n, false, fmt.Sprintf("Disable the %s collector", n))
+	on := make([]bool, len(names))
+	off := make([]bool, len(names))
+	for i, n := range names {
+		cmd.Flags().BoolVar(
+			&on[i],
+			"collector."+n,
+			false,
+			fmt.Sprintf("Enable the %s collector", n),
+		)
+		cmd.Flags().BoolVar(
+			&off[i],
+			"no-collector."+n,
+			false,
+			fmt.Sprintf("Disable the %s collector", n),
+		)
 	}
 
 	cmd.PreRunE = func(
-		c *cobra.Command,
+		_ *cobra.Command,
 		_ []string,
 	) error {
-		for _, n := range names {
-			if v, _ := c.Flags().GetBool("collector." + n); v {
+		for i, n := range names {
+			if on[i] {
 				enabled.set[n] = true
 			}
-			if v, _ := c.Flags().GetBool("no-collector." + n); v {
+			if off[i] {
 				disabled.set[n] = true
 			}
 		}
@@ -242,12 +254,12 @@ func runCollect(
 
 	g, err := gohai.New(opts...)
 	if err != nil {
-		return err
+		return fmt.Errorf("collect: %w", err)
 	}
 
 	facts, err := g.Collect(ctx)
 	if err != nil {
-		return err
+		return fmt.Errorf("collect: %w", err)
 	}
 
 	if format == "ocsf" {

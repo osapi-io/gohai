@@ -54,6 +54,25 @@ func SetNewRegistryFn(
 	return func() { newRegistryFn = old }
 }
 
+// SetCollectorsFn replaces how the collector commands get the list of
+// collectors, and returns a func that puts it back.
+func SetCollectorsFn(
+	fn func() ([]gohai.CollectorSpec, error),
+) func() {
+	old := collectorsFn
+	collectorsFn = fn
+
+	return func() { collectorsFn = old }
+}
+
+// NewSchemaError is the error of validate for a document that breaks the
+// schema, with err as its details.
+func NewSchemaError(
+	err error,
+) error {
+	return schemaError{err: err}
+}
+
 // ColorFor is colorFor, whose rules for NO_COLOR and TERM are its own
 // contract.
 var ColorFor = colorFor

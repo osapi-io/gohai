@@ -25,6 +25,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"text/tabwriter"
 
@@ -36,6 +37,9 @@ import (
 
 // errProblems is the error of validate when a collector breaks a rule.
 var errProblems = errors.New("a collector breaks a rule")
+
+// collectorsFn is gohai.Collectors, which a test replaces.
+var collectorsFn = gohai.Collectors
 
 // NewCollectorCommand returns the gohai collector command, with its list,
 // get, spec get and validate subcommands, which describe and check the
@@ -81,7 +85,12 @@ func newCollectorListCommand(
 			c *cobra.Command,
 			_ []string,
 		) error {
-			return writeCollectorList(c.OutOrStdout(), gohai.Collectors(), asJSON)
+			specs, err := collectorsFn()
+			if err != nil {
+				return fmt.Errorf("list the collectors: %w", err)
+			}
+
+			return writeCollectorList(c.OutOrStdout(), specs, asJSON)
 		},
 	}
 	cmd.Flags().BoolVar(&asJSON, "json", false, "Print JSON")
@@ -111,17 +120,25 @@ one, and a fact that no collector reads is a change to gohai first.`,
 			c *cobra.Command,
 			_ []string,
 		) error {
-			spec, ok := gohai.CollectorByName(name)
-			if !ok {
+			if name == "" {
+				return fmt.Errorf("--name is required: %s list shows the collectors", path)
+			}
+			specs, err := collectorsFn()
+			if err != nil {
+				return fmt.Errorf("get the collector: %w", err)
+			}
+			i := slices.IndexFunc(specs, func(c gohai.CollectorSpec) bool {
+				return c.Name == name
+			})
+			if i < 0 {
 				return fmt.Errorf("no collector named %q: %s list shows them", name, path)
 			}
 
-			return writeCollector(c.OutOrStdout(), spec, asJSON)
+			return writeCollector(c.OutOrStdout(), specs[i], asJSON)
 		},
 	}
-	cmd.Flags().StringVar(&name, "name", "", "The collector, from "+path+" list")
+	cmd.Flags().StringVar(&name, "name", "", "The collector, from "+path+" list (required)")
 	cmd.Flags().BoolVar(&asJSON, "json", false, "Print JSON")
-	_ = cmd.MarkFlagRequired("name")
 
 	return cmd
 }
@@ -170,11 +187,12 @@ func newCollectorValidateCommand(
 			c *cobra.Command,
 			_ []string,
 		) error {
-			return writeProblems(
-				c.OutOrStdout(),
-				spec.Problems(gohai.Collectors()),
-				asJSON,
-			)
+			specs, err := collectorsFn()
+			if err != nil {
+				return fmt.Errorf("validate the collectors: %w", err)
+			}
+
+			return writeProblems(c.OutOrStdout(), spec.Problems(specs), asJSON)
 		},
 	}
 	cmd.Flags().BoolVar(&asJSON, "json", false, "Print JSON")

@@ -39,6 +39,8 @@ func TestSpecPublicTestSuite(t *testing.T) {
 
 func (s *SpecPublicTestSuite) TestProblems() {
 	fields := []gohai.Field{{Name: "x", Type: "string"}}
+	builtins, err := gohai.Collectors()
+	s.Require().NoError(err)
 	tests := []struct {
 		name         string
 		specs        []gohai.CollectorSpec
@@ -46,7 +48,7 @@ func (s *SpecPublicTestSuite) TestProblems() {
 	}{
 		{
 			name:  "when the built-in collectors break no rule",
-			specs: gohai.Collectors(),
+			specs: builtins,
 			validateFunc: func(rules []string) {
 				s.Empty(rules)
 			},

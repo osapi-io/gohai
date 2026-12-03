@@ -27,6 +27,7 @@ package readlog
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"net/http"
 	"path"
@@ -81,16 +82,23 @@ func (l *Log) file(
 	l.files[name] = true
 }
 
+// newFS is the file system of the host of Sources. A test replaces it.
+var newFS = func() avfs.VFS { return memfs.New() }
+
 // Sources is an empty host of family, and the log of what is read from it.
 // The host has only the runtime directory of systemd-resolved, so that the
 // dns collector goes on to run resolvectl, as on a host where the service
-// runs. osapi builds its command allowlist from these reads.
+// runs. osapi builds its command allowlist from these reads, so Sources
+// returns an error when it cannot make that directory, not a host that
+// gives a shorter list.
 func Sources(
 	family string,
-) (source.Sources, *Log) {
+) (source.Sources, *Log, error) {
 	l := &Log{files: map[string]bool{}, commands: map[string]bool{}}
-	fs := memfs.New()
-	_ = fs.MkdirAll(resolvedRuntimeDir, 0o755)
+	fs := newFS()
+	if err := fs.MkdirAll(resolvedRuntimeDir, 0o755); err != nil {
+		return source.Sources{}, nil, fmt.Errorf("make %s: %w", resolvedRuntimeDir, err)
+	}
 
 	return source.Sources{
 		FS:       &vfs{VFS: fs, log: l},
@@ -99,7 +107,7 @@ func Sources(
 		Family:   family,
 		Resolver: resolver{},
 		HTTP:     offline{},
-	}, l
+	}, l, nil
 }
 
 // errOffline is the answer of each request to the network: the host of
