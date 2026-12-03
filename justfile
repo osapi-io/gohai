@@ -35,7 +35,7 @@ fetch:
 
 # The checks of `just test`, which CI also reads (`just go-ci-checks`): a check
 # added here runs on a laptop and in CI, with no change to the workflow.
-go_slow_checks := "go-fmt-check go-vet go-generate-check go-dead-check go-fips-check"
+go_slow_checks := "go-fmt-check go-vet go-generate-check go-dead-check go-fips-check fixtures-test"
 
 # Fail when a test reaches an algorithm that FIPS 140-3 does not approve
 #
@@ -104,3 +104,10 @@ fixtures-capture *hosts="ubuntu-1 debian-1 fedora-1 opensuse-1 local":
     for host in {{ hosts }}; do
         scripts/fixtures/capture.sh "$host"
     done
+
+# Test the scrubber of the capture
+#
+# A rule of scrub.py that misses a private value publishes it with the
+# testdata. This is one of the checks of `just test`, so CI runs it too.
+fixtures-test:
+    python3 -I scripts/fixtures/scrub_test.py

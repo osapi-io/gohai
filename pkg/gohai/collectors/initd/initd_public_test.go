@@ -115,6 +115,7 @@ func (s *InitdPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
 		variant      string // "linux" | "darwin"
+		host         string // a real host, as sourcetest.Host reads it
 		comm         string
 		readErr      bool
 		validateFunc func(any, error)
@@ -212,11 +213,58 @@ func (s *InitdPublicTestSuite) TestCollect() {
 				s.Equal(initd.Info{Name: "launchd"}, *info)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real /proc/1/comm",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal("systemd", got.(*initd.Info).Name)
+			},
+		},
+		{
+			name:    "debian-13: the real /proc/1/comm",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal("systemd", got.(*initd.Info).Name)
+			},
+		},
+		{
+			name:    "fedora-42: the real /proc/1/comm",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal("systemd", got.(*initd.Info).Name)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real /proc/1/comm",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal("systemd", got.(*initd.Info).Name)
+			},
+		},
+		{
+			name:    "macos-26.5: launchd on the real host",
+			variant: "host",
+			host:    "testdata/macos-26.5",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal("launchd", got.(*initd.Info).Name)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c initd.Collector
 			switch tt.variant {
+			case "host":
+				c = initd.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				var vfs avfs.VFS
 				switch {

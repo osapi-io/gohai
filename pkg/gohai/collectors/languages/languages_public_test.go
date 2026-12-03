@@ -32,6 +32,7 @@ import (
 
 	"github.com/osapi-io/gohai/internal/collector"
 	"github.com/osapi-io/gohai/internal/platform"
+	"github.com/osapi-io/gohai/internal/sourcetest"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/languages"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/source/mocks"
@@ -240,6 +241,7 @@ func (s *LanguagesPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name    string
 		variant string
+		host    string // a real host, as sourcetest.Host reads it
 		exec    source.Runner
 		// cancel runs Collect with a context that is already cancelled.
 		cancel       bool
@@ -586,11 +588,81 @@ func (s *LanguagesPublicTestSuite) TestCollect() {
 				s.Equal(languages.Info{Perl: strPtr("perl 5.36")}, *info)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real runtime versions",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*languages.Info)
+				s.Nil(info.Go)
+				s.Nil(info.Node)
+				s.Nil(info.Java)
+				s.Require().NotNil(info.Python)
+				s.Equal("3.12.3", *info.Python)
+				s.Require().NotNil(info.Perl)
+				s.Equal("5.38.2", *info.Perl)
+				s.Nil(info.Ruby)
+			},
+		},
+		{
+			name:    "debian-13: the real runtime versions",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*languages.Info)
+				s.Nil(info.Go)
+				s.Nil(info.Node)
+				s.Nil(info.Java)
+				s.Require().NotNil(info.Python)
+				s.Equal("3.13.5", *info.Python)
+				s.Require().NotNil(info.Perl)
+				s.Equal("5.40.1", *info.Perl)
+				s.Nil(info.Ruby)
+			},
+		},
+		{
+			name:    "fedora-42: the real runtime versions",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*languages.Info)
+				s.Nil(info.Go)
+				s.Nil(info.Node)
+				s.Nil(info.Java)
+				s.Require().NotNil(info.Python)
+				s.Equal("3.13.2", *info.Python)
+				s.Nil(info.Perl)
+				s.Nil(info.Ruby)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real runtime versions",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*languages.Info)
+				s.Nil(info.Go)
+				s.Nil(info.Node)
+				s.Nil(info.Java)
+				s.Require().NotNil(info.Python)
+				s.Equal("3.13.14", *info.Python)
+				s.Require().NotNil(info.Perl)
+				s.Equal("5.42.0", *info.Perl)
+				s.Require().NotNil(info.Ruby)
+				s.Equal("3.4.10", *info.Ruby)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c languages.Collector
 			switch tt.variant {
+			case "host":
+				c = languages.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				c = &languages.Linux{Exec: tt.exec}
 			case "darwin":

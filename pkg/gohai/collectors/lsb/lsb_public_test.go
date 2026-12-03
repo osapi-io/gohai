@@ -33,6 +33,7 @@ import (
 
 	"github.com/osapi-io/gohai/internal/collector"
 	"github.com/osapi-io/gohai/internal/platform"
+	"github.com/osapi-io/gohai/internal/sourcetest"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/lsb"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/source/mocks"
@@ -139,6 +140,7 @@ Codename:	noble
 	tests := []struct {
 		name         string
 		variant      string
+		host         string // a real host, as sourcetest.Host reads it
 		exec         func(*testing.T) source.Runner
 		validateFunc func(any, error)
 	}{
@@ -236,11 +238,74 @@ Codename:	noble
 				s.Exactly(nil, got)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real lsb_release -a",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(
+					&lsb.Info{
+						ID:          "Ubuntu",
+						Release:     "24.04",
+						Codename:    "noble",
+						Description: "Ubuntu 24.04.5 LTS",
+					},
+					got,
+				)
+			},
+		},
+		{
+			name:    "debian-13: the real lsb_release -a",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(
+					&lsb.Info{
+						ID:          "Debian",
+						Release:     "13",
+						Codename:    "trixie",
+						Description: "Debian GNU/Linux 13 (trixie)",
+					},
+					got,
+				)
+			},
+		},
+		{
+			name:    "fedora-42: no lsb_release gives no fact",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Nil(got)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: no lsb_release gives no fact",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Nil(got)
+			},
+		},
+		{
+			name:    "macos-26.5: unsupported on the real host",
+			variant: "host",
+			host:    "testdata/macos-26.5",
+			validateFunc: func(got any, err error) {
+				s.Nil(got)
+				s.ErrorIs(err, collector.ErrUnsupported)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c lsb.Collector
 			switch tt.variant {
+			case "host":
+				c = lsb.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				c = &lsb.Linux{Exec: tt.exec(s.T())}
 			case "darwin":

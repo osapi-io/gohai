@@ -143,6 +143,7 @@ func (s *MachineIDPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name     string
 		variant  string
+		host     string // a real host, as sourcetest.Host reads it
 		files    map[string]string
 		failRead []string
 		denied   []string
@@ -247,11 +248,88 @@ func (s *MachineIDPublicTestSuite) TestCollect() {
 			runner:       sourcetest.Commands{Err: map[string]error{ioregLine: errors.New("boom")}},
 			validateFunc: fails("ioreg IOPlatformExpertDevice: boom"),
 		},
+		{
+			name:    "ubuntu-24.04: the real /etc/machine-id",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(
+					&machineid.Info{
+						ID:     "20010db8000000000000000000000001",
+						Source: "/etc/machine-id",
+					},
+					got,
+				)
+			},
+		},
+		{
+			name:    "debian-13: the real /etc/machine-id",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(
+					&machineid.Info{
+						ID:     "20010db8000000000000000000000001",
+						Source: "/etc/machine-id",
+					},
+					got,
+				)
+			},
+		},
+		{
+			name:    "fedora-42: the real /etc/machine-id",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(
+					&machineid.Info{
+						ID:     "20010db8000000000000000000000001",
+						Source: "/etc/machine-id",
+					},
+					got,
+				)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real /etc/machine-id",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(
+					&machineid.Info{
+						ID:     "20010db8000000000000000000000001",
+						Source: "/etc/machine-id",
+					},
+					got,
+				)
+			},
+		},
+		{
+			name:    "macos-26.5: the real IOPlatformUUID",
+			variant: "host",
+			host:    "testdata/macos-26.5",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(
+					&machineid.Info{
+						ID:     "00000000-0000-4000-8000-0000000000f7",
+						Source: "IOPlatformUUID",
+					},
+					got,
+				)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c machineid.Collector
 			switch tt.variant {
+			case "host":
+				c = machineid.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				c = &machineid.Linux{
 					FS: sourcetest.ReadError(

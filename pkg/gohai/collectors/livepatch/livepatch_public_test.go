@@ -32,6 +32,7 @@ import (
 
 	"github.com/osapi-io/gohai/internal/collector"
 	"github.com/osapi-io/gohai/internal/platform"
+	"github.com/osapi-io/gohai/internal/sourcetest"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/livepatch"
 )
 
@@ -131,6 +132,7 @@ func (s *LivepatchPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
 		variant      string
+		host         string // a real host, as sourcetest.Host reads it
 		setupFS      func() avfs.VFS
 		validateFunc func(any, error)
 	}{
@@ -322,11 +324,58 @@ func (s *LivepatchPublicTestSuite) TestCollect() {
 				}, info.Patches)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real empty /sys/kernel/livepatch",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Empty(got.(*livepatch.Info).Patches)
+			},
+		},
+		{
+			name:    "debian-13: no /sys/kernel/livepatch gives no fact",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Nil(got)
+			},
+		},
+		{
+			name:    "fedora-42: no /sys/kernel/livepatch gives no fact",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Nil(got)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: no /sys/kernel/livepatch gives no fact",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Nil(got)
+			},
+		},
+		{
+			name:    "macos-26.5: unsupported on the real host",
+			variant: "host",
+			host:    "testdata/macos-26.5",
+			validateFunc: func(got any, err error) {
+				s.Nil(got)
+				s.ErrorIs(err, collector.ErrUnsupported)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c livepatch.Collector
 			switch tt.variant {
+			case "host":
+				c = livepatch.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				c = &livepatch.Linux{FS: tt.setupFS()}
 			case "darwin":

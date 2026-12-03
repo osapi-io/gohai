@@ -158,6 +158,7 @@ func (s *KernelModulesPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
 		variant      string
+		host         string // a real host, as sourcetest.Host reads it
 		fs           avfs.VFS
 		exec         func(*testing.T) source.Runner
 		validateFunc func(any, error)
@@ -345,11 +346,83 @@ func (s *KernelModulesPublicTestSuite) TestCollect() {
 				s.Exactly(nil, got)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real /proc/modules and module versions",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				mods := got.(*kernelmodules.Info).Modules
+				s.Len(mods, 74)
+				s.Equal(
+					kernelmodules.Module{Size: 413696, RefCount: 0, Version: "2.3"},
+					mods["bridge"],
+				)
+			},
+		},
+		{
+			name:    "debian-13: the real /proc/modules and module versions",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				mods := got.(*kernelmodules.Info).Modules
+				s.Len(mods, 79)
+				s.Equal(
+					kernelmodules.Module{Size: 315392, RefCount: 1, Version: "2.3"},
+					mods["bridge"],
+				)
+			},
+		},
+		{
+			name:    "fedora-42: the real /proc/modules and module versions",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				mods := got.(*kernelmodules.Info).Modules
+				s.Len(mods, 47)
+				s.Equal(
+					kernelmodules.Module{Size: 372736, RefCount: 0, Version: "2.3"},
+					mods["bridge"],
+				)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real /proc/modules and module versions",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				mods := got.(*kernelmodules.Info).Modules
+				s.Len(mods, 69)
+				s.Equal(
+					kernelmodules.Module{Size: 360448, RefCount: 0, Version: "2.3"},
+					mods["bridge"],
+				)
+			},
+		},
+		{
+			name:    "macos-26.5: the real kextstat",
+			variant: "host",
+			host:    "testdata/macos-26.5",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				mods := got.(*kernelmodules.Info).Modules
+				s.Len(mods, 245)
+				s.Equal(
+					kernelmodules.Module{Size: 125360, RefCount: 20, Version: "26.0", Index: 10},
+					mods["com.apple.kec.corecrypto"],
+				)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c kernelmodules.Collector
 			switch tt.variant {
+			case "host":
+				c = kernelmodules.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				c = &kernelmodules.Linux{FS: tt.fs}
 			case "darwin":
