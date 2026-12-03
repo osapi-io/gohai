@@ -326,7 +326,10 @@ func transform(
 	for k := range r.Volumes {
 		keys = append(keys, k)
 	}
-	slices.SortFunc(keys, func(a, b string) int {
+	slices.SortFunc(keys, func(
+		a string,
+		b string,
+	) int {
 		if len(a) != len(b) {
 			return len(a) - len(b)
 		}

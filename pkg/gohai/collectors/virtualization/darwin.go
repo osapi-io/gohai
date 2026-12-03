@@ -163,7 +163,8 @@ func cascadeDarwin(
 // bootROMContains scans system_profiler output for `Boot ROM Version`
 // containing the substring.
 func bootROMContains(
-	text, substr string,
+	text string,
+	substr string,
 ) bool {
 	for _, line := range strings.Split(text, "\n") {
 		l := strings.TrimSpace(line)
@@ -177,7 +178,8 @@ func bootROMContains(
 // modelIDContains scans system_profiler output for `Model Identifier`
 // containing the substring.
 func modelIDContains(
-	text, substr string,
+	text string,
+	substr string,
 ) bool {
 	for _, line := range strings.Split(text, "\n") {
 		l := strings.TrimSpace(line)
