@@ -642,7 +642,7 @@ func (s *SSHPublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/etc/ssh", 0o755)
+				s.Require().NoError(f.MkdirAll("/etc/ssh", 0o755))
 				return f
 			},
 			validateFunc: func(got any, err error) {
@@ -882,7 +882,7 @@ func (s *SSHPublicTestSuite) TestCollect() {
 			variant: "darwin",
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/etc/ssh", 0o755)
+				s.Require().NoError(f.MkdirAll("/etc/ssh", 0o755))
 				return f
 			},
 			validateFunc: func(got any, err error) {

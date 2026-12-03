@@ -152,14 +152,15 @@ func (s *TimezonePublicTestSuite) TestCollect() {
 			now:     pdt,
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/usr/share/zoneinfo/America", 0o755)
-				_ = f.WriteFile(
+				s.Require().NoError(f.MkdirAll("/usr/share/zoneinfo/America", 0o755))
+				s.Require().NoError(f.WriteFile(
 					"/usr/share/zoneinfo/America/Los_Angeles",
 					[]byte{},
 					fs.FileMode(0o644),
-				)
-				_ = f.MkdirAll("/etc", 0o755)
-				_ = f.Symlink("/usr/share/zoneinfo/America/Los_Angeles", "/etc/localtime")
+				))
+				s.Require().NoError(f.MkdirAll("/etc", 0o755))
+				s.Require().
+					NoError(f.Symlink("/usr/share/zoneinfo/America/Los_Angeles", "/etc/localtime"))
 				return f
 			},
 			validateFunc: func(got any, err error) {
@@ -177,8 +178,8 @@ func (s *TimezonePublicTestSuite) TestCollect() {
 			now:     pdt,
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/etc", 0o755)
-				_ = f.Symlink("../usr/share/zoneinfo/Etc/UTC", "/etc/localtime")
+				s.Require().NoError(f.MkdirAll("/etc", 0o755))
+				s.Require().NoError(f.Symlink("../usr/share/zoneinfo/Etc/UTC", "/etc/localtime"))
 				return f
 			},
 			validateFunc: func(got any, err error) {
@@ -194,8 +195,8 @@ func (s *TimezonePublicTestSuite) TestCollect() {
 			now:     pdt,
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/etc", 0o755)
-				_ = f.Symlink("UTC", "/etc/localtime")
+				s.Require().NoError(f.MkdirAll("/etc", 0o755))
+				s.Require().NoError(f.Symlink("UTC", "/etc/localtime"))
 				return f
 			},
 			validateFunc: func(got any, err error) {
@@ -213,8 +214,9 @@ func (s *TimezonePublicTestSuite) TestCollect() {
 			now:     pdt,
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/etc", 0o755)
-				_ = f.WriteFile("/etc/timezone", []byte("Europe/Berlin\n"), fs.FileMode(0o644))
+				s.Require().NoError(f.MkdirAll("/etc", 0o755))
+				s.Require().
+					NoError(f.WriteFile("/etc/timezone", []byte("Europe/Berlin\n"), fs.FileMode(0o644)))
 				return f
 			},
 			validateFunc: func(got any, err error) {
@@ -246,8 +248,9 @@ func (s *TimezonePublicTestSuite) TestCollect() {
 			now:     pst,
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/etc", 0o755)
-				_ = f.Symlink("/var/db/timezone/zoneinfo/America/Los_Angeles", "/etc/localtime")
+				s.Require().NoError(f.MkdirAll("/etc", 0o755))
+				s.Require().
+					NoError(f.Symlink("/var/db/timezone/zoneinfo/America/Los_Angeles", "/etc/localtime"))
 				return f
 			},
 			validateFunc: func(got any, err error) {
@@ -265,8 +268,8 @@ func (s *TimezonePublicTestSuite) TestCollect() {
 			now:     pst,
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/etc", 0o755)
-				_ = f.Symlink("UTC", "/etc/localtime")
+				s.Require().NoError(f.MkdirAll("/etc", 0o755))
+				s.Require().NoError(f.Symlink("UTC", "/etc/localtime"))
 				return f
 			},
 			validateFunc: func(got any, err error) {
