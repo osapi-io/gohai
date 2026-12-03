@@ -37,6 +37,7 @@ import (
 	"github.com/avfs/avfs"
 
 	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/internal/dscl"
 	"github.com/osapi-io/gohai/internal/pattern"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
@@ -403,7 +404,7 @@ func dsclHomes(
 ) []home {
 	var homes []home
 	for _, line := range strings.Split(string(out), "\n") {
-		user, dir, ok := collector.DsclPath(line)
+		user, dir, ok := dscl.Path(line)
 		if !ok {
 			continue
 		}

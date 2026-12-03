@@ -31,6 +31,7 @@ import (
 	"github.com/avfs/avfs/vfs/osfs"
 
 	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/internal/dscl"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -126,7 +127,7 @@ const (
 	// allWords is the whole rest of the line, for a RealName with spaces.
 	allWords
 	// firstPath is the first path, kept whole when it has a space, for a
-	// home or a shell (collector.DsclPath).
+	// home or a shell (dscl.Path).
 	firstPath
 )
 
@@ -145,7 +146,7 @@ func (d *Darwin) values(
 	}
 	for _, line := range strings.Split(string(b), "\n") {
 		if how == firstPath {
-			if name, p, ok := collector.DsclPath(line); ok {
+			if name, p, ok := dscl.Path(line); ok {
 				out[name] = p
 			}
 
