@@ -25,7 +25,7 @@
 // compliance tooling. On Linux the data comes from
 // /sys/class/dmi/id/* through the collector's FS (no root needed). macOS has no SMBIOS
 // equivalent, so the collector returns an empty Info there. The macOS
-// `hardware` collector (planned) covers that ground.
+// `hardware` collector covers that ground.
 package dmi
 
 import (

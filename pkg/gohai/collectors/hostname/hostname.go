@@ -19,8 +19,8 @@
 // DEALINGS IN THE SOFTWARE.
 
 // Package hostname collects the short hostname, fully qualified domain
-// name, DNS domain, and friendly machine name. Mirrors Ohai's
-// `hostname -s` + `hostname` + DNS-canonicalization methodology; FQDN
+// name, DNS domain, and machine name (the output of `hostname`). Mirrors
+// Ohai's `hostname -s` + `hostname` + DNS-canonicalization methodology; FQDN
 // canonicalization tolerates transient resolver failures by retrying
 // the forward+reverse DNS chain up to three times before falling back
 // to the short hostname.
@@ -103,8 +103,8 @@ func NewWith(
 
 // collectWithExec is the shared Collect body. Linux and Darwin run
 // the exact same commands (`hostname -s` for the short name,
-// `hostname` for the friendly machine name), matching Ohai's linux
-// and darwin branches.
+// `hostname` for the machine name), matching Ohai's linux and darwin
+// branches.
 func collectWithExec(
 	ctx context.Context,
 	exec source.Runner,
