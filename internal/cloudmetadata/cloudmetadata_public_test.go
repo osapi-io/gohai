@@ -518,17 +518,29 @@ func (s *CloudMetadataPublicTestSuite) TestWithTransport() {
 	given := &http.Transport{}
 	shared := cloudmetadata.TransportOf(cloudmetadata.New("http://a.invalid"))
 	tests := []struct {
-		name string
-		rt   http.RoundTripper
-		want http.RoundTripper
+		name         string
+		rt           http.RoundTripper
+		validateFunc func(got http.RoundTripper)
 	}{
-		{name: "a given transport carries the requests", rt: given, want: given},
-		{name: "a nil transport keeps the shared one", rt: nil, want: shared},
+		{
+			name: "a given transport carries the requests",
+			rt:   given,
+			validateFunc: func(got http.RoundTripper) {
+				s.Same(given, got)
+			},
+		},
+		{
+			name: "a nil transport keeps the shared one",
+			rt:   nil,
+			validateFunc: func(got http.RoundTripper) {
+				s.Same(shared, got)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			c := cloudmetadata.New("http://a.invalid", cloudmetadata.WithTransport(tt.rt))
-			s.Same(tt.want, cloudmetadata.TransportOf(c))
+			tt.validateFunc(cloudmetadata.TransportOf(c))
 		})
 	}
 }
