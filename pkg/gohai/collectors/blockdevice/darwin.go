@@ -27,8 +27,8 @@ import (
 )
 
 // Darwin is the macOS variant of the block_device collector. macOS does
-// not expose /sys/block, so this collector returns nil on Darwin, indicating
-// the data is not available on this platform.
+// not expose /sys/block, so Collect returns collector.ErrUnsupported, and
+// the status of the collector is unsupported.
 type Darwin struct {
 	base
 }
@@ -38,7 +38,8 @@ func NewDarwin() *Darwin {
 	return &Darwin{}
 }
 
-// Collect returns nil on macOS, because /sys/block is Linux-only.
+// Collect returns collector.ErrUnsupported, because /sys/block is
+// Linux-only.
 func (d *Darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,

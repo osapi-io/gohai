@@ -24,9 +24,9 @@
 // `SPStorageDataType`, and battery / AC charger info from
 // `SPPowerDataType`. Mirrors Ohai's `darwin/hardware.rb` methodology.
 //
-// Non-Darwin platforms return an empty Info, because this collector has no
-// Linux analogue. Linux hardware identity lives in `dmi`, `cpu`,
-// `memory`, and the planned `pci` / `block_device` collectors.
+// On other platforms the status is unsupported, because this collector
+// has no Linux analogue. Linux hardware identity lives in the `dmi`,
+// `cpu`, `memory`, `pci` and `block_device` collectors.
 package hardware
 
 import (
@@ -130,8 +130,9 @@ func (base) Category() collector.Category { return collector.CategoryHardware }
 func (base) DefaultEnabled() bool         { return false }
 func (base) Dependencies() []string       { return nil }
 
-// New returns the hardware variant for the host OS. Linux returns an
-// empty Info, because this collector is Darwin-only, as in Ohai.
+// New returns the hardware variant for the host OS. The Linux variant
+// returns collector.ErrUnsupported, because this collector is
+// Darwin-only, as in Ohai.
 func New() Collector {
 	return NewWith(source.Sources{})
 }

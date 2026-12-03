@@ -28,7 +28,7 @@ import (
 
 // Darwin is the macOS stub for the grub2 collector. GRUB2 is a
 // Linux/BSD bootloader and is not present on macOS. Collect returns
-// nil, nil.
+// collector.ErrUnsupported.
 type Darwin struct {
 	base
 }
@@ -38,7 +38,8 @@ func NewDarwin() *Darwin {
 	return &Darwin{}
 }
 
-// Collect returns nil on Darwin, because GRUB2 is not available on macOS.
+// Collect returns collector.ErrUnsupported, because GRUB2 is not
+// available on macOS.
 func (d *Darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,

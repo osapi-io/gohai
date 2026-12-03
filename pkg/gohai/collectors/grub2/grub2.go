@@ -19,8 +19,8 @@
 // DEALINGS IN THE SOFTWARE.
 
 // Package grub2 reads the GRUB2 environment block and reports the
-// key=value pairs it contains. On Darwin the collector returns nil
-// gracefully, because GRUB2 is a Linux/BSD bootloader. The collector is
+// key=value pairs it contains. On Darwin the status of the collector is
+// unsupported, because GRUB2 is a Linux/BSD bootloader. The collector is
 // opt-in (DefaultEnabled false) because it requires a GRUB2 install.
 package grub2
 

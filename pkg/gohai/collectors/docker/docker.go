@@ -19,9 +19,9 @@
 // DEALINGS IN THE SOFTWARE.
 
 // Package docker reports Docker server version, containers, and images
-// on the host. If Docker is not on PATH or the daemon is unreachable,
-// Collect returns nil gracefully. Ohai's docker.rb also does
-// not fail the run when Docker is absent.
+// on the host. If the docker command is not on the PATH, Collect returns
+// no fact and no error, as Ohai's docker.rb does not fail the run when
+// Docker is absent. A daemon that does not answer is an error.
 package docker
 
 import (

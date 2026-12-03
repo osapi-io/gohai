@@ -29,8 +29,9 @@ import (
 // Darwin reports no FIPS data on macOS. Apple's CoreCrypto module is
 // FIPS 140-validated by Apple but there's no kernel-level runtime
 // toggle equivalent to Linux's /proc/sys/crypto/fips_enabled.
-// Collect() returns nil for the facts.FIPS field to match Ohai
-// (which only provides fips on :linux and :windows).
+// Collect returns collector.ErrUnsupported, so the status is unsupported
+// and Facts has no FIPS field, as Ohai gives fips only on :linux and
+// :windows.
 type Darwin struct {
 	base
 }
@@ -40,7 +41,8 @@ func NewDarwin() *Darwin {
 	return &Darwin{}
 }
 
-// Collect returns nil, because darwin has no FIPS facts.
+// Collect returns collector.ErrUnsupported, because darwin has no FIPS
+// facts.
 func (d *Darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,

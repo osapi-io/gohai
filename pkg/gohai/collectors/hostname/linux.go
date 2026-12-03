@@ -33,10 +33,11 @@ import (
 
 // Linux collects hostname facts on Linux. Mirrors Ohai's linux branch:
 // `hostname -s` for the short name, bare `hostname` for machine_name,
-// plus DNS canonicalization for FQDN. When the exec runner is
-// unavailable (or any hostname command fails) we fall back to
-// the kernel's hostname in /proc so minimal containers without
-// util-linux-hostname still produce output.
+// plus DNS canonicalization for FQDN. When there is no exec runner, or
+// hostname is not on the PATH, or it gives no output, the collector reads
+// the kernel's hostname in /proc, so minimal containers without
+// util-linux-hostname still produce output. A hostname command that
+// fails for another reason is an error.
 type Linux struct {
 	base
 

@@ -288,8 +288,8 @@ func (*Metadata) Category() collector.Category { return collector.CategoryCloud 
 // DefaultEnabled returns false, because cloud collectors are opt-in.
 func (*Metadata) DefaultEnabled() bool { return false }
 
-// Dependencies declares dmi, because the DMI pre-check lets us skip the 2s
-// metadata-endpoint timeout on non-GCE hosts. Matches Ohai's
+// Dependencies declares dmi, because the DMI pre-check lets us skip the
+// metadata-endpoint timeout, metadataTimeout, on non-GCE hosts. Matches Ohai's
 // has_gce_dmi? gate in lib/ohai/plugins/gce.rb.
 func (*Metadata) Dependencies() []string { return []string{"dmi"} }
 

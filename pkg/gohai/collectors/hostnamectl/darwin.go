@@ -26,8 +26,9 @@ import (
 	"github.com/osapi-io/gohai/internal/collector"
 )
 
-// Darwin returns nil, because hostnamectl is a Linux systemd tool not
-// present on macOS. Ohai's plugin is linux-only.
+// Darwin is the macOS variant. Its status is unsupported, because
+// hostnamectl is a Linux systemd tool not present on macOS. Ohai's plugin
+// is linux-only.
 type Darwin struct {
 	base
 }
@@ -37,7 +38,7 @@ func NewDarwin() *Darwin {
 	return &Darwin{}
 }
 
-// Collect returns nil on Darwin.
+// Collect returns collector.ErrUnsupported.
 func (d *Darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
