@@ -27,7 +27,8 @@ import (
 )
 
 // Darwin is the macOS variant of the mdadm collector. macOS has no
-// /proc/mdstat or mdadm, so this collector returns nil on Darwin.
+// /proc/mdstat or mdadm, so this collector returns
+// collector.ErrUnsupported on Darwin.
 type Darwin struct {
 	base
 }
@@ -37,7 +38,7 @@ func NewDarwin() *Darwin {
 	return &Darwin{}
 }
 
-// Collect returns nil on macOS, because mdadm is Linux-only.
+// Collect returns collector.ErrUnsupported, because mdadm is Linux-only.
 func (d *Darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,

@@ -20,8 +20,8 @@
 
 // Package livepatch reports the status of kernel livepatches loaded on
 // a Linux host. Each entry under /sys/kernel/livepatch/ represents a
-// loaded patch module. On Darwin the collector returns nil gracefully,
-// kernel livepatching is a Linux-only feature.
+// loaded patch module. Kernel livepatching is a Linux-only feature, so
+// on Darwin the collector gives no fact, with collector.ErrUnsupported.
 package livepatch
 
 import (

@@ -45,8 +45,8 @@ func NewDarwin() *Darwin {
 	return &Darwin{Exec: source.Commands()}
 }
 
-// Collect returns the loaded kext map. A failed kextstat yields an
-// empty Info with no error, matching the silent-on-miss convention.
+// Collect returns the loaded kext map. With no Exec, or a host with no
+// kextstat, the map is empty. A kextstat that runs and fails is an error.
 func (d *Darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,

@@ -40,7 +40,8 @@ import (
 //     applied).
 //   - BuildVersion → Build (e.g., "23E224").
 //
-// When sw_vers fails, the version and the build are empty.
+// A host with no sw_vers leaves the version and the build empty. A
+// sw_vers that runs and fails is an error.
 type Darwin struct {
 	base
 

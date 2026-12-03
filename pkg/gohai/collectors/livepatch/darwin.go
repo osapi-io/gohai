@@ -27,7 +27,8 @@ import (
 )
 
 // Darwin is the macOS stub for the livepatch collector. Kernel
-// livepatching is a Linux-only feature. Collect returns nil, nil.
+// livepatching is a Linux-only feature. Collect returns
+// collector.ErrUnsupported.
 type Darwin struct {
 	base
 }
@@ -37,7 +38,8 @@ func NewDarwin() *Darwin {
 	return &Darwin{}
 }
 
-// Collect returns nil on Darwin, because livepatch is not available on macOS.
+// Collect returns collector.ErrUnsupported, because livepatch is not
+// available on macOS.
 func (d *Darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
