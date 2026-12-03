@@ -29,10 +29,8 @@ import (
 // Darwin is the macOS dmi collector. macOS doesn't expose SMBIOS via
 // the same sysfs mechanism Linux uses; hardware identity on macOS
 // comes from IOKit (`ioreg`) and `system_profiler` instead, covered
-// by the `hardware` collector. Returning an empty Info here keeps
-// the shape consistent across platforms so consumers can safely check
-// `facts.DMI.Product` without a per-OS branch. They get empty
-// strings on macOS.
+// by the `hardware` collector. Collect returns no fact, so the status
+// is absent and Facts has no DMI field on macOS.
 type Darwin struct {
 	base
 }
@@ -42,10 +40,11 @@ func NewDarwin() *Darwin {
 	return &Darwin{}
 }
 
-// Collect returns an empty Info, because macOS has no SMBIOS/DMI surface.
+// Collect returns no fact, because macOS has no SMBIOS/DMI source, so
+// the status is absent.
 func (d *Darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	return &Info{}, nil
+	return nil, nil
 }

@@ -9,8 +9,8 @@ product identity. On Linux, the collector reads `/sys/class/dmi/id/*` through
 its filesystem. Most fields do not need root. `board_serial`, `chassis_serial`,
 `product_serial` and `product_uuid` have mode 0400, so they are `"unknown"` for
 a caller that is not root. macOS has no equivalent of SMBIOS. On macOS, the
-collector returns an empty Info, and the [`hardware`](hardware.md) collector
-gives the macOS hardware identity.
+collector returns no fact, so its status is `absent`, and the
+[`hardware`](hardware.md) collector gives the macOS hardware identity.
 
 The main consumers are the cloud-provider collectors (`gce`, `ec2`, `azure` and
 others). They use `product.name`, `product.vendor_name`, `bios.manufacturer` and
@@ -22,9 +22,8 @@ compliance tools use all the fields to audit a fleet.
 
 On Linux, each section is always there. A field that the host does not expose,
 such as the chassis data of many virtual machines, reads `unknown`. On macOS,
-which has no SMBIOS equivalent, each section is nil. Thus a consumer that runs
-on both must check `facts.DMI.Product != nil` before it dereferences the
-section.
+which has no SMBIOS equivalent, there is no `dmi` fact. Thus a consumer that
+runs on both must check `facts.DMI != nil` before it reads a section.
 
 | Field       | Type         | Description               | Schema mapping                      |
 | ----------- | ------------ | ------------------------- | ----------------------------------- |
@@ -76,11 +75,11 @@ section.
 
 ## Platform support
 
-| Platform | Supported                                      |
-| -------- | ---------------------------------------------- |
-| Linux    | ✅ with `/sys/class/dmi/id/*`                  |
-| macOS    | ✅ returns an empty Info (macOS has no SMBIOS) |
-| Other    | ✅ returns an empty Info                       |
+| Platform | Supported                             |
+| -------- | ------------------------------------- |
+| Linux    | ✅ with `/sys/class/dmi/id/*`         |
+| macOS    | absent: no fact (macOS has no SMBIOS) |
+| Other    | ✅ returns an empty Info              |
 
 ## Example output
 
@@ -103,11 +102,7 @@ section.
 
 ### macOS
 
-```json
-{
-  "dmi": {}
-}
-```
+The output has no `dmi` key, and `_status` has `"dmi": "absent"`.
 
 ## SDK usage
 
@@ -178,8 +173,10 @@ On Linux:
    The other fields are `"unknown"`.
 
 macOS does not make SMBIOS or DMI data available. The Linux DMI driver has no
-Darwin equivalent. The collector returns an empty Info, so consumers can check
-`facts.DMI.Product` without a branch for each OS. The [`hardware`](hardware.md)
+Darwin equivalent. The collector returns no fact, so the status is `absent`, as
+for each other collector whose source the host does not have. The `alibaba`,
+`digitalocean` and `gce` collectors do not probe their metadata service on
+macOS, because those clouds have no macOS hosts. The [`hardware`](hardware.md)
 collector gives the macOS hardware identity through IOKit, `ioreg` and
 `system_profiler`.
 

@@ -221,11 +221,11 @@ func (s *DMIPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "darwin: no DMI",
+			name:    "darwin: no DMI source gives no fact",
 			variant: "darwin",
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
-				s.Equal(&dmi.Info{}, got)
+				s.Exactly(nil, got)
 			},
 		},
 	}

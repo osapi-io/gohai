@@ -21,6 +21,7 @@
 package gce_test
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -192,6 +193,7 @@ func (s *GCEPublicTestSuite) TestCollect() {
 		name         string
 		meta         *metadata
 		prior        collector.PriorResults // defaults to gcePrior() when nil
+		family       string                 // the host's family; "" is debian
 		validateFunc func(any, error, *metadata)
 	}{
 		{
@@ -307,6 +309,16 @@ func (s *GCEPublicTestSuite) TestCollect() {
 			},
 		},
 		{
+			name:   "macOS is not GCE: no request",
+			meta:   &metadata{status: http.StatusOK, body: cannedResponse},
+			family: "darwin",
+			validateFunc: func(out any, err error, m *metadata) {
+				s.Require().NoError(err)
+				s.Exactly(nil, out)
+				s.Empty(m.requests)
+			},
+		},
+		{
 			name: "404 is not GCE",
 			meta: &metadata{status: http.StatusNotFound},
 			validateFunc: func(out any, err error, m *metadata) {
@@ -391,7 +403,7 @@ func (s *GCEPublicTestSuite) TestCollect() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := gce.NewWith(source.Sources{HTTP: tt.meta})
+			c := gce.NewWith(source.Sources{HTTP: tt.meta, Family: cmp.Or(tt.family, "debian")})
 			prior := tt.prior
 			if prior == nil {
 				prior = gcePrior()

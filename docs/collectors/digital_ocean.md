@@ -46,11 +46,11 @@ cloud-init user scripts with credentials. Ohai also removes it.
 
 ## Platform support
 
-| Platform | Supported                            |
-| -------- | ------------------------------------ |
-| Linux    | ✅                                   |
-| macOS    | ✅ (useful only on a DO droplet)     |
-| Other    | ✅ (only meaningful on a DO droplet) |
+| Platform | Supported                                                                   |
+| -------- | --------------------------------------------------------------------------- |
+| Linux    | ✅                                                                          |
+| macOS    | no fact: DigitalOcean has no macOS hosts, so the collector sends no request |
+| Other    | ✅ (only meaningful on a DO droplet)                                        |
 
 ## Example output
 

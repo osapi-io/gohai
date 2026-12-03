@@ -246,6 +246,9 @@ type Metadata struct {
 	// HTTP is the transport of the metadata reads. A nil HTTP is the
 	// shared transport.
 	HTTP http.RoundTripper
+	// darwin is true on macOS. Google Cloud has no macOS instances, so the
+	// collector does not probe the metadata service there.
+	darwin bool
 }
 
 // Collector is the public interface of the gce collector.
@@ -264,7 +267,7 @@ func New() Collector {
 func NewWith(
 	src source.Sources,
 ) Collector {
-	return collector.Wire(&Metadata{}, src)
+	return collector.Wire(&Metadata{darwin: collector.IsDarwin(src)}, src)
 }
 
 // client is the metadata client of c, which reads through c.HTTP.
@@ -303,7 +306,7 @@ func (c *Metadata) Collect(
 	ctx context.Context,
 	prior collector.PriorResults,
 ) (any, error) {
-	if !onGCE(prior) {
+	if c.darwin || !onGCE(prior) {
 		return nil, ctx.Err()
 	}
 	body, err := c.client().Get(ctx, "/?recursive=true")

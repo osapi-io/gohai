@@ -164,6 +164,9 @@ type Metadata struct {
 	// Timeout is the longest that one collection runs, over all of its
 	// requests. Zero is WalkTimeout.
 	Timeout time.Duration
+	// darwin is true on macOS. Alibaba Cloud has no macOS instances, so the
+	// collector does not probe the metadata service there.
+	darwin bool
 }
 
 // Collector is the public interface of the alibaba collector.
@@ -182,7 +185,7 @@ func New() Collector {
 func NewWith(
 	src source.Sources,
 ) Collector {
-	return collector.Wire(&Metadata{}, src)
+	return collector.Wire(&Metadata{darwin: collector.IsDarwin(src)}, src)
 }
 
 // client is the metadata client of c, which reads through c.HTTP.
@@ -216,7 +219,7 @@ func (c *Metadata) Collect(
 	ctx context.Context,
 	prior collector.PriorResults,
 ) (any, error) {
-	if !onAlibaba(prior) {
+	if c.darwin || !onAlibaba(prior) {
 		return nil, ctx.Err()
 	}
 	ctx, cancel := context.WithTimeout(ctx, cmp.Or(c.Timeout, WalkTimeout))

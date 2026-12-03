@@ -21,6 +21,7 @@
 package alibaba_test
 
 import (
+	"cmp"
 	"context"
 	"maps"
 	"net/http"
@@ -172,6 +173,7 @@ func (s *AlibabaPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
 		prior        collector.PriorResults
+		family       string // the host's family; "" is debian
 		tree         map[string]string
 		handler      http.HandlerFunc // overrides tree when set
 		closed       bool
@@ -265,6 +267,15 @@ func (s *AlibabaPublicTestSuite) TestCollect() {
 				}, info)
 
 				s.NotContains(paths, "/user-data")
+			},
+		},
+		{
+			name:   "macOS is not Alibaba: no request",
+			family: "darwin",
+			tree:   treeResponses,
+			validateFunc: func(out any, paths []string) {
+				s.Exactly(nil, out)
+				s.Empty(paths)
 			},
 		},
 		{
@@ -650,7 +661,12 @@ func (s *AlibabaPublicTestSuite) TestCollect() {
 				defer srv.Close()
 			}
 
-			c := alibaba.NewWith(source.Sources{HTTP: sourcetest.Server(srv.URL)})
+			c := alibaba.NewWith(
+				source.Sources{
+					HTTP:   sourcetest.Server(srv.URL),
+					Family: cmp.Or(tt.family, "debian"),
+				},
+			)
 
 			prior := tt.prior
 			if prior == nil {
