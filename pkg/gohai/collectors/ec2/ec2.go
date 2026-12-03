@@ -308,8 +308,6 @@ type Collector interface {
 	collector.Collector
 }
 
-var _ Collector = (*Metadata)(nil)
-
 // New returns the ec2 collector on the real host.
 func New() Collector {
 	return NewWith(source.Sources{})

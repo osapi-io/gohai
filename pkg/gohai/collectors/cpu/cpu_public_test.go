@@ -24,12 +24,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
 	"os/exec"
 	"testing"
 
 	"github.com/avfs/avfs"
-	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
@@ -54,26 +52,28 @@ func TestCPUPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(CPUPublicTestSuite))
 }
 
+// newVulnFS is a fake host with each of entries as a file of the
+// vulnerabilities directory, or no such directory when entries is nil.
+// An empty entries makes the directory with no file, which sourcetest.FS
+// can not.
 func newVulnFS(
 	s *CPUPublicTestSuite,
 	entries map[string]string,
 ) avfs.VFS {
-	f := memfs.New()
-	if entries == nil {
-		return f
-	}
-	s.Require().NoError(f.MkdirAll("/sys/devices/system/cpu/vulnerabilities", 0o755))
+	files := make(map[string]string, len(entries))
 	for name, content := range entries {
-		s.Require().NoError(
-			f.WriteFile(
-				"/sys/devices/system/cpu/vulnerabilities/"+name,
-				[]byte(content),
-				fs.FileMode(0o644),
-			),
-		)
+		files[vulnDir+"/"+name] = content
 	}
+	f := sourcetest.FS(s.T(), files)
+	if entries != nil {
+		s.Require().NoError(f.MkdirAll(vulnDir, 0o755))
+	}
+
 	return f
 }
+
+// vulnDir is the kernel's directory of CPU vulnerability files.
+const vulnDir = "/sys/devices/system/cpu/vulnerabilities"
 
 func noLscpuExec(
 	t *testing.T,
@@ -1156,7 +1156,7 @@ Book(s) per drawer:  1
 			case "linux":
 				fs := tt.fs
 				if fs == nil {
-					fs = memfs.New()
+					fs = sourcetest.FS(s.T(), nil)
 				}
 				for path, content := range map[string]string{"/proc/cpuinfo": tt.cpuinfo, "/proc/stat": tt.stat} {
 					if content != "" {

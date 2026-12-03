@@ -121,13 +121,12 @@ func (s *DiskPublicTestSuite) TestCollect() {
         "BSD Name" = "disk0s1"
 `
 	tests := []struct {
-		name    string
-		variant string
-		files   map[string]string
-		runner  sourcetest.Commands
-		nilExec bool
-		want    *disk.Info
-		wantErr string
+		name         string
+		variant      string
+		files        map[string]string
+		runner       sourcetest.Commands
+		nilExec      bool
+		validateFunc func(any, error)
 	}{
 		{
 			name:    "linux: /proc/diskstats, in file order; a device with no reads or writes is left out",
@@ -137,48 +136,66 @@ func (s *DiskPublicTestSuite) TestCollect() {
 				"   8       1 sda1 1 0 8 1 2 0 16 2 0 3 3\n" +
 				"   7       1 loop1 0 0 0 0 0 0 0 0 0 0 0\n" +
 				"short line\n"},
-			want: &disk.Info{Devices: []disk.Device{
-				{
-					Name: "sda", ReadCount: 100, ReadBytes: 2000 * 512, ReadTime: 30,
-					WriteCount: 50, WriteBytes: 4000 * 512, WriteTime: 70, IOTime: 90,
-				},
-				{
-					Name: "sda1", ReadCount: 1, ReadBytes: 8 * 512, ReadTime: 1,
-					WriteCount: 2, WriteBytes: 16 * 512, WriteTime: 2, IOTime: 3,
-				},
-			}},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&disk.Info{Devices: []disk.Device{
+					{
+						Name: "sda", ReadCount: 100, ReadBytes: 2000 * 512, ReadTime: 30,
+						WriteCount: 50, WriteBytes: 4000 * 512, WriteTime: 70, IOTime: 90,
+					},
+					{
+						Name: "sda1", ReadCount: 1, ReadBytes: 8 * 512, ReadTime: 1,
+						WriteCount: 2, WriteBytes: 16 * 512, WriteTime: 2, IOTime: 3,
+					},
+				}}, got)
+			},
 		},
 		{
 			name:    "linux: no /proc/diskstats gives no devices",
 			variant: "linux",
-			want:    &disk.Info{Devices: []disk.Device{}},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&disk.Info{Devices: []disk.Device{}}, got)
+			},
 		},
 		{
 			name:    "linux: a /proc/diskstats that cannot be read is an error",
 			variant: "linux",
 			files:   map[string]string{"/proc/diskstats/x": ""},
-			wantErr: "read /proc/diskstats: ",
+			validateFunc: func(got any, err error) {
+				s.ErrorContains(err, "read /proc/diskstats: ")
+				s.Exactly(nil, got)
+			},
 		},
 		{
 			name:    "darwin: drivers with media, times in ms",
 			variant: "darwin",
 			runner:  sourcetest.Commands{Out: map[string]string{ioregLine: ioreg}},
-			want: &disk.Info{Devices: []disk.Device{{
-				Name: "disk0", ReadCount: 10, WriteCount: 20, ReadBytes: 4096, WriteBytes: 8192,
-				ReadTime: 3, WriteTime: 5, IOTime: 8,
-			}}},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&disk.Info{Devices: []disk.Device{{
+					Name: "disk0", ReadCount: 10, WriteCount: 20, ReadBytes: 4096, WriteBytes: 8192,
+					ReadTime: 3, WriteTime: 5, IOTime: 8,
+				}}}, got)
+			},
 		},
 		{
 			name:    "darwin: no Exec gives no devices",
 			variant: "darwin",
 			nilExec: true,
-			want:    &disk.Info{Devices: []disk.Device{}},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&disk.Info{Devices: []disk.Device{}}, got)
+			},
 		},
 		{
 			name:    "darwin: ioreg fails",
 			variant: "darwin",
 			runner:  sourcetest.Commands{Err: map[string]error{ioregLine: errors.New("boom")}},
-			wantErr: "ioreg IOBlockStorageDriver: boom",
+			validateFunc: func(got any, err error) {
+				s.ErrorContains(err, "ioreg IOBlockStorageDriver: boom")
+				s.Exactly(nil, got)
+			},
 		},
 	}
 	for _, tt := range tests {
@@ -194,14 +211,7 @@ func (s *DiskPublicTestSuite) TestCollect() {
 				}
 				c = d
 			}
-			got, err := c.Collect(context.Background(), nil)
-			if tt.wantErr != "" {
-				s.ErrorContains(err, tt.wantErr)
-
-				return
-			}
-			s.Require().NoError(err)
-			s.Equal(tt.want, got)
+			tt.validateFunc(c.Collect(context.Background(), nil))
 		})
 	}
 }

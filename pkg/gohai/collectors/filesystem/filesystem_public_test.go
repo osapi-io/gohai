@@ -23,6 +23,7 @@ package filesystem_test
 import (
 	"context"
 	"errors"
+	"strconv"
 	"testing"
 
 	"github.com/avfs/avfs"
@@ -62,54 +63,33 @@ type btrfsBgFixture struct {
 	totalRaw string // overrides total when non-empty
 }
 
-// btrfsFS builds a memfs prepared with /sys/fs/btrfs/<uuid>/allocation/...
-// matching the supplied per-block-group fixtures. Profile subdir is
-// created as an empty directory so detectBtrfsRAID's Stat hits.
+// btrfsFS is a fake host with /sys/fs/btrfs/<uuid>/allocation/... for
+// the given block-group fixtures: the counters through sourcetest.FS, and
+// each profile subdir as an empty directory, which sourcetest.FS can not
+// make, so detectBtrfsRAID's Stat hits.
 func btrfsFS(
 	s *FilesystemPublicTestSuite,
 	uuid string,
 	bgs map[string]btrfsBgFixture,
 ) avfs.VFS {
-	fs := memfs.New()
 	root := "/sys/fs/btrfs/" + uuid + "/allocation"
+	files := map[string]string{}
+	for bg, fix := range bgs {
+		total := strconv.FormatUint(fix.total, 10)
+		if fix.totalRaw != "" {
+			total = fix.totalRaw
+		}
+		files[root+"/"+bg+"/total_bytes"] = total
+		files[root+"/"+bg+"/bytes_used"] = strconv.FormatUint(fix.used, 10)
+	}
+	fs := sourcetest.FS(s.T(), files)
 	s.Require().NoError(fs.MkdirAll(root, 0o755))
 	for bg, fix := range bgs {
-		dir := root + "/" + bg
-		s.Require().NoError(fs.MkdirAll(dir, 0o755))
 		if fix.raid != "" {
-			s.Require().NoError(fs.MkdirAll(dir+"/"+fix.raid, 0o755))
+			s.Require().NoError(fs.MkdirAll(root+"/"+bg+"/"+fix.raid, 0o755))
 		}
-		if fix.totalRaw != "" {
-			s.Require().NoError(fs.WriteFile(dir+"/total_bytes", []byte(fix.totalRaw), 0o644))
-		} else {
-			s.Require().NoError(fs.WriteFile(
-				dir+"/total_bytes",
-				[]byte(strconvBytes(fix.total)),
-				0o644,
-			))
-		}
-		s.Require().NoError(fs.WriteFile(
-			dir+"/bytes_used",
-			[]byte(strconvBytes(fix.used)),
-			0o644,
-		))
 	}
 	return fs
-}
-
-// strconvBytes is a tiny helper to avoid importing strconv here.
-func strconvBytes(
-	n uint64,
-) string {
-	if n == 0 {
-		return "0"
-	}
-	digits := []byte{}
-	for n > 0 {
-		digits = append([]byte{byte('0' + n%10)}, digits...)
-		n /= 10
-	}
-	return string(digits)
 }
 
 // lsblkColumns is the -o list the collector passes to lsblk.

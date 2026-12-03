@@ -89,21 +89,32 @@ func (s *CACertificatesPublicTestSuite) cert(
 
 func (s *CACertificatesPublicTestSuite) TestNew() {
 	tests := []struct {
-		name       string
-		family     string
-		wantDarwin bool
-		wantLayout cacertificates.Layout
+		name         string
+		family       string
+		validateFunc func(cacertificates.Collector)
 	}{
-		{name: "when the host is macOS", family: "darwin", wantDarwin: true},
 		{
-			name:       "when the host is Debian",
-			family:     "debian",
-			wantLayout: cacertificates.LayoutFor("debian"),
+			name:   "when the host is macOS",
+			family: "darwin",
+			validateFunc: func(c cacertificates.Collector) {
+				s.IsType(&cacertificates.Darwin{}, c)
+			},
 		},
 		{
-			name:       "when the host is Red Hat",
-			family:     "rhel",
-			wantLayout: cacertificates.LayoutFor("rhel"),
+			name:   "when the host is Debian",
+			family: "debian",
+			validateFunc: func(c cacertificates.Collector) {
+				s.Require().IsType(&cacertificates.Linux{}, c)
+				s.Equal(cacertificates.LayoutFor("debian"), c.(*cacertificates.Linux).Layout)
+			},
+		},
+		{
+			name:   "when the host is Red Hat",
+			family: "rhel",
+			validateFunc: func(c cacertificates.Collector) {
+				s.Require().IsType(&cacertificates.Linux{}, c)
+				s.Equal(cacertificates.LayoutFor("rhel"), c.(*cacertificates.Linux).Layout)
+			},
 		},
 	}
 
@@ -114,13 +125,7 @@ func (s *CACertificatesPublicTestSuite) TestNew() {
 			s.Equal(collector.CategorySecurity, c.Category())
 			s.False(c.DefaultEnabled())
 			s.Empty(c.Dependencies())
-			if tt.wantDarwin {
-				s.IsType(&cacertificates.Darwin{}, c)
-
-				return
-			}
-			s.Require().IsType(&cacertificates.Linux{}, c)
-			s.Equal(tt.wantLayout, c.(*cacertificates.Linux).Layout)
+			tt.validateFunc(c)
 		})
 	}
 	s.NotNil(cacertificates.New())

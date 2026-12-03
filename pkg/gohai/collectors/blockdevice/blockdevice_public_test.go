@@ -22,10 +22,8 @@ package blockdevice_test
 
 import (
 	"context"
-	"io/fs"
 	"testing"
 
-	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/internal/collector"
@@ -114,75 +112,30 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
 		variant      string
-		setupFS      func() *memfs.MemFS
+		files        map[string]string // device files, by path
+		dirs         []string          // directories that hold no file
+		failRead     []string          // paths whose read fails
+		links        map[string]string // /sys/block links, to their target
 		validateFunc func(any, error)
 	}{
 		{
 			name:    "linux: single disk with full sysfs tree",
 			variant: "linux",
-			setupFS: func() *memfs.MemFS {
-				f := memfs.New()
-				_ = f.MkdirAll("/sys/devices/block/sda/device", 0o755)
-				_ = f.MkdirAll("/sys/devices/block/sda/queue", 0o755)
-				_ = f.WriteFile(
-					"/sys/devices/block/sda/size",
-					[]byte("976773168\n"),
-					fs.FileMode(0o444),
-				)
-				_ = f.WriteFile(
-					"/sys/devices/block/sda/removable",
-					[]byte("0\n"),
-					fs.FileMode(0o444),
-				)
-				_ = f.WriteFile(
-					"/sys/devices/block/sda/queue/rotational",
-					[]byte("1\n"),
-					fs.FileMode(0o444),
-				)
-				_ = f.WriteFile(
-					"/sys/devices/block/sda/queue/physical_block_size",
-					[]byte("512\n"),
-					fs.FileMode(0o444),
-				)
-				_ = f.WriteFile(
-					"/sys/devices/block/sda/queue/logical_block_size",
-					[]byte("512\n"),
-					fs.FileMode(0o444),
-				)
-				_ = f.WriteFile(
-					"/sys/devices/block/sda/device/model",
-					[]byte("WDC WD5000AAKX\n"),
-					fs.FileMode(0o444),
-				)
-				_ = f.WriteFile(
-					"/sys/devices/block/sda/device/vendor",
-					[]byte("ATA     \n"),
-					fs.FileMode(0o444),
-				)
-				_ = f.WriteFile(
-					"/sys/devices/block/sda/device/rev",
-					[]byte("1H15\n"),
-					fs.FileMode(0o444),
-				)
-				_ = f.WriteFile(
-					"/sys/devices/block/sda/device/state",
-					[]byte("running\n"),
-					fs.FileMode(0o444),
-				)
-				_ = f.WriteFile(
-					"/sys/devices/block/sda/device/timeout",
-					[]byte("30\n"),
-					fs.FileMode(0o444),
-				)
-				_ = f.WriteFile(
-					"/sys/devices/block/sda/device/queue_depth",
-					[]byte("32\n"),
-					fs.FileMode(0o444),
-				)
-				sourcetest.Links(s.T(), f, map[string]string{
-					"/sys/block/sda": "/sys/devices/block/sda",
-				})
-				return f
+			files: map[string]string{
+				"/sys/devices/block/sda/size":                      "976773168\n",
+				"/sys/devices/block/sda/removable":                 "0\n",
+				"/sys/devices/block/sda/queue/rotational":          "1\n",
+				"/sys/devices/block/sda/queue/physical_block_size": "512\n",
+				"/sys/devices/block/sda/queue/logical_block_size":  "512\n",
+				"/sys/devices/block/sda/device/model":              "WDC WD5000AAKX\n",
+				"/sys/devices/block/sda/device/vendor":             "ATA     \n",
+				"/sys/devices/block/sda/device/rev":                "1H15\n",
+				"/sys/devices/block/sda/device/state":              "running\n",
+				"/sys/devices/block/sda/device/timeout":            "30\n",
+				"/sys/devices/block/sda/device/queue_depth":        "32\n",
+			},
+			links: map[string]string{
+				"/sys/block/sda": "/sys/devices/block/sda",
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -209,35 +162,16 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 		{
 			name:    "linux: multiple devices sorted by readdir order",
 			variant: "linux",
-			setupFS: func() *memfs.MemFS {
-				f := memfs.New()
-				_ = f.MkdirAll("/sys/devices/block/nvme0n1/queue", 0o755)
-				_ = f.WriteFile(
-					"/sys/devices/block/nvme0n1/size",
-					[]byte("1000215216\n"),
-					fs.FileMode(0o444),
-				)
-				_ = f.WriteFile(
-					"/sys/devices/block/nvme0n1/removable",
-					[]byte("0\n"),
-					fs.FileMode(0o444),
-				)
-				_ = f.WriteFile(
-					"/sys/devices/block/nvme0n1/queue/rotational",
-					[]byte("0\n"),
-					fs.FileMode(0o444),
-				)
-				_ = f.MkdirAll("/sys/devices/block/sda/queue", 0o755)
-				_ = f.WriteFile(
-					"/sys/devices/block/sda/size",
-					[]byte("500107862\n"),
-					fs.FileMode(0o444),
-				)
-				sourcetest.Links(s.T(), f, map[string]string{
-					"/sys/block/nvme0n1": "/sys/devices/block/nvme0n1",
-					"/sys/block/sda":     "/sys/devices/block/sda",
-				})
-				return f
+			files: map[string]string{
+				"/sys/devices/block/nvme0n1/size":             "1000215216\n",
+				"/sys/devices/block/nvme0n1/removable":        "0\n",
+				"/sys/devices/block/nvme0n1/queue/rotational": "0\n",
+				"/sys/devices/block/sda/size":                 "500107862\n",
+			},
+			dirs: []string{"/sys/devices/block/sda/queue"},
+			links: map[string]string{
+				"/sys/block/nvme0n1": "/sys/devices/block/nvme0n1",
+				"/sys/block/sda":     "/sys/devices/block/sda",
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -260,7 +194,6 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 		{
 			name:    "linux: /sys/block absent returns empty list",
 			variant: "linux",
-			setupFS: func() *memfs.MemFS { return memfs.New() },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*blockdevice.Info)
@@ -271,13 +204,9 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 		{
 			name:    "linux: device with no optional sysfs files",
 			variant: "linux",
-			setupFS: func() *memfs.MemFS {
-				f := memfs.New()
-				_ = f.MkdirAll("/sys/devices/block/vda", 0o755)
-				sourcetest.Links(s.T(), f, map[string]string{
-					"/sys/block/vda": "/sys/devices/block/vda",
-				})
-				return f
+			dirs:    []string{"/sys/devices/block/vda"},
+			links: map[string]string{
+				"/sys/block/vda": "/sys/devices/block/vda",
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -291,18 +220,11 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 		{
 			name:    "linux: firmware_rev populated",
 			variant: "linux",
-			setupFS: func() *memfs.MemFS {
-				f := memfs.New()
-				_ = f.MkdirAll("/sys/devices/block/sdb/device", 0o755)
-				_ = f.WriteFile(
-					"/sys/devices/block/sdb/device/firmware_rev",
-					[]byte("GXA2\n"),
-					fs.FileMode(0o444),
-				)
-				sourcetest.Links(s.T(), f, map[string]string{
-					"/sys/block/sdb": "/sys/devices/block/sdb",
-				})
-				return f
+			files: map[string]string{
+				"/sys/devices/block/sdb/device/firmware_rev": "GXA2\n",
+			},
+			links: map[string]string{
+				"/sys/block/sdb": "/sys/devices/block/sdb",
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -316,17 +238,12 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 		{
 			name:    "linux: non-directory entries in /sys/block are skipped",
 			variant: "linux",
-			setupFS: func() *memfs.MemFS {
-				f := memfs.New()
-				_ = f.MkdirAll("/sys/block", 0o755)
-				// Write a regular file alongside a real device dir.
-				_ = f.WriteFile("/sys/block/not_a_device", []byte("x"), fs.FileMode(0o444))
-				_ = f.MkdirAll("/sys/devices/block/sdc", 0o755)
-				_ = f.WriteFile("/sys/devices/block/sdc/size", []byte("1024\n"), fs.FileMode(0o444))
-				sourcetest.Links(s.T(), f, map[string]string{
-					"/sys/block/sdc": "/sys/devices/block/sdc",
-				})
-				return f
+			files: map[string]string{
+				"/sys/block/not_a_device":     "x",
+				"/sys/devices/block/sdc/size": "1024\n",
+			},
+			links: map[string]string{
+				"/sys/block/sdc": "/sys/devices/block/sdc",
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -340,15 +257,12 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 		{
 			name:    "linux: a link in /sys/block to a missing device is skipped",
 			variant: "linux",
-			setupFS: func() *memfs.MemFS {
-				f := memfs.New()
-				_ = f.MkdirAll("/sys/devices/block/sdc", 0o755)
-				_ = f.WriteFile("/sys/devices/block/sdc/size", []byte("1024\n"), fs.FileMode(0o444))
-				sourcetest.Links(s.T(), f, map[string]string{
-					"/sys/block/sdc": "/sys/devices/block/sdc",
-					"/sys/block/sdd": "/sys/devices/block/gone",
-				})
-				return f
+			files: map[string]string{
+				"/sys/devices/block/sdc/size": "1024\n",
+			},
+			links: map[string]string{
+				"/sys/block/sdc": "/sys/devices/block/sdc",
+				"/sys/block/sdd": "/sys/devices/block/gone",
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -362,11 +276,8 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 		{
 			name:    "linux: a /sys/block that cannot be read is an error",
 			variant: "linux",
-			setupFS: func() *memfs.MemFS {
-				f := memfs.New()
-				_ = f.MkdirAll("/sys", 0o755)
-				_ = f.WriteFile("/sys/block", []byte("x"), fs.FileMode(0o444))
-				return f
+			files: map[string]string{
+				"/sys/block": "x",
 			},
 			validateFunc: func(got any, err error) {
 				s.ErrorContains(err, "read /sys/block: ")
@@ -376,14 +287,11 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 		{
 			name:    "linux: a device that cannot be stat is an error",
 			variant: "linux",
-			setupFS: func() *memfs.MemFS {
-				f := memfs.New()
-				_ = f.MkdirAll("/sys/devices", 0o755)
-				_ = f.WriteFile("/sys/devices/block", []byte("x"), fs.FileMode(0o444))
-				sourcetest.Links(s.T(), f, map[string]string{
-					"/sys/block/sde": "/sys/devices/block/sde",
-				})
-				return f
+			files: map[string]string{
+				"/sys/devices/block": "x",
+			},
+			links: map[string]string{
+				"/sys/block/sde": "/sys/devices/block/sde",
 			},
 			validateFunc: func(got any, err error) {
 				s.ErrorContains(err, "stat /sys/block/sde: ")
@@ -393,18 +301,15 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 		{
 			name:    "linux: an attribute that cannot be read keeps the device and the others",
 			variant: "linux",
-			setupFS: func() *memfs.MemFS {
-				f := memfs.New()
-				_ = f.MkdirAll("/sys/devices/block/sdf/device", 0o755)
-				_ = f.WriteFile("/sys/devices/block/sdf/size", []byte("1024\n"), fs.FileMode(0o444))
-				sourcetest.FailRead(s.T(), f, "/sys/devices/block/sdf/removable")
-				_ = f.MkdirAll("/sys/devices/block/sdg/device", 0o755)
-				_ = f.WriteFile("/sys/devices/block/sdg/size", []byte("2048\n"), fs.FileMode(0o444))
-				sourcetest.Links(s.T(), f, map[string]string{
-					"/sys/block/sdf": "/sys/devices/block/sdf",
-					"/sys/block/sdg": "/sys/devices/block/sdg",
-				})
-				return f
+			files: map[string]string{
+				"/sys/devices/block/sdf/size": "1024\n",
+				"/sys/devices/block/sdg/size": "2048\n",
+			},
+			dirs:     []string{"/sys/devices/block/sdf/device", "/sys/devices/block/sdg/device"},
+			failRead: []string{"/sys/devices/block/sdf/removable"},
+			links: map[string]string{
+				"/sys/block/sdf": "/sys/devices/block/sdf",
+				"/sys/block/sdg": "/sys/devices/block/sdg",
 			},
 			validateFunc: func(got any, err error) {
 				s.ErrorContains(err, "read /sys/block/sdf/removable: ")
@@ -419,17 +324,14 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 		{
 			name:    "linux: a device that cannot be stat keeps the others",
 			variant: "linux",
-			setupFS: func() *memfs.MemFS {
-				f := memfs.New()
-				_ = f.MkdirAll("/sys/devices", 0o755)
-				_ = f.WriteFile("/sys/devices/block", []byte("x"), fs.FileMode(0o444))
-				_ = f.MkdirAll("/sys/devices/disk/sdh/device", 0o755)
-				_ = f.WriteFile("/sys/devices/disk/sdh/size", []byte("4096\n"), fs.FileMode(0o444))
-				sourcetest.Links(s.T(), f, map[string]string{
-					"/sys/block/sde": "/sys/devices/block/sde",
-					"/sys/block/sdh": "/sys/devices/disk/sdh",
-				})
-				return f
+			files: map[string]string{
+				"/sys/devices/block":         "x",
+				"/sys/devices/disk/sdh/size": "4096\n",
+			},
+			dirs: []string{"/sys/devices/disk/sdh/device"},
+			links: map[string]string{
+				"/sys/block/sde": "/sys/devices/block/sde",
+				"/sys/block/sdh": "/sys/devices/disk/sdh",
 			},
 			validateFunc: func(got any, err error) {
 				s.ErrorContains(err, "stat /sys/block/sde: ")
@@ -454,7 +356,12 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 			var c blockdevice.Collector
 			switch tt.variant {
 			case "linux":
-				c = &blockdevice.Linux{FS: tt.setupFS()}
+				f := sourcetest.FS(s.T(), tt.files)
+				for _, dir := range tt.dirs {
+					s.Require().NoError(f.MkdirAll(dir, 0o755))
+				}
+				sourcetest.FailRead(s.T(), f, tt.failRead...)
+				c = &blockdevice.Linux{FS: sourcetest.Links(s.T(), f, tt.links)}
 			case "darwin":
 				c = blockdevice.NewDarwin()
 			}

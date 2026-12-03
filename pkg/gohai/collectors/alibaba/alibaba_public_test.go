@@ -40,6 +40,8 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
+var _ collector.Collector = (*alibaba.Metadata)(nil)
+
 func aliPrior() collector.PriorResults {
 	return collector.PriorResults{
 		"dmi": &dmi.Info{Product: &dmi.Product{VendorName: "Alibaba Cloud"}},

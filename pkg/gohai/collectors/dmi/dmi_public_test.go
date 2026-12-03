@@ -26,9 +26,15 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
+	"github.com/osapi-io/gohai/internal/collector"
 	"github.com/osapi-io/gohai/internal/platform"
 	"github.com/osapi-io/gohai/internal/sourcetest"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
+)
+
+var (
+	_ collector.Collector = (*dmi.Linux)(nil)
+	_ collector.Collector = (*dmi.Darwin)(nil)
 )
 
 type DMIPublicTestSuite struct {
