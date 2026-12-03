@@ -22,7 +22,6 @@ package shells_test
 
 import (
 	"context"
-	"io/fs"
 	"strings"
 	"testing"
 
@@ -132,12 +131,9 @@ func (s *ShellsPublicTestSuite) TestCollect() {
 			name:    "linux: canonical /etc/shells",
 			variant: "linux",
 			setupFS: func() avfs.VFS {
-				f := memfs.New()
-				_ = f.MkdirAll("/etc", 0o755)
-				_ = f.WriteFile("/etc/shells",
-					[]byte("# comment\n/bin/sh\n/bin/bash\n\n/usr/bin/zsh\n"),
-					fs.FileMode(0o644))
-				return f
+				return sourcetest.FS(s.T(), map[string]string{
+					"/etc/shells": "# comment\n/bin/sh\n/bin/bash\n\n/usr/bin/zsh\n",
+				})
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -150,12 +146,12 @@ func (s *ShellsPublicTestSuite) TestCollect() {
 			name:    "linux: a line over 64 KiB keeps the shells after it",
 			variant: "linux",
 			setupFS: func() avfs.VFS {
-				f := memfs.New()
-				_ = f.MkdirAll("/etc", 0o755)
-				_ = f.WriteFile("/etc/shells",
-					[]byte("/bin/sh\n# "+strings.Repeat("x", 70000)+"\n/bin/bash\n/bin/zsh\n"),
-					fs.FileMode(0o644))
-				return f
+				return sourcetest.FS(s.T(), map[string]string{
+					"/etc/shells": "/bin/sh\n# " + strings.Repeat(
+						"x",
+						70000,
+					) + "\n/bin/bash\n/bin/zsh\n",
+				})
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -168,12 +164,9 @@ func (s *ShellsPublicTestSuite) TestCollect() {
 			name:    "linux: non-absolute entries skipped",
 			variant: "linux",
 			setupFS: func() avfs.VFS {
-				f := memfs.New()
-				_ = f.MkdirAll("/etc", 0o755)
-				_ = f.WriteFile("/etc/shells",
-					[]byte("/bin/sh\nnologin\nbash\n/bin/zsh\n"),
-					fs.FileMode(0o644))
-				return f
+				return sourcetest.FS(s.T(), map[string]string{
+					"/etc/shells": "/bin/sh\nnologin\nbash\n/bin/zsh\n",
+				})
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -186,12 +179,9 @@ func (s *ShellsPublicTestSuite) TestCollect() {
 			name:    "linux: whitespace trimmed",
 			variant: "linux",
 			setupFS: func() avfs.VFS {
-				f := memfs.New()
-				_ = f.MkdirAll("/etc", 0o755)
-				_ = f.WriteFile("/etc/shells",
-					[]byte("  /bin/bash  \n\t/bin/sh\t\n"),
-					fs.FileMode(0o644))
-				return f
+				return sourcetest.FS(s.T(), map[string]string{
+					"/etc/shells": "  /bin/bash  \n\t/bin/sh\t\n",
+				})
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -204,10 +194,9 @@ func (s *ShellsPublicTestSuite) TestCollect() {
 			name:    "linux: empty file",
 			variant: "linux",
 			setupFS: func() avfs.VFS {
-				f := memfs.New()
-				_ = f.MkdirAll("/etc", 0o755)
-				_ = f.WriteFile("/etc/shells", []byte{}, fs.FileMode(0o644))
-				return f
+				return sourcetest.FS(s.T(), map[string]string{
+					"/etc/shells": "",
+				})
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -249,16 +238,9 @@ func (s *ShellsPublicTestSuite) TestCollect() {
 			name:    "darwin: canonical macOS /etc/shells",
 			variant: "darwin",
 			setupFS: func() avfs.VFS {
-				f := memfs.New()
-				_ = f.MkdirAll("/etc", 0o755)
-				_ = f.WriteFile(
-					"/etc/shells",
-					[]byte(
-						"/bin/bash\n/bin/csh\n/bin/dash\n/bin/ksh\n/bin/sh\n/bin/tcsh\n/bin/zsh\n",
-					),
-					fs.FileMode(0o644),
-				)
-				return f
+				return sourcetest.FS(s.T(), map[string]string{
+					"/etc/shells": "/bin/bash\n/bin/csh\n/bin/dash\n/bin/ksh\n/bin/sh\n/bin/tcsh\n/bin/zsh\n",
+				})
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
