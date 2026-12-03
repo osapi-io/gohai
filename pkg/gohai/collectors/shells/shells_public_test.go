@@ -228,20 +228,20 @@ func (s *ShellsPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: other read error propagated",
+			name:    "linux: an /etc/shells that does not read is an error",
 			variant: "linux",
 			setupFS: func() avfs.VFS { return sourcetest.FailRead(s.T(), memfs.New(), "/etc/shells") },
 			validateFunc: func(got any, err error) {
-				s.Error(err)
+				s.ErrorContains(err, "read /etc/shells")
 				s.Exactly(nil, got)
 			},
 		},
 		{
-			name:    "darwin: other read error propagated",
+			name:    "darwin: an /etc/shells that does not read is an error",
 			variant: "darwin",
 			setupFS: func() avfs.VFS { return sourcetest.FailRead(s.T(), memfs.New(), "/etc/shells") },
 			validateFunc: func(got any, err error) {
-				s.Error(err)
+				s.ErrorContains(err, "read /etc/shells")
 				s.Exactly(nil, got)
 			},
 		},

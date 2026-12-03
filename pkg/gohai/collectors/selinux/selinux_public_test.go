@@ -185,25 +185,29 @@ func (s *SelinuxPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: SELINUX=disabled in the config is disabled, and sestatus does not run",
+			name:    "linux: SELINUX=disabled in the config with an enforcing kernel is enforcing, as the kernel gives the status",
 			variant: "linux",
 			setupFS: func() avfs.VFS {
 				return sourcetest.FS(s.T(), map[string]string{
-					"/etc/selinux/config": "# comment\nSELINUX=disabled\nSELINUXTYPE=targeted\n",
+					"/sys/fs/selinux/enforce": "1\n",
+					"/etc/selinux/config":     "# comment\nSELINUX=disabled\nSELINUXTYPE=targeted\n",
 				})
 			},
 			setupExec: func(ctrl *gomock.Controller) *mocks.MockRunner {
-				return mocks.NewMockRunner(ctrl)
+				m := mocks.NewMockRunner(ctrl)
+				m.EXPECT().
+					Execute(gomock.Any(), "sestatus").
+					Return(nil, fmt.Errorf("exec sestatus: %w", exec.ErrNotFound))
+				return m
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*selinux.Info)
 				s.Require().True(ok)
-				s.Equal("disabled", info.Status)
-				s.Equal("", info.CurrentMode)
+				s.Equal("enabled", info.Status)
+				s.Equal("enforcing", info.CurrentMode)
+				s.Equal("disabled", info.ConfigMode)
 				s.Equal("targeted", info.LoadedPolicyName)
-				s.Equal("", info.MaxKernelPolicyVersion)
-				s.Equal("", info.PolicyVersion)
 			},
 		},
 		{
@@ -435,7 +439,10 @@ func (s *SelinuxPublicTestSuite) TestCollect() {
 			name:    "linux: a sestatus that fails keeps the kernel and config facts",
 			variant: "linux",
 			setupFS: func() avfs.VFS {
-				return sourcetest.FS(s.T(), map[string]string{"/sys/fs/selinux/enforce": "1\n"})
+				return sourcetest.FS(s.T(), map[string]string{
+					"/sys/fs/selinux/enforce": "1\n",
+					"/etc/selinux/config":     "SELINUX=permissive\nSELINUXTYPE=mls\n",
+				})
 			},
 			setupExec: func(ctrl *gomock.Controller) *mocks.MockRunner {
 				m := mocks.NewMockRunner(ctrl)
@@ -451,6 +458,8 @@ func (s *SelinuxPublicTestSuite) TestCollect() {
 				s.Require().NotNil(info)
 				s.Equal("enabled", info.Status)
 				s.Equal("enforcing", info.CurrentMode)
+				s.Equal("permissive", info.ConfigMode)
+				s.Equal("mls", info.LoadedPolicyName)
 			},
 		},
 		{
