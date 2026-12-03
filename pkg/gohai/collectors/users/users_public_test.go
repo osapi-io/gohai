@@ -122,6 +122,31 @@ func (s *UsersPublicTestSuite) TestNew() {
 }
 
 func (s *UsersPublicTestSuite) TestCollect() {
+	// realUsers checks a real host's /etc/passwd and /etc/group, read as
+	// root: every line is an entry, and the lab's user is redacted1, uid
+	// 1000, with the home that the capture scrubbed.
+	realUsers := func(
+		passwd int,
+		group int,
+		home string,
+		admin string,
+		adminGroup users.GroupEntry,
+	) func(any, error) {
+		return func(got any, err error) {
+			s.Require().NoError(err)
+			info := got.(*users.Info)
+			s.Len(info.Passwd, passwd)
+			s.Len(info.Group, group)
+			s.Equal("root", info.CurrentUser)
+			s.Equal(0, info.Passwd["root"].UID)
+			s.Equal("/root", info.Passwd["root"].Dir)
+			s.Equal("/bin/bash", info.Passwd["root"].Shell)
+			s.Equal(1000, info.Passwd["redacted1"].UID)
+			s.Equal(home, info.Passwd["redacted1"].Dir)
+			s.Nil(info.Passwd["root"].Locked)
+			s.Equal(adminGroup, info.Group[admin])
+		}
+	}
 	tests := []struct {
 		name         string
 		variant      string
@@ -135,6 +160,7 @@ func (s *UsersPublicTestSuite) TestCollect() {
 		dscl         string            // dscl output; "" is a dscl that fails
 		dsclLists    map[string]string // output of other dscl lines
 		dsclErrs     map[string]error  // error of other dscl lines
+		host         string            // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
 		{
@@ -694,6 +720,54 @@ func (s *UsersPublicTestSuite) TestCollect() {
 				s.Equal("john", info.CurrentUser)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real /etc/passwd and /etc/group",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: realUsers(
+				35,
+				62,
+				"/home/user2",
+				"sudo",
+				users.GroupEntry{GID: 27, Members: []string{"ubuntu"}},
+			),
+		},
+		{
+			name:    "debian-13: the real /etc/passwd and /etc/group",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: realUsers(
+				30,
+				56,
+				"/home/user2",
+				"sudo",
+				users.GroupEntry{GID: 27, Members: []string{"debian"}},
+			),
+		},
+		{
+			name:    "fedora-42: the real /etc/passwd and /etc/group",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: realUsers(
+				27,
+				47,
+				"/home/user1",
+				"wheel",
+				users.GroupEntry{GID: 10, Members: nil},
+			),
+		},
+		{
+			name:    "opensuse-leap-16.0: the real /etc/passwd and /etc/group",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: realUsers(
+				12,
+				35,
+				"/home/user1",
+				"wheel",
+				users.GroupEntry{GID: 497, Members: nil},
+			),
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
@@ -728,6 +802,8 @@ func (s *UsersPublicTestSuite) TestCollect() {
 			}
 			var c users.Collector
 			switch tt.variant {
+			case "host":
+				c = users.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				c = &users.Linux{
 					FS: sourcetest.FailRead(

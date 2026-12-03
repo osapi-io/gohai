@@ -138,6 +138,7 @@ func (s *TCPublicTestSuite) TestCollect() {
 		name         string
 		variant      string
 		exec         source.Runner
+		host         string // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
 		{
@@ -507,11 +508,39 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 				s.Exactly(nil, got)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real tc -s qdisc show",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*tc.Info)
+				s.Require().Len(info.Interfaces, 4)
+				names := make([]string, 0, len(info.Interfaces))
+				for _, i := range info.Interfaces {
+					names = append(names, i.Name)
+				}
+				s.Equal([]string{"lo", "enp0s1", "docker0", "osapi0"}, names)
+				q := info.Interfaces[1].QDiscs
+				s.Require().Len(q, 1)
+				s.Equal("fq_codel", q[0].Kind)
+				s.Equal("0", q[0].Handle)
+				s.Equal("root", q[0].Parent)
+				s.Equal(&tc.Stats{
+					SentBytes:   332895938,
+					SentPackets: 1004212,
+					Requeues:    33,
+				}, q[0].Stats)
+				s.Equal("noqueue", info.Interfaces[0].QDiscs[0].Kind)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c tc.Collector
 			switch tt.variant {
+			case "host":
+				c = tc.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				c = &tc.Linux{Exec: tt.exec}
 			case "darwin":

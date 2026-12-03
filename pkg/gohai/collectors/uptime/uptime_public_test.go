@@ -127,6 +127,8 @@ func (s *UptimePublicTestSuite) TestCollect() {
 		failRead     []string
 		runner       sourcetest.Commands
 		nilExec      bool
+		now          func() time.Time // the clock of a host row
+		host         string           // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
 		{
@@ -312,11 +314,76 @@ func (s *UptimePublicTestSuite) TestCollect() {
 				s.Exactly(nil, got)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real /proc/uptime and btime",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*uptime.Info)
+				s.Equal(uint64(525881), info.Seconds)
+				s.Equal(uint64(1795815498), info.BootTime)
+				s.Equal(uint64(1043743), info.IdleSeconds)
+			},
+		},
+		{
+			name:    "debian-13: the real /proc/uptime and btime",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*uptime.Info)
+				s.Equal(uint64(601757), info.Seconds)
+				s.Equal(uint64(1795739623), info.BootTime)
+				s.Equal(uint64(1197363), info.IdleSeconds)
+			},
+		},
+		{
+			name:    "fedora-42: the real /proc/uptime and btime",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*uptime.Info)
+				s.Equal(uint64(601749), info.Seconds)
+				s.Equal(uint64(1795739632), info.BootTime)
+				s.Equal(uint64(1195602), info.IdleSeconds)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real /proc/uptime and btime",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*uptime.Info)
+				s.Equal(uint64(605981), info.Seconds)
+				s.Equal(uint64(1795735401), info.BootTime)
+				s.Equal(uint64(1204681), info.IdleSeconds)
+			},
+		},
+		{
+			name:    "macos-26.5: the real sysctl kern.boottime",
+			variant: "host",
+			host:    "testdata/macos-26.5",
+			now:     func() time.Time { return time.Unix(1783933432+3600, 0) },
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*uptime.Info)
+				s.Equal(uint64(1783933432), info.BootTime)
+				s.Equal(uint64(3600), info.Seconds)
+				s.Zero(info.IdleSeconds)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c uptime.Collector
 			switch tt.variant {
+			case "host":
+				src := sourcetest.Host(s.T(), tt.host)
+				src.Now = tt.now
+				c = uptime.NewWith(src)
 			case "linux":
 				f := sourcetest.FS(s.T(), tt.files)
 				c = &uptime.Linux{FS: sourcetest.FailRead(s.T(), f, tt.failRead...)}
