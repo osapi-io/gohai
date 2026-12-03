@@ -29,11 +29,11 @@ The data comes from the network interfaces of the host.
 
 ## Platform support
 
-| Platform | Supported                               |
-| -------- | --------------------------------------- |
-| Linux    | ✅                                      |
-| macOS    | ✅ (returns `nil`, no Linode signature) |
-| Other    | ✅ (returns `nil`, no Linode signature) |
+| Platform | Supported                                                                  |
+| -------- | -------------------------------------------------------------------------- |
+| Linux    | ✅                                                                         |
+| macOS    | no fact: Linode has no macOS hosts, so the collector does not look for one |
+| Other    | ✅ (returns `nil`, no Linode signature)                                    |
 
 ## Example output
 
@@ -85,8 +85,8 @@ signal needs `hostname`.
      another vendor is not a Linode host, even if it uses `mirrors.linode.com`
      or is named under `linode.com`. A DMI with no product table is not a Linode
      host either.
-   - **apt and domain, only when `dmi` did not run.** These are best effort, as
-     in Ohai. Either one makes the host a Linode host:
+   - **apt and domain, only when `dmi` has no fact, and not on macOS.** These
+     are best effort, as in Ohai. Either one makes the host a Linode host:
      - `/etc/apt/sources.list`, or a file in `/etc/apt/sources.list.d`, contains
        `"linode"`. The match is not case-sensitive. Newer images, such as Ubuntu
        24.04 and Debian 13, keep their sources in `sources.list.d/*.sources`.

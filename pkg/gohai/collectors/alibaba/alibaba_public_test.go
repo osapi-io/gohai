@@ -270,8 +270,9 @@ func (s *AlibabaPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:   "macOS is not Alibaba: no request",
+			name:   "macOS with no dmi fact is not Alibaba: no request",
 			family: "darwin",
+			prior:  collector.PriorResults{},
 			tree:   treeResponses,
 			validateFunc: func(out any, paths []string) {
 				s.Exactly(nil, out)

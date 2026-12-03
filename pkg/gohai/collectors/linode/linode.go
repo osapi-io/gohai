@@ -37,6 +37,7 @@ import (
 
 	"github.com/avfs/avfs"
 
+	"github.com/osapi-io/gohai/internal/cloudmetadata"
 	"github.com/osapi-io/gohai/internal/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/hostname"
@@ -86,6 +87,10 @@ type Host struct {
 	// Exec runs `ip -o -4 addr show`, which gives the addresses of eth0
 	// and its eth0:1 alias.
 	Exec source.Runner
+	// Family is the host's family, which NewWith sets. Linode has no macOS
+	// instances, so with no dmi fact on macOS the collector does not look
+	// for one.
+	Family string
 }
 
 // Collector is the public interface of the linode collector.
@@ -127,7 +132,7 @@ func (c *Host) Collect(
 	ctx context.Context,
 	prior collector.PriorResults,
 ) (any, error) {
-	if !onLinode(c.FS, prior) {
+	if !onLinode(c.FS, prior, c.Family) {
 		return nil, ctx.Err()
 	}
 	info := &Info{}
@@ -150,8 +155,9 @@ func (c *Host) Collect(
 // onLinode decides whether the host is a Linode. When dmi ran, its
 // sys_vendor decides alone: "Linode" or "Akamai". A host that uses
 // mirrors.linode.com, or is named under linode.com, is not a Linode
-// because of that. Only when dmi did not run, as when a caller asked
-// for this collector alone, do Ohai's best-effort signals decide:
+// because of that. Only when dmi has no fact, as when a caller asked
+// for this collector alone, do Ohai's best-effort signals decide, and
+// not on macOS, which has no Linode instances (ProbeWithoutDMI):
 //   - /etc/apt/sources.list, or a file in /etc/apt/sources.list.d,
 //     contains "linode" (Ohai's has_linode_apt_repos?, with the
 //     directory of newer images added)
@@ -161,10 +167,14 @@ func (c *Host) Collect(
 func onLinode(
 	fs avfs.VFS,
 	prior collector.PriorResults,
+	fam string,
 ) bool {
 	if d, ok := collector.GetDep[*dmi.Info](prior, "dmi"); ok {
 		return d != nil && d.Product != nil &&
 			slices.Contains(dmiVendorNames, d.Product.VendorName)
+	}
+	if !cloudmetadata.ProbeWithoutDMI(fam) {
+		return false
 	}
 	if aptNamesLinode(fs) {
 		return true

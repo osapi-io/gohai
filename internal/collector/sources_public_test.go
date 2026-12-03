@@ -41,11 +41,12 @@ type SourcesPublicTestSuite struct {
 
 // variant is a collector variant with each source field.
 type variant struct {
-	FS   avfs.VFS
-	Exec source.Runner
-	Now  func() time.Time
-	HTTP http.RoundTripper
-	Name string
+	FS     avfs.VFS
+	Exec   source.Runner
+	Now    func() time.Time
+	HTTP   http.RoundTripper
+	Family string
+	Name   string
 }
 
 // bare is a variant with no source field.
@@ -56,6 +57,9 @@ type wrongType struct{ FS string }
 
 // wrongHTTP is a variant whose HTTP field is not an http.RoundTripper.
 type wrongHTTP struct{ HTTP string }
+
+// wrongFamily is a variant whose Family field is not a string.
+type wrongFamily struct{ Family int }
 
 func (s *SourcesPublicTestSuite) TestFamily() {
 	orig := platform.Detect
@@ -176,6 +180,13 @@ func (s *SourcesPublicTestSuite) TestWire() {
 	now := func() time.Time { return time.Unix(42, 0) }
 	exec := source.Commands()
 	rt := http.DefaultTransport
+	mac := memfs.New()
+	s.Require().NoError(mac.MkdirAll("/System/Library/CoreServices", 0o755))
+	s.Require().NoError(mac.WriteFile(
+		"/System/Library/CoreServices/SystemVersion.plist",
+		[]byte("<plist/>"),
+		0o644,
+	))
 
 	tests := []struct {
 		name         string
@@ -193,6 +204,7 @@ func (s *SourcesPublicTestSuite) TestWire() {
 				s.Equal(exec, v.Exec)
 				s.Equal(rt, v.HTTP)
 				s.Equal(time.Unix(42, 0), v.Now())
+				s.Equal(family.Debian, v.Family)
 				s.Equal("kept", v.Name)
 			},
 		},
@@ -206,6 +218,14 @@ func (s *SourcesPublicTestSuite) TestWire() {
 				s.NotNil(v.Exec)
 				s.NotNil(v.Now)
 				s.Nil(v.HTTP)
+			},
+		},
+		{
+			name: "when src names no family, sets the family that Family gives",
+			c:    &variant{},
+			src:  source.Sources{FS: mac},
+			validateFunc: func(got any) {
+				s.Equal(family.Darwin, got.(*variant).Family)
 			},
 		},
 		{
@@ -306,6 +326,13 @@ func (s *SourcesPublicTestSuite) TestCheckSources() {
 			c:    bare{},
 			validateFunc: func(err error) {
 				s.NoError(err)
+			},
+		},
+		{
+			name: "when the Family field is not a string",
+			c:    &wrongFamily{},
+			validateFunc: func(err error) {
+				s.EqualError(err, "collector_test.wrongFamily.Family is int, not string")
 			},
 		},
 		{

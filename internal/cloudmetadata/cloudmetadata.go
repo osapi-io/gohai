@@ -25,7 +25,8 @@
 // authentication headers (Azure's `Metadata: true`, OCI's
 // `Authorization: Bearer Oracle`), and a typed ErrNotAvailable signal
 // so collectors can short-circuit to a nil result when the host isn't
-// on that provider.
+// on that provider. ProbeWithoutDMI is the one rule for when a collector
+// asks its service with no dmi fact to say the host is on that provider.
 //
 // Tests don't stub this package. They point a Client at an
 // httptest.Server URL and exercise the real HTTP round-trip against

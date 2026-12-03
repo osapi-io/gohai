@@ -164,9 +164,10 @@ type Metadata struct {
 	// Timeout is the longest that one collection runs, over all of its
 	// requests. Zero is WalkTimeout.
 	Timeout time.Duration
-	// darwin is true on macOS. Alibaba Cloud has no macOS instances, so the
-	// collector does not probe the metadata service there.
-	darwin bool
+	// Family is the host's family, which NewWith sets. Alibaba Cloud has no
+	// macOS instances, so with no dmi fact on macOS the collector does not
+	// ask the metadata service.
+	Family string
 }
 
 // Collector is the public interface of the alibaba collector.
@@ -185,7 +186,7 @@ func New() Collector {
 func NewWith(
 	src source.Sources,
 ) Collector {
-	return collector.Wire(&Metadata{darwin: collector.IsDarwin(src)}, src)
+	return collector.Wire(&Metadata{}, src)
 }
 
 // client is the metadata client of c, which reads through c.HTTP.
@@ -219,7 +220,7 @@ func (c *Metadata) Collect(
 	ctx context.Context,
 	prior collector.PriorResults,
 ) (any, error) {
-	if c.darwin || !onAlibaba(prior) {
+	if !onAlibaba(prior, c.Family) {
 		return nil, ctx.Err()
 	}
 	ctx, cancel := context.WithTimeout(ctx, cmp.Or(c.Timeout, WalkTimeout))
@@ -241,14 +242,16 @@ func (c *Metadata) Collect(
 // for the "Alibaba" substring. Fails open when dmi wasn't run.
 func onAlibaba(
 	prior collector.PriorResults,
+	fam string,
 ) bool {
 	info, ok := collector.GetDep[*dmi.Info](prior, "dmi")
-	// When dmi did not run, as when a caller asked for this collector
-	// alone, only the metadata service can tell. A host whose DMI has no
+	// With no dmi fact, as when a caller asked for this collector alone,
+	// only the metadata service can tell, except on macOS, which has no
+	// Alibaba instances (ProbeWithoutDMI). A host whose DMI has no
 	// product table, such as a container or a host with no
 	// /sys/class/dmi, is not this cloud, so it is not probed.
 	if !ok {
-		return true
+		return cloudmetadata.ProbeWithoutDMI(fam)
 	}
 	if info == nil || info.Product == nil {
 		return false

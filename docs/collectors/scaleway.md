@@ -64,11 +64,11 @@ which instances that boot through UEFI or GRUB have, then for the substring
 
 ## Platform support
 
-| Platform | Supported                       |
-| -------- | ------------------------------- |
-| Linux    | ✅                              |
-| macOS    | ✅ (data only on a Scaleway VM) |
-| Other    | ✅ (data only on a Scaleway VM) |
+| Platform | Supported                                                               |
+| -------- | ----------------------------------------------------------------------- |
+| Linux    | ✅                                                                      |
+| macOS    | no fact: Scaleway has no macOS hosts, so the collector sends no request |
+| Other    | ✅ (data only on a Scaleway VM)                                         |
 
 ## Example output
 
@@ -120,8 +120,9 @@ signal.
 1. **Gate.** The collector continues when `dmi.Product.VendorName` contains
    `scaleway`, or when `/proc/cmdline`, read through `FS`, contains
    `"scaleway"`. Both checks are not case-sensitive. The cmdline check is the
-   same as Ohai's `has_scaleway_cmdline?`. Otherwise the collector stops and
-   returns `(nil, nil)`.
+   same as Ohai's `has_scaleway_cmdline?`. On macOS, where `dmi` has no fact,
+   the collector does not read the cmdline, because Scaleway has no macOS hosts.
+   Otherwise the collector stops and returns `(nil, nil)`.
 
 2. **Endpoint.** The collector reads one JSON document from
    `http://169.254.42.42/conf?format=json`.

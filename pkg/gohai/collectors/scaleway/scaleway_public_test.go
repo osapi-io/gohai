@@ -21,6 +21,7 @@
 package scaleway_test
 
 import (
+	"cmp"
 	"context"
 	"net/http"
 	"net/http/httptest"
@@ -104,6 +105,7 @@ func (s *ScalewayPublicTestSuite) TestNew() {
 func (s *ScalewayPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
+		family       string // the host's family; zero is debian
 		cmdline      string
 		noCmdline    bool // if true, point at a nonexistent file
 		prior        collector.PriorResults
@@ -111,6 +113,20 @@ func (s *ScalewayPublicTestSuite) TestCollect() {
 		closed       bool
 		validateFunc func(any, bool, error)
 	}{
+		{
+			name:    "macOS with no dmi fact is not Scaleway: no request",
+			family:  family.Darwin,
+			cmdline: "scaleway boot=local",
+			prior:   collector.PriorResults{},
+			handler: func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte(cannedResponse))
+			},
+			validateFunc: func(out any, httpCalled bool, err error) {
+				s.Require().NoError(err)
+				s.False(httpCalled)
+				s.Exactly(nil, out)
+			},
+		},
 		{
 			name:      "DMI sys_vendor Scaleway, with no cmdline signature, is detected",
 			noCmdline: true,
@@ -277,8 +293,9 @@ func (s *ScalewayPublicTestSuite) TestCollect() {
 			}
 
 			c := scaleway.NewWith(source.Sources{
-				FS:   sourcetest.FS(s.T(), files),
-				HTTP: sourcetest.Server(srv.URL),
+				FS:     sourcetest.FS(s.T(), files),
+				HTTP:   sourcetest.Server(srv.URL),
+				Family: cmp.Or(tt.family, family.Debian),
 			})
 
 			out, err := c.Collect(context.Background(), tt.prior)

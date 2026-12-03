@@ -246,9 +246,10 @@ type Metadata struct {
 	// HTTP is the transport of the metadata reads. A nil HTTP is the
 	// shared transport.
 	HTTP http.RoundTripper
-	// darwin is true on macOS. Google Cloud has no macOS instances, so the
-	// collector does not probe the metadata service there.
-	darwin bool
+	// Family is the host's family, which NewWith sets. Google Cloud has no
+	// macOS instances, so with no dmi fact on macOS the collector does not
+	// ask the metadata service.
+	Family string
 }
 
 // Collector is the public interface of the gce collector.
@@ -267,7 +268,7 @@ func New() Collector {
 func NewWith(
 	src source.Sources,
 ) Collector {
-	return collector.Wire(&Metadata{darwin: collector.IsDarwin(src)}, src)
+	return collector.Wire(&Metadata{}, src)
 }
 
 // client is the metadata client of c, which reads through c.HTTP.
@@ -306,7 +307,7 @@ func (c *Metadata) Collect(
 	ctx context.Context,
 	prior collector.PriorResults,
 ) (any, error) {
-	if c.darwin || !onGCE(prior) {
+	if !onGCE(prior, c.Family) {
 		return nil, ctx.Err()
 	}
 	body, err := c.client().Get(ctx, "/?recursive=true")
@@ -326,17 +327,19 @@ func (c *Metadata) Collect(
 }
 
 // onGCE returns true when the dmi collector's product.name indicates
-// Google Compute Engine. When dmi did not run, as when a caller asked
-// for this collector alone, only the metadata service can tell, so the
-// collector probes it. A host whose DMI has no product table, such as
+// Google Compute Engine. With no dmi fact, as when a caller asked for
+// this collector alone, only the metadata service can tell, so the
+// collector probes it, except on macOS, which has no GCE instances
+// (ProbeWithoutDMI). A host whose DMI has no product table, such as
 // a container or a host with no /sys/class/dmi, is not GCE, so it is
 // not probed.
 func onGCE(
 	prior collector.PriorResults,
+	fam string,
 ) bool {
 	info, ok := collector.GetDep[*dmi.Info](prior, "dmi")
 	if !ok {
-		return true
+		return cloudmetadata.ProbeWithoutDMI(fam)
 	}
 	if info == nil || info.Product == nil {
 		return false

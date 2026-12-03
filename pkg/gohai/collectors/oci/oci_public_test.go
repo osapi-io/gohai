@@ -21,6 +21,7 @@
 package oci_test
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -33,6 +34,7 @@ import (
 	"github.com/osapi-io/gohai/internal/sourcetest"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/oci"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -186,6 +188,7 @@ func statusOn(
 func (s *OCIPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
+		family       string // the host's family; zero is debian
 		prior        collector.PriorResults
 		instance     string
 		vnics        string
@@ -195,6 +198,17 @@ func (s *OCIPublicTestSuite) TestCollect() {
 		cancelOn     string // a path whose request cancels the collection
 		validateFunc func(any, bool, string, error)
 	}{
+		{
+			name:     "macOS with no dmi fact is not OCI: no request",
+			family:   family.Darwin,
+			prior:    collector.PriorResults{},
+			instance: instanceResponse,
+			validateFunc: func(out any, httpCalled bool, _ string, err error) {
+				s.Require().NoError(err)
+				s.False(httpCalled)
+				s.Exactly(nil, out)
+			},
+		},
 		{
 			name:     "happy path populates all three sections",
 			instance: instanceResponse,
@@ -447,7 +461,10 @@ func (s *OCIPublicTestSuite) TestCollect() {
 				defer srv.Close()
 			}
 
-			c := oci.NewWith(source.Sources{HTTP: sourcetest.Server(srv.URL)})
+			c := oci.NewWith(source.Sources{
+				HTTP:   sourcetest.Server(srv.URL),
+				Family: cmp.Or(tt.family, family.Debian),
+			})
 
 			prior := tt.prior
 			if prior == nil {
