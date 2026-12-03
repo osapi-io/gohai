@@ -24,7 +24,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	osexec "os/exec"
+	"os/exec"
 	"strings"
 	"testing"
 
@@ -150,7 +150,7 @@ func (s *RPMPublicTestSuite) TestCollect() {
 				m := mocks.NewMockRunner(ctrl)
 				m.EXPECT().
 					Execute(gomock.Any(), "rpm", "--showrc").
-					Return(nil, fmt.Errorf("exec rpm: %w", osexec.ErrNotFound))
+					Return(nil, fmt.Errorf("exec rpm: %w", exec.ErrNotFound))
 				return m
 			},
 			validateFunc: func(got any, err error) {

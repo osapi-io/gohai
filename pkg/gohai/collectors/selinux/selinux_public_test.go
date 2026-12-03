@@ -24,7 +24,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	osexec "os/exec"
+	"os/exec"
 	"strings"
 	"testing"
 
@@ -222,7 +222,7 @@ func (s *SelinuxPublicTestSuite) TestCollect() {
 				m := mocks.NewMockRunner(ctrl)
 				m.EXPECT().
 					Execute(gomock.Any(), "sestatus").
-					Return(nil, fmt.Errorf("exec sestatus: %w", osexec.ErrNotFound))
+					Return(nil, fmt.Errorf("exec sestatus: %w", exec.ErrNotFound))
 				return m
 			},
 			validateFunc: func(got any, err error) {
@@ -327,7 +327,7 @@ func (s *SelinuxPublicTestSuite) TestCollect() {
 				m := mocks.NewMockRunner(ctrl)
 				m.EXPECT().
 					Execute(gomock.Any(), "sestatus").
-					Return(nil, fmt.Errorf("sestatus: %w", osexec.ErrNotFound))
+					Return(nil, fmt.Errorf("sestatus: %w", exec.ErrNotFound))
 				return m
 			},
 			validateFunc: func(got any, err error) {

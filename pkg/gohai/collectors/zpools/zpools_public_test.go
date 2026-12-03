@@ -24,7 +24,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	osexec "os/exec"
+	"os/exec"
 	"strings"
 	"testing"
 
@@ -288,7 +288,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 			variant: "linux",
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
-					Err: map[string]error{zpoolLine: fmt.Errorf("exec: %w", osexec.ErrNotFound)},
+					Err: map[string]error{zpoolLine: fmt.Errorf("exec: %w", exec.ErrNotFound)},
 				}.Mock(
 					t,
 				)
@@ -353,7 +353,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 			variant: "darwin",
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
-					Err: map[string]error{zpoolLine: fmt.Errorf("exec: %w", osexec.ErrNotFound)},
+					Err: map[string]error{zpoolLine: fmt.Errorf("exec: %w", exec.ErrNotFound)},
 				}.Mock(
 					t,
 				)

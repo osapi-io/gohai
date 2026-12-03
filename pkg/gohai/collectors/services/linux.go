@@ -24,7 +24,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	osexec "os/exec"
+	"os/exec"
 
 	"github.com/avfs/avfs"
 	"github.com/avfs/avfs/vfs/osfs"
@@ -79,7 +79,7 @@ func (l *Linux) Collect(
 		"--plain",
 	)
 	if err != nil {
-		if errors.Is(err, osexec.ErrNotFound) {
+		if errors.Is(err, exec.ErrNotFound) {
 			return &Info{Services: []Service{}}, nil
 		}
 		return nil, fmt.Errorf("systemctl list-units: %w", err)

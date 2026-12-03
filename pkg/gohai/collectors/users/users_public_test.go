@@ -24,7 +24,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	osexec "os/exec"
+	"os/exec"
 	"strconv"
 	"strings"
 	"testing"
@@ -714,7 +714,7 @@ func (s *UsersPublicTestSuite) TestCollect() {
 			if tt.dscl != "" {
 				r.Out[dscl] = tt.dscl
 			} else {
-				r.Err[dscl] = fmt.Errorf("exec dscl: %w", osexec.ErrNotFound)
+				r.Err[dscl] = fmt.Errorf("exec dscl: %w", exec.ErrNotFound)
 			}
 			for line, out := range tt.dsclLists {
 				r.Out[line] = out

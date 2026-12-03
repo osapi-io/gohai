@@ -24,7 +24,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	osexec "os/exec"
+	"os/exec"
 	"strings"
 	"testing"
 
@@ -241,7 +241,7 @@ user-runtime: /run/user/1000
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{
-						systemdPathLine: fmt.Errorf("exec: %w", osexec.ErrNotFound),
+						systemdPathLine: fmt.Errorf("exec: %w", exec.ErrNotFound),
 					},
 				}.Mock(
 					t,

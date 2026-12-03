@@ -24,7 +24,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	osexec "os/exec"
+	"os/exec"
 	"testing"
 
 	"github.com/avfs/avfs/vfs/memfs"
@@ -360,7 +360,7 @@ func (s *ShardPublicTestSuite) TestCollect() {
 			prior: collector.PriorResults{
 				"hostname": &hostname.Info{MachineName: machinename},
 			},
-			ioregErr: fmt.Errorf("ioreg: %w", osexec.ErrNotFound),
+			ioregErr: fmt.Errorf("ioreg: %w", exec.ErrNotFound),
 			spOut:    []byte(sysProfJSON),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -432,7 +432,7 @@ func (s *ShardPublicTestSuite) TestCollect() {
 				"hostname": &hostname.Info{MachineName: machinename},
 			},
 			ioregOut: []byte(`"IOPlatformUUID" = "` + uuid + `"`),
-			spErr:    fmt.Errorf("system_profiler: %w", osexec.ErrNotFound),
+			spErr:    fmt.Errorf("system_profiler: %w", exec.ErrNotFound),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*shard.Info)
