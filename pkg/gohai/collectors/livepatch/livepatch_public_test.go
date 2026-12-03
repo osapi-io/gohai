@@ -137,7 +137,6 @@ func (s *LivepatchPublicTestSuite) TestCollect() {
 		{
 			name:    "darwin: unsupported",
 			variant: "darwin",
-			setupFS: func() avfs.VFS { return memfs.New() },
 			validateFunc: func(got any, err error) {
 				s.Require().ErrorIs(err, collector.ErrUnsupported)
 				s.Exactly(nil, got)

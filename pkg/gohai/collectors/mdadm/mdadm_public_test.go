@@ -525,14 +525,14 @@ func (s *MdadmPublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupFS: func() avfs.VFS { return sourcetest.FailRead(s.T(), memfs.New(), "/proc/mdstat") },
 			setupEx: func(_ *testing.T) *mocks.MockRunner { return nil },
-			validateFunc: func(_ any, err error) {
-				s.Error(err)
+			validateFunc: func(got any, err error) {
+				s.ErrorContains(err, "read /proc/mdstat: ")
+				s.Exactly(nil, got)
 			},
 		},
 		{
 			name:    "darwin: unsupported",
 			variant: "darwin",
-			setupFS: func() avfs.VFS { return memfs.New() },
 			validateFunc: func(got any, err error) {
 				s.Require().ErrorIs(err, collector.ErrUnsupported)
 				s.Exactly(nil, got)

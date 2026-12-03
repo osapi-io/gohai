@@ -425,6 +425,8 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 		exec       source.Runner
 		budget     time.Duration
 		ctx        context.Context
+		// noNIC writes no sysfs speed or duplex for the row's interfaces.
+		noNIC bool
 		// files and runner give a row its host through the sources: the
 		// sysfs and /proc files, and the commands. A row with a runner
 		// does not use the interface seams above.
@@ -436,11 +438,9 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 		validateFunc func(any, error)
 	}{
 		{
-			name:       "darwin: no Exec gives no fact",
-			variant:    "darwin",
-			ifsFn:      canonicalInterfaces,
-			countersFn: zeroCounters,
-			nilExec:    true,
+			name:    "darwin: no Exec gives no fact",
+			variant: "darwin",
+			nilExec: true,
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				s.Exactly(nil, got)
@@ -1039,6 +1039,7 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 				return []tIface{
 					{Index: 1, Name: "eth0.100", MTU: 1500, Flags: []string{"up"}},
 					{Index: 2, Name: "ip6tun0", MTU: 1452, Flags: []string{}},
+					{Index: 3, Name: "xdp_only", MTU: 1500, Flags: []string{"up"}},
 				}, nil
 			},
 			countersFn: zeroCounters,
@@ -1057,13 +1058,15 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 				s.Require().NoError(err)
 				i, ok := got.(*network.Info)
 				s.Require().True(ok)
-				var v, t *network.Interface
+				var v, t, x *network.Interface
 				for j := range i.Interfaces {
 					switch i.Interfaces[j].Name {
 					case "eth0.100":
 						v = &i.Interfaces[j]
 					case "ip6tun0":
 						t = &i.Interfaces[j]
+					case "xdp_only":
+						x = &i.Interfaces[j]
 					}
 				}
 				s.Require().NotNil(v)
@@ -1088,6 +1091,11 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 				s.Equal("65536", t.TunnelInfo.GsoMaxSize)
 				s.Equal("65535", t.TunnelInfo.GsoMaxSegs)
 				s.True(t.TunnelInfo.External)
+
+				s.Require().NotNil(x)
+				s.Equal(&network.XDPInfo{Attached: []network.XDPProgram{
+					{Mode: "xdpdrv", ID: "42", Tag: "deadbeef"},
+				}}, x.XDP)
 			},
 		},
 		{
@@ -1757,6 +1765,7 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 		},
 		{
 			name:       "no sysfs speed or duplex: both empty, Driver from sysfs still works",
+			noNIC:      true,
 			ifsFn:      canonicalInterfaces,
 			countersFn: zeroCounters,
 			fs: sourcetest.Links(s.T(), sourcetest.FS(s.T(), nil), map[string]string{
@@ -1939,8 +1948,9 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 			countersFn: zeroCounters,
 			fs:         sourcetest.FS(s.T(), nil),
 			exec:       ipRouteExec(s.T(), nil, nil, nil, nil),
-			validateFunc: func(_ any, err error) {
-				s.Error(err)
+			validateFunc: func(got any, err error) {
+				s.ErrorContains(err, "read /sys/class/net: ")
+				s.Exactly(nil, got)
 			},
 		},
 		{
@@ -1949,7 +1959,7 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 			ifsFn: func() ([]tIface, error) {
 				return []tIface{
 					{
-						Name: "en0", MTU: 1500, MAC: "aa:bb:cc:dd:ee:ff",
+						Index: 4, Name: "en0", MTU: 1500, MAC: "aa:bb:cc:dd:ee:ff",
 						Flags: []string{"up"},
 						Addrs: []string{"192.168.1.5/24"},
 					},
@@ -1961,7 +1971,16 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 				i, ok := got.(*network.Info)
 				s.Require().True(ok)
 				s.Require().Len(i.Interfaces, 1)
-				s.Equal("en0", i.Interfaces[0].Name)
+				en0 := i.Interfaces[0]
+				s.Equal("en0", en0.Name)
+				s.Equal(4, en0.Number)
+				s.Equal(1500, en0.MTU)
+				s.Equal("aa:bb:cc:dd:ee:ff", en0.MAC)
+				s.Equal([]string{"up"}, en0.Flags)
+				s.Equal("up", en0.State)
+				s.Require().Len(en0.Addresses, 1)
+				s.Equal("192.168.1.5", en0.Addresses[0].Addr)
+				s.Equal(24, en0.Addresses[0].Prefixlen)
 			},
 		},
 		{
@@ -2450,9 +2469,17 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 
 				return
 			}
-			ifs, ifsErr := tt.ifsFn()
-			counters, err := tt.countersFn()
-			s.Require().NoError(err)
+			var ifs []tIface
+			var ifsErr error
+			if tt.ifsFn != nil {
+				ifs, ifsErr = tt.ifsFn()
+			}
+			var counters []tCounters
+			if tt.countersFn != nil {
+				var err error
+				counters, err = tt.countersFn()
+				s.Require().NoError(err)
+			}
 			var c network.Collector
 			switch tt.variant {
 			case "darwin":
@@ -2472,7 +2499,7 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 						tt.fs,
 						ifs,
 						counters,
-						tt.name != "no sysfs speed or duplex: both empty, Driver from sysfs still works",
+						!tt.noNIC,
 					)
 				}
 				var exec source.Runner

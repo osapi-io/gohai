@@ -249,6 +249,8 @@ func (s *MachineIDPublicTestSuite) TestCollect() {
 			got, err := c.Collect(context.Background(), nil)
 			if tt.wantErr != "" {
 				s.ErrorContains(err, tt.wantErr)
+				// An error gives no fact.
+				s.Exactly(nil, got)
 
 				return
 			}

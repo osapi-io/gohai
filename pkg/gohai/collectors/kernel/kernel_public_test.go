@@ -348,9 +348,9 @@ func (s *KernelPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "when the Rosetta sysctl fails, there is no Rosetta",
+			name:    "when sysctl.proc_translated is 0, as for a native process, there is no Rosetta",
 			variant: "darwin",
-			answers: []answer{sysctlKernel(intel, nil), rosetta("", errors.New("no sysctl"))},
+			answers: []answer{sysctlKernel(intel, nil), rosetta("0\n", nil)},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				s.False(got.(*kernel.Info).RosettaTranslated)

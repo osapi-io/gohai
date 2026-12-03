@@ -211,8 +211,9 @@ func (s *InterruptsPublicTestSuite) TestCollect() {
 					"/proc/interrupts",
 				)
 			},
-			validateFunc: func(_ any, err error) {
-				s.Error(err)
+			validateFunc: func(got any, err error) {
+				s.EqualError(err, "read /proc/interrupts: permission denied")
+				s.Exactly(nil, got)
 			},
 		},
 		{
