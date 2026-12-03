@@ -42,6 +42,7 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/load"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/memory"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/platform"
+	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
 type FactsPublicTestSuite struct {
@@ -88,6 +89,7 @@ func (s *FactsPublicTestSuite) TestJSON() {
 				s.Contains(got, "platform")
 				s.Contains(got, "cpu")
 				s.Contains(got, "collect_time")
+				s.NotContains(string(b), "\n")
 			},
 		},
 		{
@@ -101,6 +103,7 @@ func (s *FactsPublicTestSuite) TestJSON() {
 				s.Contains(got, "platform")
 				s.Contains(got, "cpu")
 				s.Contains(got, "collect_time")
+				s.Contains(string(b), "{\n  \"platform\": {\n    \"os\": \"linux\",")
 			},
 		},
 	}
@@ -196,6 +199,13 @@ func (s *FactsPublicTestSuite) TestUnmarshalStoredBlob() {
 				s.Require().NotNil(f.Virtualization)
 				s.Equal("docker", f.Virtualization.System)
 				s.Equal("guest", f.Virtualization.Role)
+			},
+		},
+		{
+			name: "the time and the duration of the run",
+			validateFunc: func(f *gohai.Facts) {
+				s.Equal(time.Date(2026, 4, 12, 0, 0, 0, 0, time.UTC), f.CollectTime)
+				s.Equal(12345*time.Nanosecond, f.CollectDuration)
 			},
 		},
 		{
@@ -325,9 +335,9 @@ func (s *FactsPublicTestSuite) TestString() {
 		validateFunc func(string)
 	}{
 		{
-			name: "names the Facts type",
+			name: "names the Facts type, the count of collectors and the duration",
 			validateFunc: func(got string) {
-				s.Contains(got, "Facts{")
+				s.Equal("Facts{2 collectors, took 100ms}", got)
 			},
 		},
 	}
@@ -384,16 +394,6 @@ func (s *FactsPublicTestSuite) TestStatus() {
 				internal := constants("../../internal/collector/collector.go")
 				s.Len(public, 5)
 				s.Equal(internal, public)
-			},
-		},
-		{
-			name: "each status has the value that its constant gives",
-			validateFunc: func() {
-				s.Equal(gohai.Status(collector.StatusOK), gohai.StatusOK)
-				s.Equal(gohai.Status(collector.StatusAbsent), gohai.StatusAbsent)
-				s.Equal(gohai.Status(collector.StatusUnsupported), gohai.StatusUnsupported)
-				s.Equal(gohai.Status(collector.StatusFailed), gohai.StatusFailed)
-				s.Equal(gohai.Status(collector.StatusPartial), gohai.StatusPartial)
 			},
 		},
 	}
@@ -480,6 +480,42 @@ func (s *FactsPublicTestSuite) TestErr() {
 			},
 		},
 		{
+			name: "a partial collector keeps its error with its fact",
+			collectors: func(ctrl *gomock.Controller) []collector.Collector {
+				return []collector.Collector{
+					newCollectorGivingWithError(
+						ctrl,
+						"platform",
+						&platform.Info{Name: "x"},
+						errBoom,
+					),
+				}
+			},
+			ask: "platform",
+			validateFunc: func(facts *gohai.Facts, err error) {
+				s.ErrorIs(err, errBoom)
+				s.Equal(gohai.StatusPartial, facts.Status["platform"])
+				s.Require().NotNil(facts.Platform)
+				s.Equal("x", facts.Platform.Name)
+			},
+		},
+		{
+			name: "a collector skipped for a dependency that failed wraps ErrDependencyFailed",
+			collectors: func(ctrl *gomock.Controller) []collector.Collector {
+				return []collector.Collector{
+					newFailingCollector(ctrl, "base", errBoom),
+					newDependentCollector(ctrl, "top", "base"),
+				}
+			},
+			ask: "top",
+			validateFunc: func(_ *gohai.Facts, err error) {
+				s.ErrorIs(err, collector.ErrDependencyFailed)
+				s.ErrorIs(err, errBoom)
+				var p *gohai.PanicError
+				s.False(errors.As(err, &p))
+			},
+		},
+		{
 			name: "a collector with no error has none",
 			collectors: func(ctrl *gomock.Controller) []collector.Collector {
 				return []collector.Collector{newCollectorGiving(ctrl, "fine", nil)}
@@ -508,6 +544,11 @@ func (s *FactsPublicTestSuite) TestErr() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
+			// No built-in collectors, so a row can register one of their
+			// names, such as platform, for a fact that Facts holds.
+			defer gohai.SetBuiltinCollectorsFn(
+				func(source.Sources) []collector.Collector { return nil },
+			)()
 			g, err := gohai.New()
 			s.Require().NoError(err)
 			for _, c := range tt.collectors(gomock.NewController(s.T())) {

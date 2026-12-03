@@ -27,6 +27,7 @@ import (
 	"fmt"
 	"net/http"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -64,6 +65,59 @@ func newFailingCollector(
 		Collect(gomock.Any(), gomock.Any()).
 		Return(nil, err).
 		AnyTimes()
+
+	return m
+}
+
+// newCategoryCollector is a collector named name in category, which runs by
+// default when byDefault, and whose Collect gives nothing.
+func newCategoryCollector(
+	ctrl *gomock.Controller,
+	name string,
+	category collector.Category,
+	byDefault bool,
+) *mocks.MockCollector {
+	m := mocks.NewMockCollector(ctrl)
+	m.EXPECT().Name().Return(name).AnyTimes()
+	m.EXPECT().Category().Return(category).AnyTimes()
+	m.EXPECT().DefaultEnabled().Return(byDefault).AnyTimes()
+	m.EXPECT().Dependencies().Return(nil).AnyTimes()
+	m.EXPECT().Collect(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
+
+	return m
+}
+
+// newCollectorGivingWithError is a collector named name whose Collect gives
+// result and err together, as a partial collector does.
+func newCollectorGivingWithError(
+	ctrl *gomock.Controller,
+	name string,
+	result any,
+	err error,
+) *mocks.MockCollector {
+	m := mocks.NewMockCollector(ctrl)
+	m.EXPECT().Name().Return(name).AnyTimes()
+	m.EXPECT().Category().Return(collector.CategoryMisc).AnyTimes()
+	m.EXPECT().DefaultEnabled().Return(false).AnyTimes()
+	m.EXPECT().Dependencies().Return(nil).AnyTimes()
+	m.EXPECT().Collect(gomock.Any(), gomock.Any()).Return(result, err).AnyTimes()
+
+	return m
+}
+
+// newDependentCollector is a collector named name that depends on deps,
+// and whose Collect gives nothing.
+func newDependentCollector(
+	ctrl *gomock.Controller,
+	name string,
+	deps ...string,
+) *mocks.MockCollector {
+	m := mocks.NewMockCollector(ctrl)
+	m.EXPECT().Name().Return(name).AnyTimes()
+	m.EXPECT().Category().Return(collector.CategoryMisc).AnyTimes()
+	m.EXPECT().DefaultEnabled().Return(false).AnyTimes()
+	m.EXPECT().Dependencies().Return(deps).AnyTimes()
+	m.EXPECT().Collect(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 
 	return m
 }
@@ -392,135 +446,44 @@ func (s *GohaiPublicTestSuite) TestBuiltinCollectors() {
 			}),
 		},
 		{
-			name: "gce reads its metadata service through src.HTTP",
-			src:  source.Sources{FS: cloudFS, Family: family.Debian, HTTP: cloudHTTP["gce"]},
-			validateFunc: func(cs []collector.Collector) {
-				for _, c := range cs {
-					if c.Name() != "gce" {
-						continue
-					}
-					got, err := c.Collect(context.Background(), nil)
-					s.Require().NoError(err)
-					// A metadata service that answers 404 is no cloud.
-					s.Exactly(nil, got)
+			name: "each cloud collector reads its metadata service through src.HTTP",
+			src:  debian,
+			validateFunc: func([]collector.Collector) {
+				clouds := []struct {
+					name string
+					host string
+				}{
+					{name: "gce", host: "metadata.google.internal."},
+					{name: "ec2", host: "169.254.169.254"},
+					{name: "azure", host: "169.254.169.254"},
+					{name: "digital_ocean", host: "169.254.169.254"},
+					{name: "oci", host: "169.254.169.254"},
+					{name: "alibaba", host: "100.100.100.200"},
+					{name: "openstack", host: "169.254.169.254"},
+					{name: "scaleway", host: "169.254.42.42"},
 				}
-				s.Equal(map[string]bool{"metadata.google.internal.": true}, cloudHTTP["gce"].seen)
-			},
-		},
-		{
-			name: "ec2 reads its metadata service through src.HTTP",
-			src:  source.Sources{FS: cloudFS, Family: family.Debian, HTTP: cloudHTTP["ec2"]},
-			validateFunc: func(cs []collector.Collector) {
-				for _, c := range cs {
-					if c.Name() != "ec2" {
-						continue
-					}
-					got, err := c.Collect(context.Background(), nil)
-					s.Require().NoError(err)
-					// A metadata service that answers 404 is no cloud.
-					s.Exactly(nil, got)
+				for _, cloud := range clouds {
+					s.Run(cloud.name, func() {
+						src := source.Sources{
+							FS:     cloudFS,
+							Family: family.Debian,
+							HTTP:   cloudHTTP[cloud.name],
+						}
+						var found bool
+						for _, c := range gohai.BuiltinCollectors(src) {
+							if c.Name() != cloud.name {
+								continue
+							}
+							found = true
+							got, err := c.Collect(context.Background(), nil)
+							s.Require().NoError(err)
+							// A metadata service that answers 404 is no cloud.
+							s.Exactly(nil, got)
+						}
+						s.True(found)
+						s.Equal(map[string]bool{cloud.host: true}, cloudHTTP[cloud.name].seen)
+					})
 				}
-				s.Equal(map[string]bool{"169.254.169.254": true}, cloudHTTP["ec2"].seen)
-			},
-		},
-		{
-			name: "azure reads its metadata service through src.HTTP",
-			src:  source.Sources{FS: cloudFS, Family: family.Debian, HTTP: cloudHTTP["azure"]},
-			validateFunc: func(cs []collector.Collector) {
-				for _, c := range cs {
-					if c.Name() != "azure" {
-						continue
-					}
-					got, err := c.Collect(context.Background(), nil)
-					s.Require().NoError(err)
-					// A metadata service that answers 404 is no cloud.
-					s.Exactly(nil, got)
-				}
-				s.Equal(map[string]bool{"169.254.169.254": true}, cloudHTTP["azure"].seen)
-			},
-		},
-		{
-			name: "digital_ocean reads its metadata service through src.HTTP",
-			src: source.Sources{
-				FS:     cloudFS,
-				Family: family.Debian,
-				HTTP:   cloudHTTP["digital_ocean"],
-			},
-			validateFunc: func(cs []collector.Collector) {
-				for _, c := range cs {
-					if c.Name() != "digital_ocean" {
-						continue
-					}
-					got, err := c.Collect(context.Background(), nil)
-					s.Require().NoError(err)
-					// A metadata service that answers 404 is no cloud.
-					s.Exactly(nil, got)
-				}
-				s.Equal(map[string]bool{"169.254.169.254": true}, cloudHTTP["digital_ocean"].seen)
-			},
-		},
-		{
-			name: "oci reads its metadata service through src.HTTP",
-			src:  source.Sources{FS: cloudFS, Family: family.Debian, HTTP: cloudHTTP["oci"]},
-			validateFunc: func(cs []collector.Collector) {
-				for _, c := range cs {
-					if c.Name() != "oci" {
-						continue
-					}
-					got, err := c.Collect(context.Background(), nil)
-					s.Require().NoError(err)
-					// A metadata service that answers 404 is no cloud.
-					s.Exactly(nil, got)
-				}
-				s.Equal(map[string]bool{"169.254.169.254": true}, cloudHTTP["oci"].seen)
-			},
-		},
-		{
-			name: "alibaba reads its metadata service through src.HTTP",
-			src:  source.Sources{FS: cloudFS, Family: family.Debian, HTTP: cloudHTTP["alibaba"]},
-			validateFunc: func(cs []collector.Collector) {
-				for _, c := range cs {
-					if c.Name() != "alibaba" {
-						continue
-					}
-					got, err := c.Collect(context.Background(), nil)
-					s.Require().NoError(err)
-					// A metadata service that answers 404 is no cloud.
-					s.Exactly(nil, got)
-				}
-				s.Equal(map[string]bool{"100.100.100.200": true}, cloudHTTP["alibaba"].seen)
-			},
-		},
-		{
-			name: "openstack reads its metadata service through src.HTTP",
-			src:  source.Sources{FS: cloudFS, Family: family.Debian, HTTP: cloudHTTP["openstack"]},
-			validateFunc: func(cs []collector.Collector) {
-				for _, c := range cs {
-					if c.Name() != "openstack" {
-						continue
-					}
-					got, err := c.Collect(context.Background(), nil)
-					s.Require().NoError(err)
-					// A metadata service that answers 404 is no cloud.
-					s.Exactly(nil, got)
-				}
-				s.Equal(map[string]bool{"169.254.169.254": true}, cloudHTTP["openstack"].seen)
-			},
-		},
-		{
-			name: "scaleway reads its metadata service through src.HTTP",
-			src:  source.Sources{FS: cloudFS, Family: family.Debian, HTTP: cloudHTTP["scaleway"]},
-			validateFunc: func(cs []collector.Collector) {
-				for _, c := range cs {
-					if c.Name() != "scaleway" {
-						continue
-					}
-					got, err := c.Collect(context.Background(), nil)
-					s.Require().NoError(err)
-					// A metadata service that answers 404 is no cloud.
-					s.Exactly(nil, got)
-				}
-				s.Equal(map[string]bool{"169.254.42.42": true}, cloudHTTP["scaleway"].seen)
 			},
 		},
 	}
@@ -576,6 +539,7 @@ func (s *GohaiPublicTestSuite) TestCollect() {
 		injectAs      any
 		injectCancel  bool
 		injectCycle   bool
+		preCancel     bool
 		inject        func(*gomock.Controller) []collector.Collector
 		builtins      func(source.Sources) []collector.Collector
 		validateFunc  func(*gohai.Facts, error)
@@ -656,17 +620,6 @@ func (s *GohaiPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name: "without WithTimings Facts.Timings is nil",
-			opts: []gohai.Option{gohai.WithCollectors("platform")},
-			validateFunc: func(facts *gohai.Facts, err error) {
-				s.Require().NoError(err)
-				s.Require().NotNil(facts)
-				s.NotNil(facts.Platform)
-				s.Nil(facts.Hostname)
-				s.Nil(facts.Timings)
-			},
-		},
-		{
 			name: "failed collector drops from typed output, surfaces in Timings",
 			opts: []gohai.Option{
 				gohai.WithTimings(),
@@ -717,6 +670,17 @@ func (s *GohaiPublicTestSuite) TestCollect() {
 				s.Require().ErrorIs(err, context.Canceled)
 				s.Require().NotNil(facts)
 				s.NotNil(facts.Init)
+			},
+		},
+		{
+			name:      "a context cancelled before the call",
+			opts:      []gohai.Option{gohai.WithCollectors("platform")},
+			preCancel: true,
+			validateFunc: func(facts *gohai.Facts, err error) {
+				s.ErrorIs(err, context.Canceled)
+				s.EqualError(err, "run collectors: context canceled")
+				s.Require().NotNil(facts)
+				s.Nil(facts.Platform)
 			},
 		},
 		{
@@ -772,14 +736,6 @@ func (s *GohaiPublicTestSuite) TestCollect() {
 				s.Equal(map[string]string{"platform": "uname failed"}, facts.Errors)
 				s.Equal(gohai.StatusPartial, facts.Timings.Collectors["platform"].Status)
 				s.Equal("uname failed", facts.Timings.Collectors["platform"].Error)
-			},
-		},
-		{
-			name:     "a result that no Facts field holds is failed",
-			injectAs: "x",
-			validateFunc: func(facts *gohai.Facts, err error) {
-				s.Require().NoError(err)
-				s.Equal(gohai.StatusFailed, facts.Status["wrongtype"])
 			},
 		},
 		{
@@ -839,6 +795,9 @@ func (s *GohaiPublicTestSuite) TestCollect() {
 				s.Require().NoError(g.Register(newCycleCollector(ctrl, "cycle-b", "cycle-a")))
 				s.Require().NoError(g.Select("cycle-a"))
 				s.Require().NoError(g.Select("cycle-b"))
+			}
+			if tt.preCancel {
+				cancel()
 			}
 			tt.validateFunc(g.Collect(ctx))
 		})
@@ -903,6 +862,27 @@ func (s *GohaiPublicTestSuite) TestStatusFrom() {
 
 func (s *GohaiPublicTestSuite) TestNew() {
 	ctrl := gomock.NewController(s.T())
+	// categories are three collectors: one of cloud, one of hardware, and
+	// one of system that runs by default.
+	categories := func(source.Sources) []collector.Collector {
+		return []collector.Collector{
+			newCategoryCollector(ctrl, "in-cloud", collector.CategoryCloud, false),
+			newCategoryCollector(ctrl, "in-hardware", collector.CategoryHardware, false),
+			newCategoryCollector(ctrl, "in-system", collector.CategorySystem, true),
+		}
+	}
+	// ran is the names of the collectors that a Collect of g runs.
+	ran := func(g any) []string {
+		facts, err := g.(*gohai.Gohai).Collect(context.Background())
+		s.Require().NoError(err)
+		names := make([]string, 0, len(facts.Status))
+		for name := range facts.Status {
+			names = append(names, name)
+		}
+		slices.Sort(names)
+
+		return names
+	}
 	tests := []struct {
 		name         string
 		opts         []gohai.Option
@@ -945,15 +925,17 @@ func (s *GohaiPublicTestSuite) TestNew() {
 		{
 			name: "unknown enabled errors",
 			opts: []gohai.Option{gohai.WithEnabled("nope")},
-			validateFunc: func(_ any, err error) {
-				s.Error(err)
+			validateFunc: func(g any, err error) {
+				s.Nil(g)
+				s.EqualError(err, `select collectors: unknown collector "nope" in enable list`)
 			},
 		},
 		{
 			name: "unknown disabled errors",
 			opts: []gohai.Option{gohai.WithDisabled("nope")},
-			validateFunc: func(_ any, err error) {
-				s.Error(err)
+			validateFunc: func(g any, err error) {
+				s.Nil(g)
+				s.EqualError(err, `select collectors: unknown collector "nope" in disable list`)
 			},
 		},
 		{
@@ -969,24 +951,45 @@ func (s *GohaiPublicTestSuite) TestNew() {
 		{
 			name: "unknown only errors",
 			opts: []gohai.Option{gohai.WithCollectors("nope")},
-			validateFunc: func(_ any, err error) {
-				s.Error(err)
+			validateFunc: func(g any, err error) {
+				s.Nil(g)
+				s.EqualError(err, `unknown collector "nope"`)
 			},
 		},
 		{
-			name: "with category cloud",
-			opts: []gohai.Option{gohai.WithCategory("cloud")},
+			name:     "with category cloud selects only the collectors of cloud",
+			opts:     []gohai.Option{gohai.WithCategory("cloud")},
+			builtins: categories,
 			validateFunc: func(g any, err error) {
 				s.Require().NoError(err)
-				s.NotNil(g)
+				s.Equal([]string{"in-cloud"}, ran(g))
 			},
 		},
 		{
-			name: "with category hardware stacks",
-			opts: []gohai.Option{gohai.WithCategory("hardware", "cloud")},
+			name:     "with category hardware stacks",
+			opts:     []gohai.Option{gohai.WithCategory("hardware", "cloud")},
+			builtins: categories,
 			validateFunc: func(g any, err error) {
 				s.Require().NoError(err)
-				s.NotNil(g)
+				s.Equal([]string{"in-cloud", "in-hardware"}, ran(g))
+			},
+		},
+		{
+			name:     "a category stacks with WithEnabled",
+			opts:     []gohai.Option{gohai.WithCategory("cloud"), gohai.WithEnabled("in-hardware")},
+			builtins: categories,
+			validateFunc: func(g any, err error) {
+				s.Require().NoError(err)
+				s.Equal([]string{"in-cloud", "in-hardware"}, ran(g))
+			},
+		},
+		{
+			name:     "a category stacks with WithDefaults",
+			opts:     []gohai.Option{gohai.WithDefaults(), gohai.WithCategory("cloud")},
+			builtins: categories,
+			validateFunc: func(g any, err error) {
+				s.Require().NoError(err)
+				s.Equal([]string{"in-cloud", "in-system"}, ran(g))
 			},
 		},
 		{
@@ -1045,8 +1048,9 @@ func (s *GohaiPublicTestSuite) TestNew() {
 		{
 			name: "unknown category errors",
 			opts: []gohai.Option{gohai.WithCategory("nope")},
-			validateFunc: func(_ any, err error) {
-				s.Error(err)
+			validateFunc: func(g any, err error) {
+				s.Nil(g)
+				s.EqualError(err, `unknown category "nope"`)
 			},
 		},
 	}

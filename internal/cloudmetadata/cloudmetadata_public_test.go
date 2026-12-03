@@ -90,6 +90,8 @@ func (s *CloudMetadataPublicTestSuite) TestGet() {
 	// the connections it accepted.
 	var drainURL string
 	var drainConns atomic.Int32
+	// gotHeader is the header of the request that reached the server.
+	var gotHeader http.Header
 
 	tests := []struct {
 		name         string
@@ -149,22 +151,19 @@ func (s *CloudMetadataPublicTestSuite) TestGet() {
 		{
 			name: "default User-Agent is sent when caller doesn't override",
 			setup: func() (string, []cloudmetadata.Option, func()) {
-				var got http.Header
 				srv := newServer(map[string]func(http.ResponseWriter, *http.Request){
 					"/ua": func(w http.ResponseWriter, r *http.Request) {
-						got = r.Header.Clone()
+						gotHeader = r.Header.Clone()
 						_, _ = w.Write([]byte("ok"))
 					},
 				})
-				return srv.URL, nil, func() {
-					srv.Close()
-					s.Equal(cloudmetadata.DefaultUserAgent, got.Get("User-Agent"))
-				}
+				return srv.URL, nil, srv.Close
 			},
 			path: "/ua",
 			validateFunc: func(body []byte, err error) {
 				s.Require().NoError(err)
 				s.Equal("ok", string(body))
+				s.Equal(cloudmetadata.DefaultUserAgent, gotHeader.Get("User-Agent"))
 			},
 		},
 		{
@@ -302,7 +301,8 @@ func (s *CloudMetadataPublicTestSuite) TestGet() {
 			},
 			path: "/x",
 			validateFunc: func(_ []byte, err error) {
-				s.Require().Error(err)
+				s.ErrorContains(err, "read body: simulated read failure")
+				s.NotErrorIs(err, cloudmetadata.ErrNotAvailable)
 			},
 		},
 		{
@@ -406,6 +406,8 @@ func (s *CloudMetadataPublicTestSuite) TestNew() {
 }
 
 func (s *CloudMetadataPublicTestSuite) TestWithHeader() {
+	// got is the header of the request that reached the server.
+	var got http.Header
 	tests := []struct {
 		name         string
 		setup        func() (baseURL string, opts []cloudmetadata.Option, cleanup func())
@@ -415,7 +417,6 @@ func (s *CloudMetadataPublicTestSuite) TestWithHeader() {
 		{
 			name: "each header is sent on every request, and the calls add up",
 			setup: func() (string, []cloudmetadata.Option, func()) {
-				var got http.Header
 				srv := newServer(map[string]func(http.ResponseWriter, *http.Request){
 					"/h": func(w http.ResponseWriter, r *http.Request) {
 						got = r.Header.Clone()
@@ -426,22 +427,19 @@ func (s *CloudMetadataPublicTestSuite) TestWithHeader() {
 					cloudmetadata.WithHeader("Metadata", "true"),
 					cloudmetadata.WithHeader("Authorization", "Bearer Oracle"),
 				}
-				return srv.URL, opts, func() {
-					srv.Close()
-					s.Equal("true", got.Get("Metadata"))
-					s.Equal("Bearer Oracle", got.Get("Authorization"))
-				}
+				return srv.URL, opts, srv.Close
 			},
 			path: "/h",
 			validateFunc: func(body []byte, err error) {
 				s.Require().NoError(err)
 				s.Equal("ok", string(body))
+				s.Equal("true", got.Get("Metadata"))
+				s.Equal("Bearer Oracle", got.Get("Authorization"))
 			},
 		},
 		{
 			name: "a header overrides the default User-Agent",
 			setup: func() (string, []cloudmetadata.Option, func()) {
-				var got http.Header
 				srv := newServer(map[string]func(http.ResponseWriter, *http.Request){
 					"/ua": func(w http.ResponseWriter, r *http.Request) {
 						got = r.Header.Clone()
@@ -451,15 +449,13 @@ func (s *CloudMetadataPublicTestSuite) TestWithHeader() {
 				opts := []cloudmetadata.Option{
 					cloudmetadata.WithHeader("User-Agent", "custom/1.0"),
 				}
-				return srv.URL, opts, func() {
-					srv.Close()
-					s.Equal("custom/1.0", got.Get("User-Agent"))
-				}
+				return srv.URL, opts, srv.Close
 			},
 			path: "/ua",
 			validateFunc: func(body []byte, err error) {
 				s.Require().NoError(err)
 				s.Equal("ok", string(body))
+				s.Equal("custom/1.0", got.Get("User-Agent"))
 			},
 		},
 	}
@@ -587,19 +583,19 @@ func (s *CloudMetadataPublicTestSuite) TestRawGet() {
 
 	tests := []struct {
 		name         string
-		setup        func() (baseURL string, cleanup func())
+		setup        func() (baseURL string, opts []cloudmetadata.Option, cleanup func())
 		path         string
 		validateFunc func([]byte, int, error)
 	}{
 		{
 			name: "200 returns body + status",
-			setup: func() (string, func()) {
+			setup: func() (string, []cloudmetadata.Option, func()) {
 				srv := newServer(map[string]func(http.ResponseWriter, *http.Request){
 					"/ok": func(w http.ResponseWriter, _ *http.Request) {
 						_, _ = w.Write([]byte("hello"))
 					},
 				})
-				return srv.URL, srv.Close
+				return srv.URL, nil, srv.Close
 			},
 			path: "/ok",
 			validateFunc: func(body []byte, status int, err error) {
@@ -610,14 +606,14 @@ func (s *CloudMetadataPublicTestSuite) TestRawGet() {
 		},
 		{
 			name: "400 returns body + status without wrapping ErrNotAvailable",
-			setup: func() (string, func()) {
+			setup: func() (string, []cloudmetadata.Option, func()) {
 				srv := newServer(map[string]func(http.ResponseWriter, *http.Request){
 					"/v": func(w http.ResponseWriter, _ *http.Request) {
 						w.WriteHeader(http.StatusBadRequest)
 						_, _ = w.Write([]byte(`{"newest-versions":["2024-01-01"]}`))
 					},
 				})
-				return srv.URL, srv.Close
+				return srv.URL, nil, srv.Close
 			},
 			path: "/v",
 			validateFunc: func(body []byte, status int, err error) {
@@ -628,46 +624,73 @@ func (s *CloudMetadataPublicTestSuite) TestRawGet() {
 		},
 		{
 			name: "connection refused wraps ErrNotAvailable",
-			setup: func() (string, func()) {
+			setup: func() (string, []cloudmetadata.Option, func()) {
 				srv := newServer(nil)
 				url := srv.URL
 				srv.Close()
-				return url, func() {}
+				return url, nil, func() {}
 			},
 			path: "/x",
-			validateFunc: func(_ []byte, _ int, err error) {
-				s.Require().Error(err)
+			validateFunc: func(body []byte, status int, err error) {
+				s.ErrorIs(err, cloudmetadata.ErrNotAvailable)
+				s.Nil(body)
+				s.Zero(status)
 			},
 		},
 		{
 			name: "invalid URL builds fail before transport",
-			setup: func() (string, func()) {
-				return "http://\x7f", func() {}
+			setup: func() (string, []cloudmetadata.Option, func()) {
+				return "http://\x7f", nil, func() {}
 			},
 			path: "/x",
 			validateFunc: func(_ []byte, _ int, err error) {
-				s.Require().Error(err)
+				s.ErrorContains(err, "build request")
+				s.NotErrorIs(err, cloudmetadata.ErrNotAvailable)
 			},
 		},
 		{
 			name: "body read failure returns non-ErrNotAvailable error",
-			setup: func() (string, func()) {
-				return "http://example.invalid", func() {}
+			setup: func() (string, []cloudmetadata.Option, func()) {
+				opts := []cloudmetadata.Option{
+					cloudmetadata.WithTransport(brokenBodyTransport{}),
+				}
+
+				return "http://example.invalid", opts, func() {}
 			},
 			path: "/x",
-			validateFunc: func(_ []byte, _ int, err error) {
-				s.Require().Error(err)
+			validateFunc: func(_ []byte, status int, err error) {
+				s.ErrorContains(err, "read body: simulated read failure")
+				s.NotErrorIs(err, cloudmetadata.ErrNotAvailable)
+				s.Equal(http.StatusOK, status)
+			},
+		},
+		{
+			name: "a body of more than MaxBody bytes fails",
+			setup: func() (string, []cloudmetadata.Option, func()) {
+				srv := newServer(map[string]func(http.ResponseWriter, *http.Request){
+					"/big": func(w http.ResponseWriter, _ *http.Request) {
+						_, _ = w.Write(make([]byte, cloudmetadata.MaxBody+1))
+					},
+				})
+				return srv.URL, nil, srv.Close
+			},
+			path: "/big",
+			validateFunc: func(body []byte, status int, err error) {
+				s.ErrorContains(err, "read body: body is more than 1048576 bytes")
+				s.NotErrorIs(err, cloudmetadata.ErrNotAvailable)
+				s.Nil(body)
+				s.Equal(http.StatusOK, status)
 			},
 		},
 		{
 			name: "path without leading slash is normalized",
-			setup: func() (string, func()) {
+			setup: func() (string, []cloudmetadata.Option, func()) {
 				srv := newServer(map[string]func(http.ResponseWriter, *http.Request){
 					"/rel": func(w http.ResponseWriter, _ *http.Request) {
 						_, _ = w.Write([]byte("relative-ok"))
 					},
 				})
-				return srv.URL, srv.Close
+				return srv.URL, nil, srv.Close
 			},
 			path: "rel",
 			validateFunc: func(body []byte, status int, err error) {
@@ -678,7 +701,7 @@ func (s *CloudMetadataPublicTestSuite) TestRawGet() {
 		},
 		{
 			name: "a redirect returns its status, and is not followed",
-			setup: func() (string, func()) {
+			setup: func() (string, []cloudmetadata.Option, func()) {
 				other := httptest.NewServer(
 					http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 						hits++
@@ -690,7 +713,7 @@ func (s *CloudMetadataPublicTestSuite) TestRawGet() {
 					},
 				})
 
-				return srv.URL, func() {
+				return srv.URL, nil, func() {
 					srv.Close()
 					other.Close()
 				}
@@ -705,13 +728,8 @@ func (s *CloudMetadataPublicTestSuite) TestRawGet() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			baseURL, cleanup := tt.setup()
+			baseURL, opts, cleanup := tt.setup()
 			defer cleanup()
-
-			opts := []cloudmetadata.Option(nil)
-			if tt.name == "body read failure returns non-ErrNotAvailable error" {
-				opts = append(opts, cloudmetadata.WithTransport(brokenBodyTransport{}))
-			}
 
 			client := cloudmetadata.New(baseURL, opts...)
 			tt.validateFunc(client.RawGet(context.Background(), tt.path))
@@ -773,6 +791,26 @@ func (s *CloudMetadataPublicTestSuite) TestLookup() {
 			},
 		},
 		{
+			name: "a redirect is a StatusError, because it is not followed",
+			setup: func() (string, func()) {
+				srv := newServer(map[string]func(http.ResponseWriter, *http.Request){
+					"/doc": func(w http.ResponseWriter, r *http.Request) {
+						http.Redirect(w, r, "/elsewhere", http.StatusFound)
+					},
+				})
+				return srv.URL, srv.Close
+			},
+			validateFunc: func(body []byte, err error) {
+				var se *cloudmetadata.StatusError
+				s.Require().ErrorAs(err, &se)
+				s.Equal(http.StatusFound, se.Status)
+				s.Equal("/doc", se.Path)
+				s.NotErrorIs(err, cloudmetadata.ErrNotAvailable)
+				s.False(cloudmetadata.ClientError(err))
+				s.Nil(body)
+			},
+		},
+		{
 			name: "403 is a client error that is not ErrNotAvailable",
 			setup: func() (string, func()) {
 				srv := newServer(map[string]func(http.ResponseWriter, *http.Request){
@@ -816,6 +854,8 @@ func (s *CloudMetadataPublicTestSuite) TestLookup() {
 }
 
 func (s *CloudMetadataPublicTestSuite) TestPut() {
+	// gotHdr and gotMethod are what reached the server.
+	var gotHdr, gotMethod string
 	tests := []struct {
 		name         string
 		setup        func() (baseURL string, cleanup func())
@@ -825,8 +865,6 @@ func (s *CloudMetadataPublicTestSuite) TestPut() {
 		{
 			name: "200 with extra headers forwards the headers",
 			setup: func() (string, func()) {
-				var gotHdr string
-				var gotMethod string
 				srv := newServer(map[string]func(http.ResponseWriter, *http.Request){
 					"/token": func(w http.ResponseWriter, r *http.Request) {
 						gotHdr = r.Header.Get("X-TTL")
@@ -834,16 +872,14 @@ func (s *CloudMetadataPublicTestSuite) TestPut() {
 						_, _ = w.Write([]byte("TOKEN123"))
 					},
 				})
-				return srv.URL, func() {
-					srv.Close()
-					s.Equal("60", gotHdr)
-					s.Equal(http.MethodPut, gotMethod)
-				}
+				return srv.URL, srv.Close
 			},
 			headers: map[string]string{"X-TTL": "60"},
 			validateFunc: func(body []byte, err error) {
 				s.Require().NoError(err)
 				s.Equal("TOKEN123", string(body))
+				s.Equal("60", gotHdr)
+				s.Equal(http.MethodPut, gotMethod)
 			},
 		},
 		{
@@ -852,8 +888,26 @@ func (s *CloudMetadataPublicTestSuite) TestPut() {
 				srv := newServer(nil)
 				return srv.URL, srv.Close
 			},
-			validateFunc: func(_ []byte, err error) {
-				s.Require().Error(err)
+			validateFunc: func(body []byte, err error) {
+				s.ErrorIs(err, cloudmetadata.ErrNotAvailable)
+				s.ErrorContains(err, "unexpected status 404 from /token")
+				s.Nil(body)
+			},
+		},
+		{
+			name: "5xx wraps ErrNotAvailable",
+			setup: func() (string, func()) {
+				srv := newServer(map[string]func(http.ResponseWriter, *http.Request){
+					"/token": func(w http.ResponseWriter, _ *http.Request) {
+						w.WriteHeader(http.StatusServiceUnavailable)
+					},
+				})
+				return srv.URL, srv.Close
+			},
+			validateFunc: func(body []byte, err error) {
+				s.ErrorIs(err, cloudmetadata.ErrNotAvailable)
+				s.ErrorContains(err, "unexpected status 503 from /token")
+				s.Nil(body)
 			},
 		},
 	}
@@ -905,17 +959,32 @@ func (s *CloudMetadataPublicTestSuite) TestGetJSON() {
 				return srv.URL, srv.Close
 			},
 			validateFunc: func(_ payload, err error) {
-				s.Require().Error(err)
+				s.ErrorContains(err, "decode json from /m")
+				s.NotErrorIs(err, cloudmetadata.ErrNotAvailable)
+			},
+		},
+		{
+			name: "a status that is not 2xx propagates ErrNotAvailable",
+			setup: func() (string, func()) {
+				srv := newServer(nil)
+				return srv.URL, srv.Close
+			},
+			validateFunc: func(_ payload, err error) {
+				s.ErrorIs(err, cloudmetadata.ErrNotAvailable)
+				s.ErrorContains(err, "unexpected status 404 from /m")
 			},
 		},
 		{
 			name: "transport failure propagates ErrNotAvailable",
 			setup: func() (string, func()) {
 				srv := newServer(nil)
-				return srv.URL, srv.Close
+				url := srv.URL
+				srv.Close()
+				return url, func() {}
 			},
-			validateFunc: func(_ payload, err error) {
-				s.Require().Error(err)
+			validateFunc: func(got payload, err error) {
+				s.ErrorIs(err, cloudmetadata.ErrNotAvailable)
+				s.Equal(payload{}, got)
 			},
 		},
 	}
