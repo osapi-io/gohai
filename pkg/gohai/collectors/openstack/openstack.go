@@ -389,7 +389,7 @@ func sanitizeKey(
 }
 
 // populateFromTree fills the typed Info fields from the walked tree.
-// Unknown leaves are still preserved under Info.Raw.
+// A leaf that no field names is dropped.
 func populateFromTree(
 	info *Info,
 	tree map[string]any,

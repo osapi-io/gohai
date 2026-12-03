@@ -37,7 +37,7 @@ func NewDarwin() *Darwin {
 	return &Darwin{}
 }
 
-// Collect returns nil on darwin.
+// Collect returns collector.ErrUnsupported on darwin.
 func (d *Darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,

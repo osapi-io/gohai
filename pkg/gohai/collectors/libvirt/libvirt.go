@@ -22,7 +22,8 @@
 // It uses the virsh CLI (part of the libvirt-client / libvirt-bin package)
 // rather than the ruby-libvirt gem used by Ohai, since the Go ecosystem has
 // no maintained libvirt binding with equivalent coverage. When virsh is not on
-// PATH or the connection fails, Collect returns nil with no error.
+// PATH or the daemon is not running, Collect gives no fact. Any other failure
+// of virsh, such as no permission on the daemon's socket, is an error.
 package libvirt
 
 import (

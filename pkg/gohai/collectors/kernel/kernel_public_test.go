@@ -150,8 +150,8 @@ func (s *KernelPublicTestSuite) TestNew() {
 	}
 }
 
-// TestNewWithReadsTheGivenHost: a fake host gives the collector its
-// kernel, not the kernel of the machine that runs the test.
+// TestNewWith checks that a fake host gives the collector its kernel, not
+// the kernel of the machine that runs the test.
 func (s *KernelPublicTestSuite) TestNewWith() {
 	tests := []struct {
 		name         string

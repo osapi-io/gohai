@@ -590,7 +590,8 @@ func ethtoolKey(
 // IPROUTE_INT_REGEX.
 var ipLinkHeaderRE = pattern.New(`^(\d+):\s+([^@:\s]+)`)
 
-// vlanIDRE matches a vlan tag with optional protocol qualifier.
+// vlanIDOnlyRE, vlanProtocolIDRE and vlanFlagsRE match the vlan line of
+// `ip -d link`: the tag alone, the tag with its protocol, and the flags.
 var (
 	vlanIDOnlyRE     = pattern.New(`vlan id (\d+)`)
 	vlanProtocolIDRE = pattern.New(`vlan protocol ([\w.]+) id (\d+)`)
@@ -634,6 +635,14 @@ var tunnelProtoValues = map[string]struct{}{
 	"ip6ip6": {},
 }
 
+// ipLinkAnnotations is what parseIPLinkOutput reads for one interface:
+// its vlan, tunnel and XDP details. Each is nil when the output has none.
+type ipLinkAnnotations struct {
+	VLAN       *VLANInfo
+	TunnelInfo *TunnelInfo
+	XDP        *XDPInfo
+}
+
 // parseIPLinkOutput walks `ip -d link` output and produces a
 // per-interface annotation map. Tracks the "current interface" across
 // lines (each interface is a header line followed by indented
@@ -654,12 +663,6 @@ var tunnelProtoValues = map[string]struct{}{
 //     id N tag X` continuation lines per attached program. The bare
 //     `xdp` mode token is normalized to `xdpdrv` when used as the
 //     attached mode (matches Ohai's "keeping mode as xdpdrv" rule).
-type ipLinkAnnotations struct {
-	VLAN       *VLANInfo
-	TunnelInfo *TunnelInfo
-	XDP        *XDPInfo
-}
-
 func parseIPLinkOutput(
 	raw []byte,
 ) map[string]*ipLinkAnnotations {
@@ -873,8 +876,8 @@ func mergeLinkAttrs(
 
 // parseXDPLine handles the two XDP line shapes: a mode-announcing
 // header and one or more `prog/<mode> id N tag X` attached-program
-// lines. xdpModeTracker carries the per-interface mode state across
-// the multiple lines of an XDP block (the prog line uses the bare
+// lines. xdpMode carries the interface's mode across the lines of an
+// XDP block (the prog line uses the bare
 // `xdp` token to mean "use the announced mode", as in Ohai's
 // "keeping mode as xdpdrv" comment).
 func parseXDPLine(
@@ -938,8 +941,9 @@ var arphrdEncapsulation = map[int]string{
 	776: "6to4",     // ARPHRD_SIT
 }
 
-// isOpenVZAlias reports whether name looks like `<base>:<n>`, the
-// venet0 alias pattern OpenVZ guests use.
+// isOpenVZAlias returns the base of name and true when name looks like
+// `<base>:<n>`, the venet0 alias pattern OpenVZ guests use, and "" and
+// false when it does not.
 func isOpenVZAlias(
 	name string,
 ) (string, bool) {
@@ -954,7 +958,6 @@ func isOpenVZAlias(
 // NICStat captures the per-interface link-layer fields we surface on
 // `Interface.{Driver, Speed, Duplex}`. Speed is a string, such as
 // "1000Mb/s", so it keeps its unit and an "Unknown!" value.
-// Exported so tests can stub the probe via SetNICFn.
 type NICStat struct {
 	Driver string
 	Speed  string
