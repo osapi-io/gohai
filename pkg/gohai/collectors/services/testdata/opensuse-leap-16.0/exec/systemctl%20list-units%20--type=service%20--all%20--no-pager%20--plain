@@ -1,0 +1,120 @@
+UNIT                                     LOAD      ACTIVE   SUB     DESCRIPTION
+apparmor.service                         not-found inactive dead    apparmor.service
+audit-rules.service                      loaded    inactive dead    Load Audit Rules
+auditd.service                           loaded    active   running Security Audit Logging Service
+backup-rpmdb.service                     loaded    inactive dead    Backup RPM database
+backup-sysconfig.service                 loaded    inactive dead    Backup /etc/sysconfig directory
+boot-sysctl.service                      loaded    inactive dead    Apply Kernel Variables for 6.12.0-160000.41-default from /boot
+ca-certificates.service                  loaded    inactive dead    Update system wide CA certificates
+check-battery.service                    loaded    inactive dead    Check if mainboard battery is Ok
+chronyd.service                          loaded    active   running NTP client/server
+cloud-init-local.service                 loaded    inactive dead    Cloud-init: Local Stage (pre-network)
+dbus-broker.service                      loaded    active   running D-Bus System Message Bus
+display-manager.service                  not-found inactive dead    display-manager.service
+dm-event.service                         loaded    inactive dead    Device-mapper event daemon
+docker.service                           loaded    active   running Docker Application Container Engine
+dracut-cmdline.service                   loaded    inactive dead    dracut cmdline hook
+dracut-initqueue.service                 loaded    inactive dead    dracut initqueue hook
+dracut-mount.service                     loaded    inactive dead    dracut mount hook
+dracut-pre-mount.service                 loaded    inactive dead    dracut pre-mount hook
+dracut-pre-pivot.service                 loaded    inactive dead    dracut pre-pivot and cleanup hook
+dracut-pre-trigger.service               loaded    inactive dead    dracut pre-trigger hook
+dracut-pre-udev.service                  loaded    inactive dead    dracut pre-udev hook
+dracut-shutdown-onfailure.service        loaded    inactive dead    Service executing upon dracut-shutdown failure to perform cleanup
+dracut-shutdown.service                  loaded    active   exited  Restore /run/initramfs on shutdown
+ebtables.service                         not-found inactive dead    ebtables.service
+emergency.service                        loaded    inactive dead    Emergency Shell
+firewalld.service                        not-found inactive dead    firewalld.service
+fstrim.service                           loaded    inactive dead    Discard unused blocks on filesystems from /etc/fstab
+getty@tty1.service                       loaded    active   running Getty on tty1
+hv_kvp_daemon.service                    not-found inactive dead    hv_kvp_daemon.service
+initrd-cleanup.service                   loaded    inactive dead    Cleaning Up and Shutting Down Daemons
+initrd-parse-etc.service                 loaded    inactive dead    Mountpoints Configured in the Real Root
+initrd-switch-root.service               loaded    inactive dead    Switch Root
+initrd-udevadm-cleanup-db.service        loaded    inactive dead    Cleanup udev Database
+ip6tables.service                        not-found inactive dead    ip6tables.service
+ipset.service                            not-found inactive dead    ipset.service
+iptables.service                         not-found inactive dead    iptables.service
+issue-generator.service                  loaded    inactive dead    Generate issue file for login session
+jeos-firstboot-snapshot.service          loaded    inactive dead    SUSE JeOS First Boot Wizard - create system snapshot
+jeos-firstboot.service                   loaded    inactive dead    SUSE JeOS First Boot Wizard
+kbdsettings.service                      loaded    active   exited  Apply settings from /etc/sysconfig/keyboard
+kernel-sysctl.service                    loaded    active   exited  Apply Kernel Variables for 6.12.0-160000.41-default
+kmod-static-nodes.service                loaded    active   exited  Create List of Static Device Nodes
+logrotate.service                        loaded    inactive dead    Rotate log files
+lvm2-lvmpolld.service                    loaded    inactive dead    LVM2 poll daemon
+lvm2-monitor.service                     loaded    active   exited  Monitoring of LVM2 mirrors, snapshots etc. using dmeventd or progress polling
+modprobe@configfs.service                loaded    inactive dead    Load Kernel Module configfs
+modprobe@drm.service                     loaded    inactive dead    Load Kernel Module drm
+modprobe@efi_pstore.service              loaded    inactive dead    Load Kernel Module efi_pstore
+modprobe@fuse.service                    loaded    inactive dead    Load Kernel Module fuse
+NetworkManager-wait-online.service       loaded    active   exited  Network Manager Wait Online
+NetworkManager.service                   loaded    active   running Network Manager
+nftables.service                         not-found inactive dead    nftables.service
+ntpd.service                             not-found inactive dead    ntpd.service
+osapi-agent.service                      loaded    active   running osapi agent
+plymouth-quit-wait.service               not-found inactive dead    plymouth-quit-wait.service
+plymouth-start.service                   not-found inactive dead    plymouth-start.service
+rc-local.service                         not-found inactive dead    rc-local.service
+rescue.service                           loaded    inactive dead    Rescue Shell
+serial-getty@hvc0.service                loaded    inactive dead    Serial Getty on hvc0
+serial-getty@ttyAMA0.service             loaded    inactive dead    Serial Getty on ttyAMA0
+serial-getty@ttyS0.service               loaded    inactive dead    Serial Getty on ttyS0
+serial-getty@ttyS1.service               loaded    inactive dead    Serial Getty on ttyS1
+serial-getty@ttyS2.service               loaded    inactive dead    Serial Getty on ttyS2
+soft-reboot-cleanup.service              loaded    active   exited  Cleanup system data after soft-reboot
+sshd.service                             loaded    active   running OpenSSH Daemon
+syslog.service                           not-found inactive dead    syslog.service
+systemd-ask-password-console.service     loaded    inactive dead    Dispatch Password Requests to Console
+systemd-battery-check.service            loaded    inactive dead    Check battery level during early boot
+systemd-binfmt.service                   loaded    inactive dead    Set Up Additional Binary Formats
+systemd-firstboot.service                masked    inactive dead    systemd-firstboot.service
+systemd-fsck-root.service                loaded    active   exited  File System Check on Root Device
+systemd-hibernate-clear.service          loaded    inactive dead    Clear Stale Hibernate Storage Info
+systemd-hibernate-resume.service         loaded    inactive dead    Resume from hibernation
+systemd-hostnamed.service                loaded    inactive dead    Hostname Service
+systemd-hwdb-update.service              loaded    inactive dead    Rebuild Hardware Database
+systemd-journal-catalog-update.service   loaded    inactive dead    Rebuild Journal Catalog
+systemd-journal-flush.service            loaded    active   exited  Flush Journal to Persistent Storage
+systemd-journald.service                 loaded    active   running Journal Service
+systemd-logind.service                   loaded    active   running User Login Management
+systemd-machine-id-commit.service        loaded    inactive dead    Save Transient machine-id to Disk
+systemd-modules-load.service             loaded    inactive dead    Load Kernel Modules
+systemd-oomd.service                     not-found inactive dead    systemd-oomd.service
+systemd-poweroff.service                 loaded    inactive dead    System Power Off
+systemd-pstore.service                   loaded    inactive dead    Platform Persistent Storage Archival
+systemd-quotacheck-root.service          loaded    inactive dead    Root File System Quota Check
+systemd-random-seed.service              loaded    active   exited  Load/Save OS Random Seed
+systemd-remount-fs.service               loaded    active   exited  Remount Root and Kernel File Systems
+systemd-repart.service                   loaded    inactive dead    Repartition Root Disk
+systemd-rfkill.service                   loaded    inactive dead    Load/Save RF Kill Switch Status
+systemd-soft-reboot.service              loaded    inactive dead    Reboot System Userspace
+systemd-sysctl.service                   loaded    active   exited  Apply Kernel Variables
+systemd-sysusers.service                 loaded    inactive dead    Create System Users
+systemd-timesyncd.service                loaded    inactive dead    Network Time Synchronization
+systemd-tmpfiles-clean.service           loaded    inactive dead    Cleanup of Temporary Directories
+systemd-tmpfiles-setup-dev-early.service loaded    active   exited  Create Static Device Nodes in /dev gracefully
+systemd-tmpfiles-setup-dev.service       loaded    active   exited  Create Static Device Nodes in /dev
+systemd-tmpfiles-setup.service           loaded    active   exited  Create System Files and Directories
+systemd-tpm2-setup-early.service         not-found inactive dead    systemd-tpm2-setup-early.service
+systemd-udev-load-credentials.service    loaded    active   exited  Load udev Rules from Credentials
+systemd-udev-settle.service              loaded    inactive dead    Wait for udev To Complete Device Initialization
+systemd-udev-trigger.service             loaded    active   exited  Coldplug All udev Devices
+systemd-udevd.service                    loaded    active   running Rule-based Manager for Device Events and Files
+systemd-update-done.service              loaded    inactive dead    Update is Completed
+systemd-user-sessions.service            loaded    active   exited  Permit User Sessions
+systemd-vconsole-setup.service           loaded    active   exited  Virtual Console Setup
+user-runtime-dir@1000.service            loaded    active   exited  User Runtime Directory /run/user/1000
+user@1000.service                        loaded    active   running User Manager for UID 1000
+wicked.service                           not-found inactive dead    wicked.service
+wtmpdb-rotate.service                    loaded    inactive dead    Rotate wtmpdb
+wtmpdb-update-boot.service               loaded    active   exited  Write boot and shutdown times into wtmpdb
+wtmpdbd.service                          loaded    inactive dead    wtmpdb daemon
+YaST2-Second-Stage.service               not-found inactive dead    YaST2-Second-Stage.service
+
+Legend: LOAD   → Reflects whether the unit definition was properly loaded.
+        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.
+        SUB    → The low-level unit activation state, values depend on unit type.
+
+112 loaded units listed.
+To show all installed unit files use 'systemctl list-unit-files'.

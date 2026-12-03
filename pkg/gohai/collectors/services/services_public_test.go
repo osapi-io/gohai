@@ -25,6 +25,7 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"slices"
 	"strings"
 	"testing"
 
@@ -168,6 +169,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 		variant      string
 		exec         source.Runner
 		noSystemd    bool
+		host         string // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
 		{
@@ -700,11 +702,131 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 				s.Equal([]services.Service{}, info.Services)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real systemctl list-units and list-unit-files",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*services.Info)
+				i := slices.IndexFunc(
+					info.Services,
+					func(v services.Service) bool { return v.Name == "ssh" },
+				)
+				s.Require().GreaterOrEqual(i, 0)
+				s.Equal("running", info.Services[i].State)
+				s.True(info.Services[i].Loaded)
+				s.Equal("disabled", info.Services[i].UnitFileState)
+				s.False(info.Services[i].Enabled)
+				j := slices.IndexFunc(
+					info.Services,
+					func(v services.Service) bool { return v.Name == "systemd-journald" },
+				)
+				s.Require().GreaterOrEqual(j, 0)
+				s.Equal("static", info.Services[j].UnitFileState)
+			},
+		},
+		{
+			name:    "debian-13: the real systemctl list-units and list-unit-files",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*services.Info)
+				i := slices.IndexFunc(
+					info.Services,
+					func(v services.Service) bool { return v.Name == "ssh" },
+				)
+				s.Require().GreaterOrEqual(i, 0)
+				s.Equal("running", info.Services[i].State)
+				s.True(info.Services[i].Loaded)
+				s.Equal("enabled", info.Services[i].UnitFileState)
+				s.True(info.Services[i].Enabled)
+				j := slices.IndexFunc(
+					info.Services,
+					func(v services.Service) bool { return v.Name == "systemd-journald" },
+				)
+				s.Require().GreaterOrEqual(j, 0)
+				s.Equal("static", info.Services[j].UnitFileState)
+				s.False(
+					slices.ContainsFunc(
+						info.Services,
+						func(v services.Service) bool { return v.Name == "sshd" },
+					),
+				)
+			},
+		},
+		{
+			name:    "fedora-42: the real systemctl list-units and list-unit-files",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*services.Info)
+				i := slices.IndexFunc(
+					info.Services,
+					func(v services.Service) bool { return v.Name == "sshd" },
+				)
+				s.Require().GreaterOrEqual(i, 0)
+				s.Equal("running", info.Services[i].State)
+				s.True(info.Services[i].Loaded)
+				s.Equal("enabled", info.Services[i].UnitFileState)
+				s.True(info.Services[i].Enabled)
+				j := slices.IndexFunc(
+					info.Services,
+					func(v services.Service) bool { return v.Name == "systemd-journald" },
+				)
+				s.Require().GreaterOrEqual(j, 0)
+				s.Equal("static", info.Services[j].UnitFileState)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real systemctl list-units and list-unit-files",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*services.Info)
+				i := slices.IndexFunc(
+					info.Services,
+					func(v services.Service) bool { return v.Name == "sshd" },
+				)
+				s.Require().GreaterOrEqual(i, 0)
+				s.Equal("running", info.Services[i].State)
+				s.True(info.Services[i].Loaded)
+				s.Equal("enabled", info.Services[i].UnitFileState)
+				s.True(info.Services[i].Enabled)
+				j := slices.IndexFunc(
+					info.Services,
+					func(v services.Service) bool { return v.Name == "systemd-journald" },
+				)
+				s.Require().GreaterOrEqual(j, 0)
+				s.Equal("static", info.Services[j].UnitFileState)
+			},
+		},
+		{
+			name:    "macos-26.5: the real launchctl print system",
+			variant: "host",
+			host:    "testdata/macos-26.5",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*services.Info)
+				i := slices.IndexFunc(
+					info.Services,
+					func(v services.Service) bool { return v.Name == "com.apple.syslogd" },
+				)
+				s.Require().GreaterOrEqual(i, 0)
+				s.Equal("running", info.Services[i].State)
+				s.Equal("launchd", info.Services[i].Type)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c services.Collector
 			switch tt.variant {
+			case "host":
+				c = services.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				fs := memfs.New()
 				if !tt.noSystemd {

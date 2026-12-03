@@ -23,6 +23,7 @@ package disk_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/suite"
@@ -126,6 +127,7 @@ func (s *DiskPublicTestSuite) TestCollect() {
 		files        map[string]string
 		runner       sourcetest.Commands
 		nilExec      bool
+		host         string // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
 		{
@@ -226,11 +228,107 @@ func (s *DiskPublicTestSuite) TestCollect() {
 				s.Exactly(nil, got)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real /proc/diskstats",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				devs := got.(*disk.Info).Devices
+				names := make([]string, 0, len(devs))
+				for _, d := range devs {
+					names = append(names, d.Name)
+				}
+				s.Equal([]string{"loop0", "vda", "vda1", "vda15", "vda16"}, names)
+				vda := devs[slices.IndexFunc(devs, func(d disk.Device) bool { return d.Name == "vda" })]
+				s.Equal(uint64(8526), vda.ReadCount)
+				s.Equal(uint64(544487), vda.WriteCount)
+				s.Equal(uint64(1177584640), vda.ReadBytes)
+				s.Equal(uint64(6650772480), vda.WriteBytes)
+			},
+		},
+		{
+			name:    "debian-13: the real /proc/diskstats",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				devs := got.(*disk.Info).Devices
+				names := make([]string, 0, len(devs))
+				for _, d := range devs {
+					names = append(names, d.Name)
+				}
+				s.Equal([]string{"vda", "vda1", "vda15"}, names)
+				vda := devs[slices.IndexFunc(devs, func(d disk.Device) bool { return d.Name == "vda" })]
+				s.Equal(uint64(9849), vda.ReadCount)
+				s.Equal(uint64(970560), vda.WriteCount)
+				s.Equal(uint64(426021376), vda.ReadBytes)
+				s.Equal(uint64(6228464128), vda.WriteBytes)
+			},
+		},
+		{
+			name:    "fedora-42: the real /proc/diskstats",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				devs := got.(*disk.Info).Devices
+				names := make([]string, 0, len(devs))
+				for _, d := range devs {
+					names = append(names, d.Name)
+				}
+				s.Equal([]string{"vda", "vda1", "vda2", "vda3", "zram0"}, names)
+				vda := devs[slices.IndexFunc(devs, func(d disk.Device) bool { return d.Name == "vda" })]
+				s.Equal(uint64(3866), vda.ReadCount)
+				s.Equal(uint64(954035), vda.WriteCount)
+				s.Equal(uint64(388679168), vda.ReadBytes)
+				s.Equal(uint64(11155927552), vda.WriteBytes)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real /proc/diskstats",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				devs := got.(*disk.Info).Devices
+				names := make([]string, 0, len(devs))
+				for _, d := range devs {
+					names = append(names, d.Name)
+				}
+				s.Equal([]string{"vda", "vda1", "vda2"}, names)
+				vda := devs[slices.IndexFunc(devs, func(d disk.Device) bool { return d.Name == "vda" })]
+				s.Equal(uint64(4882), vda.ReadCount)
+				s.Equal(uint64(531083), vda.WriteCount)
+				s.Equal(uint64(457174528), vda.ReadBytes)
+				s.Equal(uint64(48050680320), vda.WriteBytes)
+			},
+		},
+		{
+			name:    "macos-26.5: the real ioreg IOBlockStorageDriver",
+			variant: "host",
+			host:    "testdata/macos-26.5",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				devs := got.(*disk.Info).Devices
+				names := make([]string, 0, len(devs))
+				for _, d := range devs {
+					names = append(names, d.Name)
+				}
+				s.Equal([]string{"disk0", "disk4", "disk6"}, names)
+				s.Equal(uint64(698790423), devs[0].ReadCount)
+				s.Equal(uint64(408118376), devs[0].WriteCount)
+				s.Equal(uint64(16983585792000), devs[0].ReadBytes)
+				s.Equal(uint64(13477017743360), devs[0].WriteBytes)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c disk.Collector
 			switch tt.variant {
+			case "host":
+				c = disk.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				c = &disk.Linux{FS: sourcetest.FS(s.T(), tt.files)}
 			case "darwin":
