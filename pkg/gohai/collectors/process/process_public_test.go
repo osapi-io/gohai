@@ -132,6 +132,23 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 	const psName = "ps -ax -o pid=,ucomm="
 	const psArgs = "ps -ax -ww -o pid=,args="
 
+	is := func(want *process.Info) func(any, error) {
+		return func(got any, err error) {
+			s.Require().NoError(err)
+			s.Equal(want, got)
+		}
+	}
+	// An error gives no snapshot.
+	fails := func(msg string) func(any, error) {
+		return func(got any, err error) {
+			s.ErrorContains(err, msg)
+			s.Exactly(nil, got)
+		}
+	}
+	noFact := func(got any, err error) {
+		s.Require().NoError(err)
+		s.Exactly(nil, got)
+	}
 	tests := []struct {
 		name      string
 		variant   string
@@ -140,10 +157,15 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 		runner    sourcetest.Commands
 		cancelled bool // the context is cancelled before Collect
 		nilExec   bool
-		want      *process.Info
-		wantErr   string
+
+		validateFunc func(any, error)
 	}{
-		{name: "darwin: no Exec gives no fact", variant: "darwin", nilExec: true},
+		{
+			name:         "darwin: no Exec gives no fact",
+			variant:      "darwin",
+			nilExec:      true,
+			validateFunc: noFact,
+		},
 		{
 			name:    "linux: /proc, with owners and start times",
 			variant: "linux",
@@ -160,7 +182,7 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 				"/proc/77/stat":   "no parens here\n",
 				"/proc/self/stat": "not a pid\n",
 			},
-			want: &process.Info{Count: 2, Processes: []process.Process{
+			validateFunc: is(&process.Info{Count: 2, Processes: []process.Process{
 				{
 					PID: 1, Name: "my (proc)", State: "sleep", Owner: "root",
 					CmdLine: "/sbin/init splash", CreationTime: 1700000005,
@@ -168,7 +190,7 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 				},
 				// uid 1000 is not in /etc/passwd, so it is the owner.
 				{PID: 42, Name: "kworker", Owner: "1000"},
-			}},
+			}}),
 		},
 		{
 			name:    "linux: no boot time, no passwd, and no MemTotal keeps the CPU seconds",
@@ -178,17 +200,17 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 				"/proc/meminfo": "MemFree: 1 kB\n",
 				"/proc/1/stat":  "1 (init) Z 0 1 1 0 -1 4194560 1 2 3 4 5 6 7 8 20 0 1 0 500 9 10\n",
 			},
-			want: &process.Info{Count: 1, Processes: []process.Process{
+			validateFunc: is(&process.Info{Count: 1, Processes: []process.Process{
 				{PID: 1, Name: "init", State: "zombie", CPUSeconds: 0.11},
-			}},
+			}}),
 		},
 		{
 			name:    "linux: no /proc/stat",
 			variant: "linux",
 			files:   map[string]string{"/proc/5/stat": "5 (x) S 1\n"},
-			want: &process.Info{Count: 1, Processes: []process.Process{
+			validateFunc: is(&process.Info{Count: 1, Processes: []process.Process{
 				{PID: 5, Name: "x", State: "sleep", ParentPID: 1},
-			}},
+			}}),
 		},
 		{
 			name:    "linux: the terminal from tty_nr, the thread count and the open files",
@@ -208,7 +230,7 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 				// 136:300; minor 300 needs the bits above bit 19.
 				"/proc/16/stat": "16 (ssh) S 1 16 16 1083436\n",
 			},
-			want: &process.Info{Count: 7, Processes: []process.Process{
+			validateFunc: is(&process.Info{Count: 7, Processes: []process.Process{
 				{
 					PID:       10,
 					Name:      "bash",
@@ -224,7 +246,7 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 				{PID: 14, Name: "sh", State: "sleep", ParentPID: 1},
 				{PID: 15, Name: "cron", State: "sleep", ParentPID: 1},
 				{PID: 16, Name: "ssh", State: "sleep", ParentPID: 1, TTY: "pts/300"},
-			}},
+			}}),
 		},
 		{
 			name:    "linux: fields that are not numbers are left empty",
@@ -234,9 +256,9 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 				"/proc/1/stat":   "1 (init) S x 1 1 y -1 4194560 1 2 3 4 u s 7 8 20 0 1 0 z 9 10\n",
 				"/proc/1/status": "VmRSS:\t lots kB\nThreads:\tsome\n",
 			},
-			want: &process.Info{Count: 1, Processes: []process.Process{
+			validateFunc: is(&process.Info{Count: 1, Processes: []process.Process{
 				{PID: 1, Name: "init", State: "sleep"},
-			}},
+			}}),
 		},
 		{
 			name:    "linux: a btime that is not a number is an error",
@@ -245,13 +267,13 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 				"/proc/stat":   "btime 17000000x0\n",
 				"/proc/1/stat": "1 (init) S 0\n",
 			},
-			wantErr: "btime of /proc/stat: strconv.ParseInt",
+			validateFunc: fails("btime of /proc/stat: strconv.ParseInt"),
 		},
 		{
-			name:     "linux: a /proc/stat that can't be read is an error",
-			variant:  "linux",
-			failRead: []string{"/proc/stat"},
-			wantErr:  "read /proc/stat",
+			name:         "linux: a /proc/stat that can't be read is an error",
+			variant:      "linux",
+			failRead:     []string{"/proc/stat"},
+			validateFunc: fails("read /proc/stat"),
 		},
 		{
 			name:    "linux: a MemTotal that is not a number is an error",
@@ -260,13 +282,13 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 				"/proc/meminfo": "MemTotal: 4x96 kB\n",
 				"/proc/1/stat":  "1 (init) S 0\n",
 			},
-			wantErr: "MemTotal of /proc/meminfo: strconv.ParseInt",
+			validateFunc: fails("MemTotal of /proc/meminfo: strconv.ParseInt"),
 		},
 		{
-			name:     "linux: a /proc/meminfo that can't be read is an error",
-			variant:  "linux",
-			failRead: []string{"/proc/meminfo"},
-			wantErr:  "read /proc/meminfo",
+			name:         "linux: a /proc/meminfo that can't be read is an error",
+			variant:      "linux",
+			failRead:     []string{"/proc/meminfo"},
+			validateFunc: fails("read /proc/meminfo"),
 		},
 		{
 			name:    "darwin: ps columns that are not numbers are left empty",
@@ -276,7 +298,7 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 				psName: "    7 osapi\n",
 				psArgs: "    7 osapi\n",
 			}},
-			want: &process.Info{Count: 1, Processes: []process.Process{
+			validateFunc: is(&process.Info{Count: 1, Processes: []process.Process{
 				{
 					PID:        7,
 					Name:       "osapi",
@@ -285,9 +307,9 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 					CmdLine:    "osapi",
 					CPUSeconds: 3,
 				},
-			}},
+			}}),
 		},
-		{name: "linux: no /proc", variant: "linux", wantErr: "read /proc"},
+		{name: "linux: no /proc", variant: "linux", validateFunc: fails("read /proc")},
 		{
 			name:    "darwin: ps, joined by pid",
 			variant: "darwin",
@@ -299,7 +321,7 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 				psName: "    1 launchd\n  500 Google Chrome Helper\nnospace\n",
 				psArgs: "    1 /sbin/launchd\n  500 /Applications/Google Chrome.app/x --type=gpu\n",
 			}},
-			want: &process.Info{Count: 2, Processes: []process.Process{
+			validateFunc: is(&process.Info{Count: 2, Processes: []process.Process{
 				{
 					PID: 1, Name: "launchd", Owner: "root", State: "sleep",
 					CmdLine: "/sbin/launchd", CreationTime: started.Unix(),
@@ -318,7 +340,7 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 					CPUSeconds: 1.25,
 					TTY:        "ttys000",
 				},
-			}},
+			}}),
 		},
 		{
 			name:    "darwin: a process in an uninterruptible wait (U) is blocked",
@@ -328,11 +350,11 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 				psName: "  700 kernel_task\n",
 				psArgs: "  700 kernel_task\n",
 			}},
-			want: &process.Info{Count: 1, Processes: []process.Process{{
+			validateFunc: is(&process.Info{Count: 1, Processes: []process.Process{{
 				PID: 700, ParentPID: 1, Name: "kernel_task", Owner: "root", State: "blocked",
 				CmdLine: "kernel_task", CreationTime: started.Unix(), RSS: 16 * 1024,
 				CPUSeconds: 0.01,
-			}}},
+			}}}),
 		},
 		{
 			name:    "darwin: no ps for the name and the args leaves them empty",
@@ -342,9 +364,9 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 					psMain: "    7     1 john     ?     0.0  0.0      0 x-1:00 ?? Thu Nov 20 12:04:00 2026\n",
 				},
 			},
-			want: &process.Info{Count: 1, Processes: []process.Process{
+			validateFunc: is(&process.Info{Count: 1, Processes: []process.Process{
 				{PID: 7, ParentPID: 1, Owner: "john", CreationTime: started.Unix()},
-			}},
+			}}),
 		},
 		{
 			name:    "darwin: a ps for the names that fails is an error",
@@ -355,7 +377,7 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 				},
 				Err: map[string]error{psName: errors.New("boom")},
 			},
-			wantErr: "pid=,ucomm=: boom",
+			validateFunc: fails("pid=,ucomm=: boom"),
 		},
 		{
 			name:    "darwin: a ps for the args that fails is an error",
@@ -367,20 +389,20 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 				},
 				Err: map[string]error{psArgs: errors.New("boom")},
 			},
-			wantErr: "pid=,args=: boom",
+			validateFunc: fails("pid=,args=: boom"),
 		},
 		{
-			name:    "darwin: ps fails",
-			variant: "darwin",
-			runner:  sourcetest.Commands{Err: map[string]error{psMain: errors.New("boom")}},
-			wantErr: "ps: boom",
+			name:         "darwin: ps fails",
+			variant:      "darwin",
+			runner:       sourcetest.Commands{Err: map[string]error{psMain: errors.New("boom")}},
+			validateFunc: fails("ps: boom"),
 		},
 		{
-			name:      "linux: a cancelled context is the error, with no snapshot",
-			variant:   "linux",
-			files:     map[string]string{"/proc/1/stat": "1 (init) S 0\n"},
-			cancelled: true,
-			wantErr:   context.Canceled.Error(),
+			name:         "linux: a cancelled context is the error, with no snapshot",
+			variant:      "linux",
+			files:        map[string]string{"/proc/1/stat": "1 (init) S 0\n"},
+			cancelled:    true,
+			validateFunc: fails(context.Canceled.Error()),
 		},
 	}
 	for _, tt := range tests {
@@ -404,41 +426,39 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 			if tt.cancelled {
 				cancel()
 			}
-			got, err := c.Collect(ctx, nil)
-			if tt.wantErr != "" {
-				s.ErrorContains(err, tt.wantErr)
-				// An error gives no snapshot.
-				s.Exactly(nil, got)
-
-				return
-			}
-			s.Require().NoError(err)
-			if tt.nilExec {
-				s.Exactly(nil, got)
-
-				return
-			}
-			s.Equal(tt.want, got)
+			tt.validateFunc(c.Collect(ctx, nil))
 		})
 	}
 }
 
 func (s *ProcessPublicTestSuite) TestRead() {
 	const one = "ps -p 7 -o pid=,ppid=,user=,state=,pcpu=,pmem=,rss=,time=,tty=,lstart="
+	is := func(want *process.Process) func(*process.Process, error) {
+		return func(got *process.Process, err error) {
+			s.Require().NoError(err)
+			s.Equal(want, got)
+		}
+	}
+	fails := func(msg string) func(*process.Process, error) {
+		return func(got *process.Process, err error) {
+			s.ErrorContains(err, msg)
+			s.Nil(got)
+		}
+	}
 	tests := []struct {
 		name    string
 		variant string
 		files   map[string]string
 		runner  sourcetest.Commands
 		nilExec bool
-		want    *process.Process
-		wantErr string
+
+		validateFunc func(*process.Process, error)
 	}{
 		{
-			name:    "darwin: no Exec is an error",
-			variant: "darwin",
-			nilExec: true,
-			wantErr: "no process 7: no command runner",
+			name:         "darwin: no Exec is an error",
+			variant:      "darwin",
+			nilExec:      true,
+			validateFunc: fails("no process 7: no command runner"),
 		},
 		{
 			name:    "linux: one /proc directory",
@@ -449,12 +469,12 @@ func (s *ProcessPublicTestSuite) TestRead() {
 				"/proc/7/status": "VmRSS:\t2048 kB\n",
 				"/proc/8/stat":   "8 (other) S 1\n",
 			},
-			want: &process.Process{
+			validateFunc: is(&process.Process{
 				PID: 7, ParentPID: 1, Name: "agent", State: "sleep",
 				CreationTime: 1700000010, CPUPercent: 50, RSS: 2048 * 1024, CPUSeconds: 5,
-			},
+			}),
 		},
-		{name: "linux: no such process", variant: "linux", wantErr: "no process 7"},
+		{name: "linux: no such process", variant: "linux", validateFunc: fails("no process 7")},
 		{
 			name:    "linux: a btime that is not a number is an error",
 			variant: "linux",
@@ -462,7 +482,7 @@ func (s *ProcessPublicTestSuite) TestRead() {
 				"/proc/stat":   "btime x\n",
 				"/proc/7/stat": "7 (agent) S 1\n",
 			},
-			wantErr: "btime of /proc/stat",
+			validateFunc: fails("btime of /proc/stat"),
 		},
 		{
 			name:    "linux: a MemTotal that is not a number is an error",
@@ -471,7 +491,7 @@ func (s *ProcessPublicTestSuite) TestRead() {
 				"/proc/meminfo": "MemTotal: x kB\n",
 				"/proc/7/stat":  "7 (agent) S 1\n",
 			},
-			wantErr: "MemTotal of /proc/meminfo",
+			validateFunc: fails("MemTotal of /proc/meminfo"),
 		},
 		{
 			name:    "darwin: ps -p",
@@ -481,11 +501,11 @@ func (s *ProcessPublicTestSuite) TestRead() {
 				"ps -p 7 -o pid=,ucomm=":    "    7 osapi\n",
 				"ps -p 7 -ww -o pid=,args=": "    7 /usr/local/bin/osapi agent start\n",
 			}},
-			want: &process.Process{
+			validateFunc: is(&process.Process{
 				PID: 7, ParentPID: 1, Name: "osapi", Owner: "john", State: "sleep",
 				CmdLine: "/usr/local/bin/osapi agent start", CPUPercent: 2.5, MemPercent: 0.4,
 				RSS: 4096 * 1024, CPUSeconds: 3,
-			},
+			}),
 		},
 		{
 			name:    "darwin: a time that is not a time",
@@ -493,19 +513,21 @@ func (s *ProcessPublicTestSuite) TestRead() {
 			runner: sourcetest.Commands{Out: map[string]string{
 				one: "    7     1 john     S     0.0  0.0      0 n/a\n",
 			}},
-			want: &process.Process{PID: 7, ParentPID: 1, Owner: "john", State: "sleep"},
+			validateFunc: is(&process.Process{PID: 7, ParentPID: 1, Owner: "john", State: "sleep"}),
 		},
 		{
-			name:    "darwin: ps prints nothing",
-			variant: "darwin",
-			runner:  sourcetest.Commands{Out: map[string]string{one: ""}},
-			wantErr: "no process 7",
+			name:         "darwin: ps prints nothing",
+			variant:      "darwin",
+			runner:       sourcetest.Commands{Out: map[string]string{one: ""}},
+			validateFunc: fails("no process 7"),
 		},
 		{
 			name:    "darwin: ps fails",
 			variant: "darwin",
-			runner:  sourcetest.Commands{Err: map[string]error{one: errors.New("exit status 1")}},
-			wantErr: "ps: exit status 1",
+			runner: sourcetest.Commands{
+				Err: map[string]error{one: errors.New("exit status 1")},
+			},
+			validateFunc: fails("ps: exit status 1"),
 		},
 	}
 	for _, tt := range tests {
@@ -524,15 +546,7 @@ func (s *ProcessPublicTestSuite) TestRead() {
 				}
 				c = d
 			}
-			got, err := c.Read(context.Background(), 7)
-			if tt.wantErr != "" {
-				s.ErrorContains(err, tt.wantErr)
-				s.Nil(got)
-
-				return
-			}
-			s.Require().NoError(err)
-			s.Equal(tt.want, got)
+			tt.validateFunc(c.Read(context.Background(), 7))
 		})
 	}
 }

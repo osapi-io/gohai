@@ -144,15 +144,28 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		}
 		return sourcetest.Commands{Out: out}
 	}
+	is := func(
+		name string,
+		path string,
+	) func(any, error) {
+		return func(got any, err error) {
+			s.Require().NoError(err)
+			s.Equal(&packagemgr.Info{Name: name, Path: path}, got)
+		}
+	}
+	fails := func(msg string) func(any, error) {
+		return func(got any, err error) {
+			s.Exactly(nil, got)
+			s.EqualError(err, msg)
+		}
+	}
 	tests := []struct {
-		name     string
-		c        func(source.Runner) packagemgr.Collector
-		runner   sourcetest.Commands
-		nilExec  bool
-		cancel   bool
-		wantName string
-		wantPath string
-		wantErr  string
+		name         string
+		c            func(source.Runner) packagemgr.Collector
+		runner       sourcetest.Commands
+		nilExec      bool
+		cancel       bool
+		validateFunc func(any, error)
 	}{
 		{
 			name: "debian: apt",
@@ -160,36 +173,31 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 			runner: found(
 				map[string]string{"apt": "/usr/bin/apt", "apt-get": "/usr/bin/apt-get"},
 			),
-			wantName: "apt",
-			wantPath: "/usr/bin/apt",
+			validateFunc: is("apt", "/usr/bin/apt"),
 		},
 		{
-			name:     "debian: apt-get when apt is missing",
-			c:        func(e source.Runner) packagemgr.Collector { return &packagemgr.Debian{Exec: e} },
-			runner:   found(map[string]string{"apt-get": "/usr/bin/apt-get"}),
-			wantName: "apt-get",
-			wantPath: "/usr/bin/apt-get",
+			name:         "debian: apt-get when apt is missing",
+			c:            func(e source.Runner) packagemgr.Collector { return &packagemgr.Debian{Exec: e} },
+			runner:       found(map[string]string{"apt-get": "/usr/bin/apt-get"}),
+			validateFunc: is("apt-get", "/usr/bin/apt-get"),
 		},
 		{
-			name:     "rhel: dnf",
-			c:        func(e source.Runner) packagemgr.Collector { return &packagemgr.RHEL{Exec: e} },
-			runner:   found(map[string]string{"dnf": "/usr/bin/dnf"}),
-			wantName: "dnf",
-			wantPath: "/usr/bin/dnf",
+			name:         "rhel: dnf",
+			c:            func(e source.Runner) packagemgr.Collector { return &packagemgr.RHEL{Exec: e} },
+			runner:       found(map[string]string{"dnf": "/usr/bin/dnf"}),
+			validateFunc: is("dnf", "/usr/bin/dnf"),
 		},
 		{
-			name:     "linux: apk",
-			c:        func(e source.Runner) packagemgr.Collector { return &packagemgr.Linux{Exec: e} },
-			runner:   found(map[string]string{"apk": "/sbin/apk"}),
-			wantName: "apk",
-			wantPath: "/sbin/apk",
+			name:         "linux: apk",
+			c:            func(e source.Runner) packagemgr.Collector { return &packagemgr.Linux{Exec: e} },
+			runner:       found(map[string]string{"apk": "/sbin/apk"}),
+			validateFunc: is("apk", "/sbin/apk"),
 		},
 		{
-			name:     "darwin: brew on the PATH",
-			c:        func(e source.Runner) packagemgr.Collector { return &packagemgr.Darwin{Exec: e} },
-			runner:   found(map[string]string{"brew": "/opt/homebrew/bin/brew"}),
-			wantName: "brew",
-			wantPath: "/opt/homebrew/bin/brew",
+			name:         "darwin: brew on the PATH",
+			c:            func(e source.Runner) packagemgr.Collector { return &packagemgr.Darwin{Exec: e} },
+			runner:       found(map[string]string{"brew": "/opt/homebrew/bin/brew"}),
+			validateFunc: is("brew", "/opt/homebrew/bin/brew"),
 		},
 		{
 			name: "darwin: an alias is not a path",
@@ -197,10 +205,12 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 			runner: sourcetest.Commands{Out: map[string]string{
 				"sh -c command -v brew": "alias brew='echo'\n",
 			}},
+			validateFunc: is("", ""),
 		},
 		{
-			name: "linux: none found",
-			c:    func(e source.Runner) packagemgr.Collector { return &packagemgr.Linux{Exec: e} },
+			name:         "linux: none found",
+			c:            func(e source.Runner) packagemgr.Collector { return &packagemgr.Linux{Exec: e} },
+			validateFunc: is("", ""),
 		},
 		{
 			name: "rhel: a command -v that exits 1 is not found, and the next is tried",
@@ -209,8 +219,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 				Out: map[string]string{"sh -c command -v yum": "/usr/bin/yum\n"},
 				Err: map[string]error{"sh -c command -v dnf": exitStatusError(1)},
 			},
-			wantName: "yum",
-			wantPath: "/usr/bin/yum",
+			validateFunc: is("yum", "/usr/bin/yum"),
 		},
 		{
 			name: "debian: a command -v that exits 127, as dash does, is not found",
@@ -219,8 +228,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 				Out: map[string]string{"sh -c command -v apt-get": "/usr/bin/apt-get\n"},
 				Err: map[string]error{"sh -c command -v apt": exitStatusError(127)},
 			},
-			wantName: "apt-get",
-			wantPath: "/usr/bin/apt-get",
+			validateFunc: is("apt-get", "/usr/bin/apt-get"),
 		},
 		{
 			name: "rhel: a command -v that exits 127 is not found, and the next is tried",
@@ -229,8 +237,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 				Out: map[string]string{"sh -c command -v yum": "/usr/bin/yum\n"},
 				Err: map[string]error{"sh -c command -v dnf": exitStatusError(127)},
 			},
-			wantName: "yum",
-			wantPath: "/usr/bin/yum",
+			validateFunc: is("yum", "/usr/bin/yum"),
 		},
 		{
 			name: "linux: on Alpine, a zypper that exits 127 in busybox ash is not found, so apk is",
@@ -239,8 +246,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 				Out: map[string]string{"sh -c command -v apk": "/sbin/apk\n"},
 				Err: map[string]error{"sh -c command -v zypper": exitStatusError(127)},
 			},
-			wantName: "apk",
-			wantPath: "/sbin/apk",
+			validateFunc: is("apk", "/sbin/apk"),
 		},
 		{
 			name: "darwin: a command -v brew that exits 127 is not found",
@@ -248,6 +254,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 			runner: sourcetest.Commands{
 				Err: map[string]error{"sh -c command -v brew": exitStatusError(127)},
 			},
+			validateFunc: is("", ""),
 		},
 		{
 			name: "rhel: a command -v that fails another way is an error",
@@ -255,7 +262,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 			runner: sourcetest.Commands{
 				Err: map[string]error{"sh -c command -v dnf": exitStatusError(2)},
 			},
-			wantErr: "command -v dnf: exit status 2",
+			validateFunc: fails("command -v dnf: exit status 2"),
 		},
 		{
 			name:   "debian: a cancelled context is an error",
@@ -264,7 +271,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 			runner: sourcetest.Commands{
 				Err: map[string]error{"sh -c command -v apt": exitStatusError(1)},
 			},
-			wantErr: "command -v apt: exit status 1",
+			validateFunc: fails("command -v apt: exit status 1"),
 		},
 		{
 			name: "linux: a command -v that fails another way is an error",
@@ -272,7 +279,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 			runner: sourcetest.Commands{
 				Err: map[string]error{"sh -c command -v zypper": exitStatusError(2)},
 			},
-			wantErr: "command -v zypper: exit status 2",
+			validateFunc: fails("command -v zypper: exit status 2"),
 		},
 		{
 			name: "linux: a command -v that does not run is an error",
@@ -280,7 +287,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 			runner: sourcetest.Commands{
 				Err: map[string]error{"sh -c command -v zypper": errors.New("permission denied")},
 			},
-			wantErr: "command -v zypper: permission denied",
+			validateFunc: fails("command -v zypper: permission denied"),
 		},
 		{
 			name: "darwin: a command -v that fails another way is an error",
@@ -288,12 +295,13 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 			runner: sourcetest.Commands{
 				Err: map[string]error{"sh -c command -v brew": exitStatusError(2)},
 			},
-			wantErr: "command -v brew: exit status 2",
+			validateFunc: fails("command -v brew: exit status 2"),
 		},
 		{
-			name:    "linux: nil Exec",
-			c:       func(e source.Runner) packagemgr.Collector { return &packagemgr.Linux{Exec: e} },
-			nilExec: true,
+			name:         "linux: nil Exec",
+			c:            func(e source.Runner) packagemgr.Collector { return &packagemgr.Linux{Exec: e} },
+			nilExec:      true,
+			validateFunc: is("", ""),
 		},
 	}
 	for _, tt := range tests {
@@ -307,15 +315,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 			if tt.cancel {
 				cancel()
 			}
-			got, err := tt.c(exec).Collect(ctx, nil)
-			if tt.wantErr != "" {
-				s.Exactly(nil, got)
-				s.EqualError(err, tt.wantErr)
-
-				return
-			}
-			s.Require().NoError(err)
-			s.Equal(&packagemgr.Info{Name: tt.wantName, Path: tt.wantPath}, got)
+			tt.validateFunc(tt.c(exec).Collect(ctx, nil))
 		})
 	}
 }

@@ -117,12 +117,24 @@ func (s *RootGroupPublicTestSuite) TestNew() {
 }
 
 func (s *RootGroupPublicTestSuite) TestCollect() {
+	is := func(want string) func(any, error) {
+		return func(got any, err error) {
+			s.Require().NoError(err)
+			s.Equal(&rootgroup.Info{Name: want}, got)
+		}
+	}
+	fails := func(msg string) func(any, error) {
+		return func(got any, err error) {
+			s.ErrorContains(err, msg)
+			s.Exactly(nil, got)
+		}
+	}
 	tests := []struct {
 		name    string
 		variant string
 		files   map[string]string
-		want    string
-		wantErr string
+
+		validateFunc func(any, error)
 	}{
 		{
 			name:    "linux: root's gid 0 is root",
@@ -131,7 +143,7 @@ func (s *RootGroupPublicTestSuite) TestCollect() {
 				"/etc/passwd": "# users\nroot:x:0:0:root:/root:/bin/bash\n",
 				"/etc/group":  "bad\nroot:x:0:\n",
 			},
-			want: "root",
+			validateFunc: is("root"),
 		},
 		{
 			name:    "darwin: root's gid 0 is wheel",
@@ -140,25 +152,25 @@ func (s *RootGroupPublicTestSuite) TestCollect() {
 				"/etc/passwd": "root:*:0:0:System Administrator:/var/root:/bin/sh\n",
 				"/etc/group":  "wheel:*:0:root\n",
 			},
-			want: "wheel",
+			validateFunc: is("wheel"),
 		},
 		{
-			name:    "darwin: no /etc/passwd",
-			variant: "darwin",
-			files:   map[string]string{"/etc/group": "wheel:*:0:root\n"},
-			wantErr: "lookup user root",
+			name:         "darwin: no /etc/passwd",
+			variant:      "darwin",
+			files:        map[string]string{"/etc/group": "wheel:*:0:root\n"},
+			validateFunc: fails("lookup user root"),
 		},
 		{
-			name:    "linux: no /etc/passwd",
-			variant: "linux",
-			files:   map[string]string{"/etc/group": "root:x:0:\n"},
-			wantErr: "lookup user root",
+			name:         "linux: no /etc/passwd",
+			variant:      "linux",
+			files:        map[string]string{"/etc/group": "root:x:0:\n"},
+			validateFunc: fails("lookup user root"),
 		},
 		{
-			name:    "linux: no root in /etc/passwd",
-			variant: "linux",
-			files:   map[string]string{"/etc/passwd": "nobody:x:65534:65534::/:/bin/false\n"},
-			wantErr: "lookup user root",
+			name:         "linux: no root in /etc/passwd",
+			variant:      "linux",
+			files:        map[string]string{"/etc/passwd": "nobody:x:65534:65534::/:/bin/false\n"},
+			validateFunc: fails("lookup user root"),
 		},
 		{
 			name:    "linux: no group with root's gid",
@@ -167,7 +179,7 @@ func (s *RootGroupPublicTestSuite) TestCollect() {
 				"/etc/passwd": "root:x:0:0:root:/root:/bin/bash\n",
 				"/etc/group":  "users:x:100:\n",
 			},
-			wantErr: "lookup gid 0",
+			validateFunc: fails("lookup gid 0"),
 		},
 	}
 	for _, tt := range tests {
@@ -177,15 +189,7 @@ func (s *RootGroupPublicTestSuite) TestCollect() {
 			if tt.variant == "darwin" {
 				c = &rootgroup.Darwin{FS: fs}
 			}
-			got, err := c.Collect(context.Background(), nil)
-			if tt.wantErr != "" {
-				s.ErrorContains(err, tt.wantErr)
-				s.Exactly(nil, got)
-
-				return
-			}
-			s.Require().NoError(err)
-			s.Equal(&rootgroup.Info{Name: tt.want}, got)
+			tt.validateFunc(c.Collect(context.Background(), nil))
 		})
 	}
 }
