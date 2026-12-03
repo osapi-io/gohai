@@ -63,7 +63,7 @@ var treeResponses = map[string]string{
 	"/meta-data/instance/instance-type":                     "ecs.g6.large",
 	"/meta-data/instance/instance-name":                     "prod-1",
 	"/meta-data/instance/max-netbw-ingress":                 "1048576",
-	"/meta-data/instance/max-netbw-egress":                  "1048576",
+	"/meta-data/instance/max-netbw-egress":                  "2097152",
 	"/meta-data/instance/virtualization-solution":           "ECS Virt",
 	"/meta-data/instance/virtualization-solution-version":   "build123",
 	"/meta-data/instance/spot/":                             "termination-time",
@@ -102,18 +102,22 @@ var treeResponses = map[string]string{
 	"/meta-data/network/":                                   "interfaces/",
 	"/meta-data/network/interfaces/":                        "macs/",
 	"/meta-data/network/interfaces/macs/":                   "00:16:3e:00:00:01/",
-	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/": "network-interface-id\nprimary-ip-address\nprivate-ipv4s\nnetmask\ngateway\nvpc-id\nvpc-cidr-block\nvswitch-id\nvswitch-cidr-block\nipv6s\nipv6-gateway",
-	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/network-interface-id": "eni-bp1-primary",
-	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/primary-ip-address":   "172.16.0.5",
-	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/private-ipv4s":        "172.16.0.5,172.16.0.6",
-	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/netmask":              "255.255.255.0",
-	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/gateway":              "172.16.0.1",
-	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/vpc-id":               "vpc-1",
-	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/vpc-cidr-block":       "172.16.0.0/16",
-	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/vswitch-id":           "vsw-1",
-	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/vswitch-cidr-block":   "172.16.0.0/24",
-	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/ipv6s":                "2001:db8::1,2001:db8::2",
-	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/ipv6-gateway":         "2001:db8::",
+	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/": "network-interface-id\nprimary-ip-address\nprivate-ipv4s\nipv4-prefixes\nnetmask\ngateway\nvpc-id\nvpc-cidr-block\nvpc-ipv6-cidr-blocks\nvswitch-id\nvswitch-cidr-block\nvswitch-ipv6-cidr-block\nipv6s\nipv6-prefixes\nipv6-gateway",
+	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/network-interface-id":    "eni-bp1-primary",
+	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/primary-ip-address":      "172.16.0.5",
+	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/private-ipv4s":           "172.16.0.5,172.16.0.6",
+	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/netmask":                 "255.255.255.0",
+	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/gateway":                 "172.16.0.1",
+	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/vpc-id":                  "vpc-1",
+	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/vpc-cidr-block":          "172.16.0.0/16",
+	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/vswitch-id":              "vsw-1",
+	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/vswitch-cidr-block":      "172.16.0.0/24",
+	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/ipv6s":                   "2001:db8::1,2001:db8::2",
+	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/ipv6-gateway":            "2001:db8::",
+	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/ipv4-prefixes":           "172.16.1.0/28",
+	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/vpc-ipv6-cidr-blocks":    "2001:db8::/56",
+	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/vswitch-ipv6-cidr-block": "2001:db8::/64",
+	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/ipv6-prefixes":           "2001:db8:0:0:1::/80",
 	// /user-data is served but should be excluded from the walk.
 	"/user-data": "#!/bin/bash\\necho secret",
 }
@@ -202,50 +206,63 @@ func (s *AlibabaPublicTestSuite) TestCollect() {
 			validateFunc: func(out any, paths []string) {
 				info, ok := out.(*alibaba.Info)
 				s.Require().True(ok)
-				s.Require().NotNil(info)
-				s.Equal("i-abc", info.ID)
-				s.Equal("prod-1", info.Hostname)
-				s.Equal("cn-hangzhou", info.Region)
-				s.Equal("cn-hangzhou-b", info.Zone)
-				s.Equal("ecs.g6.large", info.Type)
-				s.Equal("prod-1", info.Name)
-				s.Equal("172.16.0.5", info.PrivateIPv4)
-				s.Equal("47.1.2.3", info.PublicIPv4)
-				s.Equal("vpc-1", info.VPCID)
-				s.Equal("vsw-1", info.VSwitchID)
-				s.Equal([]string{"100.100.2.136", "100.100.2.138"}, info.Nameservers)
-				s.Equal([]string{"ntp1.aliyun.com", "ntp2.aliyun.com"}, info.NTPServers)
-				s.Equal("ecs-default", info.RAMRoleName)
-				s.Equal(int64(1048576), info.MaxBandwidthIngress)
-				s.Equal("12345678901234567", info.AccountUID)
-				s.Equal("http://mirrors.cloud.aliyuncs.com", info.SourceAddress)
-				s.Equal("ECS Virt", info.VirtualizationSolution)
-				s.Equal("build123", info.VirtualizationSolutionVersion)
-				s.Equal("2026-04-15T21:00:00Z", info.SpotTerminationTime)
-
-				s.Require().NotNil(info.Marketplace)
-				s.Equal("cmjj00001234", info.Marketplace.ProductCode)
-				s.Equal("PrePaid", info.Marketplace.ChargeType)
-
-				s.Require().Len(info.Tags, 4)
-				s.Equal("prod", info.Tags["env"])
-				s.Equal("web", info.Tags["role"])
-				s.Equal("3", info.Tags["count"])
-				s.Equal("true", info.Tags["spot"])
-
-				s.Require().Len(info.Disks, 1)
-				disk := info.Disks["bp1abc"]
-				s.Equal("d-bp1abc", disk.ID)
-				s.Equal("root-disk", disk.Name)
-
-				s.Require().Len(info.NetworkInterfaces, 1)
-				eni := info.NetworkInterfaces["00:16:3e:00:00:01"]
-				s.Equal("eni-bp1-primary", eni.NetworkInterfaceID)
-				s.Equal("172.16.0.5", eni.PrimaryIPAddress)
-				s.Equal([]string{"172.16.0.5", "172.16.0.6"}, eni.PrivateIPv4s)
-				s.Equal("255.255.255.0", eni.Netmask)
-				s.Equal([]string{"2001:db8::1", "2001:db8::2"}, eni.IPv6s)
-				s.Equal("2001:db8::", eni.IPv6Gateway)
+				s.Equal(&alibaba.Info{
+					ID:                            "i-abc",
+					Name:                          "prod-1",
+					Type:                          "ecs.g6.large",
+					Hostname:                      "prod-1",
+					ImageID:                       "img-1",
+					SerialNumber:                  "sn-xyz",
+					NetworkType:                   "vpc",
+					AccountUID:                    "12345678901234567",
+					SourceAddress:                 "http://mirrors.cloud.aliyuncs.com",
+					Region:                        "cn-hangzhou",
+					Zone:                          "cn-hangzhou-b",
+					VirtualizationSolution:        "ECS Virt",
+					VirtualizationSolutionVersion: "build123",
+					SpotTerminationTime:           "2026-04-15T21:00:00Z",
+					MAC:                           "00:16:3e:00:00:01",
+					PrivateIPv4:                   "172.16.0.5",
+					PublicIPv4:                    "47.1.2.3",
+					VPCID:                         "vpc-1",
+					VPCCIDRBlock:                  "172.16.0.0/16",
+					VSwitchID:                     "vsw-1",
+					VSwitchCIDR:                   "172.16.0.0/24",
+					Nameservers:                   []string{"100.100.2.136", "100.100.2.138"},
+					NTPServers:                    []string{"ntp1.aliyun.com", "ntp2.aliyun.com"},
+					NetworkInterfaces: map[string]alibaba.NetworkInterface{
+						"00:16:3e:00:00:01": {
+							NetworkInterfaceID:   "eni-bp1-primary",
+							PrimaryIPAddress:     "172.16.0.5",
+							PrivateIPv4s:         []string{"172.16.0.5", "172.16.0.6"},
+							IPv4Prefixes:         []string{"172.16.1.0/28"},
+							Netmask:              "255.255.255.0",
+							Gateway:              "172.16.0.1",
+							VPCID:                "vpc-1",
+							VPCCIDRBlock:         "172.16.0.0/16",
+							VPCIPv6CIDRBlocks:    []string{"2001:db8::/56"},
+							VSwitchID:            "vsw-1",
+							VSwitchCIDRBlock:     "172.16.0.0/24",
+							VSwitchIPv6CIDRBlock: "2001:db8::/64",
+							IPv6s:                []string{"2001:db8::1", "2001:db8::2"},
+							IPv6Prefixes:         []string{"2001:db8:0:0:1::/80"},
+							IPv6Gateway:          "2001:db8::",
+						},
+					},
+					MaxBandwidthIngress: 1048576,
+					MaxBandwidthEgress:  2097152,
+					RAMRoleName:         "ecs-default",
+					Disks: map[string]alibaba.Disk{
+						"bp1abc": {ID: "d-bp1abc", Name: "root-disk"},
+					},
+					Marketplace: &alibaba.Marketplace{
+						ProductCode: "cmjj00001234",
+						ChargeType:  "PrePaid",
+					},
+					Tags: map[string]string{
+						"env": "prod", "role": "web", "count": "3", "spot": "true",
+					},
+				}, info)
 
 				s.NotContains(paths, "/user-data")
 			},

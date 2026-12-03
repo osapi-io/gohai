@@ -64,33 +64,44 @@ const (
 // ec2Responses is the canonical meta-data tree for the negotiated
 // version "2021-07-15". Any path absent → 404.
 var ec2Responses = map[string]string{
-	"/2021-07-15/meta-data/ami-id":                                                      "ami-0123",
-	"/2021-07-15/meta-data/ami-launch-index":                                            "0",
-	"/2021-07-15/meta-data/ami-manifest-path":                                           "(unknown)",
-	"/2021-07-15/meta-data/hostname":                                                    "ip-10-0-0-5.ec2.internal",
-	"/2021-07-15/meta-data/instance-id":                                                 "i-abc",
-	"/2021-07-15/meta-data/instance-type":                                               "t3.micro",
-	"/2021-07-15/meta-data/instance-life-cycle":                                         "on-demand",
-	"/2021-07-15/meta-data/local-hostname":                                              "ip-10-0-0-5.ec2.internal",
-	"/2021-07-15/meta-data/local-ipv4":                                                  "10.0.0.5",
-	"/2021-07-15/meta-data/mac":                                                         "0a:b0:c0:d0:e0:f0",
-	"/2021-07-15/meta-data/placement/availability-zone":                                 "us-east-1a",
-	"/2021-07-15/meta-data/placement/region":                                            "us-east-1",
-	"/2021-07-15/meta-data/public-hostname":                                             "ec2-1-2-3-4.compute-1.amazonaws.com",
-	"/2021-07-15/meta-data/public-ipv4":                                                 "1.2.3.4",
-	"/2021-07-15/meta-data/reservation-id":                                              "r-abc",
-	"/2021-07-15/meta-data/profile":                                                     "default-hvm",
-	"/2021-07-15/meta-data/security-groups":                                             "default\nssh",
-	"/2021-07-15/meta-data/local-ipv4s":                                                 "10.0.0.5\n10.0.0.6",
-	"/2021-07-15/meta-data/network/interfaces/macs/":                                    macA + "/\n" + macB + "/",
-	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/device-number":          "0",
-	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/interface-id":           "eni-aaa",
-	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/local-ipv4s":            "10.0.0.5\n10.0.0.6",
-	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/subnet-id":              "subnet-111",
-	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/subnet-ipv4-cidr-block": "10.0.0.0/24",
-	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/vpc-id":                 "vpc-222",
-	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/security-groups":        "default\nssh",
-	"/2021-07-15/meta-data/network/interfaces/macs/" + macB + "/interface-id":           "eni-bbb",
+	"/2021-07-15/meta-data/ami-id":                                                       "ami-0123",
+	"/2021-07-15/meta-data/ami-launch-index":                                             "0",
+	"/2021-07-15/meta-data/ami-manifest-path":                                            "(unknown)",
+	"/2021-07-15/meta-data/hostname":                                                     "ip-10-0-0-5.us-east-1.compute.internal",
+	"/2021-07-15/meta-data/instance-id":                                                  "i-abc",
+	"/2021-07-15/meta-data/instance-type":                                                "t3.micro",
+	"/2021-07-15/meta-data/instance-life-cycle":                                          "on-demand",
+	"/2021-07-15/meta-data/local-hostname":                                               "ip-10-0-0-5.ec2.internal",
+	"/2021-07-15/meta-data/local-ipv4":                                                   "10.0.0.5",
+	"/2021-07-15/meta-data/mac":                                                          "0a:b0:c0:d0:e0:f0",
+	"/2021-07-15/meta-data/placement/availability-zone":                                  "us-east-1a",
+	"/2021-07-15/meta-data/placement/region":                                             "us-east-1",
+	"/2021-07-15/meta-data/public-hostname":                                              "ec2-1-2-3-4.compute-1.amazonaws.com",
+	"/2021-07-15/meta-data/public-ipv4":                                                  "1.2.3.4",
+	"/2021-07-15/meta-data/reservation-id":                                               "r-abc",
+	"/2021-07-15/meta-data/profile":                                                      "default-hvm",
+	"/2021-07-15/meta-data/security-groups":                                              "default\nssh",
+	"/2021-07-15/meta-data/local-ipv4s":                                                  "10.0.0.5\n10.0.0.6",
+	"/2021-07-15/meta-data/network/interfaces/macs/":                                     macA + "/\n" + macB + "/",
+	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/device-number":           "0",
+	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/interface-id":            "eni-aaa",
+	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/local-ipv4s":             "10.0.0.5\n10.0.0.6",
+	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/subnet-id":               "subnet-111",
+	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/subnet-ipv4-cidr-block":  "10.0.0.0/24",
+	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/vpc-id":                  "vpc-222",
+	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/security-groups":         "default\nssh",
+	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/local-hostname":          "ip-10-0-0-5.ec2.internal",
+	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/network-card-index":      "0",
+	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/owner-id":                "111122223333",
+	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/public-hostname":         "ec2-1-2-3-4.compute-1.amazonaws.com",
+	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/public-ipv4s":            "1.2.3.4",
+	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/security-group-ids":      "sg-0aa\nsg-0bb",
+	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/subnet-ipv6-cidr-blocks": "2600:1f18::/64",
+	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/vpc-ipv4-cidr-block":     "10.0.0.0/16",
+	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/vpc-ipv4-cidr-blocks":    "10.0.0.0/16\n10.1.0.0/16",
+	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/vpc-ipv6-cidr-blocks":    "2600:1f18::/56",
+	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/ipv6s":                   "2600:1f18::5",
+	"/2021-07-15/meta-data/network/interfaces/macs/" + macB + "/interface-id":            "eni-bbb",
 
 	// Placement extras, kernel/ramdisk, lifecycle, services, spot:
 	// fields added for Ohai-parity gap closure.
@@ -351,53 +362,78 @@ func (s *EC2PublicTestSuite) TestCollect() {
 			validateFunc: func(out any, _ bool) {
 				info, ok := out.(*ec2.Info)
 				s.Require().True(ok)
-				s.Require().NotNil(info)
-				s.Equal("2021-07-15", info.APIVersion)
-				s.Equal("i-abc", info.ID)
-				s.Equal("t3.micro", info.Type)
-				s.Equal("10.0.0.5", info.LocalIPv4)
-				s.Equal([]string{"10.0.0.5", "10.0.0.6"}, info.LocalIPv4s)
-				s.Equal([]string{"default", "ssh"}, info.SecurityGroups)
-				s.Equal("123456789012", info.AccountUID)
-				s.Equal("us-east-1", info.Region)
-				s.Equal("us-east-1a", info.Zone)
-				s.Equal("use1-az1", info.AvailabilityZoneID)
-				s.Equal("my-cluster", info.GroupName)
-				s.Equal("h-abc", info.HostID)
-				s.Equal("1", info.PartitionNumber)
-				s.Equal("aki-xxxx", info.KernelID)
-				s.Equal("ari-yyyy", info.RamdiskID)
-				s.Equal("none", info.InstanceAction)
-				s.Equal("terminate", info.SpotInstanceAction)
-				s.Equal("2026-05-01T00:00:00Z", info.SpotTerminationTime)
-				s.Equal("amazonaws.com", info.ServicesDomain)
-				s.Equal("aws", info.CloudPartition)
-				s.Equal([]string{"abcdef12345"}, info.ProductCodes)
-				s.Equal("/dev/xvda", info.BlockDeviceMapping["ami"])
-				s.Equal("/dev/xvda1", info.BlockDeviceMapping["root"])
-				s.Equal("/dev/xvdf", info.BlockDeviceMapping["ebs0"])
-				s.Equal([]string{"ssh-rsa AAAA"}, info.PublicKeys)
-				s.Require().NotNil(info.IAMInfo)
-				s.Equal(
-					"arn:aws:iam::123456789012:instance-profile/web",
-					info.IAMInfo.InstanceProfileARN,
-				)
+				s.Equal(&ec2.Info{
+					ID:                  "i-abc",
+					Type:                "t3.micro",
+					InstanceLifecycle:   "on-demand",
+					ImageID:             "ami-0123",
+					AMILaunchIndex:      "0",
+					AMIManifestPath:     "(unknown)",
+					Hostname:            "ip-10-0-0-5.us-east-1.compute.internal",
+					LocalHostname:       "ip-10-0-0-5.ec2.internal",
+					PublicHostname:      "ec2-1-2-3-4.compute-1.amazonaws.com",
+					LocalIPv4:           "10.0.0.5",
+					LocalIPv4s:          []string{"10.0.0.5", "10.0.0.6"},
+					PublicIPv4:          "1.2.3.4",
+					MAC:                 "0a:b0:c0:d0:e0:f0",
+					SecurityGroups:      []string{"default", "ssh"},
+					Region:              "us-east-1",
+					Zone:                "us-east-1a",
+					AccountUID:          "123456789012",
+					AvailabilityZoneID:  "use1-az1",
+					GroupName:           "my-cluster",
+					HostID:              "h-abc",
+					PartitionNumber:     "1",
+					KernelID:            "aki-xxxx",
+					RamdiskID:           "ari-yyyy",
+					InstanceAction:      "none",
+					SpotInstanceAction:  "terminate",
+					SpotTerminationTime: "2026-05-01T00:00:00Z",
+					ServicesDomain:      "amazonaws.com",
+					CloudPartition:      "aws",
+					ProductCodes:        []string{"abcdef12345"},
+					PublicKeys:          []string{"ssh-rsa AAAA"},
+					BlockDeviceMapping: map[string]string{
+						"ami": "/dev/xvda", "root": "/dev/xvda1", "ebs0": "/dev/xvdf",
+					},
+					ReservationID: "r-abc",
+					Profile:       "default-hvm",
+					IAMInfo: &ec2.IAMInstanceInfo{
+						Code:               "Success",
+						LastUpdated:        "2026-04-01T00:00:00Z",
+						InstanceProfileARN: "arn:aws:iam::123456789012:instance-profile/web",
+						InstanceProfileID:  "AIPAXXXXXXXXXXXXXXXXX",
+					},
+					APIVersion: "2021-07-15",
+					NetworkInterfaces: map[string]ec2.NetworkInterface{
+						macA: {
+							DeviceNumber:         "0",
+							InterfaceID:          "eni-aaa",
+							LocalHostname:        "ip-10-0-0-5.ec2.internal",
+							LocalIPv4s:           []string{"10.0.0.5", "10.0.0.6"},
+							MAC:                  macA,
+							NetworkCardIndex:     "0",
+							OwnerID:              "111122223333",
+							PublicHostname:       "ec2-1-2-3-4.compute-1.amazonaws.com",
+							PublicIPv4s:          []string{"1.2.3.4"},
+							SecurityGroupIDs:     []string{"sg-0aa", "sg-0bb"},
+							SecurityGroups:       []string{"default", "ssh"},
+							SubnetID:             "subnet-111",
+							SubnetIPv4CIDRBlock:  "10.0.0.0/24",
+							SubnetIPv6CIDRBlocks: []string{"2600:1f18::/64"},
+							VPCID:                "vpc-222",
+							VPCIPv4CIDRBlock:     "10.0.0.0/16",
+							VPCIPv4CIDRBlocks:    []string{"10.0.0.0/16", "10.1.0.0/16"},
+							VPCIPv6CIDRBlocks:    []string{"2600:1f18::/56"},
+							IPv6s:                []string{"2600:1f18::5"},
+						},
+						macB: {InterfaceID: "eni-bbb", MAC: macB},
+					},
+				}, info)
 				// The user-data is a secret: the facts leave it out.
 				facts, err := json.Marshal(info)
 				s.Require().NoError(err)
 				s.NotContains(string(facts), "plain user-data")
-
-				s.Require().Len(info.NetworkInterfaces, 2)
-				a, okA := info.NetworkInterfaces[macA]
-				s.Require().True(okA)
-				s.Equal("eni-aaa", a.InterfaceID)
-				s.Equal("0", a.DeviceNumber)
-				s.Equal([]string{"10.0.0.5", "10.0.0.6"}, a.LocalIPv4s)
-				s.Equal("subnet-111", a.SubnetID)
-				s.Equal("vpc-222", a.VPCID)
-				b, okB := info.NetworkInterfaces[macB]
-				s.Require().True(okB)
-				s.Equal("eni-bbb", b.InterfaceID)
 			},
 		},
 		{

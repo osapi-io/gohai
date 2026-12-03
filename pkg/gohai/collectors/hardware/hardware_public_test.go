@@ -54,7 +54,7 @@ const hwJSONAppleSilicon = `{
     "number_processors": "proc 10:8:2",
     "physical_memory": "32 GB",
     "boot_rom_version": "10151.101.3",
-    "os_loader_version": "10151.101.3"
+    "os_loader_version": "10151.81.1"
   }]
 }`
 
@@ -103,7 +103,7 @@ const powerJSON = `{
   "SPPowerDataType": [
     {
       "_name": "spbattery_information",
-      "sppower_current_amperage": 0,
+      "sppower_current_amperage": 1240,
       "sppower_current_voltage": 12788,
       "sppower_battery_charge_info": {
         "sppower_battery_current_capacity": 5000,
@@ -242,40 +242,44 @@ func (s *HardwarePublicTestSuite) TestCollect() {
 				s.Require().NoError(err)
 				info, ok := got.(*hardware.Info)
 				s.Require().True(ok)
-				s.Equal("MacBookPro18,2", info.MachineModel)
-				s.Equal("Apple M1 Pro", info.ChipType)
-				s.Equal("F5K123ABC", info.SerialNumber)
-				s.Equal("00000000-1111-2222-3333-444444444444", info.PlatformUUID)
-				s.Equal("proc 10:8:2", info.NumberProcessors)
-				s.Equal("32 GB", info.PhysicalMemory)
-
-				s.Require().Len(info.Storage, 2)
-				s.Equal("Macintosh HD", info.Storage[0].Name)
-				s.Equal(int64(249661751296), info.Storage[0].Capacity)
-				s.Equal("APFS", info.Storage[0].FileSystem)
-				s.True(info.Storage[0].Writable)
-				s.Empty(info.Storage[0].DriveType) // APFS, no CoreStorage
-
-				s.Equal("Legacy HD", info.Storage[1].Name)
-				s.Equal("ssd", info.Storage[1].DriveType)
-				s.Equal("Verified", info.Storage[1].SmartStatus)
-				s.Equal(2, info.Storage[1].Partitions)
-
-				s.Require().NotNil(info.Battery)
-				s.Equal(5000, info.Battery.CurrentCapacity)
-				s.Equal(6000, info.Battery.MaxCapacity)
-				s.False(info.Battery.FullyCharged)
-				s.True(info.Battery.IsCharging)
-				s.Equal(201, info.Battery.ChargeCycleCount)
-				s.Equal("Good", info.Battery.Health)
-				s.Equal("D123456789ABCDEFG", info.Battery.Serial)
-				s.Equal(83, info.Battery.Remaining) // 5000 * 100 / 6000
-				s.Equal(12788, info.Battery.Voltage)
-
-				s.Require().NotNil(info.Charger)
-				s.Equal("0x0100", info.Charger.ID)
-				s.Equal("85", info.Charger.Watts)
-				s.True(info.Charger.Connected)
+				// The battery has 5000 of 6000, so 83 percent remains.
+				s.Equal(&hardware.Info{
+					MachineModel:     "MacBookPro18,2",
+					MachineName:      "MacBook Pro",
+					SerialNumber:     "F5K123ABC",
+					PlatformUUID:     "00000000-1111-2222-3333-444444444444",
+					ProvisioningUDID: "12345",
+					ChipType:         "Apple M1 Pro",
+					NumberProcessors: "proc 10:8:2",
+					PhysicalMemory:   "32 GB",
+					BootROMVersion:   "10151.101.3",
+					OSLoaderVersion:  "10151.81.1",
+					Storage: []hardware.Storage{
+						{
+							Name: "Macintosh HD", BSDName: "disk1s1", Capacity: 249661751296,
+							FileSystem: "APFS", MountPoint: "/", FreeSpace: 123456789012,
+							Writable: true,
+						},
+						{
+							Name:        "Legacy HD",
+							BSDName:     "disk0s2",
+							Capacity:    500000000000,
+							Writable:    true,
+							DriveType:   "ssd",
+							SmartStatus: "Verified",
+							Partitions:  2,
+						},
+					},
+					Battery: &hardware.Battery{
+						CurrentCapacity: 5000, MaxCapacity: 6000, IsCharging: true,
+						ChargeCycleCount: 201, Health: "Good", Serial: "D123456789ABCDEFG",
+						Remaining: 83, Amperage: 1240, Voltage: 12788,
+					},
+					Charger: &hardware.Charger{
+						ID: "0x0100", Family: "0x0085", Revision: "0x0000",
+						SerialNumber: "0x00a1dab7", Watts: "85", Connected: true,
+					},
+				}, info)
 			},
 		},
 		{
@@ -288,14 +292,19 @@ func (s *HardwarePublicTestSuite) TestCollect() {
 				s.Require().NoError(err)
 				info, ok := got.(*hardware.Info)
 				s.Require().True(ok)
-				s.Equal("Intel Core i7", info.CPUType)
-				s.Equal("3 GHz", info.CurrentProcessorSpeed)
-				s.Equal("2", info.NumberProcessors)
-				s.Equal(1, info.Packages)
-				s.Equal("2.16f68", info.SMCVersionSystem)
-				s.Equal("MBP111.0138.B17", info.BootROMVersion)
-				s.Nil(info.Battery)
-				s.Nil(info.Charger)
+				s.Equal(&hardware.Info{
+					MachineModel:          "MacBookPro11,1",
+					SerialNumber:          "ABC123",
+					CPUType:               "Intel Core i7",
+					CurrentProcessorSpeed: "3 GHz",
+					NumberProcessors:      "2",
+					Packages:              1,
+					L2CacheCore:           "256 KB",
+					L3Cache:               "4 MB",
+					PhysicalMemory:        "16 GB",
+					BootROMVersion:        "MBP111.0138.B17",
+					SMCVersionSystem:      "2.16f68",
+				}, info)
 			},
 		},
 		{

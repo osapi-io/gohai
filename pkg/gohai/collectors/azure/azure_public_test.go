@@ -69,12 +69,12 @@ const cannedResponse = `{
     "tagsList": [{"name": "env", "value": "prod"}],
     "userData": "dXNlcg==",
     "customData": "Y3VzdG9t",
-    "isHostCompatibilityLayerVm": false,
+    "isHostCompatibilityLayerVm": true,
     "plan": {"name": "p", "publisher": "pub", "product": "prod"},
     "securityProfile": {
       "secureBootEnabled": "true",
-      "virtualTpmEnabled": "true",
-      "encryptionAtHost": "false"
+      "virtualTpmEnabled": "false",
+      "encryptionAtHost": "true"
     },
     "publicKeys": [{"keyData": "ssh-rsa AAAA", "path": "/home/azureuser/.ssh/authorized_keys"}],
     "storageProfile": {
@@ -92,7 +92,7 @@ const cannedResponse = `{
         "caching": "None",
         "createOption": "Empty",
         "writeAcceleratorEnabled": "false",
-        "lun": 0,
+        "lun": 2,
         "managedDisk": {"id": "/disks/data0", "storageAccountType": "Standard_LRS"}
       }]
     },
@@ -237,25 +237,93 @@ func (s *AzurePublicTestSuite) TestCollect() {
 				s.Equal("true", m.requests[0].Header.Get("Metadata"))
 				info, ok := out.(*azure.Info)
 				s.Require().True(ok)
-				s.Equal("abcd-1234", info.ID)
-				s.Equal("eastus", info.Region)
-				s.Require().Len(info.Interfaces, 1)
-				iface, ok := info.Interfaces["000D3A1122AA"]
-				s.Require().True(ok)
-				s.Require().NotNil(iface.IPv4)
-				s.Equal([]string{"10.0.0.4"}, info.LocalIPv4)
-				s.Equal([]string{"20.1.2.3"}, info.PublicIPv4)
-				s.Equal(&azure.Host{ID: "/hosts/host-1"}, info.Host)
-				s.Equal(&azure.HostGroup{ID: "/hostgroups/hg-1"}, info.HostGroup)
-				s.Require().NotNil(info.OSProfile)
-				s.Equal("azureuser", info.OSProfile.AdminUsername)
-				s.Equal("web-1", info.OSProfile.ComputerName)
-				s.Equal("true", info.OSProfile.DisablePasswordAuthentication)
-				s.Require().NotNil(info.AdditionalCapabilities)
-				s.Equal("true", info.AdditionalCapabilities.HibernationEnabled)
-				s.Require().NotNil(info.ExtendedLocation)
-				s.Equal("losangeles", info.ExtendedLocation.Name)
-				s.Equal("EdgeZone", info.ExtendedLocation.Type)
+				s.Equal(&azure.Info{
+					ID:   "abcd-1234",
+					Name: "web-1",
+					Type: "Standard_D2s_v3",
+					ResourceID: "/subscriptions/xxx/resourceGroups/rg/providers/" +
+						"Microsoft.Compute/virtualMachines/web-1",
+					ResourceGroupName:    "rg",
+					VMScaleSetName:       "vmss",
+					Priority:             "Spot",
+					EvictionPolicy:       "Deallocate",
+					Region:               "eastus",
+					Zone:                 "1",
+					PlacementGroupID:     "pg-xxx",
+					PlatformFaultDomain:  "0",
+					PlatformUpdateDomain: "1",
+					AccountUID:           "sub-uuid",
+					CloudPartition:       "AzurePublicCloud",
+					Offer:                "UbuntuServer",
+					Publisher:            "Canonical",
+					SKU:                  "22_04-lts-gen2",
+					Version:              "22.04.202311010",
+					LicenseType:          "Windows_Server",
+					OSType:               "Linux",
+					Provider:             "Microsoft.Compute",
+					Plan:                 &azure.Plan{Name: "p", Publisher: "pub", Product: "prod"},
+					StorageProfile: &azure.StorageProfile{
+						OSDisk: &azure.Disk{
+							Name: "osdisk", DiskSizeGB: "30", Caching: "ReadWrite",
+							CreateOption: "FromImage", WriteAccelEnabled: "false",
+							ManagedDisk: &azure.ManagedDisk{
+								ID: "/disks/osdisk", StorageAccountType: "Premium_LRS",
+							},
+						},
+						DataDisks: []azure.Disk{{
+							Name: "data0", DiskSizeGB: "100", Caching: "None",
+							CreateOption: "Empty", WriteAccelEnabled: "false", LUN: 2,
+							ManagedDisk: &azure.ManagedDisk{
+								ID: "/disks/data0", StorageAccountType: "Standard_LRS",
+							},
+						}},
+					},
+					Tags:                     "env:prod;owner:sre",
+					TagsList:                 []azure.Tag{{Name: "env", Value: "prod"}},
+					IsHostCompatibilityLayer: true,
+					SecurityProfile: &azure.SecurityProfile{
+						SecureBootEnabled: "true",
+						VirtualTPMEnabled: "false",
+						EncryptionAtHost:  "true",
+					},
+					PublicKeys: []azure.PublicKey{
+						{KeyData: "ssh-rsa AAAA", Path: "/home/azureuser/.ssh/authorized_keys"},
+					},
+					Host:      &azure.Host{ID: "/hosts/host-1"},
+					HostGroup: &azure.HostGroup{ID: "/hostgroups/hg-1"},
+					OSProfile: &azure.OSProfile{
+						AdminUsername: "azureuser", ComputerName: "web-1",
+						DisablePasswordAuthentication: "true",
+					},
+					AdditionalCapabilities: &azure.AdditionalCapabilities{
+						HibernationEnabled: "true",
+					},
+					ExtendedLocation: &azure.ExtendedLocation{
+						Name: "losangeles",
+						Type: "EdgeZone",
+					},
+					Interfaces: map[string]azure.Interface{
+						"000D3A1122AA": {
+							MACAddress: "000D3A1122AA",
+							IPv4: &azure.IPAddrs{
+								IPAddresses: []azure.IPAddress{
+									{PrivateIP: "10.0.0.4", PublicIP: "20.1.2.3"},
+								},
+								Subnets: []azure.Subnet{{Address: "10.0.0.0", Prefix: "24"}},
+							},
+							IPv6: &azure.IPAddrs{
+								IPAddresses: []azure.IPAddress{
+									{PrivateIP: "fd00::4", PublicIP: "2603::1"},
+								},
+								Subnets: []azure.Subnet{{Address: "fd00::", Prefix: "64"}},
+							},
+						},
+					},
+					PublicIPv4: []string{"20.1.2.3"},
+					LocalIPv4:  []string{"10.0.0.4"},
+					PublicIPv6: []string{"2603::1"},
+					LocalIPv6:  []string{"fd00::4"},
+				}, info)
 				// userData and customData often hold secrets. The facts
 				// leave them out.
 				facts, err := json.Marshal(info)

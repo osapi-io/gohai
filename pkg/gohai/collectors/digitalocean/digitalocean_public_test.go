@@ -139,19 +139,18 @@ func (s *DigitalOceanPublicTestSuite) TestCollect() {
 				s.NotContains(string(facts), "cloud-config")
 				s.Equal([]string{"67.207.67.2", "67.207.67.3"}, info.IPv4NS)
 
-				s.Require().Len(info.Interfaces, 2)
-				pub := info.Interfaces[0]
-				s.Equal("public", pub.Scope)
-				s.Equal("138.4.5.6", pub.IPv4)
-				s.Equal("255.255.240.0", pub.IPv4Mask)
-				s.Equal("2001:db8::1", pub.IPv6)
-				s.Equal(64, pub.IPv6Mask)
-				s.Equal("10.15.0.2", pub.Anchor)
-
-				priv := info.Interfaces[1]
-				s.Equal("private", priv.Scope)
-				s.Equal("10.132.0.2", priv.IPv4)
-				s.Empty(priv.IPv6)
+				s.Equal([]digitalocean.Interface{
+					{
+						Scope: "public", MAC: "f6:a0:11:22:33:44", Type: "public",
+						IPv4: "138.4.5.6", IPv4Mask: "255.255.240.0", IPv4GW: "138.4.0.1",
+						IPv6: "2001:db8::1", IPv6Mask: 64, IPv6GW: "fe80::1",
+						Anchor: "10.15.0.2",
+					},
+					{
+						Scope: "private", MAC: "f6:a0:aa:bb:cc:dd", Type: "private",
+						IPv4: "10.132.0.2", IPv4Mask: "255.255.0.0", IPv4GW: "10.132.0.1",
+					},
+				}, info.Interfaces)
 			},
 		},
 		{
