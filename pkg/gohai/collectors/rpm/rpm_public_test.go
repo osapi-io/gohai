@@ -270,10 +270,7 @@ func (s *RPMPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			// A macro line that is just "-" (no name) exercises the
-			// len(parts) < 2 branch; a macro line with only "-  name"
-			// (no value) exercises the len(parts) != 3 branch.
-			name:    "linux: edge-case macro lines",
+			name:    "linux: a stray continuation, a macro with no body and run-time macros",
 			variant: "linux",
 			setupExec: func(ctrl *gomock.Controller) *mocks.MockRunner {
 				m := mocks.NewMockRunner(ctrl)

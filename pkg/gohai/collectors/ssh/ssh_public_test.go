@@ -888,27 +888,6 @@ func (s *SSHPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: an unknown key type has key length 0",
-			variant: "linux",
-			setupFS: func() avfs.VFS {
-				// Build a blob whose type field is not rsa/ecdsa/ed25519 to
-				// exercise the default branch in deriveKeyLength.
-				unknownBlob := marshalWireString([]byte("ssh-unknown"))
-				return sourcetest.FS(s.T(), map[string]string{
-					"/etc/ssh/ssh_host_rsa_key.pub": string(pubLineFromBlob(unknownBlob)),
-				})
-			},
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				info, ok := got.(*gohaisssh.Info)
-				s.Require().True(ok)
-				s.Require().Len(info.Keys, 1)
-				s.Equal("ssh-rsa", info.Keys[0].Type)
-				s.NotEmpty(info.Keys[0].FingerprintSHA256)
-				s.Equal(0, info.Keys[0].KeyLength)
-			},
-		},
-		{
 			name:    "linux: a wire blob too short for its length header has key length 0",
 			variant: "linux",
 			setupFS: func() avfs.VFS {

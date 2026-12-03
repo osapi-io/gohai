@@ -236,7 +236,7 @@ user-runtime: /run/user/1000
 			},
 		},
 		{
-			name:    "linux: exec error yields empty paths, no error",
+			name:    "linux: no systemd-path on the host gives empty paths",
 			variant: "linux",
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{

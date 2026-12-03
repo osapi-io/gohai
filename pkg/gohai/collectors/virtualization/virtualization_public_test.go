@@ -833,7 +833,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			name:    "linux: openvz host then guest precedence (host wins)",
 			variant: "linux",
 			fs: func() avfs.VFS {
-				return sourcetest.FS(s.T(), map[string]string{"/proc/bc/0": ""})
+				return sourcetest.FS(s.T(), map[string]string{"/proc/bc/0": "", "/proc/vz": ""})
 			},
 			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
 			validateFunc: func(got any, err error) {
