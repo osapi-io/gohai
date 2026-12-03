@@ -130,6 +130,7 @@ func (s *SysconfPublicTestSuite) TestCollect() {
 		variant      string
 		exec         sourcetest.Commands
 		nilExec      bool
+		host         string // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
 		{
@@ -226,6 +227,76 @@ func (s *SysconfPublicTestSuite) TestCollect() {
 				s.Exactly(nil, got)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real getconf values",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&sysconf.Info{
+					ClkTck:          100,
+					Pagesize:        4096,
+					NprocessorsConf: 2,
+					NprocessorsOnln: 2,
+				}, got)
+			},
+		},
+		{
+			name:    "debian-13: the real getconf values",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&sysconf.Info{
+					ClkTck:          100,
+					Pagesize:        4096,
+					NprocessorsConf: 2,
+					NprocessorsOnln: 2,
+				}, got)
+			},
+		},
+		{
+			name:    "fedora-42: the real getconf values",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&sysconf.Info{
+					ClkTck:          100,
+					Pagesize:        4096,
+					NprocessorsConf: 2,
+					NprocessorsOnln: 2,
+				}, got)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real getconf values",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&sysconf.Info{
+					ClkTck:          100,
+					Pagesize:        4096,
+					NprocessorsConf: 2,
+					NprocessorsOnln: 2,
+				}, got)
+			},
+		},
+		{
+			name:    "macos-26.5: the real getconf values",
+			variant: "host",
+			host:    "testdata/macos-26.5",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&sysconf.Info{
+					ClkTck:          100,
+					Pagesize:        16384,
+					NprocessorsConf: 10,
+					NprocessorsOnln: 10,
+				}, got)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
@@ -233,9 +304,14 @@ func (s *SysconfPublicTestSuite) TestCollect() {
 			if tt.nilExec {
 				exec = nil
 			}
-			var c sysconf.Collector = &sysconf.Linux{Exec: exec}
-			if tt.variant == "darwin" {
+			var c sysconf.Collector
+			switch tt.variant {
+			case "host":
+				c = sysconf.NewWith(sourcetest.Host(s.T(), tt.host))
+			case "darwin":
 				c = &sysconf.Darwin{Exec: exec}
+			default:
+				c = &sysconf.Linux{Exec: exec}
 			}
 			got, err := c.Collect(context.Background(), nil)
 			tt.validateFunc(got, err)

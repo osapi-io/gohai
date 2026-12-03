@@ -15,7 +15,9 @@ value. If one is left, the host's testdata is deleted and the exit status
 is 1.
 """
 
+import base64
 import fnmatch
+import hashlib
 import ipaddress
 import pathlib
 import plistlib
@@ -72,6 +74,32 @@ SOFTWARE_DIR = re.compile(
 # mach port.
 FIELD_NUMBER = re.compile(r"(?<![\w.-])(0x[0-9a-f]+|\d+)(?![\w.-])")
 
+# An OpenSSH public key line: its type, its base64 blob, and an optional
+# comment, such as user@host. The blob is unique to the host or the user
+# and the comment can name a person, so both become placeholders.
+SSH_KEY = re.compile(
+    r"(?m)(?<![\w@.-])("
+    # Any OpenSSH key or certificate type: ssh-rsa, ssh-ed448, ssh-xmss@...,
+    # ecdsa-sha2-nistp256, sk-..., and each *-cert-v01@openssh.com.
+    r"(?:ssh|sk|ecdsa)-[A-Za-z0-9.@-]+"
+    r")([ \t]+)(AAAA[A-Za-z0-9+/]+={0,3})(?:([ \t]+)([^\n\r]*[^\s]))?[ \t]*(?=\r?$)"
+)
+# Any base64 blob that a key or certificate starts with. The leak check
+# flags each one that is not a placeholder, also where SSH_KEY does not
+# match its line, such as a key in a JSON field.
+KEY_BLOB = re.compile(r"(?<![A-Za-z0-9+/])(AAAA[A-Za-z0-9+/]{40,}={0,3})")
+# The options of an authorized_keys line that can hold private text.
+ENV_OPTION = re.compile(r'environment="([A-Za-z_][A-Za-z0-9_]*)=((?:[^"\\]|\\.)*)"')
+COMMAND_OPTION = re.compile(r'command="((?:[^"\\]|\\.)*)"')
+
+# On macOS, a hash of 64 hex digits or more, such as the boot-object hash
+# in kern.bootobjectspath. It names one install, so it becomes a
+# placeholder of the same length: zeros, then a counter. ioreg's data
+# after "<", such as a CPU's voltage table, is not a hash. On Linux the
+# long hex runs, such as a binfmt magic and mask, are the distro's.
+HASH = re.compile(r"(?<![0-9A-Fa-f<])([0-9A-Fa-f]{64,})(?![0-9A-Fa-f])")
+HASH_PLACEHOLDER = re.compile(r"0+[0-9a-f]{1,8}", re.IGNORECASE)
+
 # Values too common to be private, which a host's secrets can include.
 COMMON = {"root", "localhost", "/root", "/", "none", "default", "user"}
 
@@ -88,6 +116,9 @@ class Scrubber:
             key=len,
             reverse=True,
         )
+        # Each key blob that scrub wrote, and each one that it replaced.
+        self.key_blobs = set()
+        self.real_blobs = set()
 
     def placeholder(self, value, kind=None):
         """The placeholder of value, made the first time it is seen."""
@@ -112,11 +143,17 @@ class Scrubber:
             # it as an ID. It is 2001:db8::/32 in the 32-hex form of
             # /proc/net/if_inet6, which the IPv6 rule keeps.
             "hexid": f"20010db8{n:024x}",
+            "keycomment": f"user{n}@host.example",
+            "command": f"/usr/local/bin/command{n}",
         }[kind]
         return self.seen[value]
 
     def scrub(self, text):
         """text with each private value and each real address replaced."""
+        text = "".join(
+            self.key_options(line) for line in text.splitlines(keepends=True)
+        )
+        text = SSH_KEY.sub(self.ssh_key, text)
         for s in self.secrets:
             if classify(s) == "word":
                 pattern = r"(?<![\w-])" + re.escape(s) + r"(?![\w-])"
@@ -135,6 +172,7 @@ class Scrubber:
         text = UUID.sub(lambda m: self.uuid(m.group(1)), text)
         text = DISK_ID.sub(lambda m: m.group(1) + self.disk(m.group(2)), text)
         if self.darwin:
+            text = HASH.sub(lambda m: self.hash(m.group(1)), text)
             text = self.software(text)
         return text
 
@@ -165,6 +203,91 @@ class Scrubber:
                 line = FIELD_NUMBER.sub(self.number, line)
             lines.append(line)
         return "\n".join(lines)
+
+    def ssh_key(self, m):
+        """An OpenSSH key line with a placeholder blob and comment."""
+        line = m.group(1) + m.group(2) + self.ssh_blob(m.group(3))
+        comment = m.group(5)
+        if comment:
+            if not re.fullmatch(r"user\d+@host\.example", comment):
+                comment = self.placeholder("comment:" + comment, "keycomment")
+            line += m.group(4) + comment
+        return line
+
+    def key_options(self, line):
+        """line with placeholders in the options before its key, if it is
+        an authorized_keys line: each environment value and each command.
+        A from= address goes through the address rules."""
+        m = SSH_KEY.search(line)
+        if not m or m.start() == 0:
+            return line
+
+        def env(o):
+            if re.fullmatch(r"redacted\d+", o.group(2)):
+                return o.group(0)
+            value = self.placeholder("env:" + o.group(2), "word")
+            return f'environment="{o.group(1)}={value}"'
+
+        def command(o):
+            if re.fullmatch(r"/usr/local/bin/command\d+", o.group(1)):
+                return o.group(0)
+            return f'command="{self.placeholder("command:" + o.group(1), "command")}"'
+
+        options = ENV_OPTION.sub(env, line[: m.start()])
+        options = COMMAND_OPTION.sub(command, options)
+        return options + line[m.start() :]
+
+    def ssh_blob(self, blob):
+        """The placeholder of a key blob. It has the same wire fields as the
+        key, with the same lengths, so the type and the key length that a
+        collector reads from it stay the same. The key's own bytes are
+        replaced by bytes that come from a counter."""
+        if blob in self.key_blobs:
+            return blob
+        if blob in self.seen:
+            return self.seen[blob]
+        n = len(self.real_blobs) + 1
+        self.real_blobs.add(blob)
+        try:
+            raw = base64.b64decode(blob, validate=True)
+            fields = wire_fields(raw)
+        except ValueError:
+            fields = None
+        if not fields or fields[0].decode(errors="replace").endswith("-cert-v01@openssh.com"):
+            # A certificate, or a blob whose fields do not parse: keep only
+            # the type string in front, and fill the rest.
+            raw = base64.b64decode(blob + "===")
+            head = b""
+            if len(raw) >= 4 and len(raw) >= 4 + int.from_bytes(raw[:4], "big"):
+                head = raw[: 4 + int.from_bytes(raw[:4], "big")]
+            new = head + filler(n, 0, len(raw) - len(head))
+        else:
+            kind = fields[0].decode(errors="replace")
+            # The type, and the curve of an ecdsa key or the exponent of an
+            # rsa key, are the same for many hosts. The rest is the key.
+            keep = 2 if kind.startswith(("ecdsa-", "sk-ecdsa-", "ssh-rsa")) else 1
+            out = []
+            for i, f in enumerate(fields):
+                if i < keep:
+                    out.append(f)
+                    continue
+                g = bytearray(filler(n, i, len(f)))
+                if g and f[0] == 0:
+                    # An mpint with a high bit: keep the 0 and the high bit,
+                    # so the length of an rsa modulus stays the same.
+                    g[0] = 0
+                    if len(g) > 1:
+                        g[1] |= 0x80
+                elif g and f[0] == 4 and kind.startswith(("ecdsa-", "sk-ecdsa-")):
+                    g[0] = 4
+                elif g:
+                    g[0] &= 0x7F
+                out.append(bytes(g))
+            new = b"".join(len(f).to_bytes(4, "big") + f for f in out)
+        placeholder = base64.b64encode(new).decode()
+        self.seen[blob] = placeholder
+        self.key_blobs.add(placeholder)
+        return placeholder
 
     def number(self, m):
         """The placeholder of a pid, status or port of third-party software.
@@ -218,12 +341,50 @@ class Scrubber:
             return value
         return self.placeholder(canonical, "uuid").replace("-", sep)
 
+    def hash(self, value):
+        """The placeholder of a long hash, with its length and its case."""
+        if HASH_PLACEHOLDER.fullmatch(value):
+            return value
+        if value.lower() in self.seen:
+            return self.seen[value.lower()]
+        n = self.count.get("hash", 0) + 1
+        self.count["hash"] = n
+        new = format(n, "x").rjust(len(value), "0")
+        if value.isupper():
+            new = new.upper()
+        self.seen[value.lower()] = new
+        return new
+
     def disk(self, value):
         """The placeholder of a disk's UUID, label or by-id name. It has no
         "-", which an escaped unit name reads as "/"."""
         if re.fullmatch(r"disk\d+", value):
             return value
         return self.placeholder("disk:" + value, "disk")
+
+
+def wire_fields(raw):
+    """The length-prefixed strings of an OpenSSH key blob, or None."""
+    fields = []
+    while raw:
+        if len(raw) < 4:
+            return None
+        n = int.from_bytes(raw[:4], "big")
+        if len(raw) < 4 + n:
+            return None
+        fields.append(raw[4 : 4 + n])
+        raw = raw[4 + n :]
+    return fields
+
+
+def filler(n, i, size):
+    """size bytes that come from the counters n and i, not from a host."""
+    out = b""
+    block = 0
+    while len(out) < size:
+        out += hashlib.sha256(f"gohai fixture key {n} {i} {block}".encode()).digest()
+        block += 1
+    return out[:size]
 
 
 def classify(value):
@@ -399,10 +560,19 @@ def main(raw, sources, collectors_dir):
                 canonical = re.sub(UUID_SEP, "-", m.group(1))
                 if not canonical.startswith("00000000-0000-4000-8000-"):
                     leaks.append((f, "uuid", len(m.group(1))))
+            for m in KEY_BLOB.finditer(text):
+                if m.group(1) not in scrubber.key_blobs:
+                    leaks.append((f, "ssh key", len(m.group(1))))
+            for blob in scrubber.real_blobs:
+                if blob in text:
+                    leaks.append((f, "ssh key", len(blob)))
             for m in DISK_ID.finditer(text):
                 if not re.fullmatch(r"disk\d+", m.group(2)):
                     leaks.append((f, "disk id", len(m.group(2))))
             if host_os == "darwin":
+                for m in HASH.finditer(text):
+                    if not HASH_PLACEHOLDER.fullmatch(m.group(1)):
+                        leaks.append((f, "hash", len(m.group(1))))
                 for m in BUNDLE_ID.finditer(text):
                     if third_party(m.group(1)):
                         leaks.append((f, "bundle", len(m.group(1))))

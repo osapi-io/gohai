@@ -34,6 +34,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/internal/sourcetest"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/rpm"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/source/mocks"
@@ -133,6 +134,7 @@ func (s *RPMPublicTestSuite) TestCollect() {
 		name         string
 		variant      string
 		setupExec    func(ctrl *gomock.Controller) *mocks.MockRunner
+		host         string // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
 		{
@@ -294,6 +296,56 @@ func (s *RPMPublicTestSuite) TestCollect() {
 				}, info.Macros)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real host has no rpm, so no macros",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&rpm.Info{Macros: map[string]string{}}, got)
+			},
+		},
+		{
+			name:    "debian-13: the real host has no rpm, so no macros",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&rpm.Info{Macros: map[string]string{}}, got)
+			},
+		},
+		{
+			name:    "fedora-42: the real rpm --showrc",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				macros := got.(*rpm.Info).Macros
+				// The macros between the two ===== lines of the capture.
+				s.Len(macros, 393)
+				s.Equal("aarch64", macros["_arch"])
+				s.Equal("linux", macros["_host_os"])
+				s.Equal("lib64", macros["_lib"])
+				s.Equal("/usr", macros["_usr"])
+				s.Equal("redhat", macros["_vendor"])
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real rpm --showrc",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				macros := got.(*rpm.Info).Macros
+				// The macros between the two ===== lines of the capture.
+				s.Len(macros, 607)
+				s.Equal("aarch64", macros["_arch"])
+				s.Equal("linux", macros["_host_os"])
+				s.Equal("lib64", macros["_lib"])
+				s.Equal("/usr", macros["_usr"])
+				s.Equal("suse", macros["_vendor"])
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
@@ -301,6 +353,8 @@ func (s *RPMPublicTestSuite) TestCollect() {
 
 			var c rpm.Collector
 			switch tt.variant {
+			case "host":
+				c = rpm.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				l := &rpm.Linux{}
 				if tt.setupExec != nil {

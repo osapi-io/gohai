@@ -155,6 +155,7 @@ func (s *SelinuxPublicTestSuite) TestCollect() {
 		variant      string
 		setupFS      func() avfs.VFS
 		setupExec    func(ctrl *gomock.Controller) *mocks.MockRunner
+		host         string // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
 		{
@@ -538,6 +539,54 @@ func (s *SelinuxPublicTestSuite) TestCollect() {
 				s.Equal("", info.PolicyVersion)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real host has no selinuxfs, so it is disabled",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&selinux.Info{Status: "disabled"}, got)
+			},
+		},
+		{
+			name:    "debian-13: the real host has no selinuxfs, so it is disabled",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&selinux.Info{Status: "disabled"}, got)
+			},
+		},
+		{
+			name:    "fedora-42: the real config, enforce and sestatus",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&selinux.Info{
+					Status:                 "enabled",
+					CurrentMode:            "enforcing",
+					ConfigMode:             "enforcing",
+					MaxKernelPolicyVersion: "34",
+					LoadedPolicyName:       "targeted",
+				}, got)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real config, enforce and sestatus",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&selinux.Info{
+					Status:                 "enabled",
+					CurrentMode:            "enforcing",
+					ConfigMode:             "enforcing",
+					MaxKernelPolicyVersion: "33",
+					LoadedPolicyName:       "targeted",
+				}, got)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
@@ -545,6 +594,8 @@ func (s *SelinuxPublicTestSuite) TestCollect() {
 
 			var c selinux.Collector
 			switch tt.variant {
+			case "host":
+				c = selinux.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				l := &selinux.Linux{FS: tt.setupFS()}
 				if tt.setupExec != nil {

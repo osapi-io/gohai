@@ -159,3 +159,37 @@ virtualization linux execv |sh|-c|command -v "$1"|sh|lxc-start
 
 vmware linux file /proc/scsi/scsi
 vmware linux exec vmware-toolbox-cmd -v
+
+rootgroup linux file /etc/passwd
+rootgroup linux file /etc/group
+rootgroup darwin file /etc/passwd
+rootgroup darwin file /etc/group
+
+rpm linux exec rpm --showrc
+
+selinux linux file /etc/selinux/config
+selinux linux file /sys/fs/selinux/enforce
+selinux linux exec sestatus
+
+sessions linux exec loginctl --no-pager --no-legend --no-ask-password list-sessions
+
+shells linux file /etc/shells
+shells darwin file /etc/shells
+
+ssh linux glob /etc/ssh/ssh_host_*_key.pub
+ssh linux exec getent passwd
+ssh linux execgrep ^authorizedkeysfile sshd -T
+ssh linux glob /root/.ssh/authorized_keys*
+ssh linux glob /home/*/.ssh/authorized_keys*
+
+sysconf linux exec getconf CLK_TCK
+sysconf linux exec getconf PAGESIZE
+sysconf linux exec getconf _NPROCESSORS_CONF
+sysconf linux exec getconf _NPROCESSORS_ONLN
+sysconf darwin exec getconf CLK_TCK
+sysconf darwin exec getconf PAGESIZE
+sysconf darwin exec getconf _NPROCESSORS_CONF
+sysconf darwin exec getconf _NPROCESSORS_ONLN
+
+sysctl linux exec sysctl -a
+sysctl darwin exec sysctl -a
