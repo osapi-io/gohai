@@ -94,7 +94,13 @@ func parseSwapUsage(
 	unit := map[string]float64{"K": 1 << 10, "M": 1 << 20, "G": 1 << 30}
 	v := map[string]uint64{}
 	for _, m := range swapUsageRE.FindAllStringSubmatch(out, -1) {
-		n, _ := strconv.ParseFloat(m[2], 64)
+		// The pattern takes any run of digits and dots, so a figure such
+		// as 1.2.3M is not a number, and one too large for a float is
+		// +Inf. Both are left out.
+		n, err := strconv.ParseFloat(m[2], 64)
+		if err != nil {
+			continue
+		}
 		v[m[1]] = uint64(n * unit[m[3]])
 	}
 	if v["total"] == 0 {

@@ -2153,6 +2153,60 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 			},
 		},
 		{
+			name:    "linux: a sysfs attribute that cannot be read is an error",
+			variant: "linux",
+			files: map[string]string{
+				"/sys/class/net/eth0/ifindex": "2\n",
+				// A directory at mtu makes its read fail.
+				"/sys/class/net/eth0/mtu/x": "",
+			},
+			runner: &sourcetest.Commands{},
+			validateFunc: func(got any, err error) {
+				s.Exactly(nil, got)
+				s.ErrorContains(err, "read /sys/class/net/eth0/mtu: ")
+			},
+		},
+		{
+			name:    "linux: an attribute or a counter that is not a number is left empty",
+			variant: "linux",
+			files: map[string]string{
+				"/sys/class/net/eth0/ifindex": "2\n",
+				"/sys/class/net/eth0/mtu":     "many\n",
+				"/sys/class/net/eth0/flags":   "0xzz\n",
+				"/proc/net/dev": "Inter-|   Receive\n face |bytes\n" +
+					"  eth0: 10 20 x 0 0 0 0 0 30 40 0 0 0 0 0 0\n",
+			},
+			runner: &sourcetest.Commands{},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				i, ok := got.(*network.Info)
+				s.Require().True(ok)
+				s.Require().Len(i.Interfaces, 1)
+				eth := i.Interfaces[0]
+				s.Equal(2, eth.Number)
+				s.Zero(eth.MTU)
+				s.Empty(eth.Flags)
+				s.Nil(eth.Counters)
+			},
+		},
+		{
+			name:    "darwin: a netstat row with a counter that is not a number gives no counters",
+			variant: "darwin",
+			runner: &sourcetest.Commands{Out: map[string]string{
+				"ifconfig -a -v": "en0: flags=8863<UP,BROADCAST,RUNNING> mtu 1500 index 4\n",
+				"netstat -ibdnW": "Name  Mtu   Network       Address            Ipkts Ierrs     Ibytes    Opkts Oerrs     Obytes  Coll Drop\n" +
+					"en0   1500  <Link#4>      aa:bb:cc:dd:ee:ff      1     -          3        4     5          6     0   7\n",
+			}},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				i, ok := got.(*network.Info)
+				s.Require().True(ok)
+				s.Require().Len(i.Interfaces, 1)
+				s.Equal(4, i.Interfaces[0].Number)
+				s.Nil(i.Interfaces[0].Counters)
+			},
+		},
+		{
 			name:    "darwin: ifconfig and netstat on a Mac",
 			variant: "darwin",
 			runner: &sourcetest.Commands{Out: map[string]string{

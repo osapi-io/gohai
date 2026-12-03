@@ -21,6 +21,7 @@
 package packages
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -234,15 +235,15 @@ func compareRun(
 	da, db := isDigits(a), isDigits(b)
 	switch {
 	case da && db:
-		na, _ := strconv.ParseUint(a, 10, 64)
-		nb, _ := strconv.ParseUint(b, 10, 64)
-		switch {
-		case na > nb:
-			return 1
-		case na < nb:
-			return -1
+		// Compare the numbers as text, so that a run of any length
+		// compares: with no leading zeros, the longer run is the larger
+		// number, and runs of one length compare digit by digit.
+		na, nb := strings.TrimLeft(a, "0"), strings.TrimLeft(b, "0")
+		if c := cmp.Compare(len(na), len(nb)); c != 0 {
+			return c
 		}
-		return 0
+
+		return strings.Compare(na, nb)
 	case da:
 		return 1
 	case db:
@@ -268,7 +269,7 @@ func versionRuns(
 	}
 	for _, r := range v {
 		switch {
-		case unicode.IsDigit(r):
+		case isDigit(r):
 			if !digits {
 				flush()
 			}
@@ -289,9 +290,18 @@ func versionRuns(
 	return runs
 }
 
-// isDigits reports whether run is a run of digits.
+// isDigits reports whether run is a run of digits. versionRuns makes
+// each run all digits or all letters, so the first rune tells which.
 func isDigits(
 	run string,
 ) bool {
-	return run != "" && unicode.IsDigit(rune(run[0]))
+	return run != "" && isDigit(rune(run[0]))
+}
+
+// isDigit reports whether r is an ASCII digit, the only digits that a
+// version number has.
+func isDigit(
+	r rune,
+) bool {
+	return r >= '0' && r <= '9'
 }

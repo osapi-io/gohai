@@ -125,6 +125,13 @@ decaying average, not the average since start. `cpu_seconds` is `utime` plus
 `stime` on Linux, and the `time` column of `ps` on macOS. The difference between
 two samples, over the seconds between them, is the CPU share in that time.
 
+On Linux, the start times need the `btime` line of `/proc/stat`, and
+`mem_percent` needs `MemTotal`. When the file or the line is not there, these
+fields are empty. A `/proc/stat` or `/proc/meminfo` that can't be read, or a
+`btime` or `MemTotal` that is not a number, is an error, because it would empty
+the field of each process. A field of one process that is not a number is left
+empty, on Linux and on macOS.
+
 On Linux, `tty` is the `tty_nr` field of `/proc/<pid>/stat`, a device number, as
 its name: `pts/N` for a pseudo-terminal (majors 136 to 143), `ttyN` for a
 virtual console and `ttySN` for a serial port (major 4). A device of any other

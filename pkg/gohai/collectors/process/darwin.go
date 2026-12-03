@@ -117,16 +117,24 @@ func (d *Darwin) list(
 		if err != nil {
 			continue
 		}
-		ppid, _ := strconv.ParseInt(f[1], 10, 32)
 		p := Process{
-			PID: int32(pid), ParentPID: int32(ppid), Owner: f[2], State: state(f[3]),
+			PID: int32(pid), Owner: f[2], State: state(f[3]),
 			Name: names[f[0]], CmdLine: args[f[0]],
 		}
+		// A column that is not a number is left empty.
+		if ppid, err := strconv.ParseInt(f[1], 10, 32); err == nil {
+			p.ParentPID = int32(ppid)
+		}
 		if len(f) >= 8 {
-			p.CPUPercent, _ = strconv.ParseFloat(f[4], 64)
-			p.MemPercent, _ = strconv.ParseFloat(f[5], 64)
-			kb, _ := strconv.ParseInt(f[6], 10, 64)
-			p.RSS = kb * 1024
+			if v, err := strconv.ParseFloat(f[4], 64); err == nil {
+				p.CPUPercent = v
+			}
+			if v, err := strconv.ParseFloat(f[5], 64); err == nil {
+				p.MemPercent = v
+			}
+			if kb, err := strconv.ParseInt(f[6], 10, 64); err == nil {
+				p.RSS = kb * 1024
+			}
 			p.CPUSeconds = cpuTime(f[7])
 		}
 		// ps prints "??" for a process with no terminal.

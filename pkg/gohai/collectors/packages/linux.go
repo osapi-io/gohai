@@ -100,8 +100,10 @@ func collectDpkg(
 		p := Package{Name: name, Version: version, Architecture: arch, PackageManager: "dpkg"}
 		if len(parts) >= 6 {
 			p.Description = parts[4]
-			kb, _ := strconv.ParseInt(strings.TrimSpace(parts[5]), 10, 64)
-			p.Size = kb * 1024
+			// A size that is not a number is left empty.
+			if kb, err := strconv.ParseInt(strings.TrimSpace(parts[5]), 10, 64); err == nil {
+				p.Size = kb * 1024
+			}
 		}
 		info.Packages = append(info.Packages, p)
 	}
@@ -143,7 +145,10 @@ func collectRPM(
 		p := Package{Name: name, Version: version, Architecture: arch, PackageManager: "rpm"}
 		if len(parts) >= 5 {
 			p.Description = parts[3]
-			p.Size, _ = strconv.ParseInt(strings.TrimSpace(parts[4]), 10, 64)
+			// A size that is not a number is left empty.
+			if size, err := strconv.ParseInt(strings.TrimSpace(parts[4]), 10, 64); err == nil {
+				p.Size = size
+			}
 		}
 		info.Packages = append(info.Packages, p)
 	}

@@ -254,6 +254,50 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 			},
 		},
 		{
+			name:    "linux debian: a size that is not a number is left empty",
+			variant: "linux",
+			detect:  "debian",
+			exec: func(t *testing.T) source.Runner {
+				return sourcetest.Commands{Out: map[string]string{
+					dpkgLine: "bash\t5.1-6\tamd64\tinstalled\tGNU Bourne Again SHell\tlots\n",
+				}}.Mock(t)
+			},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info, ok := got.(*packages.Info)
+				s.Require().True(ok)
+				s.Equal([]packages.Package{{
+					Name:           "bash",
+					Version:        "5.1-6",
+					Architecture:   "amd64",
+					PackageManager: "dpkg",
+					Description:    "GNU Bourne Again SHell",
+				}}, info.Packages)
+			},
+		},
+		{
+			name:    "linux rhel: a size that is not a number is left empty",
+			variant: "linux",
+			detect:  "rhel",
+			exec: func(t *testing.T) source.Runner {
+				return sourcetest.Commands{Out: map[string]string{
+					rpmLine: "bash\t5.1-6.fc36\tx86_64\tThe GNU Bourne Again shell\tlots\n",
+				}}.Mock(t)
+			},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info, ok := got.(*packages.Info)
+				s.Require().True(ok)
+				s.Equal([]packages.Package{{
+					Name:           "bash",
+					Version:        "5.1-6.fc36",
+					Architecture:   "x86_64",
+					PackageManager: "rpm",
+					Description:    "The GNU Bourne Again shell",
+				}}, info.Packages)
+			},
+		},
+		{
 			name:    "linux debian: dpkg skips non-installed and malformed lines",
 			variant: "linux",
 			detect:  "debian",
@@ -1016,6 +1060,59 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 						Name:           "git",
 						Version:        "2.40.0",
 						Versions:       []string{"2.9.1", "2.40.0", "2.10"},
+						PackageManager: "brew",
+						Kind:           "formula",
+					},
+				}, info.Packages)
+			},
+		},
+		{
+			name:    "darwin: a version run longer than 64 bits still compares",
+			variant: "darwin",
+			exec: func(t *testing.T) source.Runner {
+				return sourcetest.Commands{
+					Out: map[string]string{
+						brewLine: "tool 1.20261127123456789012345 1.20261127123456789012346\n",
+					},
+				}.Mock(t)
+			},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info, ok := got.(*packages.Info)
+				s.Require().True(ok)
+				s.Equal([]packages.Package{
+					{
+						Name:    "tool",
+						Version: "1.20261127123456789012346",
+						Versions: []string{
+							"1.20261127123456789012345",
+							"1.20261127123456789012346",
+						},
+						PackageManager: "brew",
+						Kind:           "formula",
+					},
+				}, info.Packages)
+			},
+		},
+		{
+			name:    "darwin: leading zeros do not make a run larger",
+			variant: "darwin",
+			exec: func(t *testing.T) source.Runner {
+				return sourcetest.Commands{
+					Out: map[string]string{
+						brewLine: "tool 1.010 1.0011\n",
+					},
+				}.Mock(t)
+			},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info, ok := got.(*packages.Info)
+				s.Require().True(ok)
+				s.Equal([]packages.Package{
+					{
+						Name:           "tool",
+						Version:        "1.0011",
+						Versions:       []string{"1.010", "1.0011"},
 						PackageManager: "brew",
 						Kind:           "formula",
 					},

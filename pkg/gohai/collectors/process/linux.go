@@ -63,9 +63,15 @@ func (l *Linux) Collect(
 	if err != nil {
 		return nil, fmt.Errorf("read /proc: %w", err)
 	}
-	boot := bootTime(l.FS)
+	boot, err := bootTime(l.FS)
+	if err != nil {
+		return nil, err
+	}
+	total, err := memTotal(l.FS)
+	if err != nil {
+		return nil, err
+	}
 	users := passwd(l.FS)
-	total := memTotal(l.FS)
 	now := l.Now().Unix()
 	procs := []Process{}
 	for _, e := range entries {
@@ -89,7 +95,15 @@ func (l *Linux) Read(
 	_ context.Context,
 	pid int32,
 ) (*Process, error) {
-	p, ok := l.read(pid, bootTime(l.FS), passwd(l.FS), memTotal(l.FS), l.Now().Unix())
+	boot, err := bootTime(l.FS)
+	if err != nil {
+		return nil, err
+	}
+	total, err := memTotal(l.FS)
+	if err != nil {
+		return nil, err
+	}
+	p, ok := l.read(pid, boot, passwd(l.FS), total, l.Now().Unix())
 	if !ok {
 		return nil, fmt.Errorf("no process %d", pid)
 	}
@@ -97,7 +111,8 @@ func (l *Linux) Read(
 	return &p, nil
 }
 
-// read is the process pid, or false when its stat cannot be read.
+// read is the process pid, or false when its stat cannot be read. A
+// field of stat or status that is not a number is left empty.
 func (l *Linux) read(
 	pid int32,
 	boot int64,
@@ -120,22 +135,30 @@ func (l *Linux) read(
 	f := strings.Fields(text[closing+1:])
 	if len(f) > 1 {
 		p.State = state(f[0])
-		ppid, _ := strconv.ParseInt(f[1], 10, 32)
-		p.ParentPID = int32(ppid)
+		if ppid, err := strconv.ParseInt(f[1], 10, 32); err == nil {
+			p.ParentPID = int32(ppid)
+		}
 	}
 	if len(f) > 4 {
-		nr, _ := strconv.ParseInt(f[4], 10, 64)
-		p.TTY = ttyName(nr)
+		if nr, err := strconv.ParseInt(f[4], 10, 64); err == nil {
+			p.TTY = ttyName(nr)
+		}
 	}
 	if len(f) > 19 && boot > 0 {
 		if ticks, err := strconv.ParseInt(f[19], 10, 64); err == nil {
 			p.CreationTime = boot + ticks/clockTicks
 		}
-		utime, _ := strconv.ParseInt(f[11], 10, 64)
-		stime, _ := strconv.ParseInt(f[12], 10, 64)
-		p.CPUSeconds = float64(utime+stime) / clockTicks
-		if elapsed := now - p.CreationTime; p.CreationTime > 0 && elapsed > 0 {
-			p.CPUPercent = float64(utime+stime) / clockTicks / float64(elapsed) * 100
+	}
+	// The CPU time needs no boot time. The percent is of the time since
+	// the start, so it needs the creation time.
+	if len(f) > 12 {
+		utime, uerr := strconv.ParseInt(f[11], 10, 64)
+		stime, serr := strconv.ParseInt(f[12], 10, 64)
+		if uerr == nil && serr == nil {
+			p.CPUSeconds = float64(utime+stime) / clockTicks
+			if elapsed := now - p.CreationTime; p.CreationTime > 0 && elapsed > 0 {
+				p.CPUPercent = p.CPUSeconds / float64(elapsed) * 100
+			}
 		}
 	}
 	if status, err := l.FS.ReadFile(dir + "/status"); err == nil {
@@ -148,11 +171,14 @@ func (l *Linux) read(
 				}
 			}
 			if v, ok := strings.CutPrefix(line, "VmRSS:"); ok {
-				kb, _ := strconv.ParseInt(strings.TrimSuffix(strings.TrimSpace(v), " kB"), 10, 64)
-				p.RSS = kb * 1024
+				if kb, err := parseKB(v); err == nil {
+					p.RSS = kb * 1024
+				}
 			}
 			if v, ok := strings.CutPrefix(line, "Threads:"); ok {
-				p.Threads, _ = strconv.Atoi(strings.TrimSpace(v))
+				if n, err := strconv.Atoi(strings.TrimSpace(v)); err == nil {
+					p.Threads = n
+				}
 			}
 		}
 	}
@@ -193,22 +219,31 @@ func ttyName(
 	return ""
 }
 
-// bootTime is the btime line of /proc/stat, or 0.
+// bootTime is the btime line of /proc/stat, or 0 when the file or the
+// line is not there. A /proc/stat that can't be read, or a btime that is
+// not a number, is an error: each start time and CPU percent needs it.
 func bootTime(
 	fs avfs.VFS,
-) int64 {
+) (int64, error) {
 	b, err := fs.ReadFile("/proc/stat")
+	if collector.Absent(err) {
+		return 0, nil
+	}
 	if err != nil {
-		return 0
+		return 0, fmt.Errorf("read /proc/stat: %w", err)
 	}
 	for _, line := range strings.Split(string(b), "\n") {
 		if v, ok := strings.CutPrefix(line, "btime "); ok {
-			n, _ := strconv.ParseInt(strings.TrimSpace(v), 10, 64)
-			return n
+			n, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64)
+			if err != nil {
+				return 0, fmt.Errorf("btime of /proc/stat: %w", err)
+			}
+
+			return n, nil
 		}
 	}
 
-	return 0
+	return 0, nil
 }
 
 // passwd is the user name of each uid in /etc/passwd.
@@ -230,20 +265,38 @@ func passwd(
 	return users
 }
 
-// memTotal is MemTotal of /proc/meminfo, in bytes, or 0.
+// memTotal is MemTotal of /proc/meminfo, in bytes, or 0 when the file or
+// the line is not there. A /proc/meminfo that can't be read, or a
+// MemTotal that is not a number, is an error: each memory percent needs
+// it.
 func memTotal(
 	fs avfs.VFS,
-) int64 {
+) (int64, error) {
 	b, err := fs.ReadFile("/proc/meminfo")
+	if collector.Absent(err) {
+		return 0, nil
+	}
 	if err != nil {
-		return 0
+		return 0, fmt.Errorf("read /proc/meminfo: %w", err)
 	}
 	for _, line := range strings.Split(string(b), "\n") {
 		if v, ok := strings.CutPrefix(line, "MemTotal:"); ok {
-			kb, _ := strconv.ParseInt(strings.TrimSuffix(strings.TrimSpace(v), " kB"), 10, 64)
-			return kb * 1024
+			kb, err := parseKB(v)
+			if err != nil {
+				return 0, fmt.Errorf("MemTotal of /proc/meminfo: %w", err)
+			}
+
+			return kb * 1024, nil
 		}
 	}
 
-	return 0
+	return 0, nil
+}
+
+// parseKB is the number of a "<n> kB" value of /proc, such as VmRSS or
+// MemTotal.
+func parseKB(
+	v string,
+) (int64, error) {
+	return strconv.ParseInt(strings.TrimSuffix(strings.TrimSpace(v), " kB"), 10, 64)
 }
