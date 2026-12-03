@@ -221,6 +221,7 @@ func (s *CPUPublicTestSuite) TestCollect() {
 		fs           avfs.VFS
 		runner       sourcetest.Commands // the commands, when exec is nil
 		exec         func(*testing.T) source.Runner
+		host         string // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
 		{
@@ -1169,6 +1170,92 @@ Book(s) per drawer:  1
 				s.Empty(i.ModelID)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real /proc/cpuinfo, vulnerabilities and lscpu",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*cpu.Info)
+				s.Equal(2, info.Count)
+				s.Equal(1, info.Sockets)
+				s.Equal("Apple", info.VendorID)
+				s.Contains(info.Flags, "asimd")
+				s.Equal("Not affected", info.Vulnerabilities["meltdown"])
+				s.Equal(
+					"Mitigation: __user pointer sanitization",
+					info.Vulnerabilities["spectre_v1"],
+				)
+			},
+		},
+		{
+			name:    "debian-13: the real /proc/cpuinfo, vulnerabilities and lscpu",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*cpu.Info)
+				s.Equal(2, info.Count)
+				s.Equal(1, info.Sockets)
+				s.Equal("Apple", info.VendorID)
+				s.Contains(info.Flags, "asimd")
+				s.Equal("Not affected", info.Vulnerabilities["meltdown"])
+				s.Equal(
+					"Mitigation: __user pointer sanitization",
+					info.Vulnerabilities["spectre_v1"],
+				)
+			},
+		},
+		{
+			name:    "fedora-42: the real /proc/cpuinfo, vulnerabilities and lscpu",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*cpu.Info)
+				s.Equal(2, info.Count)
+				s.Equal(1, info.Sockets)
+				s.Equal("Apple", info.VendorID)
+				s.Contains(info.Flags, "asimd")
+				s.Equal("Not affected", info.Vulnerabilities["meltdown"])
+				s.Equal(
+					"Mitigation: __user pointer sanitization",
+					info.Vulnerabilities["spectre_v1"],
+				)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real /proc/cpuinfo, vulnerabilities and lscpu",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*cpu.Info)
+				s.Equal(2, info.Count)
+				s.Equal(1, info.Sockets)
+				s.Equal("Apple", info.VendorID)
+				s.Contains(info.Flags, "asimd")
+				s.Equal("Not affected", info.Vulnerabilities["meltdown"])
+				s.Equal(
+					"Mitigation: __user pointer sanitization",
+					info.Vulnerabilities["spectre_v1"],
+				)
+			},
+		},
+		{
+			name:    "macos-26.5: the real sysctl and the pmgr frequency table",
+			variant: "host",
+			host:    "testdata/macos-26.5",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*cpu.Info)
+				s.Equal(10, info.Count)
+				s.Equal(10, info.Cores)
+				s.Equal(1, info.Sockets)
+				s.Equal("Apple M1 Pro", info.ModelName)
+				s.InDelta(3228.0, info.Speed, 0.001)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
@@ -1178,6 +1265,8 @@ Book(s) per drawer:  1
 				exec = tt.exec(s.T())
 			}
 			switch tt.variant {
+			case "host":
+				c = cpu.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				fs := tt.fs
 				if fs == nil {

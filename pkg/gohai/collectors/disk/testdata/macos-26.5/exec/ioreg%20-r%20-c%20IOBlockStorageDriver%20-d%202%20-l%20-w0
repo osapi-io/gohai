@@ -1,0 +1,127 @@
++-o IOBlockStorageDriver  <class IOBlockStorageDriver, id 0x1000009bc, registered, matched, active, busy 0 (0 ms), retain 6>
+    {
+      "IOPropertyMatch" = {"device-type"="Generic"}
+      "CFBundleIdentifier" = "com.apple.iokit.IOStorageFamily"
+      "IOProviderClass" = "IOBlockStorageDevice"
+      "IOClass" = "IOBlockStorageDriver"
+      "IOPersonalityPublisher" = "com.apple.iokit.IOStorageFamily"
+      "CFBundleIdentifierKernel" = "com.apple.iokit.IOStorageFamily"
+      "IOProbeScore" = 0
+      "IOMatchedAtBoot" = Yes
+      "Statistics" = {"Operations (Write)"=0,"Latency Time (Write)"=0,"Bytes (Read)"=0,"Errors (Write)"=0,"Total Time (Read)"=0,"Latency Time (Read)"=0,"Retries (Read)"=0,"Errors (Read)"=0,"Total Time (Write)"=0,"Bytes (Write)"=0,"Operations (Read)"=0,"Retries (Write)"=0}
+      "IOMatchCategory" = "IODefaultMatchCategory"
+      "IOPowerManagement" = {"CapabilityFlags"=0,"CurrentPowerState"=0}
+    }
+    
++-o IOBlockStorageDriver  <class IOBlockStorageDriver, id 0x10000095a, registered, matched, active, busy 0 (167 ms), retain 8>
+  | {
+  |   "IOClass" = "IOBlockStorageDriver"
+  |   "CFBundleIdentifier" = "com.apple.iokit.IOStorageFamily"
+  |   "IOProviderClass" = "IOBlockStorageDevice"
+  |   "IOPropertyMatch" = {"device-type"="Generic"}
+  |   "IOPowerManagement" = {"CapabilityFlags"=0,"CurrentPowerState"=0}
+  |   "IOProbeScore" = 0
+  |   "IOMatchedAtBoot" = Yes
+  |   "IOGeneralInterest" = "IOCommand is not serializable"
+  |   "IOMatchCategory" = "IODefaultMatchCategory"
+  |   "Statistics" = {"Operations (Write)"=408118376,"Latency Time (Write)"=0,"Bytes (Read)"=16983585792000,"Errors (Write)"=0,"Total Time (Read)"=157008911296583,"Latency Time (Read)"=0,"Retries (Read)"=0,"Errors (Read)"=0,"Total Time (Write)"=51813614404479,"Bytes (Write)"=13477017743360,"Operations (Read)"=698790423,"Retries (Write)"=0}
+  |   "IOPersonalityPublisher" = "com.apple.iokit.IOStorageFamily"
+  |   "CFBundleIdentifierKernel" = "com.apple.iokit.IOStorageFamily"
+  | }
+  | 
+  +-o APPLE SSD AP1024R Media  <class IOMedia, id 0x10000095b, registered, matched, active, busy 0 (166 ms), retain 12>
+      {
+        "Content" = "GUID_partition_scheme"
+        "Removable" = No
+        "Whole" = Yes
+        "Leaf" = No
+        "BSD Name" = "disk0"
+        "Ejectable" = No
+        "Preferred Block Size" = 4096
+        "IOMediaIcon" = {"IOBundleResourceFile"="Internal.icns","CFBundleIdentifier"="com.apple.iokit.IOStorageFamily"}
+        "BSD Minor" = 0
+        "IOGeneralInterest" = "IOCommand is not serializable"
+        "Writable" = Yes
+        "IOPolledInterfaceStack" = "IOPolledFilePollers is not serializable"
+        "BSD Major" = 1
+        "Size" = 1000555581440
+        "IOBusyInterest" = "IOCommand is not serializable"
+        "Open" = Yes
+        "Content Hint" = ""
+        "BSD Unit" = 0
+      }
+      
++-o IOBlockStorageDriver  <class IOBlockStorageDriver, id 0x100030341, registered, matched, active, busy 0 (10 ms), retain 8>
+  | {
+  |   "IOClass" = "IOBlockStorageDriver"
+  |   "CFBundleIdentifier" = "com.apple.iokit.IOStorageFamily"
+  |   "IOProviderClass" = "IOBlockStorageDevice"
+  |   "IOPropertyMatch" = {"device-type"="Generic"}
+  |   "IOPowerManagement" = {"CapabilityFlags"=0,"CurrentPowerState"=0}
+  |   "IOProbeScore" = 0
+  |   "IOMatchedAtBoot" = Yes
+  |   "IOGeneralInterest" = "IOCommand is not serializable"
+  |   "IOMatchCategory" = "IODefaultMatchCategory"
+  |   "Statistics" = {"Operations (Write)"=0,"Latency Time (Write)"=0,"Bytes (Read)"=28711820288,"Errors (Write)"=0,"Total Time (Read)"=615626344987,"Latency Time (Read)"=0,"Retries (Read)"=0,"Errors (Read)"=0,"Total Time (Write)"=0,"Bytes (Write)"=0,"Operations (Read)"=1989844,"Retries (Write)"=0}
+  |   "IOPersonalityPublisher" = "com.apple.iokit.IOStorageFamily"
+  |   "CFBundleIdentifierKernel" = "com.apple.iokit.IOStorageFamily"
+  | }
+  | 
+  +-o Apple Disk Image Media  <class IOMedia, id 0x100030342, registered, matched, active, busy 0 (10 ms), retain 11>
+      {
+        "Content" = "GUID_partition_scheme"
+        "Removable" = Yes
+        "Whole" = Yes
+        "Leaf" = No
+        "BSD Name" = "disk4"
+        "Ejectable" = Yes
+        "Preferred Block Size" = 512
+        "IOMediaIcon" = {"IOBundleResourceFile"="Removable.icns","CFBundleIdentifier"="com.apple.iokit.IOStorageFamily"}
+        "BSD Minor" = 20
+        "IOGeneralInterest" = "IOCommand is not serializable"
+        "Writable" = No
+        "BSD Major" = 1
+        "Size" = 18083776000
+        "IOBusyInterest" = "IOCommand is not serializable"
+        "Open" = Yes
+        "Content Hint" = ""
+        "BSD Unit" = 4
+      }
+      
++-o IOBlockStorageDriver  <class IOBlockStorageDriver, id 0x10003035f, registered, matched, active, busy 0 (17 ms), retain 8>
+  | {
+  |   "IOClass" = "IOBlockStorageDriver"
+  |   "CFBundleIdentifier" = "com.apple.iokit.IOStorageFamily"
+  |   "IOProviderClass" = "IOBlockStorageDevice"
+  |   "IOPropertyMatch" = {"device-type"="Generic"}
+  |   "IOPowerManagement" = {"CapabilityFlags"=0,"CurrentPowerState"=0}
+  |   "IOProbeScore" = 0
+  |   "IOMatchedAtBoot" = Yes
+  |   "IOGeneralInterest" = "IOCommand is not serializable"
+  |   "IOMatchCategory" = "IODefaultMatchCategory"
+  |   "Statistics" = {"Operations (Write)"=0,"Latency Time (Write)"=0,"Bytes (Read)"=18880822272,"Errors (Write)"=0,"Total Time (Read)"=937226970569,"Latency Time (Read)"=0,"Retries (Read)"=0,"Errors (Read)"=0,"Total Time (Write)"=0,"Bytes (Write)"=0,"Operations (Read)"=1483561,"Retries (Write)"=0}
+  |   "IOPersonalityPublisher" = "com.apple.iokit.IOStorageFamily"
+  |   "CFBundleIdentifierKernel" = "com.apple.iokit.IOStorageFamily"
+  | }
+  | 
+  +-o Apple Disk Image Media  <class IOMedia, id 0x100030360, registered, matched, active, busy 0 (17 ms), retain 11>
+      {
+        "Content" = "GUID_partition_scheme"
+        "Removable" = Yes
+        "Whole" = Yes
+        "Leaf" = No
+        "BSD Name" = "disk6"
+        "Ejectable" = Yes
+        "Preferred Block Size" = 512
+        "IOMediaIcon" = {"IOBundleResourceFile"="Removable.icns","CFBundleIdentifier"="com.apple.iokit.IOStorageFamily"}
+        "BSD Minor" = 24
+        "IOGeneralInterest" = "IOCommand is not serializable"
+        "Writable" = No
+        "BSD Major" = 1
+        "Size" = 17645471232
+        "IOBusyInterest" = "IOCommand is not serializable"
+        "Open" = Yes
+        "Content Hint" = ""
+        "BSD Unit" = 6
+      }
+      

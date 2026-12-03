@@ -213,6 +213,7 @@ Pages bogus:                         lots.
 		files   map[string]string
 		runner  sourcetest.Commands
 		nilExec bool
+		host    string // a real host, as sourcetest.Host reads it
 
 		validateFunc func(any, error)
 	}{
@@ -434,11 +435,84 @@ Pages bogus:                         lots.
 			},
 			validateFunc: fails("sysctl hw.memsize"),
 		},
+		{
+			name:    "ubuntu-24.04: the real /proc/meminfo",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*memory.Info)
+				s.Equal(uint64(2044682240), info.Total)
+				s.Equal(uint64(303058944), info.Free)
+				s.Equal(uint64(1658654720), info.Available)
+				s.Equal(uint64(78532608), info.Buffers)
+				s.Equal(info.Total-info.Available, info.Used)
+			},
+		},
+		{
+			name:    "debian-13: the real /proc/meminfo",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*memory.Info)
+				s.Equal(uint64(2065895424), info.Total)
+				s.Equal(uint64(1335140352), info.Free)
+				s.Equal(uint64(1779130368), info.Available)
+				s.Equal(uint64(82579456), info.Buffers)
+				s.Equal(info.Total-info.Available, info.Used)
+			},
+		},
+		{
+			name:    "fedora-42: the real /proc/meminfo",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*memory.Info)
+				s.Equal(uint64(2041815040), info.Total)
+				s.Equal(uint64(826662912), info.Free)
+				s.Equal(uint64(1720266752), info.Available)
+				s.Equal(uint64(5648384), info.Buffers)
+				s.Equal(info.Total-info.Available, info.Used)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real /proc/meminfo",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*memory.Info)
+				s.Equal(uint64(2061770752), info.Total)
+				s.Equal(uint64(1037160448), info.Free)
+				s.Equal(uint64(1708670976), info.Available)
+				s.Equal(uint64(1261568), info.Buffers)
+				s.Equal(info.Total-info.Available, info.Used)
+			},
+		},
+		{
+			name:    "macos-26.5: the real sysctl, vm_stat and swap usage",
+			variant: "host",
+			host:    "testdata/macos-26.5",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*memory.Info)
+				s.Equal(uint64(34359738368), info.Total)
+				s.Equal(uint64(4211*16384), info.Free)
+				s.Equal(uint64(698974*16384), info.Inactive)
+				s.Equal(info.Free+info.Inactive, info.Available)
+				s.Require().NotNil(info.Swap)
+				s.Equal(uint64(6144*1024*1024), info.Swap.Total)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c memory.Collector
 			switch tt.variant {
+			case "host":
+				c = memory.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				c = &memory.Linux{FS: sourcetest.FS(s.T(), tt.files)}
 			case "darwin":
