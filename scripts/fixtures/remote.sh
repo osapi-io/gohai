@@ -1,0 +1,81 @@
+# remote.sh runs on the host that capture.sh reads, with the lines of
+# sources.txt in MANIFEST. It writes the sources of the host's os, and the
+# host's private values for scrub.py, to a tar on stdout. It keeps nothing
+# on the host.
+set -u
+os=linux
+sudo=(sudo -n)
+if [ "$(uname -s)" = Darwin ]; then
+	os=darwin
+	sudo=()
+fi
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/fs" "$tmp/exec"
+
+copy() {
+	local p=$1
+	mkdir -p "$tmp/fs$(dirname "$p")"
+	if ! "${sudo[@]}" cat "$p" >"$tmp/fs$p" 2>/dev/null; then
+		rm -f "$tmp/fs$p"
+	fi
+}
+
+n=0
+while read -r _ want kind arg; do
+	[ "$want" = "$os" ] || continue
+	case $kind in
+	file) [ -f "$arg" ] && copy "$arg" ;;
+	glob)
+		for p in $arg; do
+			[ -f "$p" ] && copy "$p"
+		done
+		;;
+	dir) [ -d "$arg" ] && mkdir -p "$tmp/fs$arg" ;;
+	exec | execgrep)
+		keep=.
+		[ "$kind" = execgrep ] && read -r keep arg <<<"$arg"
+		read -r -a line <<<"$arg"
+		command -v "${line[0]}" >/dev/null 2>&1 || continue
+		n=$((n + 1))
+		printf '%s' "$arg" >"$tmp/exec/$n.line"
+		"${sudo[@]}" "${line[@]}" 2>/dev/null >"$tmp/exec/$n.all"
+		code=$?
+		grep -E -- "$keep" "$tmp/exec/$n.all" >"$tmp/exec/$n.out"
+		rm -f "$tmp/exec/$n.all"
+		[ "$code" = 0 ] || printf '%s' "$code" >"$tmp/exec/$n.exit"
+		;;
+	esac
+done < <(printf '%s\n' "$MANIFEST" | grep -v '^#' | grep -v '^$')
+
+# The private values of the host. scrub.py replaces each one, and then
+# fails if any is left. They never go into testdata.
+{
+	hostname
+	hostname -s 2>/dev/null
+	hostname -f 2>/dev/null
+	id -un
+	echo "$HOME"
+	if [ "$os" = linux ]; then
+		cat /etc/machine-id /var/lib/dbus/machine-id 2>/dev/null
+		for f in product_uuid product_serial board_serial chassis_serial board_asset_tag chassis_asset_tag; do
+			"${sudo[@]}" cat "/sys/class/dmi/id/$f" 2>/dev/null
+		done
+		awk -F: '$3 >= 1000 && $3 < 65534 { print $1; print $6; split($5, g, ","); print g[1] }' /etc/passwd
+		ip -o addr show 2>/dev/null | awk '{ split($4, a, "/"); print a[1] }'
+		cat /sys/class/net/*/address 2>/dev/null
+	else
+		scutil --get ComputerName 2>/dev/null
+		scutil --get LocalHostName 2>/dev/null
+		scutil --get HostName 2>/dev/null
+		ioreg -rd1 -c IOPlatformExpertDevice |
+			awk -F'"' '/IOPlatformSerialNumber|IOPlatformUUID/ { print $4 }'
+		for u in $(dscl . -list /Users UniqueID | awk '$2 >= 500 { print $1 }'); do
+			echo "$u"
+			dscl . -read "/Users/$u" RealName | sed -n 's/^ *//; 2p'
+		done
+		ifconfig -a | awk '/inet6? / { split($2, a, "%"); print a[1] } /ether / { print $2 }'
+	fi
+} 2>/dev/null | sed '/^[[:space:]]*$/d' | sort -u >"$tmp/secrets"
+
+tar -C "$tmp" -czf - .

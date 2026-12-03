@@ -88,3 +88,19 @@ ready:
     just go-fmt
     just go-vet
     just just-fmt
+
+# --- Real-host fixtures ---
+
+# Capture the collectors' sources from real hosts into their testdata
+#
+# Each host is a host of the lab's ssh config, or local for this machine.
+# scripts/fixtures/sources.txt names what each collector reads. The capture
+# replaces a distro's testdata, scrubs each private value, and fails with
+# nothing written if one is left (osapi-io/gohai#774). Then run `just test`:
+# a row that fails now is a parser bug or a change of the host's output.
+fixtures-capture *hosts="ubuntu-1 debian-1 fedora-1 opensuse-1 local":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    for host in {{ hosts }}; do
+        scripts/fixtures/capture.sh "$host"
+    done

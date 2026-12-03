@@ -27,12 +27,14 @@ import (
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"os/exec"
 	"testing"
 
 	"github.com/avfs/avfs"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
 type SourcetestPublicTestSuite struct {
@@ -216,6 +218,74 @@ func (s *SourcetestPublicTestSuite) TestReadError() {
 			}
 			b, err := vfs.ReadFile(tt.read)
 			tt.validateFunc(string(b), err)
+		})
+	}
+}
+
+func (s *SourcetestPublicTestSuite) TestHost() {
+	tests := []struct {
+		name         string
+		dir          string
+		validateFunc func(source.Sources)
+	}{
+		{
+			name: "holds each captured file at its host path, and keeps an empty directory",
+			dir:  "testdata/host",
+			validateFunc: func(src source.Sources) {
+				b, err := src.FS.ReadFile("/proc/meminfo")
+				s.Require().NoError(err)
+				s.Equal("MemTotal: 1024 kB\n", string(b))
+				info, err := src.FS.Stat("/run/systemd/system")
+				s.Require().NoError(err)
+				s.True(info.IsDir())
+				_, err = src.FS.Stat("/run/systemd/system/.keep")
+				s.ErrorIs(err, fs.ErrNotExist)
+				s.Empty(src.Family)
+			},
+		},
+		{
+			name: "answers a captured command line with its output",
+			dir:  "testdata/host",
+			validateFunc: func(src source.Sources) {
+				out, err := src.Exec.Execute(context.Background(), "lscpu")
+				s.Require().NoError(err)
+				s.Equal("Architecture: aarch64\n", string(out))
+			},
+		},
+		{
+			name: "fails a line that failed on the host, with its exit status",
+			dir:  "testdata/host",
+			validateFunc: func(src source.Sources) {
+				_, err := src.Exec.Execute(context.Background(), "sysctl", "-n", "hw.packages")
+				s.EqualError(err, "sysctl -n hw.packages: exit status 1")
+			},
+		},
+		{
+			name: "a failed line's error gives its exit status through ExitCode, as *exec.ExitError does",
+			dir:  "testdata/host",
+			validateFunc: func(src source.Sources) {
+				_, err := src.Exec.Execute(context.Background(), "sysctl", "-n", "hw.packages")
+				var status interface{ ExitCode() int }
+				s.Require().ErrorAs(err, &status)
+				s.Equal(1, status.ExitCode())
+			},
+		},
+		{
+			name: "a host with no exec directory has no command",
+			dir:  "testdata/files-only",
+			validateFunc: func(src source.Sources) {
+				b, err := src.FS.ReadFile("/etc/os-release")
+				s.Require().NoError(err)
+				s.Contains(string(b), "ID=debian")
+				_, err = src.Exec.Execute(context.Background(), "lscpu")
+				s.ErrorIs(err, exec.ErrNotFound)
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			tt.validateFunc(sourcetest.Host(s.T(), tt.dir))
 		})
 	}
 }
