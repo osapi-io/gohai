@@ -73,8 +73,8 @@ func NewLinux() *Linux {
 	return &Linux{FS: osfs.NewWithNoIdm()}
 }
 
-// Collect returns the machine ID and the file it came from, or an empty
-// one when no file has a valid ID. A missing file is skipped, and so is a
+// Collect returns the machine ID and the file it came from, or no fact
+// when no file has a valid ID. A missing file is skipped, and so is a
 // root-only file that a run as another user may not read. Any other file
 // that can't be read is an error.
 func (l *Linux) Collect(
@@ -94,5 +94,5 @@ func (l *Linux) Collect(
 		}
 	}
 
-	return &Info{}, nil
+	return nil, nil
 }

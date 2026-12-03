@@ -45,14 +45,14 @@ func NewLinux() *Linux {
 
 // Collect reads /etc/os-release, or /usr/lib/os-release when the first does
 // not exist, as os-release(5) says. A host with neither, as minimal or
-// scratch containers are, gives an empty Info.
+// scratch containers are, gives no fact.
 func (l *Linux) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
 	b, err := family.ReadOSRelease(l.FS)
 	if collector.Absent(err) {
-		return &Info{}, nil
+		return nil, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("os-release: %w", err)

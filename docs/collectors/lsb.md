@@ -11,8 +11,9 @@ packaging still read LSB. Thus gohai reports it, although `os_release` replaces
 it on most modern distributions.
 
 The `lsb_release` CLI is the only source. This is the same as the current
-linux/lsb plugin of Ohai. If the CLI is missing, `Info` stays empty. The
-collector does not parse `/etc/lsb-release`. Data sources tells why.
+linux/lsb plugin of Ohai. If the CLI is missing, the collector gives no fact,
+with the status `absent`. The collector does not parse `/etc/lsb-release`. Data
+sources tells why.
 
 ## Collected fields
 
@@ -79,8 +80,8 @@ None.
 On Linux, the collector runs `lsb_release -a` through the shared
 `source.Runner`. It parses the four labelled lines of the output
 (`Distributor ID`, `Release`, `Codename`, `Description`) into the related `Info`
-fields. If the CLI is missing, `Info` stays empty, and the collector returns no
-error. A run of the CLI that fails is an error.
+fields. If the CLI is missing, the collector gives no fact and no error, so the
+status is `absent`. A run of the CLI that fails is an error.
 
 **Why is there no fallback to the `/etc/lsb-release` file?** The previous
 implementation of gohai parsed the file directly. gohai removed that path to

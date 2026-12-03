@@ -194,14 +194,12 @@ UBUNTU_CODENAME=noble
 			},
 		},
 		{
-			name:    "linux: missing file soft-misses",
+			name:    "linux: no os-release file gives no fact",
 			variant: "linux",
 			missing: true,
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
-				info, ok := got.(*osrelease.Info)
-				s.Require().True(ok)
-				s.Equal(osrelease.Info{}, *info)
+				s.Nil(got)
 			},
 		},
 		{

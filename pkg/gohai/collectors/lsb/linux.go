@@ -34,7 +34,7 @@ import (
 // the legacy /etc/lsb-release file fallback (chef/ohai#1562) because
 // on modern Debian/Ubuntu the `lsb-release` package ships both the
 // file and the CLI. We take the same stance: when the CLI is absent,
-// Info stays empty rather than parsing a possibly-stale file.
+// the collector gives no fact rather than parsing a possibly-stale file.
 type Linux struct {
 	base
 
@@ -47,18 +47,18 @@ func NewLinux() *Linux {
 }
 
 // Collect runs `lsb_release -a` and parses its labelled lines. A host
-// without lsb_release, or with empty output, gives an empty Info. A
-// failed run is an error.
+// without lsb_release gives no fact, and empty output gives an empty
+// Info. A failed run is an error.
 func (l *Linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
 	if l.Exec == nil {
-		return &Info{}, nil
+		return nil, nil
 	}
 	out, err := l.Exec.Execute(ctx, "lsb_release", "-a")
 	if collector.Absent(err) {
-		return &Info{}, nil
+		return nil, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("read lsb_release: %w", err)

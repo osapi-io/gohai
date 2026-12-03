@@ -33,10 +33,11 @@ dependencies:
 | Linux    | ✅ (reads `/proc/1/comm`) |
 | macOS    | ✅ (always `launchd`)     |
 
-On Linux, if `/proc/1/comm` is missing, `name` is empty. This occurs in
-restricted containers. Consumers must read an empty value as unknown. An empty
-value does not identify an init system. A `/proc/1/comm` that is there and can't
-be read is an error.
+On Linux, if `/proc/1/comm` is missing, the collector gives no fact, with the
+status `absent`. This occurs in restricted containers. An empty `name` means
+that `/proc/1/comm` names no init system that the collector knows. Consumers
+must read it as unknown. A `/proc/1/comm` that is there and can't be read is an
+error.
 
 ## Example output
 

@@ -8,7 +8,8 @@ The collector parses `/etc/os-release`, or `/usr/lib/os-release` when
 `/etc/os-release` does not exist, as os-release(5) says. This is the standard
 freedesktop.org file in which each modern Linux distribution describes itself.
 It is the authoritative, machine-readable source for the distribution identity,
-version, codename and upstream compatibility.
+version, codename and upstream compatibility. A host with neither file, such as
+a scratch container, gives no fact, with the status `absent`.
 
 Consumers use this data to:
 

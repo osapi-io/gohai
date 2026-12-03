@@ -186,13 +186,11 @@ func (s *InitdPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: missing file soft-misses",
+			name:    "linux: no /proc/1/comm gives no fact",
 			variant: "linux",
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
-				info, ok := got.(*initd.Info)
-				s.Require().True(ok)
-				s.Equal(initd.Info{}, *info)
+				s.Nil(got)
 			},
 		},
 		{

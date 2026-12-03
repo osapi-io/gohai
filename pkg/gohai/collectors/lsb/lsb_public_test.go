@@ -209,27 +209,23 @@ Codename:	noble
 			},
 		},
 		{
-			name:    "linux: CLI missing, empty Info no error",
+			name:    "linux: CLI missing gives no fact",
 			variant: "linux",
 			exec: func(t *testing.T) source.Runner {
 				return lsbReleaseExec(t, nil, fmt.Errorf("exec %s: %w", "x", exec.ErrNotFound))
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
-				info, ok := got.(*lsb.Info)
-				s.Require().True(ok)
-				s.Equal(lsb.Info{}, *info)
+				s.Nil(got)
 			},
 		},
 		{
-			name:    "linux: nil Exec, empty Info no error",
+			name:    "linux: nil Exec gives no fact",
 			variant: "linux",
 			exec:    func(*testing.T) source.Runner { return nil },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
-				info, ok := got.(*lsb.Info)
-				s.Require().True(ok)
-				s.Equal(lsb.Info{}, *info)
+				s.Nil(got)
 			},
 		},
 		{

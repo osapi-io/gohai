@@ -169,12 +169,12 @@ func (s *MachineIDPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name: "linux: a machine-id that is not 32 hex digits is skipped", variant: "linux",
+			name:    "linux: a machine-id that is not 32 hex digits is skipped, so no fact",
+			variant: "linux",
 			files: map[string]string{
 				"/etc/machine-id":          "abc123\n",
 				"/var/lib/dbus/machine-id": "uninitialized\n",
 			},
-			want: &machineid.Info{},
 		},
 		{
 			name: "linux: the DMI product UUID, in lower case", variant: "linux",
@@ -185,10 +185,9 @@ func (s *MachineIDPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: a product_uuid that only root may read, as for a non-root run, gives no ID",
+			name:    "linux: a product_uuid that only root may read, as for a non-root run, gives no fact",
 			variant: "linux",
 			denied:  []string{"/sys/class/dmi/id/product_uuid"},
-			want:    &machineid.Info{},
 		},
 		{
 			name:    "linux: a machine-id that may not be read is still an error",
@@ -201,7 +200,7 @@ func (s *MachineIDPublicTestSuite) TestCollect() {
 			failRead: []string{"/sys/class/dmi/id/product_uuid"},
 			wantErr:  "read /sys/class/dmi/id/product_uuid:",
 		},
-		{name: "linux: no ID anywhere", variant: "linux", want: &machineid.Info{}},
+		{name: "linux: no ID anywhere gives no fact", variant: "linux"},
 		{
 			name:    "darwin: IOPlatformUUID",
 			variant: "darwin",
@@ -215,9 +214,8 @@ func (s *MachineIDPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name: "darwin: no UUID in the output", variant: "darwin",
+			name: "darwin: no UUID in the output gives no fact", variant: "darwin",
 			runner: sourcetest.Commands{Out: map[string]string{ioregLine: "{}\n"}},
-			want:   &machineid.Info{},
 		},
 		{
 			name: "darwin: no Exec gives no fact", variant: "darwin",
@@ -255,7 +253,7 @@ func (s *MachineIDPublicTestSuite) TestCollect() {
 				return
 			}
 			s.Require().NoError(err)
-			if tt.nilExec {
+			if tt.want == nil {
 				s.Exactly(nil, got)
 
 				return

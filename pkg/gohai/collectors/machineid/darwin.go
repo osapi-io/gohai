@@ -45,8 +45,8 @@ func NewDarwin() *Darwin {
 	return &Darwin{Exec: source.Commands()}
 }
 
-// Collect returns the machine ID. With no Exec it gives no fact, as the
-// ID comes from ioreg.
+// Collect returns the machine ID. With no Exec, or with no
+// IOPlatformUUID in ioreg's output, it gives no fact.
 func (d *Darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
@@ -60,7 +60,7 @@ func (d *Darwin) Collect(
 	}
 	m := platformUUIDRE.FindSubmatch(out)
 	if m == nil {
-		return &Info{}, nil
+		return nil, nil
 	}
 
 	return &Info{ID: string(m[1]), Source: "IOPlatformUUID"}, nil
