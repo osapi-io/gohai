@@ -195,7 +195,8 @@ func (s *DigitalOceanPublicTestSuite) TestCollect() {
 			handler: func(w http.ResponseWriter, _ *http.Request) {
 				http.NotFound(w, nil)
 			},
-			validateFunc: func(out any, _ bool, _ error) {
+			validateFunc: func(out any, _ bool, err error) {
+				s.Require().NoError(err)
 				s.Exactly(nil, out)
 			},
 		},
@@ -203,7 +204,8 @@ func (s *DigitalOceanPublicTestSuite) TestCollect() {
 			name:    "connection refused drops silently",
 			handler: func(http.ResponseWriter, *http.Request) {},
 			closed:  true,
-			validateFunc: func(out any, _ bool, _ error) {
+			validateFunc: func(out any, _ bool, err error) {
+				s.Require().NoError(err)
 				s.Exactly(nil, out)
 			},
 		},
