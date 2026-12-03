@@ -64,6 +64,12 @@ func priorWithDMI() collector.PriorResults {
 // "48555CF4-5BB1-21D9-BC4C-E8B73DDE5801")[0:7] → 117055036
 const defaultSeed = 117055036
 
+// machinenameSeed is the seed of machinename alone: the first 7 hex chars
+// of SHA-256("somehost004"), read as a base-16 integer. It is computed
+// outside the collector, so a seed that reads more than the machine name
+// fails the rows that have no serial or uuid.
+const machinenameSeed = 259792538
+
 const sysProfJSON = `{"SPHardwareDataType": [{"serial_number": "234du3m4i498xdjr2"}]}`
 
 type ShardPublicTestSuite struct {
@@ -194,11 +200,7 @@ func (s *ShardPublicTestSuite) TestCollect() {
 				s.Require().True(ok)
 				s.Equal([]string{"machinename", "serial", "uuid"}, info.Inputs)
 
-				if defaultSeed >= 0 {
-					s.Equal(defaultSeed, info.Seed)
-				} else {
-					s.GreaterOrEqual(info.Seed, 0)
-				}
+				s.Equal(defaultSeed, info.Seed)
 			},
 		},
 		{
@@ -216,11 +218,7 @@ func (s *ShardPublicTestSuite) TestCollect() {
 				info, ok := got.(*shard.Info)
 				s.Require().True(ok)
 
-				if defaultSeed >= 0 {
-					s.Equal(defaultSeed, info.Seed)
-				} else {
-					s.GreaterOrEqual(info.Seed, 0)
-				}
+				s.Equal(defaultSeed, info.Seed)
 			},
 		},
 		{
@@ -238,11 +236,7 @@ func (s *ShardPublicTestSuite) TestCollect() {
 				info, ok := got.(*shard.Info)
 				s.Require().True(ok)
 
-				if defaultSeed >= 0 {
-					s.Equal(defaultSeed, info.Seed)
-				} else {
-					s.GreaterOrEqual(info.Seed, 0)
-				}
+				s.Equal(defaultSeed, info.Seed)
 			},
 		},
 		{
@@ -257,11 +251,7 @@ func (s *ShardPublicTestSuite) TestCollect() {
 				s.Require().True(ok)
 				s.Equal([]string{"machinename"}, info.Inputs)
 
-				if -1 >= 0 {
-					s.Equal(-1, info.Seed)
-				} else {
-					s.GreaterOrEqual(info.Seed, 0)
-				}
+				s.Equal(machinenameSeed, info.Seed)
 			},
 		},
 		{
@@ -319,11 +309,7 @@ func (s *ShardPublicTestSuite) TestCollect() {
 				info, ok := got.(*shard.Info)
 				s.Require().True(ok)
 
-				if -1 >= 0 {
-					s.Equal(-1, info.Seed)
-				} else {
-					s.GreaterOrEqual(info.Seed, 0)
-				}
+				s.Equal(machinenameSeed, info.Seed)
 			},
 		},
 		{

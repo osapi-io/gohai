@@ -664,12 +664,10 @@ func (s *SSHPublicTestSuite) TestCollect() {
 				s.Require().NoError(err)
 				info, ok := got.(*gohaisssh.Info)
 				s.Require().True(ok)
-				s.Len(info.Keys, 1)
-				if "ssh-rsa" != "" && len(info.Keys) > 0 {
-					s.Equal("ssh-rsa", info.Keys[0].Type)
-					s.NotEmpty(info.Keys[0].FingerprintSHA256)
-					s.Equal(2048, info.Keys[0].KeyLength)
-				}
+				s.Require().Len(info.Keys, 1)
+				s.Equal("ssh-rsa", info.Keys[0].Type)
+				s.NotEmpty(info.Keys[0].FingerprintSHA256)
+				s.Equal(2048, info.Keys[0].KeyLength)
 			},
 		},
 		{
@@ -684,12 +682,10 @@ func (s *SSHPublicTestSuite) TestCollect() {
 				s.Require().NoError(err)
 				info, ok := got.(*gohaisssh.Info)
 				s.Require().True(ok)
-				s.Len(info.Keys, 1)
-				if "ssh-rsa" != "" && len(info.Keys) > 0 {
-					s.Equal("ssh-rsa", info.Keys[0].Type)
-					s.NotEmpty(info.Keys[0].FingerprintSHA256)
-					s.Equal(4096, info.Keys[0].KeyLength)
-				}
+				s.Require().Len(info.Keys, 1)
+				s.Equal("ssh-rsa", info.Keys[0].Type)
+				s.NotEmpty(info.Keys[0].FingerprintSHA256)
+				s.Equal(4096, info.Keys[0].KeyLength)
 			},
 		},
 		{
@@ -704,12 +700,10 @@ func (s *SSHPublicTestSuite) TestCollect() {
 				s.Require().NoError(err)
 				info, ok := got.(*gohaisssh.Info)
 				s.Require().True(ok)
-				s.Len(info.Keys, 1)
-				if "ssh-rsa" != "" && len(info.Keys) > 0 {
-					s.Equal("ssh-rsa", info.Keys[0].Type)
-					s.NotEmpty(info.Keys[0].FingerprintSHA256)
-					s.Equal(0, info.Keys[0].KeyLength)
-				}
+				s.Require().Len(info.Keys, 1)
+				s.Equal("ssh-rsa", info.Keys[0].Type)
+				s.NotEmpty(info.Keys[0].FingerprintSHA256)
+				s.Equal(0, info.Keys[0].KeyLength)
 			},
 		},
 		{
@@ -726,12 +720,10 @@ func (s *SSHPublicTestSuite) TestCollect() {
 				s.Require().NoError(err)
 				info, ok := got.(*gohaisssh.Info)
 				s.Require().True(ok)
-				s.Len(info.Keys, 1)
-				if "ecdsa-sha2-nistp256" != "" && len(info.Keys) > 0 {
-					s.Equal("ecdsa-sha2-nistp256", info.Keys[0].Type)
-					s.NotEmpty(info.Keys[0].FingerprintSHA256)
-					s.Equal(256, info.Keys[0].KeyLength)
-				}
+				s.Require().Len(info.Keys, 1)
+				s.Equal("ecdsa-sha2-nistp256", info.Keys[0].Type)
+				s.NotEmpty(info.Keys[0].FingerprintSHA256)
+				s.Equal(256, info.Keys[0].KeyLength)
 			},
 		},
 		{
@@ -748,12 +740,10 @@ func (s *SSHPublicTestSuite) TestCollect() {
 				s.Require().NoError(err)
 				info, ok := got.(*gohaisssh.Info)
 				s.Require().True(ok)
-				s.Len(info.Keys, 1)
-				if "ecdsa-sha2-nistp384" != "" && len(info.Keys) > 0 {
-					s.Equal("ecdsa-sha2-nistp384", info.Keys[0].Type)
-					s.NotEmpty(info.Keys[0].FingerprintSHA256)
-					s.Equal(384, info.Keys[0].KeyLength)
-				}
+				s.Require().Len(info.Keys, 1)
+				s.Equal("ecdsa-sha2-nistp384", info.Keys[0].Type)
+				s.NotEmpty(info.Keys[0].FingerprintSHA256)
+				s.Equal(384, info.Keys[0].KeyLength)
 			},
 		},
 		{
@@ -770,12 +760,10 @@ func (s *SSHPublicTestSuite) TestCollect() {
 				s.Require().NoError(err)
 				info, ok := got.(*gohaisssh.Info)
 				s.Require().True(ok)
-				s.Len(info.Keys, 1)
-				if "ecdsa-sha2-nistp521" != "" && len(info.Keys) > 0 {
-					s.Equal("ecdsa-sha2-nistp521", info.Keys[0].Type)
-					s.NotEmpty(info.Keys[0].FingerprintSHA256)
-					s.Equal(521, info.Keys[0].KeyLength)
-				}
+				s.Require().Len(info.Keys, 1)
+				s.Equal("ecdsa-sha2-nistp521", info.Keys[0].Type)
+				s.NotEmpty(info.Keys[0].FingerprintSHA256)
+				s.Equal(521, info.Keys[0].KeyLength)
 			},
 		},
 		{
@@ -914,12 +902,10 @@ func (s *SSHPublicTestSuite) TestCollect() {
 				s.Require().NoError(err)
 				info, ok := got.(*gohaisssh.Info)
 				s.Require().True(ok)
-				s.Len(info.Keys, 1)
-				if "ssh-rsa" != "" && len(info.Keys) > 0 {
-					s.Equal("ssh-rsa", info.Keys[0].Type)
-					s.NotEmpty(info.Keys[0].FingerprintSHA256)
-					s.Equal(0, info.Keys[0].KeyLength)
-				}
+				s.Require().Len(info.Keys, 1)
+				s.Equal("ssh-rsa", info.Keys[0].Type)
+				s.NotEmpty(info.Keys[0].FingerprintSHA256)
+				s.Equal(0, info.Keys[0].KeyLength)
 			},
 		},
 		{
@@ -937,12 +923,10 @@ func (s *SSHPublicTestSuite) TestCollect() {
 				s.Require().NoError(err)
 				info, ok := got.(*gohaisssh.Info)
 				s.Require().True(ok)
-				s.Len(info.Keys, 1)
-				if "ssh-rsa" != "" && len(info.Keys) > 0 {
-					s.Equal("ssh-rsa", info.Keys[0].Type)
-					s.NotEmpty(info.Keys[0].FingerprintSHA256)
-					s.Equal(0, info.Keys[0].KeyLength)
-				}
+				s.Require().Len(info.Keys, 1)
+				s.Equal("ssh-rsa", info.Keys[0].Type)
+				s.NotEmpty(info.Keys[0].FingerprintSHA256)
+				s.Equal(0, info.Keys[0].KeyLength)
 			},
 		},
 		{
@@ -960,12 +944,10 @@ func (s *SSHPublicTestSuite) TestCollect() {
 				s.Require().NoError(err)
 				info, ok := got.(*gohaisssh.Info)
 				s.Require().True(ok)
-				s.Len(info.Keys, 1)
-				if "ssh-rsa" != "" && len(info.Keys) > 0 {
-					s.Equal("ssh-rsa", info.Keys[0].Type)
-					s.NotEmpty(info.Keys[0].FingerprintSHA256)
-					s.Equal(0, info.Keys[0].KeyLength)
-				}
+				s.Require().Len(info.Keys, 1)
+				s.Equal("ssh-rsa", info.Keys[0].Type)
+				s.NotEmpty(info.Keys[0].FingerprintSHA256)
+				s.Equal(0, info.Keys[0].KeyLength)
 			},
 		},
 		{
@@ -988,12 +970,10 @@ func (s *SSHPublicTestSuite) TestCollect() {
 				s.Require().NoError(err)
 				info, ok := got.(*gohaisssh.Info)
 				s.Require().True(ok)
-				s.Len(info.Keys, 1)
-				if "ssh-rsa" != "" && len(info.Keys) > 0 {
-					s.Equal("ssh-rsa", info.Keys[0].Type)
-					s.NotEmpty(info.Keys[0].FingerprintSHA256)
-					s.Equal(0, info.Keys[0].KeyLength)
-				}
+				s.Require().Len(info.Keys, 1)
+				s.Equal("ssh-rsa", info.Keys[0].Type)
+				s.NotEmpty(info.Keys[0].FingerprintSHA256)
+				s.Equal(0, info.Keys[0].KeyLength)
 			},
 		},
 		{
@@ -1016,12 +996,10 @@ func (s *SSHPublicTestSuite) TestCollect() {
 				s.Require().NoError(err)
 				info, ok := got.(*gohaisssh.Info)
 				s.Require().True(ok)
-				s.Len(info.Keys, 1)
-				if "ssh-dss" != "" && len(info.Keys) > 0 {
-					s.Equal("ssh-dss", info.Keys[0].Type)
-					s.NotEmpty(info.Keys[0].FingerprintSHA256)
-					s.Equal(0, info.Keys[0].KeyLength)
-				}
+				s.Require().Len(info.Keys, 1)
+				s.Equal("ssh-dss", info.Keys[0].Type)
+				s.NotEmpty(info.Keys[0].FingerprintSHA256)
+				s.Equal(0, info.Keys[0].KeyLength)
 			},
 		},
 		{
@@ -1044,12 +1022,10 @@ func (s *SSHPublicTestSuite) TestCollect() {
 				s.Require().NoError(err)
 				info, ok := got.(*gohaisssh.Info)
 				s.Require().True(ok)
-				s.Len(info.Keys, 1)
-				if "ecdsa-sha2-unknown" != "" && len(info.Keys) > 0 {
-					s.Equal("ecdsa-sha2-unknown", info.Keys[0].Type)
-					s.NotEmpty(info.Keys[0].FingerprintSHA256)
-					s.Equal(0, info.Keys[0].KeyLength)
-				}
+				s.Require().Len(info.Keys, 1)
+				s.Equal("ecdsa-sha2-unknown", info.Keys[0].Type)
+				s.NotEmpty(info.Keys[0].FingerprintSHA256)
+				s.Equal(0, info.Keys[0].KeyLength)
 			},
 		},
 	}
