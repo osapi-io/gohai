@@ -70,6 +70,12 @@ formatters:
     - goimports
     - golines
 
+  settings:
+    goimports:
+      # Local packages go in their own, last group.
+      local-prefixes:
+        - github.com/osapi-io/gohai
+
 issues:
   # Defaults truncate: 50 findings per linter, and one per line.
   max-issues-per-linter: 0

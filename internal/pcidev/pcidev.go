@@ -33,6 +33,7 @@ import (
 	"strings"
 
 	"github.com/avfs/avfs"
+
 	"github.com/osapi-io/gohai/internal/pattern"
 )
 
