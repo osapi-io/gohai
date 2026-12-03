@@ -55,24 +55,24 @@ func NewRegistry() (Registry, error) {
 }
 
 // Names returns the name of each collector, sorted.
-func (p *registry) Names() []string {
-	return p.reg.Names()
+func (r *registry) Names() []string {
+	return r.reg.Names()
 }
 
 // NamesInCategory returns the names, sorted, of each collector in cat, or an
 // empty slice when no collector is in cat.
-func (p *registry) NamesInCategory(
+func (r *registry) NamesInCategory(
 	cat string,
 ) []string {
-	return p.reg.NamesInCategory(collector.Category(cat))
+	return r.reg.NamesInCategory(collector.Category(cat))
 }
 
 // CategoryOf returns the category of the collector called name, or "" when
 // no collector has that name.
-func (p *registry) CategoryOf(
+func (r *registry) CategoryOf(
 	name string,
 ) string {
-	c, ok := p.reg.Get(name)
+	c, ok := r.reg.Get(name)
 	if !ok {
 		return ""
 	}
