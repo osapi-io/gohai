@@ -18,14 +18,14 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-package collector_test
+package dscl_test
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/internal/dscl"
 )
 
 type DsclPublicTestSuite struct {
@@ -36,7 +36,7 @@ func TestDsclPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(DsclPublicTestSuite))
 }
 
-func (s *DsclPublicTestSuite) TestDsclPath() {
+func (s *DsclPublicTestSuite) TestPath() {
 	tests := []struct {
 		name         string
 		line         string
@@ -96,7 +96,7 @@ func (s *DsclPublicTestSuite) TestDsclPath() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			tt.validateFunc(collector.DsclPath(tt.line))
+			tt.validateFunc(dscl.Path(tt.line))
 		})
 	}
 }
