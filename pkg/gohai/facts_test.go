@@ -159,353 +159,473 @@ func (s *FactsTestSuite) TestFlattenMap() {
 
 func (s *FactsTestSuite) TestSet() {
 	tests := []struct {
-		name     string
-		collName string
-		result   any
-		check    func(*Facts) bool
+		name         string
+		collName     string
+		result       any
+		validateFunc func(*Facts)
 	}{
 		{
 			name:     "platform populated",
 			collName: "platform",
 			result:   &platform.Info{Name: "ubuntu"},
-			check:    func(f *Facts) bool { return f.Platform != nil && f.Platform.Name == "ubuntu" },
+			validateFunc: func(f *Facts) {
+				s.True(f.Platform != nil && f.Platform.Name == "ubuntu")
+			},
 		},
 		{
 			name:     "wrong type ignored",
 			collName: "platform",
 			result:   "not an Info",
-			check:    func(f *Facts) bool { return f.Platform == nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Platform == nil)
+			},
 		},
 		{
 			name:     "unknown name ignored",
 			collName: "nope",
 			result:   &platform.Info{Name: "x"},
-			check:    func(f *Facts) bool { return f.Platform == nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Platform == nil)
+			},
 		},
 		{
 			name:     "hostname",
 			collName: "hostname",
 			result:   new(hostname.Info),
-			check:    func(f *Facts) bool { return f.Hostname != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Hostname != nil)
+			},
 		},
 		{
 			name:     "kernel",
 			collName: "kernel",
 			result:   new(kernel.Info),
-			check:    func(f *Facts) bool { return f.Kernel != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Kernel != nil)
+			},
 		},
 		{
 			name:     "uptime",
 			collName: "uptime",
 			result:   new(uptime.Info),
-			check:    func(f *Facts) bool { return f.Uptime != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Uptime != nil)
+			},
 		},
 		{
 			name:     "virtualization",
 			collName: "virtualization",
 			result:   new(virtualization.Info),
-			check:    func(f *Facts) bool { return f.Virtualization != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Virtualization != nil)
+			},
 		},
 		{
 			name:     "machine_id",
 			collName: "machine_id",
 			result:   new(machineid.Info),
-			check:    func(f *Facts) bool { return f.MachineID != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.MachineID != nil)
+			},
 		},
 		{
 			name:     "cpu",
 			collName: "cpu",
 			result:   new(cpu.Info),
-			check:    func(f *Facts) bool { return f.CPU != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.CPU != nil)
+			},
 		},
 		{
 			name:     "load",
 			collName: "load",
 			result:   new(load.Info),
-			check:    func(f *Facts) bool { return f.Load != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Load != nil)
+			},
 		},
 		{
 			name:     "memory",
 			collName: "memory",
 			result:   new(memory.Info),
-			check:    func(f *Facts) bool { return f.Memory != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Memory != nil)
+			},
 		},
 		{
 			name:     "filesystem",
 			collName: "filesystem",
 			result:   new(filesystem.Info),
-			check:    func(f *Facts) bool { return f.Filesystem != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Filesystem != nil)
+			},
 		},
 		{
 			name:     "disk",
 			collName: "disk",
 			result:   new(disk.Info),
-			check:    func(f *Facts) bool { return f.Disk != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Disk != nil)
+			},
 		},
 		{
 			name:     "network",
 			collName: "network",
 			result:   new(network.Info),
-			check:    func(f *Facts) bool { return f.Network != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Network != nil)
+			},
 		},
 		{
 			name:     "process",
 			collName: "process",
 			result:   new(process.Info),
-			check:    func(f *Facts) bool { return f.Process != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Process != nil)
+			},
 		},
 		{
 			name:     "users",
 			collName: "users",
 			result:   new(users.Info),
-			check:    func(f *Facts) bool { return f.Users != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Users != nil)
+			},
 		},
 		{
 			name:     "timezone",
 			collName: "timezone",
 			result:   new(timezone.Info),
-			check:    func(f *Facts) bool { return f.Timezone != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Timezone != nil)
+			},
 		},
 		{
 			name:     "dns",
 			collName: "dns",
 			result:   new(dns.Info),
-			check:    func(f *Facts) bool { return f.DNS != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.DNS != nil)
+			},
 		},
 		{
 			name:     "root_group",
 			collName: "root_group",
 			result:   new(rootgroup.Info),
-			check:    func(f *Facts) bool { return f.RootGroup != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.RootGroup != nil)
+			},
 		},
 		{
 			name:     "shells",
 			collName: "shells",
 			result:   new(shells.Info),
-			check:    func(f *Facts) bool { return f.Shells != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Shells != nil)
+			},
 		},
 		{
 			name:     "fips",
 			collName: "fips",
 			result:   new(fips.Info),
-			check:    func(f *Facts) bool { return f.Fips != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Fips != nil)
+			},
 		},
 		{
 			name:     "os_release",
 			collName: "os_release",
 			result:   new(osrelease.Info),
-			check:    func(f *Facts) bool { return f.OSRelease != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.OSRelease != nil)
+			},
 		},
 		{
 			name:     "lsb",
 			collName: "lsb",
 			result:   new(lsb.Info),
-			check:    func(f *Facts) bool { return f.LSB != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.LSB != nil)
+			},
 		},
 		{
 			name:     "init",
 			collName: "init",
 			result:   new(initd.Info),
-			check:    func(f *Facts) bool { return f.Init != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Init != nil)
+			},
 		},
 		{
 			name:     "shard",
 			collName: "shard",
 			result:   new(shard.Info),
-			check:    func(f *Facts) bool { return f.Shard != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Shard != nil)
+			},
 		},
 		{
 			name:     "package_mgr",
 			collName: "package_mgr",
 			result:   new(packagemgr.Info),
-			check:    func(f *Facts) bool { return f.PackageMgr != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.PackageMgr != nil)
+			},
 		},
 		{
 			name:     "sessions",
 			collName: "sessions",
 			result:   new(sessions.Info),
-			check:    func(f *Facts) bool { return f.Sessions != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Sessions != nil)
+			},
 		},
 		{
 			name:     "pci",
 			collName: "pci",
 			result:   new(pci.Info),
-			check:    func(f *Facts) bool { return f.PCI != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.PCI != nil)
+			},
 		},
 		{
 			name:     "scsi",
 			collName: "scsi",
 			result:   new(scsi.Info),
-			check:    func(f *Facts) bool { return f.SCSI != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.SCSI != nil)
+			},
 		},
 		{
 			name:     "hardware",
 			collName: "hardware",
 			result:   new(hardware.Info),
-			check:    func(f *Facts) bool { return f.Hardware != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Hardware != nil)
+			},
 		},
 		{
 			name:     "block_device",
 			collName: "block_device",
 			result:   new(blockdevice.Info),
-			check:    func(f *Facts) bool { return f.BlockDevice != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.BlockDevice != nil)
+			},
 		},
 		{
 			name:     "command",
 			collName: "command",
 			result:   new(command.Info),
-			check:    func(f *Facts) bool { return f.Command != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Command != nil)
+			},
 		},
 		{
 			name:     "docker",
 			collName: "docker",
 			result:   new(docker.Info),
-			check:    func(f *Facts) bool { return f.Docker != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Docker != nil)
+			},
 		},
 		{
 			name:     "grub2",
 			collName: "grub2",
 			result:   new(grub2.Info),
-			check:    func(f *Facts) bool { return f.Grub2 != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Grub2 != nil)
+			},
 		},
 		{
 			name:     "hostnamectl",
 			collName: "hostnamectl",
 			result:   new(hostnamectl.Info),
-			check:    func(f *Facts) bool { return f.Hostnamectl != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Hostnamectl != nil)
+			},
 		},
 		{
 			name:     "interrupts",
 			collName: "interrupts",
 			result:   new(interrupts.Info),
-			check:    func(f *Facts) bool { return f.Interrupts != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Interrupts != nil)
+			},
 		},
 		{
 			name:     "ipc",
 			collName: "ipc",
 			result:   new(ipc.Info),
-			check:    func(f *Facts) bool { return f.IPC != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.IPC != nil)
+			},
 		},
 		{
 			name:     "languages",
 			collName: "languages",
 			result:   new(languages.Info),
-			check:    func(f *Facts) bool { return f.Languages != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Languages != nil)
+			},
 		},
 		{
 			name:     "libvirt",
 			collName: "libvirt",
 			result:   new(libvirt.Info),
-			check:    func(f *Facts) bool { return f.Libvirt != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Libvirt != nil)
+			},
 		},
 		{
 			name:     "livepatch",
 			collName: "livepatch",
 			result:   new(livepatch.Info),
-			check:    func(f *Facts) bool { return f.Livepatch != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Livepatch != nil)
+			},
 		},
 		{
 			name:     "mdadm",
 			collName: "mdadm",
 			result:   new(mdadm.Info),
-			check:    func(f *Facts) bool { return f.Mdadm != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Mdadm != nil)
+			},
 		},
 		{
 			name:     "packages",
 			collName: "packages",
 			result:   new(packages.Info),
-			check:    func(f *Facts) bool { return f.Packages != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Packages != nil)
+			},
 		},
 		{
 			name:     "rpm",
 			collName: "rpm",
 			result:   new(rpm.Info),
-			check:    func(f *Facts) bool { return f.RPM != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.RPM != nil)
+			},
 		},
 		{
 			name:     "selinux",
 			collName: "selinux",
 			result:   new(selinux.Info),
-			check:    func(f *Facts) bool { return f.SELinux != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.SELinux != nil)
+			},
 		},
 		{
 			name:     "services",
 			collName: "services",
 			result:   new(services.Info),
-			check:    func(f *Facts) bool { return f.Services != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Services != nil)
+			},
 		},
 		{
 			name:     "ssh",
 			collName: "ssh",
 			result:   new(ssh.Info),
-			check:    func(f *Facts) bool { return f.SSH != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.SSH != nil)
+			},
 		},
 		{
 			name:     "sysconf",
 			collName: "sysconf",
 			result:   new(sysconf.Info),
-			check:    func(f *Facts) bool { return f.Sysconf != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Sysconf != nil)
+			},
 		},
 		{
 			name:     "sysctl",
 			collName: "sysctl",
 			result:   new(sysctl.Info),
-			check:    func(f *Facts) bool { return f.Sysctl != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Sysctl != nil)
+			},
 		},
 		{
 			name:     "systemd_paths",
 			collName: "systemd_paths",
 			result:   new(systemdpaths.Info),
-			check:    func(f *Facts) bool { return f.SystemdPaths != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.SystemdPaths != nil)
+			},
 		},
 		{
 			name:     "tc",
 			collName: "tc",
 			result:   new(tc.Info),
-			check:    func(f *Facts) bool { return f.TC != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.TC != nil)
+			},
 		},
 		{
 			name:     "virtualbox",
 			collName: "virtualbox",
 			result:   new(virtualbox.Info),
-			check:    func(f *Facts) bool { return f.VirtualBox != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.VirtualBox != nil)
+			},
 		},
 		{
 			name:     "vmware",
 			collName: "vmware",
 			result:   new(vmware.Info),
-			check:    func(f *Facts) bool { return f.VMware != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.VMware != nil)
+			},
 		},
 		{
 			name:     "zpools",
 			collName: "zpools",
 			result:   new(zpools.Info),
-			check:    func(f *Facts) bool { return f.Zpools != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.Zpools != nil)
+			},
 		},
 		{
 			name:     "ca_certificates",
 			collName: "ca_certificates",
 			result:   new(cacertificates.Info),
-			check:    func(f *Facts) bool { return f.CACertificates != nil },
+			validateFunc: func(f *Facts) {
+				s.True(f.CACertificates != nil)
+			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			f := &Facts{}
 			f.set(tt.collName, tt.result)
-			s.True(tt.check(f))
+			tt.validateFunc(f)
 		})
 	}
 }
 
 func (s *FactsTestSuite) TestCountPopulated() {
 	tests := []struct {
-		name  string
-		facts *Facts
-		want  int
+		name         string
+		facts        *Facts
+		validateFunc func(got int)
 	}{
-		{"empty", &Facts{}, 0},
-		{"platform only", &Facts{Platform: &platform.Info{}}, 1},
+		{
+			name:  "empty",
+			facts: &Facts{},
+			validateFunc: func(got int) {
+				s.Zero(got)
+			},
+		},
+		{
+			name:  "platform only",
+			facts: &Facts{Platform: &platform.Info{}},
+			validateFunc: func(got int) {
+				s.Equal(1, got)
+			},
+		},
 		{
 			name: "all fields populated",
 			facts: &Facts{
@@ -558,19 +678,23 @@ func (s *FactsTestSuite) TestCountPopulated() {
 				Zpools:         new(zpools.Info),
 				CACertificates: new(cacertificates.Info),
 			},
-			want: 48,
+			validateFunc: func(got int) {
+				s.Equal(48, got)
+			},
 		},
 		{
 			// Every collector field set, by reflection, so a field that
 			// countPopulated does not count fails here.
 			name:  "every collector field populated",
 			facts: everyCollectorField(),
-			want:  64,
+			validateFunc: func(got int) {
+				s.Equal(64, got)
+			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			s.Equal(tt.want, tt.facts.countPopulated())
+			tt.validateFunc(tt.facts.countPopulated())
 		})
 	}
 }

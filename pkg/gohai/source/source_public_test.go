@@ -113,84 +113,104 @@ func (s *SourcePublicTestSuite) TestDefaults() {
 
 func (s *SourcePublicTestSuite) TestCommands() {
 	tests := []struct {
-		name    string
-		command string
-		args    []string
-		want    string
-		wantErr string
+		name         string
+		command      string
+		args         []string
+		validateFunc func(out []byte, err error)
 	}{
 		{
 			name:    "when the command succeeds",
 			command: "echo",
 			args:    []string{"hello"},
-			want:    "hello\n",
+			validateFunc: func(out []byte, err error) {
+				s.Require().NoError(err)
+				s.Equal("hello\n", string(out))
+			},
 		},
 		{
 			name:    "when the command writes to stderr, only stdout is data",
 			command: "sh",
 			args:    []string{"-c", "echo out; echo warning >&2"},
-			want:    "out\n",
+			validateFunc: func(out []byte, err error) {
+				s.Require().NoError(err)
+				s.Equal("out\n", string(out))
+			},
 		},
 		{
 			name:    "when the command runs, LC_ALL is C",
 			command: "sh",
 			args:    []string{"-c", "echo $LC_ALL"},
-			want:    "C\n",
+			validateFunc: func(out []byte, err error) {
+				s.Require().NoError(err)
+				s.Equal("C\n", string(out))
+			},
 		},
-		{name: "when the command fails", command: "false", wantErr: "exec false"},
+		{
+			name:    "when the command fails",
+			command: "false",
+			validateFunc: func(_ []byte, err error) {
+				s.ErrorContains(err, "exec false")
+			},
+		},
 		{
 			name:    "when the command fails, the error has its stderr",
 			command: "sh",
 			args:    []string{"-c", "echo no such container >&2; exit 3"},
-			wantErr: "exit status 3: no such container",
+			validateFunc: func(_ []byte, err error) {
+				s.ErrorContains(err, "exit status 3: no such container")
+			},
 		},
 		{
 			name:    "when the command does not exist",
 			command: "gohai-no-such-command",
-			wantErr: "exec gohai-no-such-command",
+			validateFunc: func(_ []byte, err error) {
+				s.ErrorContains(err, "exec gohai-no-such-command")
+			},
 		},
 	}
 	for _, tc := range tests {
 		s.Run(tc.name, func() {
-			out, err := source.Commands().Execute(context.Background(), tc.command, tc.args...)
-			if tc.wantErr != "" {
-				s.ErrorContains(err, tc.wantErr)
-
-				return
-			}
-			s.Require().NoError(err)
-			s.Equal(tc.want, string(out))
+			tc.validateFunc(
+				source.Commands().Execute(context.Background(), tc.command, tc.args...),
+			)
 		})
 	}
 }
 
 func (s *SourcePublicTestSuite) TestCommandsWith() {
 	tests := []struct {
-		name    string
-		ctx     func() context.Context
-		args    []string
-		timeout time.Duration
-		limit   int
-		within  time.Duration
-		want    string
-		wantErr string
+		name         string
+		ctx          func() context.Context
+		args         []string
+		timeout      time.Duration
+		limit        int
+		within       time.Duration
+		validateFunc func(out []byte, err error)
 	}{
 		{
-			name:    "when the command runs past the timeout",
-			args:    []string{"-c", "sleep 5"},
-			wantErr: "exec sh: stopped after 200ms",
+			name: "when the command runs past the timeout",
+			args: []string{"-c", "sleep 5"},
+			validateFunc: func(out []byte, err error) {
+				s.Empty(out)
+				s.ErrorContains(err, "exec sh: stopped after 200ms")
+			},
 		},
 		{
 			name: "when a child keeps the pipes open after the command exits",
 			args: []string{"-c", "echo done; sleep 5 &"},
-			want: "done\n",
+			validateFunc: func(out []byte, err error) {
+				s.NoError(err)
+				s.Equal("done\n", string(out))
+			},
 		},
 		{
-			name:    "when stdout is more than the limit",
-			args:    []string{"-c", "printf 0123456789abcdef; printf more"},
-			limit:   10,
-			want:    "0123456789",
-			wantErr: "exec sh: stdout is more than 10 bytes",
+			name:  "when stdout is more than the limit",
+			args:  []string{"-c", "printf 0123456789abcdef; printf more"},
+			limit: 10,
+			validateFunc: func(out []byte, err error) {
+				s.Equal("0123456789", string(out))
+				s.ErrorContains(err, "exec sh: stdout is more than 10 bytes")
+			},
 		},
 		{
 			name:    "when stdout passes the limit, the command stops before its timeout",
@@ -198,8 +218,10 @@ func (s *SourcePublicTestSuite) TestCommandsWith() {
 			timeout: 5 * time.Second,
 			limit:   10,
 			within:  2 * time.Second,
-			want:    "0123456789",
-			wantErr: "exec sh: stdout is more than 10 bytes",
+			validateFunc: func(out []byte, err error) {
+				s.Equal("0123456789", string(out))
+				s.ErrorContains(err, "exec sh: stdout is more than 10 bytes")
+			},
 		},
 		{
 			name: "when the caller's context is cancelled",
@@ -209,8 +231,11 @@ func (s *SourcePublicTestSuite) TestCommandsWith() {
 
 				return ctx
 			},
-			args:    []string{"-c", "sleep 5"},
-			wantErr: "exec sh: context canceled",
+			args: []string{"-c", "sleep 5"},
+			validateFunc: func(out []byte, err error) {
+				s.Empty(out)
+				s.ErrorContains(err, "exec sh: context canceled")
+			},
 		},
 	}
 	for _, tc := range tests {
@@ -235,13 +260,7 @@ func (s *SourcePublicTestSuite) TestCommandsWith() {
 			out, err := source.CommandsWith(timeout, 100*time.Millisecond, limit).
 				Execute(ctx, "sh", tc.args...)
 			s.Less(time.Since(start), within)
-			s.Equal(tc.want, string(out))
-			if tc.wantErr != "" {
-				s.ErrorContains(err, tc.wantErr)
-
-				return
-			}
-			s.NoError(err)
+			tc.validateFunc(out, err)
 		})
 	}
 }

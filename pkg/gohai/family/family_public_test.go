@@ -38,18 +38,42 @@ type FamilyPublicTestSuite struct {
 
 func (s *FamilyPublicTestSuite) TestPlatform() {
 	tests := []struct {
-		name string
-		id   string
-		want string
+		name         string
+		id           string
+		validateFunc func(got string)
 	}{
-		{name: "when the ID is remapped", id: "amzn", want: "amazon"},
-		{name: "when rhel is remapped to redhat", id: "rhel", want: "redhat"},
-		{name: "when the ID is in upper case", id: "OL", want: "oracle"},
-		{name: "when the ID is its own platform", id: "ubuntu", want: "ubuntu"},
+		{
+			name: "when the ID is remapped",
+			id:   "amzn",
+			validateFunc: func(got string) {
+				s.Equal("amazon", got)
+			},
+		},
+		{
+			name: "when rhel is remapped to redhat",
+			id:   "rhel",
+			validateFunc: func(got string) {
+				s.Equal("redhat", got)
+			},
+		},
+		{
+			name: "when the ID is in upper case",
+			id:   "OL",
+			validateFunc: func(got string) {
+				s.Equal("oracle", got)
+			},
+		},
+		{
+			name: "when the ID is its own platform",
+			id:   "ubuntu",
+			validateFunc: func(got string) {
+				s.Equal("ubuntu", got)
+			},
+		},
 	}
 	for _, tc := range tests {
 		s.Run(tc.name, func() {
-			s.Equal(tc.want, family.Platform(tc.id))
+			tc.validateFunc(family.Platform(tc.id))
 		})
 	}
 }
@@ -58,63 +82,303 @@ func (s *FamilyPublicTestSuite) TestPlatform() {
 // platform per match, and the cases where Ohai's order decides.
 func (s *FamilyPublicTestSuite) TestOf() {
 	tests := []struct {
-		platform string
-		want     string
+		platform     string
+		validateFunc func(got string)
 	}{
-		{platform: "ubuntu", want: family.Debian},
-		{platform: "debian", want: family.Debian},
-		{platform: "linuxmint", want: family.Debian},
-		{platform: "raspbian", want: family.Debian},
-		{platform: "cumulus", want: family.Debian},
-		{platform: "kali", want: family.Debian},
-		{platform: "pop", want: family.Debian},
-		{platform: "centos", want: family.RHEL},
-		{platform: "redhat", want: family.RHEL},
-		{platform: "oracle", want: family.RHEL},
-		{platform: "almalinux", want: family.RHEL},
-		{platform: "rocky", want: family.RHEL},
-		{platform: "scientific", want: family.RHEL},
-		{platform: "enterpriseenterprise", want: family.RHEL},
-		{platform: "xenserver", want: family.RHEL},
-		{platform: "xcp-ng", want: family.RHEL},
-		{platform: "cloudlinux", want: family.RHEL},
-		{platform: "alibabalinux", want: family.RHEL},
-		{platform: "sangoma", want: family.RHEL},
-		{platform: "clearos", want: family.RHEL},
-		{platform: "parallels", want: family.RHEL},
-		{platform: "ibm_powerkvm", want: family.RHEL},
-		{platform: "bigip", want: family.RHEL},
-		{platform: "virtuozzo", want: family.RHEL},
+		{
+			platform: "ubuntu",
+			validateFunc: func(got string) {
+				s.Equal(family.Debian, got)
+			},
+		},
+		{
+			platform: "debian",
+			validateFunc: func(got string) {
+				s.Equal(family.Debian, got)
+			},
+		},
+		{
+			platform: "linuxmint",
+			validateFunc: func(got string) {
+				s.Equal(family.Debian, got)
+			},
+		},
+		{
+			platform: "raspbian",
+			validateFunc: func(got string) {
+				s.Equal(family.Debian, got)
+			},
+		},
+		{
+			platform: "cumulus",
+			validateFunc: func(got string) {
+				s.Equal(family.Debian, got)
+			},
+		},
+		{
+			platform: "kali",
+			validateFunc: func(got string) {
+				s.Equal(family.Debian, got)
+			},
+		},
+		{
+			platform: "pop",
+			validateFunc: func(got string) {
+				s.Equal(family.Debian, got)
+			},
+		},
+		{
+			platform: "centos",
+			validateFunc: func(got string) {
+				s.Equal(family.RHEL, got)
+			},
+		},
+		{
+			platform: "redhat",
+			validateFunc: func(got string) {
+				s.Equal(family.RHEL, got)
+			},
+		},
+		{
+			platform: "oracle",
+			validateFunc: func(got string) {
+				s.Equal(family.RHEL, got)
+			},
+		},
+		{
+			platform: "almalinux",
+			validateFunc: func(got string) {
+				s.Equal(family.RHEL, got)
+			},
+		},
+		{
+			platform: "rocky",
+			validateFunc: func(got string) {
+				s.Equal(family.RHEL, got)
+			},
+		},
+		{
+			platform: "scientific",
+			validateFunc: func(got string) {
+				s.Equal(family.RHEL, got)
+			},
+		},
+		{
+			platform: "enterpriseenterprise",
+			validateFunc: func(got string) {
+				s.Equal(family.RHEL, got)
+			},
+		},
+		{
+			platform: "xenserver",
+			validateFunc: func(got string) {
+				s.Equal(family.RHEL, got)
+			},
+		},
+		{
+			platform: "xcp-ng",
+			validateFunc: func(got string) {
+				s.Equal(family.RHEL, got)
+			},
+		},
+		{
+			platform: "cloudlinux",
+			validateFunc: func(got string) {
+				s.Equal(family.RHEL, got)
+			},
+		},
+		{
+			platform: "alibabalinux",
+			validateFunc: func(got string) {
+				s.Equal(family.RHEL, got)
+			},
+		},
+		{
+			platform: "sangoma",
+			validateFunc: func(got string) {
+				s.Equal(family.RHEL, got)
+			},
+		},
+		{
+			platform: "clearos",
+			validateFunc: func(got string) {
+				s.Equal(family.RHEL, got)
+			},
+		},
+		{
+			platform: "parallels",
+			validateFunc: func(got string) {
+				s.Equal(family.RHEL, got)
+			},
+		},
+		{
+			platform: "ibm_powerkvm",
+			validateFunc: func(got string) {
+				s.Equal(family.RHEL, got)
+			},
+		},
+		{
+			platform: "bigip",
+			validateFunc: func(got string) {
+				s.Equal(family.RHEL, got)
+			},
+		},
+		{
+			platform: "virtuozzo",
+			validateFunc: func(got string) {
+				s.Equal(family.RHEL, got)
+			},
+		},
 		// centos comes before nexus in Ohai's order.
-		{platform: "nexus_centos", want: family.RHEL},
-		{platform: "amazon", want: family.Amazon},
-		{platform: "suse", want: family.SUSE},
-		{platform: "opensuseleap", want: family.SUSE},
-		{platform: "sles", want: family.SUSE},
-		{platform: "sled", want: family.SUSE},
-		{platform: "sle-micro", want: family.SUSE},
-		{platform: "sle_hpc", want: family.SUSE},
-		{platform: "fedora", want: family.Fedora},
-		{platform: "arista_eos", want: family.Fedora},
-		{platform: "nexus", want: family.WRLinux},
-		{platform: "ios_xr", want: family.WRLinux},
-		{platform: "gentoo", want: family.Gentoo},
-		{platform: "arch", want: family.Arch},
-		{platform: "manjaro", want: family.Arch},
-		{platform: "exherbo", want: family.Exherbo},
-		{platform: "alpine", want: family.Alpine},
-		{platform: "clearlinux", want: family.ClearLinux},
-		{platform: "mangeia", want: family.Mandriva},
-		{platform: "mageia", want: family.Mandriva},
-		{platform: "slackware", want: family.Slackware},
-		{platform: "darwin", want: family.Darwin},
-		{platform: "Ubuntu", want: family.Debian},
-		{platform: "nixos", want: ""},
+		{
+			platform: "nexus_centos",
+			validateFunc: func(got string) {
+				s.Equal(family.RHEL, got)
+			},
+		},
+		{
+			platform: "amazon",
+			validateFunc: func(got string) {
+				s.Equal(family.Amazon, got)
+			},
+		},
+		{
+			platform: "suse",
+			validateFunc: func(got string) {
+				s.Equal(family.SUSE, got)
+			},
+		},
+		{
+			platform: "opensuseleap",
+			validateFunc: func(got string) {
+				s.Equal(family.SUSE, got)
+			},
+		},
+		{
+			platform: "sles",
+			validateFunc: func(got string) {
+				s.Equal(family.SUSE, got)
+			},
+		},
+		{
+			platform: "sled",
+			validateFunc: func(got string) {
+				s.Equal(family.SUSE, got)
+			},
+		},
+		{
+			platform: "sle-micro",
+			validateFunc: func(got string) {
+				s.Equal(family.SUSE, got)
+			},
+		},
+		{
+			platform: "sle_hpc",
+			validateFunc: func(got string) {
+				s.Equal(family.SUSE, got)
+			},
+		},
+		{
+			platform: "fedora",
+			validateFunc: func(got string) {
+				s.Equal(family.Fedora, got)
+			},
+		},
+		{
+			platform: "arista_eos",
+			validateFunc: func(got string) {
+				s.Equal(family.Fedora, got)
+			},
+		},
+		{
+			platform: "nexus",
+			validateFunc: func(got string) {
+				s.Equal(family.WRLinux, got)
+			},
+		},
+		{
+			platform: "ios_xr",
+			validateFunc: func(got string) {
+				s.Equal(family.WRLinux, got)
+			},
+		},
+		{
+			platform: "gentoo",
+			validateFunc: func(got string) {
+				s.Equal(family.Gentoo, got)
+			},
+		},
+		{
+			platform: "arch",
+			validateFunc: func(got string) {
+				s.Equal(family.Arch, got)
+			},
+		},
+		{
+			platform: "manjaro",
+			validateFunc: func(got string) {
+				s.Equal(family.Arch, got)
+			},
+		},
+		{
+			platform: "exherbo",
+			validateFunc: func(got string) {
+				s.Equal(family.Exherbo, got)
+			},
+		},
+		{
+			platform: "alpine",
+			validateFunc: func(got string) {
+				s.Equal(family.Alpine, got)
+			},
+		},
+		{
+			platform: "clearlinux",
+			validateFunc: func(got string) {
+				s.Equal(family.ClearLinux, got)
+			},
+		},
+		{
+			platform: "mangeia",
+			validateFunc: func(got string) {
+				s.Equal(family.Mandriva, got)
+			},
+		},
+		{
+			platform: "mageia",
+			validateFunc: func(got string) {
+				s.Equal(family.Mandriva, got)
+			},
+		},
+		{
+			platform: "slackware",
+			validateFunc: func(got string) {
+				s.Equal(family.Slackware, got)
+			},
+		},
+		{
+			platform: "darwin",
+			validateFunc: func(got string) {
+				s.Equal(family.Darwin, got)
+			},
+		},
+		{
+			platform: "Ubuntu",
+			validateFunc: func(got string) {
+				s.Equal(family.Debian, got)
+			},
+		},
+		{
+			platform: "nixos",
+			validateFunc: func(got string) {
+				s.Empty(got)
+			},
+		},
 	}
 
 	for _, tt := range tests {
 		s.Run(tt.platform, func() {
-			s.Equal(tt.want, family.Of(tt.platform))
+			tt.validateFunc(family.Of(tt.platform))
 		})
 	}
 }
@@ -248,17 +512,19 @@ func (s *FamilyPublicTestSuite) TestParseOSRelease() {
 
 func (s *FamilyPublicTestSuite) TestFromFS() {
 	tests := []struct {
-		name  string
-		files map[string]string
-		dirs  []string
-		want  string
+		name         string
+		files        map[string]string
+		dirs         []string
+		validateFunc func(got string)
 	}{
 		{
 			name: "when the filesystem is macOS's",
 			files: map[string]string{
 				"/System/Library/CoreServices/SystemVersion.plist": "<plist/>",
 			},
-			want: family.Darwin,
+			validateFunc: func(got string) {
+				s.Equal(family.Darwin, got)
+			},
 		},
 		{
 			name: "when the filesystem has both, os-release wins",
@@ -266,64 +532,91 @@ func (s *FamilyPublicTestSuite) TestFromFS() {
 				"/System/Library/CoreServices/SystemVersion.plist": "<plist/>",
 				"/etc/os-release": "ID=ubuntu\n",
 			},
-			want: family.Debian,
+			validateFunc: func(got string) {
+				s.Equal(family.Debian, got)
+			},
 		},
 		{
 			name:  "when the filesystem names a Linux platform",
 			files: map[string]string{"/etc/os-release": "ID=fedora\n"},
-			want:  family.Fedora,
+			validateFunc: func(got string) {
+				s.Equal(family.Fedora, got)
+			},
 		},
 		{
 			name:  "when the ID is quoted with an escape, the escape is read",
 			files: map[string]string{"/etc/os-release": `ID="rock\y"` + "\n"},
-			want:  family.RHEL,
+			validateFunc: func(got string) {
+				s.Equal(family.RHEL, got)
+			},
 		},
 		{
 			name:  "when only /usr/lib/os-release exists, it names the platform",
 			files: map[string]string{"/usr/lib/os-release": "ID=fedora\n"},
-			want:  family.Fedora,
+			validateFunc: func(got string) {
+				s.Equal(family.Fedora, got)
+			},
 		},
 		{
 			name:  "when /etc/os-release cannot be read, /usr/lib is not read",
 			files: map[string]string{"/usr/lib/os-release": "ID=fedora\n"},
 			dirs:  []string{"/etc/os-release"},
-			want:  "",
+			validateFunc: func(got string) {
+				s.Empty(got)
+			},
 		},
 		{
 			name:  "when the ID is not quoted",
 			files: map[string]string{"/etc/os-release": "ID=ubuntu\nID_LIKE=debian\n"},
-			want:  family.Debian,
+			validateFunc: func(got string) {
+				s.Equal(family.Debian, got)
+			},
 		},
 		{
 			name: "when a derivative names its parent in ID_LIKE",
 			files: map[string]string{
 				"/etc/os-release": "ID=elementary\nID_LIKE=\"ubuntu debian\"\n",
 			},
-			want: family.Debian,
+			validateFunc: func(got string) {
+				s.Equal(family.Debian, got)
+			},
 		},
 		{
 			name:  "when ID_LIKE names no parent with a family",
 			files: map[string]string{"/etc/os-release": "ID=mystery\nID_LIKE=other\n"},
-			want:  "mystery",
+			validateFunc: func(got string) {
+				s.Equal("mystery", got)
+			},
 		},
 		{
 			name:  "when the platform has no family",
 			files: map[string]string{"/etc/os-release": "ID=NixOS\n"},
-			want:  "nixos",
+			validateFunc: func(got string) {
+				s.Equal("nixos", got)
+			},
 		},
 		{
 			name:  "when the file has no ID",
 			files: map[string]string{"/etc/os-release": "NAME=Something\n"},
-			want:  "",
+			validateFunc: func(got string) {
+				s.Empty(got)
+			},
 		},
 		{
 			name: "when the platform has a family",
 			files: map[string]string{
 				"/etc/os-release": "NAME=\"Amazon Linux\"\nID=\"amzn\"\nVERSION_ID=\"2023\"\n",
 			},
-			want: family.Amazon,
+			validateFunc: func(got string) {
+				s.Equal(family.Amazon, got)
+			},
 		},
-		{name: "when the filesystem has neither", want: ""},
+		{
+			name: "when the filesystem has neither",
+			validateFunc: func(got string) {
+				s.Empty(got)
+			},
+		},
 	}
 	for _, tc := range tests {
 		s.Run(tc.name, func() {
@@ -335,7 +628,7 @@ func (s *FamilyPublicTestSuite) TestFromFS() {
 				s.Require().NoError(fs.MkdirAll(filepath.Dir(path), 0o755))
 				s.Require().NoError(fs.WriteFile(path, []byte(content), 0o644))
 			}
-			s.Equal(tc.want, family.FromFS(fs))
+			tc.validateFunc(family.FromFS(fs))
 		})
 	}
 }

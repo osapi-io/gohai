@@ -57,7 +57,7 @@ type wrongType struct{ FS string }
 // wrongHTTP is a variant whose HTTP field is not an http.RoundTripper.
 type wrongHTTP struct{ HTTP string }
 
-func (s *SourcesPublicTestSuite) TestIsDarwinAndFamily() {
+func (s *SourcesPublicTestSuite) TestFamily() {
 	orig := platform.Detect
 	defer func() { platform.Detect = orig }()
 	platform.Detect = func() string { return family.Debian }
@@ -66,38 +66,107 @@ func (s *SourcesPublicTestSuite) TestIsDarwinAndFamily() {
 	s.Require().NoError(fedora.WriteFile("/etc/os-release", []byte("ID=fedora\n"), 0o644))
 
 	tests := []struct {
-		name       string
-		src        source.Sources
-		wantFamily string
-		wantDarwin bool
+		name         string
+		src          source.Sources
+		validateFunc func(got string)
 	}{
 		{
-			name: "when src names darwin", src: source.Sources{Family: family.Darwin},
-			wantFamily: family.Darwin, wantDarwin: true,
+			name: "when src names darwin",
+			src:  source.Sources{Family: family.Darwin},
+			validateFunc: func(got string) {
+				s.Equal(family.Darwin, got)
+			},
 		},
 		{
-			name: "when src names a Linux family", src: source.Sources{Family: family.RHEL},
-			wantFamily: family.RHEL, wantDarwin: false,
+			name: "when src names a Linux family",
+			src:  source.Sources{Family: family.RHEL},
+			validateFunc: func(got string) {
+				s.Equal(family.RHEL, got)
+			},
 		},
 		{
-			name: "when src names none, the host's", src: source.Sources{},
-			wantFamily: family.Debian, wantDarwin: false,
+			name: "when src names none, the host's",
+			src:  source.Sources{},
+			validateFunc: func(got string) {
+				s.Equal(family.Debian, got)
+			},
 		},
 		{
-			name:       "when src names none and gives a filesystem, its os-release's",
-			src:        source.Sources{FS: fedora},
-			wantFamily: family.Fedora, wantDarwin: false,
+			name: "when src names none and gives a filesystem, its os-release's",
+			src:  source.Sources{FS: fedora},
+			validateFunc: func(got string) {
+				s.Equal(family.Fedora, got)
+			},
 		},
 		{
-			name:       "when the filesystem has no os-release, none and not the host's",
-			src:        source.Sources{FS: memfs.New()},
-			wantFamily: "", wantDarwin: false,
+			name: "when the filesystem has no os-release, none and not the host's",
+			src:  source.Sources{FS: memfs.New()},
+			validateFunc: func(got string) {
+				s.Empty(got)
+			},
 		},
 	}
 	for _, tc := range tests {
 		s.Run(tc.name, func() {
-			s.Equal(tc.wantFamily, collector.Family(tc.src))
-			s.Equal(tc.wantDarwin, collector.IsDarwin(tc.src))
+			tc.validateFunc(collector.Family(tc.src))
+		})
+	}
+}
+
+func (s *SourcesPublicTestSuite) TestIsDarwin() {
+	orig := platform.Detect
+	defer func() { platform.Detect = orig }()
+	tests := []struct {
+		name         string
+		src          source.Sources
+		host         string
+		validateFunc func(got bool)
+	}{
+		{
+			name: "when src names darwin",
+			src:  source.Sources{Family: family.Darwin},
+			host: family.Debian,
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
+		},
+		{
+			name: "when src names a Linux family on a macOS host",
+			src:  source.Sources{Family: family.RHEL},
+			host: family.Darwin,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
+		},
+		{
+			name: "when src names none, the host's is darwin",
+			src:  source.Sources{},
+			host: family.Darwin,
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
+		},
+		{
+			name: "when src names none, the host's is Linux",
+			src:  source.Sources{},
+			host: family.Debian,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
+		},
+		{
+			name: "when the filesystem has no os-release, not the host's darwin",
+			src:  source.Sources{FS: memfs.New()},
+			host: family.Darwin,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
+		},
+	}
+	for _, tc := range tests {
+		s.Run(tc.name, func() {
+			platform.Detect = func() string { return tc.host }
+			tc.validateFunc(collector.IsDarwin(tc.src))
 		})
 	}
 }
@@ -172,18 +241,42 @@ func (s *SourcesPublicTestSuite) TestWire() {
 
 func (s *SourcesPublicTestSuite) TestHasHTTP() {
 	tests := []struct {
-		name string
-		c    any
-		want bool
+		name         string
+		c            any
+		validateFunc func(got bool)
 	}{
-		{name: "when the variant has an HTTP transport", c: &variant{}, want: true},
-		{name: "when the variant has no HTTP field", c: &bare{}, want: false},
-		{name: "when its HTTP field has another type", c: &wrongHTTP{}, want: false},
-		{name: "when c is not a pointer to a struct", c: variant{}, want: false},
+		{
+			name: "when the variant has an HTTP transport",
+			c:    &variant{},
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
+		},
+		{
+			name: "when the variant has no HTTP field",
+			c:    &bare{},
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
+		},
+		{
+			name: "when its HTTP field has another type",
+			c:    &wrongHTTP{},
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
+		},
+		{
+			name: "when c is not a pointer to a struct",
+			c:    variant{},
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
+		},
 	}
 	for _, tc := range tests {
 		s.Run(tc.name, func() {
-			s.Equal(tc.want, collector.HasHTTP(tc.c))
+			tc.validateFunc(collector.HasHTTP(tc.c))
 		})
 	}
 }

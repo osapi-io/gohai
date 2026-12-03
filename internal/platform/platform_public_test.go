@@ -75,40 +75,76 @@ func (s *PlatformPublicTestSuite) TestDetect() {
 
 func (s *PlatformPublicTestSuite) TestIsLinux() {
 	tests := []struct {
-		name   string
-		detect string
-		want   bool
+		name         string
+		detect       string
+		validateFunc func(got bool)
 	}{
-		{name: "when the family is debian", detect: family.Debian, want: true},
-		{name: "when a Linux host has no family", detect: "nixos", want: true},
-		{name: "when the host is macOS", detect: family.Darwin, want: false},
-		{name: "when the host could not be read", detect: "", want: false},
+		{
+			name:   "when the family is debian",
+			detect: family.Debian,
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
+		},
+		{
+			name:   "when a Linux host has no family",
+			detect: "nixos",
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
+		},
+		{
+			name:   "when the host is macOS",
+			detect: family.Darwin,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
+		},
+		{
+			name:   "when the host could not be read",
+			detect: "",
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
+		},
 	}
 	orig := platform.Detect
 	defer func() { platform.Detect = orig }()
 	for _, tc := range tests {
 		s.Run(tc.name, func() {
 			platform.Detect = func() string { return tc.detect }
-			s.Equal(tc.want, platform.IsLinux())
+			tc.validateFunc(platform.IsLinux())
 		})
 	}
 }
 
 func (s *PlatformPublicTestSuite) TestIsDarwin() {
 	tests := []struct {
-		name   string
-		detect string
-		want   bool
+		name         string
+		detect       string
+		validateFunc func(got bool)
 	}{
-		{name: "when the host is macOS", detect: family.Darwin, want: true},
-		{name: "when the host is Linux", detect: family.RHEL, want: false},
+		{
+			name:   "when the host is macOS",
+			detect: family.Darwin,
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
+		},
+		{
+			name:   "when the host is Linux",
+			detect: family.RHEL,
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
+		},
 	}
 	orig := platform.Detect
 	defer func() { platform.Detect = orig }()
 	for _, tc := range tests {
 		s.Run(tc.name, func() {
 			platform.Detect = func() string { return tc.detect }
-			s.Equal(tc.want, platform.IsDarwin())
+			tc.validateFunc(platform.IsDarwin())
 		})
 	}
 }

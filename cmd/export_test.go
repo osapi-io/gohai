@@ -33,7 +33,11 @@ var WriteProblems = writeProblems
 // SetBuildInfo sets the build's ldflags variables, and returns a func that
 // puts them back.
 func SetBuildInfo(
-	v, c, tree, d, by string,
+	v string,
+	c string,
+	tree string,
+	d string,
+	by string,
 ) func() {
 	old := []string{version, commit, treestate, date, builtBy}
 	version, commit, treestate, date, builtBy = v, c, tree, d, by
