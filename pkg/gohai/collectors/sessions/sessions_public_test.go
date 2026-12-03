@@ -401,7 +401,12 @@ type utmpRecord struct {
 // record lays r out in size bytes at the given offsets.
 func record(
 	r utmpRecord,
-	size, typ, line, user, host, sec int,
+	size int,
+	typ int,
+	line int,
+	user int,
+	host int,
+	sec int,
 ) []byte {
 	b := make([]byte, size)
 	binary.NativeEndian.PutUint16(b[typ:], r.typ)

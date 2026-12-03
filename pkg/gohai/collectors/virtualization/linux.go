@@ -441,7 +441,8 @@ func dockerSocket(
 // fileContains reports whether path's contents include needle.
 func fileContains(
 	fs avfs.VFS,
-	path, needle string,
+	path string,
+	needle string,
 ) bool {
 	b, err := fs.ReadFile(path)
 	if err != nil {
@@ -453,7 +454,8 @@ func fileContains(
 // containsLineWithPrefix reports whether any line in text starts with
 // the given prefix.
 func containsLineWithPrefix(
-	text, prefix string,
+	text string,
+	prefix string,
 ) bool {
 	for _, line := range strings.Split(text, "\n") {
 		if strings.HasPrefix(line, prefix) {

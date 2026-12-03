@@ -117,7 +117,8 @@ func NewWith(
 // empty-string check.
 func addSystem(
 	info *Info,
-	name, role string,
+	name string,
+	role string,
 	force bool,
 ) {
 	if info.Systems == nil {

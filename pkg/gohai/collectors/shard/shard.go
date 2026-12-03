@@ -52,7 +52,9 @@ type Info struct {
 
 // newInfo is the Info of a seed made from machinename, serial and uuid.
 func newInfo(
-	machinename, serial, uuid string,
+	machinename string,
+	serial string,
+	uuid string,
 ) *Info {
 	inputs := []string{"machinename"}
 	if serial != "" {
@@ -177,7 +179,9 @@ func chSerial(
 // computeSeed concatenates the sources (no separator), hashes them
 // with SHA-256, and reads the first 7 hex chars as a base-16 integer.
 func computeSeed(
-	machinename, serial, uuid string,
+	machinename string,
+	serial string,
+	uuid string,
 ) int {
 	data := machinename + serial + uuid
 	h := sha256.Sum256([]byte(data))
