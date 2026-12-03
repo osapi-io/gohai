@@ -298,7 +298,7 @@ func (*Metadata) Dependencies() []string { return []string{"dmi"} }
 // typed rawResponse for the curated Info. It does not keep the full
 // tree, which holds the metadata attributes. Returns (nil, nil)
 // when we're not on GCE or when the endpoint is unreachable, so the
-// Gce field drops from Facts. A read that fails for another reason,
+// GCE field drops from Facts. A read that fails for another reason,
 // such as a body over cloudmetadata.MaxBody, is an error, so the
 // facts are not lost with no word.
 func (c *Metadata) Collect(

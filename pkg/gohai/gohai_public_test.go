@@ -27,6 +27,7 @@ import (
 	"fmt"
 	"net/http"
 	"reflect"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -318,6 +319,25 @@ func (s *GohaiPublicTestSuite) TestBuiltinCollectors() {
 					}
 					s.Run(name, func() {
 						s.True(have[name])
+					})
+				}
+			},
+		},
+		{
+			name: "a Facts field named for an initialism keeps one case",
+			src:  debian,
+			validateFunc: func(cs []collector.Collector) {
+				// Go Code Review Comments, Initialisms: the collectors whose
+				// names are initialisms.
+				initialisms := []string{
+					"cpu", "dmi", "dns", "ec2", "fips", "gce", "gpu",
+					"ipc", "lsb", "oci", "rpm", "ssh", "tc",
+				}
+				have := names(cs)
+				for _, name := range initialisms {
+					s.Run(name, func() {
+						s.Require().True(have[name])
+						s.Equal(strings.ToUpper(name), byName[name].Name)
 					})
 				}
 			},

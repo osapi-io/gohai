@@ -60,7 +60,7 @@ func (s *CloudPublicTestSuite) TestCloud() {
 		},
 		{
 			name:  "ec2 returns aws",
-			facts: &gohai.Facts{Ec2: &ec2.Info{ID: "i-abc"}},
+			facts: &gohai.Facts{EC2: &ec2.Info{ID: "i-abc"}},
 			validateFunc: func(got *gohai.Cloud) {
 				s.Require().NotNil(got)
 				s.Equal(gohai.CloudAWS, got.Name)
@@ -68,7 +68,7 @@ func (s *CloudPublicTestSuite) TestCloud() {
 		},
 		{
 			name:  "gce returns gce",
-			facts: &gohai.Facts{Gce: &gce.Info{}},
+			facts: &gohai.Facts{GCE: &gce.Info{}},
 			validateFunc: func(got *gohai.Cloud) {
 				s.Require().NotNil(got)
 				s.Equal(gohai.CloudGCE, got.Name)
@@ -133,8 +133,8 @@ func (s *CloudPublicTestSuite) TestCloud() {
 		{
 			name: "first-match wins (ec2 before gce)",
 			facts: &gohai.Facts{
-				Ec2: &ec2.Info{},
-				Gce: &gce.Info{},
+				EC2: &ec2.Info{},
+				GCE: &gce.Info{},
 			},
 			validateFunc: func(got *gohai.Cloud) {
 				s.Require().NotNil(got)

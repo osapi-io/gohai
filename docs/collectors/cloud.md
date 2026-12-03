@@ -19,7 +19,7 @@ each provider into one normalized view. That design had two problems:
    `availabilityDomain: "pPrU:PHX-AD-1"`. One `Cloud.Region` field for all of
    them removes the shape that consumers need.
 2. **It duplicates data.** `Facts` already has the typed `Info` struct of each
-   provider (`Facts.Ec2`, `Facts.Gce`, …). An aggregator is one more struct to
+   provider (`Facts.EC2`, `Facts.GCE`, …). An aggregator is one more struct to
    maintain. A person must change it manually each time a field of a provider
    struct changes.
 
@@ -49,7 +49,7 @@ const (
 )
 ```
 
-`Facts.Cloud()` examines `Facts.Ec2`, `Facts.Gce`, `Facts.Azure` and the other
+`Facts.Cloud()` examines `Facts.EC2`, `Facts.GCE`, `Facts.Azure` and the other
 provider fields in a fixed order. It returns a `*Cloud`. Its `Name` is the
 identifier of the first provider that is not nil. `Facts.Cloud()` returns `nil`
 if gohai found no cloud provider. This occurs on bare metal, on unknown
@@ -87,13 +87,13 @@ func main() {
 
     switch cloud.Name {
     case gohai.CloudAWS:
-        // facts.Ec2 is guaranteed non-nil here
-        fmt.Println("AWS account", facts.Ec2.AccountID,
-            "region", facts.Ec2.Region,
-            "profile", facts.Ec2.IAMInfo.InstanceProfileArn)
+        // facts.EC2 is guaranteed non-nil here
+        fmt.Println("AWS account", facts.EC2.AccountID,
+            "region", facts.EC2.Region,
+            "profile", facts.EC2.IAMInfo.InstanceProfileArn)
     case gohai.CloudGCE:
-        fmt.Println("GCE project", facts.Gce.ProjectID,
-            "zone", facts.Gce.Zone)
+        fmt.Println("GCE project", facts.GCE.ProjectID,
+            "zone", facts.GCE.Zone)
     case gohai.CloudAzure:
         fmt.Println("Azure subscription", facts.Azure.AccountUID,
             "region", facts.Azure.Region)
@@ -106,7 +106,7 @@ func main() {
 - **Code for all providers:** use `Cloud()`. Examples are a log line "this host
   is on \<cloud>", a fleet inventory, or a feature-flag gate.
 - **Code for one provider:** if the code is only for AWS, do not use `Cloud()`.
-  Check `facts.Ec2 != nil` directly. This is shorter and faster, and the
+  Check `facts.EC2 != nil` directly. This is shorter and faster, and the
   compiler checks it.
 
 ## Enabling cloud collectors

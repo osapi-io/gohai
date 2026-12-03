@@ -96,7 +96,7 @@ list.
 
 ### macOS
 
-`facts.Fips` is `nil`.
+`facts.FIPS` is `nil`.
 
 ## SDK usage
 
@@ -110,7 +110,7 @@ import (
 g, _ := gohai.New(gohai.WithCollectors("fips"))
 facts, _ := g.Collect(context.Background())
 
-f := facts.Fips
+f := facts.FIPS
 if f.Kernel.Enabled && (f.Policy == nil || f.Policy.FIPSEffective) {
     fmt.Println("FIPS mode effective")
 }

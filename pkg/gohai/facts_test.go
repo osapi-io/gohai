@@ -329,7 +329,7 @@ func (s *FactsTestSuite) TestSet() {
 			collName: "fips",
 			result:   new(fips.Info),
 			validateFunc: func(f *Facts) {
-				s.True(f.Fips != nil)
+				s.True(f.FIPS != nil)
 			},
 		},
 		{
@@ -646,7 +646,7 @@ func (s *FactsTestSuite) TestCountPopulated() {
 				DNS:            new(dns.Info),
 				RootGroup:      new(rootgroup.Info),
 				Shells:         new(shells.Info),
-				Fips:           new(fips.Info),
+				FIPS:           new(fips.Info),
 				Load:           new(load.Info),
 				OSRelease:      new(osrelease.Info),
 				LSB:            new(lsb.Info),

@@ -8,7 +8,7 @@ The collector reads the AWS EC2 instance metadata from the link-local server at
 `http://169.254.169.254/`. By default, it uses IMDSv2, which needs a token. If
 the collector cannot reach the token endpoint, it uses IMDSv1. The collector
 **negotiates the API version** with the EC2 IMDS. It does not use a fixed
-version. `facts.Ec2 != nil` is the signal that the host is on EC2.
+version. `facts.EC2 != nil` is the signal that the host is on EC2.
 
 Detection uses all of Ohai's signals that are not for Windows:
 
@@ -144,8 +144,8 @@ keys). Ohai also removes this subtree, because it holds secrets.
 g, _ := gohai.New(gohai.WithCollectors("ec2"))
 facts, _ := g.Collect(context.Background())
 
-if facts.Ec2 != nil {
-    fmt.Println(facts.Ec2.Region, facts.Ec2.AccountUID)
+if facts.EC2 != nil {
+    fmt.Println(facts.EC2.Region, facts.EC2.AccountUID)
 }
 ```
 

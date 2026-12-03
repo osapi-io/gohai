@@ -51,7 +51,7 @@ const (
 // exposes only the provider identity on purpose. Region, Zone,
 // instance IDs, and other fields differ per provider in ways that
 // don't normalize cleanly, so consumers wanting those go to the
-// per-provider typed field (Facts.Ec2, Facts.Gce, etc.) after
+// per-provider typed field (Facts.EC2, Facts.GCE, etc.) after
 // switching on Name.
 type Cloud struct {
 	Name string `json:"name"`
@@ -70,16 +70,16 @@ type Cloud struct {
 //	}
 //	switch cloud.Name {
 //	case gohai.CloudAWS:
-//	    arn := facts.Ec2.IAMInfo.InstanceProfileArn
+//	    arn := facts.EC2.IAMInfo.InstanceProfileArn
 //	case gohai.CloudGCE:
-//	    project := facts.Gce.ProjectID
+//	    project := facts.GCE.ProjectID
 //	case gohai.CloudAzure:
 //	    subscription := facts.Azure.SubscriptionID
 //	}
 //
 // Consumers that already know which cloud they're interested in
 // should skip Cloud() and just nil-check the typed field directly
-// (for example, `if facts.Ec2 != nil { ... }`). It's faster,
+// (for example, `if facts.EC2 != nil { ... }`). It's faster,
 // compile-time checked, and avoids the intermediate indirection.
 //
 // Cloud() does NOT attempt to normalize Region, Zone, or instance
@@ -88,9 +88,9 @@ type Cloud struct {
 // per-provider field for those.
 func (f *Facts) Cloud() *Cloud {
 	switch {
-	case f.Ec2 != nil:
+	case f.EC2 != nil:
 		return &Cloud{Name: CloudAWS}
-	case f.Gce != nil:
+	case f.GCE != nil:
 		return &Cloud{Name: CloudGCE}
 	case f.Azure != nil:
 		return &Cloud{Name: CloudAzure}

@@ -29,7 +29,7 @@ import (
 // Darwin reports no FIPS data on macOS. Apple's CoreCrypto module is
 // FIPS 140-validated by Apple but there's no kernel-level runtime
 // toggle equivalent to Linux's /proc/sys/crypto/fips_enabled.
-// Collect() returns nil for the facts.Fips field to match Ohai
+// Collect() returns nil for the facts.FIPS field to match Ohai
 // (which only provides fips on :linux and :windows).
 type Darwin struct {
 	base

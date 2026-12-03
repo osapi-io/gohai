@@ -229,14 +229,14 @@ if cloud == nil { return } // not on a supported cloud
 
 switch cloud.Name {
 case gohai.CloudAWS:
-    fmt.Println(facts.Ec2.Region, facts.Ec2.IAMInfo.InstanceProfileArn)
+    fmt.Println(facts.EC2.Region, facts.EC2.IAMInfo.InstanceProfileArn)
 case gohai.CloudGCE:
-    fmt.Println(facts.Gce.ProjectID, facts.Gce.Zone)
+    fmt.Println(facts.GCE.ProjectID, facts.GCE.Zone)
 }
 ```
 
-The full data of each provider is in its typed field, for example `Facts.Ec2` or
-`Facts.Gce`. Refer to [docs/collectors/cloud.md](docs/collectors/cloud.md) for
+The full data of each provider is in its typed field, for example `Facts.EC2` or
+`Facts.GCE`. Refer to [docs/collectors/cloud.md](docs/collectors/cloud.md) for
 the full pattern.
 
 ## 🧪 Examples
