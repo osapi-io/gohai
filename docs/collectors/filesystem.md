@@ -182,7 +182,9 @@ On Linux:
    `system`), and the set of RAID profile flags (`single`, `raid0`, `raid1`,
    `raid10`, `raid5`, `raid6`, `dup`). If the sysfs paths are missing (older
    kernels, containers without a mounted /sys), the collector skips this data
-   and reports no error.
+   and reports no error. A missing counter file is 0. A counter that is there
+   but cannot be read, or does not hold a number, is 0 with its error, and the
+   collector keeps the facts, so the status is `partial`.
 6. **ZFS datasets**. When `zfs` is on the PATH, the collector runs
    `zfs get -p -H -t filesystem,volume all` through the shared `source.Runner`.
    It parses the tab-separated rows (dataset, property, value, source) into

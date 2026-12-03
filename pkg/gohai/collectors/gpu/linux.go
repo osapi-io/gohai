@@ -22,7 +22,9 @@ package gpu
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"path"
 	"strings"
 
@@ -68,15 +70,22 @@ func (l *Linux) Collect(
 		return nil, fmt.Errorf("read %s: %w", drmDir, err)
 	}
 	var db *pcidev.DB
+	var errs []error
 	for _, e := range entries {
 		n := e.Name()
 		if !strings.HasPrefix(n, "card") || strings.Contains(n, "-") {
 			continue
 		}
 		// Each card of /sys/class/drm is a link to its device. An entry
-		// that is not a link has no device to read.
+		// that is not a link has no device to read. A link that cannot be
+		// read is an error, and the other cards are kept with it.
+		if e.Type()&fs.ModeSymlink == 0 {
+			continue
+		}
 		target, err := l.FS.Readlink(drmDir + "/" + n)
 		if err != nil {
+			errs = append(errs, fmt.Errorf("read link %s/%s: %w", drmDir, n, err))
+
 			continue
 		}
 		address := ""
@@ -99,5 +108,5 @@ func (l *Linux) Collect(
 		info.Cards = append(info.Cards, card)
 	}
 
-	return info, nil
+	return info, errors.Join(errs...)
 }

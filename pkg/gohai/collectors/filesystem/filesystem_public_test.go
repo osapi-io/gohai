@@ -732,7 +732,7 @@ func (s *FilesystemPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: btrfs single profile recognised, a total that is not a number is 0",
+			name:    "linux: btrfs single profile recognised, a total that is not a number is partial, with 0",
 			variant: "linux",
 			mounts:  btrfsMount,
 			exec: func(t *testing.T) source.Runner {
@@ -745,14 +745,46 @@ func (s *FilesystemPublicTestSuite) TestCollect() {
 				"metadata": {raid: "single", total: 1024, used: 256},
 			}),
 			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
+				s.EqualError(
+					err,
+					`btrfs single-fs: parse /sys/fs/btrfs/single-fs/allocation/data/total_bytes: strconv.ParseUint: parsing "not-a-number": invalid syntax`,
+				)
 				i, ok := got.(*filesystem.Info)
 				s.Require().True(ok)
 				m := i.Mounts[0]
 				s.Require().NotNil(m.Btrfs)
 				s.Equal("single", m.Btrfs.RAID)
-				s.Equal(uint64(0), m.Btrfs.Allocation["data"].TotalBytes) // unparseable
+				s.Equal(uint64(0), m.Btrfs.Allocation["data"].TotalBytes)
 				s.Equal(uint64(1024), m.Btrfs.Allocation["metadata"].TotalBytes)
+			},
+		},
+		{
+			name:    "linux: a btrfs counter that cannot be read is partial, with the other counters",
+			variant: "linux",
+			mounts:  btrfsMount,
+			exec: func(t *testing.T) source.Runner {
+				return lsblkExec(t, `{"blockdevices":[
+					{"name":"/dev/sda1","fstype":"btrfs","uuid":"single-fs","mountpoint":"/"}
+				]}`)
+			},
+			fs: sourcetest.ReadError(
+				btrfsFS(s, "single-fs", map[string]btrfsBgFixture{
+					"data": {raid: "single", total: 4096, used: 1024},
+				}),
+				errors.New("permission denied"),
+				"/sys/fs/btrfs/single-fs/allocation/data/bytes_used",
+			),
+			validateFunc: func(got any, err error) {
+				s.EqualError(
+					err,
+					"btrfs single-fs: read /sys/fs/btrfs/single-fs/allocation/data/bytes_used: permission denied",
+				)
+				i, ok := got.(*filesystem.Info)
+				s.Require().True(ok)
+				m := i.Mounts[0]
+				s.Require().NotNil(m.Btrfs)
+				s.Equal(uint64(4096), m.Btrfs.Allocation["data"].TotalBytes)
+				s.Equal(uint64(0), m.Btrfs.Allocation["data"].BytesUsed)
 			},
 		},
 		{

@@ -121,7 +121,10 @@ On Linux:
 1. The collector reads `/sys/class/drm` through its filesystem, and finds each
    `cardN` link. A connector such as `card0-HDMI-A-1` is not a card. The last
    PCI address in the target of the link is the card's `address`. A card with no
-   PCI address, such as a platform GPU, is left out.
+   PCI address, such as a platform GPU, is left out. An entry that is a plain
+   file, not a link, has no device and is left out. A link that cannot be read
+   adds its error, and the collector keeps the other cards, so the status is
+   `partial`.
 2. The modalias of that PCI device gives the vendor and device IDs, and the
    host's `pci.ids` gives their names, as the [`pci`](pci.md) collector reads
    them.

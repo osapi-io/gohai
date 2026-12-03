@@ -90,7 +90,7 @@ func buildMock(
 		m.EXPECT().Execute(gomock.Any(), "docker", "images", "--format", "{{json .}}").
 			Return(imagesOut, imagesErr).AnyTimes()
 	}
-	inspect(m, nil, errors.New("inspect unavailable"))
+	inspect(m, []byte("[]"), nil)
 	return m
 }
 
@@ -160,8 +160,10 @@ func inspectMock(
 	m.EXPECT().
 		Execute(gomock.Any(), "docker", "ps", "-a", "--no-trunc", "--format", "{{json .}}").
 		Return([]byte(containersOut), nil)
+	// A cancelled inspect stops the collector before docker images.
 	m.EXPECT().Execute(gomock.Any(), "docker", "images", "--format", "{{json .}}").
-		Return([]byte(imagesOut), nil)
+		Return([]byte(imagesOut), nil).
+		MaxTimes(1)
 	inspect(m, out, err)
 
 	return m
@@ -301,11 +303,11 @@ func (s *DockerPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: when inspect answers with JSON that is not a list, the containers are as ps gave them",
+			name:    "linux: when inspect answers with JSON that is not a list, the containers are as ps gave them, with the error",
 			variant: "linux",
 			exec:    inspectMock(s.T(), []byte(`{"not": "a list"}`), nil),
 			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
+				s.ErrorContains(err, "docker inspect: parse: ")
 				info, ok := got.(*docker.Info)
 				s.Require().True(ok)
 				cs := info.Containers
@@ -332,17 +334,26 @@ func (s *DockerPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: when inspect fails, the containers are as ps gave them",
+			name:    "linux: when inspect fails, the containers are as ps gave them, with the error",
 			variant: "linux",
 			exec:    inspectMock(s.T(), nil, errors.New("daemon gone")),
 			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
+				s.EqualError(err, "docker inspect: daemon gone")
 				info, ok := got.(*docker.Info)
 				s.Require().True(ok)
 				cs := info.Containers
 				s.Require().Len(cs, 2)
 				s.Empty(cs[0].Created)
 				s.Equal("web", cs[0].Name)
+			},
+		},
+		{
+			name:    "linux: a cancelled docker inspect gives no fact",
+			variant: "linux",
+			exec:    inspectMock(s.T(), nil, context.Canceled),
+			validateFunc: func(got any, err error) {
+				s.ErrorIs(err, context.Canceled)
+				s.Exactly(nil, got)
 			},
 		},
 		{
@@ -588,7 +599,7 @@ func (s *DockerPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: invalid JSON lines in containers skipped",
+			name:    "linux: a containers line that is not JSON is an error, and the other lines are kept",
 			variant: "linux",
 			exec: buildMock(
 				s.T(),
@@ -602,7 +613,7 @@ func (s *DockerPublicTestSuite) TestCollect() {
 				nil,
 			),
 			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
+				s.ErrorContains(err, "docker ps: parse container line: ")
 				info, ok := got.(*docker.Info)
 				s.Require().True(ok)
 				s.Equal(&docker.Info{
@@ -642,7 +653,7 @@ func (s *DockerPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: invalid JSON lines in images skipped",
+			name:    "linux: an images line that is not JSON is an error, and the other lines are kept",
 			variant: "linux",
 			exec: buildMock(
 				s.T(),
@@ -656,7 +667,7 @@ func (s *DockerPublicTestSuite) TestCollect() {
 				nil,
 			),
 			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
+				s.ErrorContains(err, "docker images: parse image line: ")
 				info, ok := got.(*docker.Info)
 				s.Require().True(ok)
 				s.Equal(&docker.Info{

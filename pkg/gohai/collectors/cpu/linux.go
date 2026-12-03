@@ -70,16 +70,22 @@ func (l *Linux) Collect(
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", procCPUInfo, err)
 	}
-	cpus := parseCPUInfo(l.FS, b)
+	// A failed sysfs, /proc/stat or vulnerabilities read, or a failed
+	// lscpu, keeps the facts of /proc/cpuinfo, and returns the error with
+	// them, so the status is partial. A cancelled context gives no fact.
+	var errs []error
+	cpus, err := parseCPUInfo(l.FS, b)
+	if err != nil {
+		errs = append(errs, err)
+	}
 	count := len(cpus)
 	if count == 0 {
-		count = countStatCPUs(l.FS)
+		count, err = countStatCPUs(l.FS)
+		if err != nil {
+			errs = append(errs, err)
+		}
 	}
 	info := summarize(count, cpus)
-	// A failed vulnerabilities read or a failed lscpu keeps the facts of
-	// /proc/cpuinfo, and returns the error with them, so the status is
-	// partial. A cancelled context gives no fact.
-	var errs []error
 	vulns, err := readVulnerabilities(l.FS)
 	if err != nil {
 		errs = append(errs, err)
@@ -117,11 +123,13 @@ var implementers = map[uint64]string{
 // parseCPUInfo is an entry for each logical CPU of /proc/cpuinfo, read as
 // gopsutil read it: a block starts at a numbered "processor" line, each
 // entry counts as one core, and the speed is the CPU's maximum from
-// cpufreq when the kernel has it.
+// cpufreq when the kernel has it. A sysfs file of a CPU that is there
+// but cannot be read or parsed is an error, and the CPUs are kept with
+// it.
 func parseCPUInfo(
 	fs avfs.VFS,
 	raw []byte,
-) []CPU {
+) ([]CPU, error) {
 	cpus := []CPU{}
 	var cur *CPU
 	var index []int
@@ -178,45 +186,73 @@ func parseCPUInfo(
 			cur.Flags = strings.FieldsFunc(value, func(r rune) bool { return r == ' ' || r == ',' })
 		}
 	}
+	var errs []error
 	for i := range cpus {
-		finishCPU(fs, index[i], &cpus[i])
+		if err := finishCPU(fs, index[i], &cpus[i]); err != nil {
+			errs = append(errs, err)
+		}
 	}
 
-	return cpus
+	return cpus, errors.Join(errs...)
 }
 
 // finishCPU fills c from sysfs, for CPU n: its core id when cpuinfo has
 // none, and its maximum speed from cpufreq, in kHz, or in Hz on a kernel
-// that gives a figure over 9,999 MHz.
+// that gives a figure over 9,999 MHz. A file that is not there leaves the
+// field as cpuinfo gave it. A file that is there but cannot be read, or a
+// speed that is not a number, is an error.
 func finishCPU(
 	fs avfs.VFS,
 	n int,
 	c *CPU,
-) {
+) error {
 	dir := "/sys/devices/system/cpu/cpu" + strconv.Itoa(n)
+	var errs []error
 	if c.CoreID == "" {
-		if b, err := fs.ReadFile(dir + "/topology/core_id"); err == nil {
+		path := dir + "/topology/core_id"
+		b, err := fs.ReadFile(path)
+		switch {
+		case collector.Absent(err):
+		case err != nil:
+			errs = append(errs, fmt.Errorf("read %s: %w", path, err))
+		default:
 			c.CoreID = strings.TrimSpace(string(b))
 		}
 	}
-	if b, err := fs.ReadFile(dir + "/cpufreq/cpuinfo_max_freq"); err == nil {
-		if f, err := strconv.ParseFloat(strings.TrimSpace(string(b)), 64); err == nil {
-			c.Speed = f / 1000
-			if c.Speed > 9999 {
-				c.Speed /= 1000
-			}
+	path := dir + "/cpufreq/cpuinfo_max_freq"
+	b, err := fs.ReadFile(path)
+	switch {
+	case collector.Absent(err):
+	case err != nil:
+		errs = append(errs, fmt.Errorf("read %s: %w", path, err))
+	default:
+		f, err := strconv.ParseFloat(strings.TrimSpace(string(b)), 64)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("parse %s: %w", path, err))
+
+			break
+		}
+		c.Speed = f / 1000
+		if c.Speed > 9999 {
+			c.Speed /= 1000
 		}
 	}
+
+	return errors.Join(errs...)
 }
 
 // countStatCPUs is the number of cpuN lines of /proc/stat, the logical
-// count when cpuinfo has no numbered processor lines.
+// count when cpuinfo has no numbered processor lines. A /proc/stat that
+// is not there gives 0. One that cannot be read is an error.
 func countStatCPUs(
 	fs avfs.VFS,
-) int {
+) (int, error) {
 	b, err := fs.ReadFile("/proc/stat")
+	if collector.Absent(err) {
+		return 0, nil
+	}
 	if err != nil {
-		return 0
+		return 0, fmt.Errorf("read /proc/stat: %w", err)
 	}
 	n := 0
 	for _, line := range strings.Split(string(b), "\n") {
@@ -225,5 +261,5 @@ func countStatCPUs(
 		}
 	}
 
-	return n
+	return n, nil
 }

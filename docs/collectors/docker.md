@@ -18,7 +18,8 @@ and `docker images`. Thus consumers can see the state of each container. Then
 one `docker inspect` call, with the ID of each container, gives the time each
 container was made, its health, its ports, its mounts, its networks and the
 names of its environment variables. When `docker inspect` fails, each container
-has only what `docker ps` gives.
+has only what `docker ps` gives, and the collector returns the error with the
+facts, so the status is `partial`.
 
 The collector reads through the `docker` CLI, which `source.Sources` runs. A
 host that runs `dockerd` but has no `docker` CLI on the PATH has no container
@@ -138,15 +139,20 @@ On both Linux and macOS:
    reason, such as a daemon that does not run, Collect returns the error.
 2. The collector runs `docker ps -a --format '{{json .}}'` to list all
    containers. The output is NDJSON, one JSON object on each line. The collector
-   skips lines that are not valid JSON and blank lines. This is a gohai
-   extension. Ohai does not list each container.
+   skips blank lines. A line that is not valid JSON is an error: the collector
+   keeps the containers of the other lines with the error, so the status is
+   `partial`. This is a gohai extension. Ohai does not list each container.
 3. The collector runs `docker images --format '{{json .}}'` to list the local
-   images. It parses the NDJSON in the same way. If `docker ps` or
-   `docker images` fails, Collect keeps the version and the other list with the
-   error, and leaves the failed list out, not empty, because an empty list says
-   that the host has no containers or images. The status is `partial`. A
-   cancelled context gives no fact. This is also a gohai extension that Ohai
-   does not have.
+   images. It parses the NDJSON in the same way. Then one `docker inspect` of
+   all the containers gives their details. A container that went away after
+   `docker ps` makes `docker inspect` exit with an error and give the others;
+   that container has no details, and it is not an error. An inspect that gives
+   no output, or output that does not parse, is an error, and the containers
+   keep what `docker ps` gave. If `docker ps` or `docker images` fails, Collect
+   keeps the version and the other list with the error, and leaves the failed
+   list out, not empty, because an empty list says that the host has no
+   containers or images. The status is `partial`. A cancelled context gives no
+   fact. This is also a gohai extension that Ohai does not have.
 4. Docker gives the container `Names` field with a leading `/`. The collector
    removes it before it stores the name.
 

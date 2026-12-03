@@ -133,9 +133,10 @@ func FailRead(
 	return fs
 }
 
-// ReadError wraps fs so that a ReadFile of each of paths returns err, and any
-// other read goes to fs. It is for a file that the collector lists and then
-// reads, where FailRead's directory would change what the collector lists.
+// ReadError wraps fs so that a ReadFile or a Readlink of each of paths
+// returns err, and any other read goes to fs. It is for a file or a link
+// that the collector lists and then reads, where FailRead's directory would
+// change what the collector lists.
 func ReadError(
 	fs avfs.VFS,
 	err error,
@@ -166,6 +167,18 @@ func (r readErrorFS) ReadFile(
 	}
 
 	return r.VFS.ReadFile(name)
+}
+
+// Readlink returns the error for a path that ReadError named, and reads any
+// other link from the wrapped filesystem.
+func (r readErrorFS) Readlink(
+	name string,
+) (string, error) {
+	if r.fail[name] {
+		return "", r.err
+	}
+
+	return r.VFS.Readlink(name)
 }
 
 // HTTP is a transport that answers each URL of bodies, such as
