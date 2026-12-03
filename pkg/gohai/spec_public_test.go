@@ -21,12 +21,19 @@
 package gohai_test
 
 import (
+	"context"
+	"errors"
 	"reflect"
 	"testing"
 
 	"github.com/stretchr/testify/suite"
+	"go.uber.org/mock/gomock"
 
+	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/internal/collector/mocks"
+	"github.com/osapi-io/gohai/internal/readlog"
 	"github.com/osapi-io/gohai/pkg/gohai"
+	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
 type SpecPublicTestSuite struct {
@@ -38,16 +45,92 @@ func TestSpecPublicTestSuite(t *testing.T) {
 }
 
 func (s *SpecPublicTestSuite) TestCollectors() {
-	specs := gohai.Collectors()
+	specs, err := gohai.Collectors()
+	s.Require().NoError(err)
 	byName := map[string]gohai.CollectorSpec{}
 	for _, c := range specs {
 		byName[c.Name] = c
 	}
+	// failSources is readlog.Sources that fails from call n on.
+	failSources := func(
+		n int,
+	) func(string) (source.Sources, *readlog.Log, error) {
+		calls := 0
+
+		return func(
+			platform string,
+		) (source.Sources, *readlog.Log, error) {
+			calls++
+			if calls >= n {
+				return source.Sources{}, nil, errors.New("no empty host")
+			}
+
+			return readlog.Sources(platform)
+		}
+	}
 
 	tests := []struct {
 		name         string
+		setup        func() func()
 		validateFunc func()
 	}{
+		{
+			name: "an empty host that cannot be made for the probe is an error",
+			setup: func() func() {
+				return gohai.SetReadlogSourcesFn(failSources(1))
+			},
+			validateFunc: func() {
+				got, err := gohai.Collectors()
+				s.Nil(got)
+				s.EqualError(err, "build the collector list: no empty host")
+			},
+		},
+		{
+			name: "an empty host that cannot be made for a platform is an error",
+			setup: func() func() {
+				return gohai.SetReadlogSourcesFn(failSources(2))
+			},
+			validateFunc: func() {
+				got, err := gohai.Collectors()
+				s.Nil(got)
+				s.EqualError(err, "build the collector list: no empty host")
+			},
+		},
+		{
+			name: "a collector that panics on the empty host is an error",
+			setup: func() func() {
+				m := mocks.NewMockCollector(gomock.NewController(s.T()))
+				m.EXPECT().Name().Return("panics").AnyTimes()
+				m.EXPECT().Category().Return(collector.CategoryMisc).AnyTimes()
+				m.EXPECT().DefaultEnabled().Return(false).AnyTimes()
+				m.EXPECT().Dependencies().Return(nil).AnyTimes()
+				m.EXPECT().
+					Collect(gomock.Any(), gomock.Any()).
+					DoAndReturn(func(context.Context, collector.PriorResults) (any, error) {
+						panic("no host")
+					}).
+					AnyTimes()
+				restore := gohai.SetReadlogSourcesFn(readlog.Sources)
+				restoreBuiltins := gohai.SetBuiltinCollectorsFn(
+					func(source.Sources) []collector.Collector {
+						return []collector.Collector{m}
+					},
+				)
+
+				return func() {
+					restoreBuiltins()
+					restore()
+				}
+			},
+			validateFunc: func() {
+				got, err := gohai.Collectors()
+				s.Nil(got)
+				s.EqualError(
+					err,
+					"build the collector list: collector panics panicked: no host",
+				)
+			},
+		},
 		{
 			name: "one spec for each registered collector, with the reads of each platform",
 			validateFunc: func() {
@@ -64,7 +147,8 @@ func (s *SpecPublicTestSuite) TestCollectors() {
 		{
 			name: "each call returns its own deep copy of the list",
 			validateFunc: func() {
-				first := gohai.Collectors()
+				first, err := gohai.Collectors()
+				s.Require().NoError(err)
 				var dep, field, read int
 				for i, c := range first {
 					if len(c.Dependencies) > 0 {
@@ -91,7 +175,8 @@ func (s *SpecPublicTestSuite) TestCollectors() {
 				first[read].Reads[0].Files[0] = "changed"
 				first[read].Reads[0].Commands[0] = "changed"
 
-				next := gohai.Collectors()
+				next, err := gohai.Collectors()
+				s.Require().NoError(err)
 				s.Equal(name, next[0].Name)
 				s.Equal(depName, next[dep].Dependencies[0])
 				s.Equal(fieldName, next[field].Fields[0].Name)
@@ -103,11 +188,13 @@ func (s *SpecPublicTestSuite) TestCollectors() {
 		{
 			name: "the list is built once, whatever the number of calls",
 			validateFunc: func() {
-				gohai.Collectors()
+				_, err := gohai.Collectors()
+				s.Require().NoError(err)
 				before := gohai.SpecBuilds()
-				gohai.Collectors()
-				_, _ = gohai.CollectorByName("dns")
-				gohai.Collectors()
+				_, err = gohai.Collectors()
+				s.Require().NoError(err)
+				_, err = gohai.Collectors()
+				s.Require().NoError(err)
 				s.Equal(before, gohai.SpecBuilds())
 			},
 		},
@@ -167,27 +254,11 @@ func (s *SpecPublicTestSuite) TestCollectors() {
 		},
 	}
 	for _, tt := range tests {
-		s.Run(tt.name, tt.validateFunc)
-	}
-}
-
-func (s *SpecPublicTestSuite) TestCollectorByName() {
-	tests := []struct {
-		name   string
-		lookup string
-		wantOK bool
-	}{
-		{name: "when the collector exists", lookup: "services", wantOK: true},
-		{name: "when no collector has the name", lookup: "nope", wantOK: false},
-	}
-
-	for _, tc := range tests {
-		s.Run(tc.name, func() {
-			got, ok := gohai.CollectorByName(tc.lookup)
-			s.Equal(tc.wantOK, ok)
-			if ok {
-				s.Equal(tc.lookup, got.Name)
+		s.Run(tt.name, func() {
+			if tt.setup != nil {
+				defer tt.setup()()
 			}
+			tt.validateFunc()
 		})
 	}
 }

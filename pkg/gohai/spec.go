@@ -22,6 +22,7 @@ package gohai
 
 import (
 	"context"
+	"fmt"
 	"path"
 	"reflect"
 	"slices"
@@ -94,15 +95,19 @@ func SpecPlatforms() []string {
 // them. The reads come from running each collector on an empty host of each
 // platform, so they are always what the code does. The list is built once,
 // on the first call, and each call returns its own deep copy, so a caller
-// that changes a result does not change the next one.
-func Collectors() []CollectorSpec {
-	specs := collectorSpecs()
+// that changes a result does not change the next one. The error is of the
+// build: the empty host that cannot be made, or a collector that panics.
+func Collectors() ([]CollectorSpec, error) {
+	specs, err := collectorSpecs()
+	if err != nil {
+		return nil, err
+	}
 	out := make([]CollectorSpec, len(specs))
 	for i, c := range specs {
 		out[i] = c.clone()
 	}
 
-	return out
+	return out, nil
 }
 
 // clone is c with copies of its slices.
@@ -122,19 +127,26 @@ func (c CollectorSpec) clone() CollectorSpec {
 
 // collectorSpecs builds the list of Collectors once, since each build runs
 // every collector on three platforms.
-var collectorSpecs = sync.OnceValue(buildCollectorSpecs)
+var collectorSpecs = sync.OnceValues(buildCollectorSpecs)
 
 // specBuilds counts the builds of the list of Collectors, so that a test
 // can see that it is built once.
 var specBuilds atomic.Int32
 
+// readlogSourcesFn is readlog.Sources, which a test replaces.
+var readlogSourcesFn = readlog.Sources
+
 // buildCollectorSpecs is the list of Collectors.
-func buildCollectorSpecs() []CollectorSpec {
+func buildCollectorSpecs() ([]CollectorSpec, error) {
 	specBuilds.Add(1)
 	fields := factFields()
-	probe, _ := readlog.Sources(family.Debian)
-	out := make([]CollectorSpec, 0, len(builtinCollectors(probe)))
-	for i, c := range builtinCollectors(probe) {
+	probe, _, err := readlogSourcesFn(family.Debian)
+	if err != nil {
+		return nil, fmt.Errorf("build the collector list: %w", err)
+	}
+	builtins := builtinCollectorsFn(probe)
+	out := make([]CollectorSpec, 0, len(builtins))
+	for i, c := range builtins {
 		pkg := packageOf(c)
 		spec := CollectorSpec{
 			Name:           c.Name(),
@@ -149,8 +161,13 @@ func buildCollectorSpecs() []CollectorSpec {
 			spec.Network = "the metadata service of " + c.Name() + ", over HTTP"
 		}
 		for _, platform := range SpecPlatforms() {
-			src, log := readlog.Sources(platform)
-			_, _ = builtinCollectors(src)[i].Collect(context.Background(), collector.PriorResults{})
+			src, log, err := readlogSourcesFn(platform)
+			if err != nil {
+				return nil, fmt.Errorf("build the collector list: %w", err)
+			}
+			if err := readsOf(builtinCollectorsFn(src)[i]); err != nil {
+				return nil, fmt.Errorf("build the collector list: %w", err)
+			}
 			spec.Reads = append(spec.Reads, Reads{
 				Platform: platform,
 				Files:    log.Files(),
@@ -160,20 +177,26 @@ func buildCollectorSpecs() []CollectorSpec {
 		out = append(out, spec)
 	}
 
-	return out
+	return out, nil
 }
 
-// CollectorByName is the collector with the name, and whether there is one.
-func CollectorByName(
-	name string,
-) (CollectorSpec, bool) {
-	for _, c := range Collectors() {
-		if c.Name == name {
-			return c, true
+// readsOf runs c on its empty host, so that the log of the host has what c
+// reads. The error of Collect is not a failure: on a host with nothing on
+// it most collectors fail, and the log, not the result, is the output. A
+// panic is a failure, since c then stops at a read that the log does not
+// show. The registry recovers a panic in a run, and this run is not in a
+// registry.
+func readsOf(
+	c collector.Collector,
+) (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("collector %s panicked: %v", c.Name(), r)
 		}
-	}
+	}()
+	_, _ = c.Collect(context.Background(), collector.PriorResults{})
 
-	return CollectorSpec{}, false
+	return nil
 }
 
 // packageOf is the Go package of c's type.

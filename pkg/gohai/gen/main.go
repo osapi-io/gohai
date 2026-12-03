@@ -63,7 +63,10 @@ func readBuiltins(
 
 	paths := map[string]string{}
 	for _, spec := range file.Imports {
-		p, _ := strconv.Unquote(spec.Path.Value)
+		p, err := strconv.Unquote(spec.Path.Value)
+		if err != nil {
+			return nil, fmt.Errorf("facts: import %s: %w", spec.Path.Value, err)
+		}
 		name := p[strings.LastIndex(p, "/")+1:]
 		if spec.Name != nil {
 			name = spec.Name.Name
@@ -84,7 +87,10 @@ func readBuiltins(
 
 	var out []builtin
 	for _, f := range st.Fields.List {
-		b, ok := fieldBuiltin(f, paths)
+		b, ok, err := fieldBuiltin(f, paths)
+		if err != nil {
+			return nil, err
+		}
 		if ok {
 			out = append(out, b)
 		}
@@ -97,24 +103,28 @@ func readBuiltins(
 }
 
 // fieldBuiltin returns the collector of a Facts field. It is false for a
-// field that is not a *pkg.Info of a collector package.
+// field that is not a *pkg.Info of a collector package. The error is of a
+// tag that is not a Go string literal.
 func fieldBuiltin(
 	f *ast.Field,
 	paths map[string]string,
-) (builtin, bool) {
+) (builtin, bool, error) {
 	star, ok := f.Type.(*ast.StarExpr)
 	if !ok || len(f.Names) != 1 || f.Tag == nil {
-		return builtin{}, false
+		return builtin{}, false, nil
 	}
 	sel, ok := star.X.(*ast.SelectorExpr)
 	if !ok || sel.Sel.Name != "Info" {
-		return builtin{}, false
+		return builtin{}, false, nil
 	}
 	pkg, ok := sel.X.(*ast.Ident)
 	if !ok || !strings.HasPrefix(paths[pkg.Name], collectorsPath) {
-		return builtin{}, false
+		return builtin{}, false, nil
 	}
-	tag, _ := strconv.Unquote(f.Tag.Value)
+	tag, err := strconv.Unquote(f.Tag.Value)
+	if err != nil {
+		return builtin{}, false, fmt.Errorf("facts: tag of %s: %w", f.Names[0].Name, err)
+	}
 	name, _, _ := strings.Cut(reflect.StructTag(tag).Get("json"), ",")
 
 	return builtin{
@@ -123,7 +133,7 @@ func fieldBuiltin(
 		Pkg:   pkg.Name,
 		Path:  paths[pkg.Name],
 		Alias: !strings.HasSuffix(paths[pkg.Name], "/"+pkg.Name),
-	}, true
+	}, true, nil
 }
 
 // outTemplate is the template of builtins.gen.go.

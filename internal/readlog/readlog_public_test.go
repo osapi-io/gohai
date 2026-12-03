@@ -27,6 +27,9 @@ import (
 	"os"
 	"testing"
 
+	"github.com/avfs/avfs"
+	"github.com/avfs/avfs/vfs/failfs"
+	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/internal/readlog"
@@ -41,18 +44,21 @@ type ReadlogPublicTestSuite struct {
 func (s *ReadlogPublicTestSuite) TestSources() {
 	tests := []struct {
 		name         string
-		validateFunc func(source.Sources, *readlog.Log)
+		setup        func() func()
+		validateFunc func(source.Sources, *readlog.Log, error)
 	}{
 		{
 			name: "gives the family, and a clock at zero",
-			validateFunc: func(src source.Sources, _ *readlog.Log) {
+			validateFunc: func(src source.Sources, _ *readlog.Log, err error) {
+				s.Require().NoError(err)
 				s.Equal(family.Darwin, src.Family)
 				s.Equal(int64(0), src.Now().Unix())
 			},
 		},
 		{
 			name: "the resolver resolves nothing",
-			validateFunc: func(src source.Sources, _ *readlog.Log) {
+			validateFunc: func(src source.Sources, _ *readlog.Log, err error) {
+				s.Require().NoError(err)
 				addrs, err := src.Resolver.LookupHost(context.Background(), "x")
 				s.NoError(err)
 				s.Nil(addrs)
@@ -63,7 +69,8 @@ func (s *ReadlogPublicTestSuite) TestSources() {
 		},
 		{
 			name: "the transport refuses each request, with no network",
-			validateFunc: func(src source.Sources, _ *readlog.Log) {
+			validateFunc: func(src source.Sources, _ *readlog.Log, err error) {
+				s.Require().NoError(err)
 				req, err := http.NewRequestWithContext(
 					context.Background(),
 					http.MethodGet,
@@ -76,10 +83,39 @@ func (s *ReadlogPublicTestSuite) TestSources() {
 				s.EqualError(err, "readlog: the host has no network")
 			},
 		},
+		{
+			name: "the runtime directory of systemd-resolved that cannot be made is an error",
+			setup: func() func() {
+				return readlog.SetNewFSFn(func() avfs.VFS {
+					f := failfs.New(memfs.New())
+					s.Require().NoError(f.SetFailFunc(func(
+						_ avfs.VFSBase,
+						fn avfs.FnVFS,
+						_ *failfs.FailParam,
+					) error {
+						if fn == avfs.FnMkdirAll {
+							return fs.ErrPermission
+						}
+
+						return nil
+					}))
+
+					return f
+				})
+			},
+			validateFunc: func(_ source.Sources, log *readlog.Log, err error) {
+				s.ErrorIs(err, fs.ErrPermission)
+				s.ErrorContains(err, "make /run/systemd/resolve")
+				s.Nil(log)
+			},
+		},
 	}
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
+			if tt.setup != nil {
+				defer tt.setup()()
+			}
 			tt.validateFunc(readlog.Sources(family.Darwin))
 		})
 	}
@@ -135,7 +171,9 @@ func (s *ReadlogPublicTestSuite) TestFiles() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			tt.validateFunc(readlog.Sources(family.Darwin))
+			src, log, err := readlog.Sources(family.Darwin)
+			s.Require().NoError(err)
+			tt.validateFunc(src, log)
 		})
 	}
 }
@@ -165,7 +203,9 @@ func (s *ReadlogPublicTestSuite) TestCommands() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			tt.validateFunc(readlog.Sources(family.Darwin))
+			src, log, err := readlog.Sources(family.Darwin)
+			s.Require().NoError(err)
+			tt.validateFunc(src, log)
 		})
 	}
 }

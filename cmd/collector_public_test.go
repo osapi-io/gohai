@@ -23,6 +23,7 @@ package cmd_test
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 
@@ -97,6 +98,20 @@ func (s *CollectorPublicTestSuite) TestNewCollectorCommand() {
 			},
 		},
 		{
+			name: "collector validate fails when the collectors cannot be listed",
+			args: []string{"collector", "validate"},
+			setup: func() func() {
+				return cmd.SetCollectorsFn(func() ([]gohai.CollectorSpec, error) {
+					return nil, errors.New("the empty host cannot be made")
+				})
+			},
+			validateFunc: func(code int, out, errOut string) {
+				s.Equal(1, code)
+				s.Empty(out)
+				s.Contains(errOut, "validate the collectors: the empty host cannot be made")
+			},
+		},
+		{
 			name: "collector validate --json fails when its output fails",
 			args: []string{"collector", "validate", "--json"},
 			out:  failWriter{},
@@ -141,6 +156,20 @@ func (s *CollectorPublicTestSuite) TestWriteCollectorList() {
 			validateFunc: func(code int, _, errOut string) {
 				s.Equal(1, code)
 				s.Contains(errOut, "broken pipe")
+			},
+		},
+		{
+			name: "collector list fails when the collectors cannot be listed",
+			args: []string{"collector", "list"},
+			setup: func() func() {
+				return cmd.SetCollectorsFn(func() ([]gohai.CollectorSpec, error) {
+					return nil, errors.New("the empty host cannot be made")
+				})
+			},
+			validateFunc: func(code int, out, errOut string) {
+				s.Equal(1, code)
+				s.Empty(out)
+				s.Contains(errOut, "list the collectors: the empty host cannot be made")
 			},
 		},
 		{
@@ -194,6 +223,29 @@ func (s *CollectorPublicTestSuite) TestWriteCollector() {
 			validateFunc: func(code int, _, errOut string) {
 				s.Equal(1, code)
 				s.Contains(errOut, `no collector named "nope"`)
+			},
+		},
+		{
+			name: "collector get refuses no --name",
+			args: []string{"collector", "get"},
+			validateFunc: func(code int, out, errOut string) {
+				s.Equal(1, code)
+				s.Empty(out)
+				s.Contains(errOut, "--name is required: gohai collector list shows the collectors")
+			},
+		},
+		{
+			name: "collector get fails when the collectors cannot be listed",
+			args: []string{"collector", "get", "--name", "uptime"},
+			setup: func() func() {
+				return cmd.SetCollectorsFn(func() ([]gohai.CollectorSpec, error) {
+					return nil, errors.New("the empty host cannot be made")
+				})
+			},
+			validateFunc: func(code int, out, errOut string) {
+				s.Equal(1, code)
+				s.Empty(out)
+				s.Contains(errOut, "get the collector: the empty host cannot be made")
 			},
 		},
 		{

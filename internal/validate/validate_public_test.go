@@ -313,12 +313,19 @@ func emptyHostFacts(
 	t.Helper()
 
 	names := []string{}
-	for _, c := range gohai.Collectors() {
+	specs, err := gohai.Collectors()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range specs {
 		if c.Network == "" {
 			names = append(names, c.Name)
 		}
 	}
-	src, _ := readlog.Sources(platform)
+	src, _, err := readlog.Sources(platform)
+	if err != nil {
+		t.Fatal(err)
+	}
 	g, err := gohai.New(gohai.WithSources(src), gohai.WithCollectors(names...))
 	if err != nil {
 		t.Fatal(err)

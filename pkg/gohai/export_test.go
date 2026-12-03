@@ -21,7 +21,10 @@
 package gohai
 
 import (
+	"sync"
+
 	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/internal/readlog"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -88,6 +91,19 @@ func SetBuiltinCollectorsFn(
 	builtinCollectorsFn = fn
 
 	return func() { builtinCollectorsFn = old }
+}
+
+// SetReadlogSourcesFn replaces the readlog Sources that Collectors builds
+// its list with, and makes the next call of Collectors build the list
+// again. It returns a func that puts back the Sources and the list.
+func SetReadlogSourcesFn(
+	fn func(string) (source.Sources, *readlog.Log, error),
+) func() {
+	oldSpecs, oldSources := collectorSpecs, readlogSourcesFn
+	collectorSpecs = sync.OnceValues(buildCollectorSpecs)
+	readlogSourcesFn = fn
+
+	return func() { collectorSpecs, readlogSourcesFn = oldSpecs, oldSources }
 }
 
 // SpecBuilds is how many times the list of Collectors has been built.
