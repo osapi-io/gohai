@@ -123,6 +123,23 @@ func (s *MachineIDPublicTestSuite) TestNew() {
 
 func (s *MachineIDPublicTestSuite) TestCollect() {
 	const ioregLine = "ioreg -rd1 -c IOPlatformExpertDevice"
+	is := func(want *machineid.Info) func(any, error) {
+		return func(got any, err error) {
+			s.Require().NoError(err)
+			s.Equal(want, got)
+		}
+	}
+	// An error gives no fact.
+	fails := func(msg string) func(any, error) {
+		return func(got any, err error) {
+			s.ErrorContains(err, msg)
+			s.Exactly(nil, got)
+		}
+	}
+	noFact := func(got any, err error) {
+		s.Require().NoError(err)
+		s.Exactly(nil, got)
+	}
 	tests := []struct {
 		name     string
 		variant  string
@@ -131,8 +148,8 @@ func (s *MachineIDPublicTestSuite) TestCollect() {
 		denied   []string
 		runner   sourcetest.Commands
 		nilExec  bool
-		want     *machineid.Info
-		wantErr  string
+
+		validateFunc func(any, error)
 	}{
 		{
 			name: "linux: /etc/machine-id first", variant: "linux",
@@ -140,10 +157,10 @@ func (s *MachineIDPublicTestSuite) TestCollect() {
 				"/etc/machine-id":          "3b185187f1855c4c3b185187f1855c4c\n",
 				"/var/lib/dbus/machine-id": "4d0e1f3a4d0e1f3a4d0e1f3a4d0e1f3a\n",
 			},
-			want: &machineid.Info{
+			validateFunc: is(&machineid.Info{
 				ID:     "3b185187f1855c4c3b185187f1855c4c",
 				Source: "/etc/machine-id",
-			},
+			}),
 		},
 		{
 			name: "linux: an empty /etc/machine-id falls to dbus", variant: "linux",
@@ -151,10 +168,10 @@ func (s *MachineIDPublicTestSuite) TestCollect() {
 				"/etc/machine-id":          "\n",
 				"/var/lib/dbus/machine-id": "4d0e1f3a4d0e1f3a4d0e1f3a4d0e1f3a\n",
 			},
-			want: &machineid.Info{
+			validateFunc: is(&machineid.Info{
 				ID:     "4d0e1f3a4d0e1f3a4d0e1f3a4d0e1f3a",
 				Source: "/var/lib/dbus/machine-id",
-			},
+			}),
 		},
 		{
 			name:    "linux: a first-boot uninitialized /etc/machine-id falls to dbus",
@@ -163,10 +180,10 @@ func (s *MachineIDPublicTestSuite) TestCollect() {
 				"/etc/machine-id":          "uninitialized\n",
 				"/var/lib/dbus/machine-id": "4d0e1f3a4d0e1f3a4d0e1f3a4d0e1f3a\n",
 			},
-			want: &machineid.Info{
+			validateFunc: is(&machineid.Info{
 				ID:     "4d0e1f3a4d0e1f3a4d0e1f3a4d0e1f3a",
 				Source: "/var/lib/dbus/machine-id",
-			},
+			}),
 		},
 		{
 			name:    "linux: a machine-id that is not 32 hex digits is skipped, so no fact",
@@ -175,32 +192,34 @@ func (s *MachineIDPublicTestSuite) TestCollect() {
 				"/etc/machine-id":          "abc123\n",
 				"/var/lib/dbus/machine-id": "uninitialized\n",
 			},
+			validateFunc: noFact,
 		},
 		{
 			name: "linux: the DMI product UUID, in lower case", variant: "linux",
 			files: map[string]string{"/sys/class/dmi/id/product_uuid": "4C4C4544-0042\n"},
-			want: &machineid.Info{
+			validateFunc: is(&machineid.Info{
 				ID:     "4c4c4544-0042",
 				Source: "/sys/class/dmi/id/product_uuid",
-			},
+			}),
 		},
 		{
-			name:    "linux: a product_uuid that only root may read, as for a non-root run, gives no fact",
-			variant: "linux",
-			denied:  []string{"/sys/class/dmi/id/product_uuid"},
+			name:         "linux: a product_uuid that only root may read, as for a non-root run, gives no fact",
+			variant:      "linux",
+			denied:       []string{"/sys/class/dmi/id/product_uuid"},
+			validateFunc: noFact,
 		},
 		{
-			name:    "linux: a machine-id that may not be read is still an error",
-			variant: "linux",
-			denied:  []string{"/etc/machine-id"},
-			wantErr: "read /etc/machine-id: permission denied",
+			name:         "linux: a machine-id that may not be read is still an error",
+			variant:      "linux",
+			denied:       []string{"/etc/machine-id"},
+			validateFunc: fails("read /etc/machine-id: permission denied"),
 		},
 		{
 			name: "linux: an unreadable product_uuid is an error", variant: "linux",
-			failRead: []string{"/sys/class/dmi/id/product_uuid"},
-			wantErr:  "read /sys/class/dmi/id/product_uuid:",
+			failRead:     []string{"/sys/class/dmi/id/product_uuid"},
+			validateFunc: fails("read /sys/class/dmi/id/product_uuid:"),
 		},
-		{name: "linux: no ID anywhere gives no fact", variant: "linux"},
+		{name: "linux: no ID anywhere gives no fact", variant: "linux", validateFunc: noFact},
 		{
 			name:    "darwin: IOPlatformUUID",
 			variant: "darwin",
@@ -208,23 +227,25 @@ func (s *MachineIDPublicTestSuite) TestCollect() {
 				Out: map[string]string{ioregLine: "+-o J316sAP  <class IOPlatformExpertDevice>\n" +
 					"    {\n      \"IOPlatformUUID\" = \"052A2E50-1749-5FAA-0000-000000000000\"\n    }\n"},
 			},
-			want: &machineid.Info{
+			validateFunc: is(&machineid.Info{
 				ID:     "052A2E50-1749-5FAA-0000-000000000000",
 				Source: "IOPlatformUUID",
-			},
+			}),
 		},
 		{
 			name: "darwin: no UUID in the output gives no fact", variant: "darwin",
-			runner: sourcetest.Commands{Out: map[string]string{ioregLine: "{}\n"}},
+			runner:       sourcetest.Commands{Out: map[string]string{ioregLine: "{}\n"}},
+			validateFunc: noFact,
 		},
 		{
 			name: "darwin: no Exec gives no fact", variant: "darwin",
-			nilExec: true,
+			nilExec:      true,
+			validateFunc: noFact,
 		},
 		{
 			name: "darwin: ioreg fails", variant: "darwin",
-			runner:  sourcetest.Commands{Err: map[string]error{ioregLine: errors.New("boom")}},
-			wantErr: "ioreg IOPlatformExpertDevice: boom",
+			runner:       sourcetest.Commands{Err: map[string]error{ioregLine: errors.New("boom")}},
+			validateFunc: fails("ioreg IOPlatformExpertDevice: boom"),
 		},
 	}
 	for _, tt := range tests {
@@ -246,21 +267,7 @@ func (s *MachineIDPublicTestSuite) TestCollect() {
 				}
 				c = d
 			}
-			got, err := c.Collect(context.Background(), nil)
-			if tt.wantErr != "" {
-				s.ErrorContains(err, tt.wantErr)
-				// An error gives no fact.
-				s.Exactly(nil, got)
-
-				return
-			}
-			s.Require().NoError(err)
-			if tt.want == nil {
-				s.Exactly(nil, got)
-
-				return
-			}
-			s.Equal(tt.want, got)
+			tt.validateFunc(c.Collect(context.Background(), nil))
 		})
 	}
 }

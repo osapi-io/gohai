@@ -110,29 +110,58 @@ func (s *LoadPublicTestSuite) TestNew() {
 }
 
 func (s *LoadPublicTestSuite) TestCollect() {
+	is := func(want *load.Info) func(any, error) {
+		return func(got any, err error) {
+			s.Require().NoError(err)
+			s.Equal(want, got)
+		}
+	}
+	// A failed read or parse gives no fact: an untyped nil, not a nil *Info
+	// in an any.
+	fails := func(msg string) func(any, error) {
+		return func(got any, err error) {
+			s.ErrorContains(err, msg)
+			s.Exactly(nil, got)
+		}
+	}
+	noFact := func(got any, err error) {
+		s.Require().NoError(err)
+		s.Exactly(nil, got)
+	}
 	tests := []struct {
-		name    string
-		variant string
-		files   map[string]string
-		runner  sourcetest.Commands
-		nilExec bool
-		want    *load.Info
-		wantErr string
+		name         string
+		variant      string
+		files        map[string]string
+		runner       sourcetest.Commands
+		nilExec      bool
+		validateFunc func(any, error)
 	}{
 		{
-			name:    "linux: /proc/loadavg",
+			name:         "linux: /proc/loadavg",
+			variant:      "linux",
+			files:        map[string]string{"/proc/loadavg": "0.25 0.50 1.00 1/412 12345\n"},
+			validateFunc: is(&load.Info{One: 0.25, Five: 0.5, Fifteen: 1.0}),
+		},
+		{
+			name:         "linux: no /proc/loadavg",
+			variant:      "linux",
+			validateFunc: fails("read /proc/loadavg"),
+		},
+		{
+			name:    "linux: too few fields",
 			variant: "linux",
-			files:   map[string]string{"/proc/loadavg": "0.25 0.50 1.00 1/412 12345\n"},
-			want:    &load.Info{One: 0.25, Five: 0.5, Fifteen: 1.0},
-		},
-		{name: "linux: no /proc/loadavg", variant: "linux", wantErr: "read /proc/loadavg"},
-		{
-			name: "linux: too few fields", variant: "linux",
-			files: map[string]string{"/proc/loadavg": "0.25 0.50"}, wantErr: "no load averages",
+			files: map[string]string{
+				"/proc/loadavg": "0.25 0.50",
+			},
+			validateFunc: fails("no load averages"),
 		},
 		{
-			name: "linux: a field that is not a number", variant: "linux",
-			files: map[string]string{"/proc/loadavg": "0.25 x 1.00"}, wantErr: `load average "x"`,
+			name:    "linux: a field that is not a number",
+			variant: "linux",
+			files: map[string]string{
+				"/proc/loadavg": "0.25 x 1.00",
+			},
+			validateFunc: fails(`load average "x"`),
 		},
 		{
 			name:    "darwin: vm.loadavg",
@@ -140,7 +169,7 @@ func (s *LoadPublicTestSuite) TestCollect() {
 			runner: sourcetest.Commands{
 				Out: map[string]string{"sysctl -n vm.loadavg": "{ 1.50 2.00 2.50 }\n"},
 			},
-			want: &load.Info{One: 1.5, Five: 2.0, Fifteen: 2.5},
+			validateFunc: is(&load.Info{One: 1.5, Five: 2.0, Fifteen: 2.5}),
 		},
 		{
 			name:    "darwin: a vm.loadavg that does not parse",
@@ -148,16 +177,21 @@ func (s *LoadPublicTestSuite) TestCollect() {
 			runner: sourcetest.Commands{
 				Out: map[string]string{"sysctl -n vm.loadavg": "{ 1.50 }\n"},
 			},
-			wantErr: "no load averages",
+			validateFunc: fails("no load averages"),
 		},
-		{name: "darwin: no Exec gives no fact", variant: "darwin", nilExec: true},
+		{
+			name:         "darwin: no Exec gives no fact",
+			variant:      "darwin",
+			nilExec:      true,
+			validateFunc: noFact,
+		},
 		{
 			name:    "darwin: sysctl fails",
 			variant: "darwin",
 			runner: sourcetest.Commands{
 				Err: map[string]error{"sysctl -n vm.loadavg": errors.New("boom")},
 			},
-			wantErr: "sysctl vm.loadavg: boom",
+			validateFunc: fails("sysctl vm.loadavg: boom"),
 		},
 	}
 	for _, tt := range tests {
@@ -173,22 +207,7 @@ func (s *LoadPublicTestSuite) TestCollect() {
 				}
 				c = d
 			}
-			got, err := c.Collect(context.Background(), nil)
-			if tt.wantErr != "" {
-				s.ErrorContains(err, tt.wantErr)
-				// A failed parse gives no fact: an untyped nil, not a nil
-				// *Info in an any.
-				s.Exactly(nil, got)
-
-				return
-			}
-			s.Require().NoError(err)
-			if tt.want == nil {
-				s.Exactly(nil, got)
-
-				return
-			}
-			s.Equal(tt.want, got)
+			tt.validateFunc(c.Collect(context.Background(), nil))
 		})
 	}
 }

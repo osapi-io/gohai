@@ -126,15 +126,26 @@ func (s *KernelPublicTestSuite) TestNew() {
 	orig := platform.Detect
 	defer func() { platform.Detect = orig }()
 
+	isLinux := func(c kernel.Collector) {
+		_, linux := c.(*kernel.Linux)
+		s.True(linux)
+	}
 	tests := []struct {
-		name      string
-		detect    string
-		wantLinux bool
+		name         string
+		detect       string
+		validateFunc func(kernel.Collector)
 	}{
-		{name: "darwin dispatches to Darwin", detect: "darwin"},
-		{name: "debian dispatches to Linux", detect: "debian", wantLinux: true},
-		{name: "rhel dispatches to Linux", detect: "rhel", wantLinux: true},
-		{name: "unknown dispatches to Linux", detect: "", wantLinux: true},
+		{
+			name:   "darwin dispatches to Darwin",
+			detect: "darwin",
+			validateFunc: func(c kernel.Collector) {
+				_, darwin := c.(*kernel.Darwin)
+				s.True(darwin)
+			},
+		},
+		{name: "debian dispatches to Linux", detect: "debian", validateFunc: isLinux},
+		{name: "rhel dispatches to Linux", detect: "rhel", validateFunc: isLinux},
+		{name: "unknown dispatches to Linux", detect: "", validateFunc: isLinux},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
@@ -144,8 +155,7 @@ func (s *KernelPublicTestSuite) TestNew() {
 			s.Equal("system", string(c.Category()))
 			s.True(c.DefaultEnabled())
 			s.Empty(c.Dependencies())
-			_, linux := c.(*kernel.Linux)
-			s.Equal(tt.wantLinux, linux)
+			tt.validateFunc(c)
 		})
 	}
 }

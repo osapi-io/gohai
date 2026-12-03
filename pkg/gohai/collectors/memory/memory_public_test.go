@@ -188,21 +188,45 @@ Pages bogus:                         lots.
 	const swapUsage = "total = 2048.00M  used = 512.00M  free = 1536.00M  (encrypted)\n"
 	const kb = 1024
 
+	is := func(check func(*memory.Info)) func(any, error) {
+		return func(got any, err error) {
+			s.Require().NoError(err)
+			info, ok := got.(*memory.Info)
+			s.Require().True(ok)
+			check(info)
+		}
+	}
+	// An error gives no fact.
+	fails := func(msg string) func(any, error) {
+		return func(got any, err error) {
+			s.ErrorContains(err, msg)
+			s.Exactly(nil, got)
+		}
+	}
+	noFact := func(got any, err error) {
+		s.Require().NoError(err)
+		s.Exactly(nil, got)
+	}
 	tests := []struct {
 		name    string
 		variant string
 		files   map[string]string
 		runner  sourcetest.Commands
 		nilExec bool
-		check   func(*memory.Info)
-		wantErr string
+
+		validateFunc func(any, error)
 	}{
-		{name: "darwin: no Exec gives no fact", variant: "darwin", nilExec: true},
+		{
+			name:         "darwin: no Exec gives no fact",
+			variant:      "darwin",
+			nilExec:      true,
+			validateFunc: noFact,
+		},
 		{
 			name:    "linux: every field of /proc/meminfo",
 			variant: "linux",
 			files:   map[string]string{"/proc/meminfo": meminfo},
-			check: func(i *memory.Info) {
+			validateFunc: is(func(i *memory.Info) {
 				// Each key has its own value, so a field that reads the
 				// wrong key fails. Cached includes SReclaimable, as in
 				// gopsutil, and Used is Total less Available.
@@ -259,7 +283,7 @@ Pages bogus:                         lots.
 						Cached:      5 * kb,
 					},
 				}, i)
-			},
+			}),
 		},
 		{
 			name:    "linux: a line over 64 KiB keeps the fields after it",
@@ -267,9 +291,9 @@ Pages bogus:                         lots.
 			files: map[string]string{
 				"/proc/meminfo": "Junk: " + strings.Repeat("x", 70000) + "\nMemTotal: 1000 kB\n",
 			},
-			check: func(i *memory.Info) {
+			validateFunc: is(func(i *memory.Info) {
 				s.Equal(uint64(1000*kb), i.Total)
-			},
+			}),
 		},
 		{
 			name:    "darwin: a vm_stat line over 64 KiB keeps the lines after it",
@@ -282,42 +306,46 @@ Pages bogus:                         lots.
 				) + "\nPages free: 10.\n",
 				"sysctl -n vm.swapusage": swapUsage,
 			}},
-			check: func(i *memory.Info) {
+			validateFunc: is(func(i *memory.Info) {
 				s.Equal(uint64(10*4096), i.Free)
-			},
+			}),
 		},
 		{
 			name:    "linux: an old kernel with no MemAvailable",
 			variant: "linux",
 			files: map[string]string{"/proc/meminfo": "MemTotal: 1000 kB\nMemFree: 200 kB\n" +
 				"Cached: 100 kB\nSReclaimable: 50 kB\n"},
-			check: func(i *memory.Info) {
+			validateFunc: is(func(i *memory.Info) {
 				// Cached plus Free.
 				s.Equal(uint64(350*kb), i.Available)
 				s.Equal(uint64(650*kb), i.Used)
 				s.Nil(i.HugePages)
 				s.Nil(i.DirectMap)
 				s.Nil(i.Swap)
-			},
+			}),
 		},
 		{
 			name:    "linux: no MemTotal",
 			variant: "linux",
 			files:   map[string]string{"/proc/meminfo": "MemFree: 200 kB\n"},
-			check: func(i *memory.Info) {
+			validateFunc: is(func(i *memory.Info) {
 				s.Zero(i.Used)
 				s.Zero(i.UsedPercent)
-			},
+			}),
 		},
-		{name: "linux: no /proc/meminfo", variant: "linux", wantErr: "read /proc/meminfo"},
+		{
+			name:         "linux: no /proc/meminfo",
+			variant:      "linux",
+			validateFunc: fails("read /proc/meminfo"),
+		},
 		{
 			name:    "linux: more swap free than swap total",
 			variant: "linux",
 			files: map[string]string{"/proc/meminfo": "MemTotal: 1000 kB\n" +
 				"SwapTotal: 100 kB\nSwapFree: 200 kB\n"},
-			check: func(i *memory.Info) {
+			validateFunc: is(func(i *memory.Info) {
 				s.Equal(&memory.Swap{Total: 100 * kb, Free: 100 * kb}, i.Swap)
-			},
+			}),
 		},
 		{
 			name:    "darwin: hw.memsize, vm_stat and vm.swapusage",
@@ -327,7 +355,7 @@ Pages bogus:                         lots.
 				"vm_stat":                vmStat,
 				"sysctl -n vm.swapusage": swapUsage,
 			}},
-			check: func(i *memory.Info) {
+			validateFunc: is(func(i *memory.Info) {
 				s.Equal(uint64(409600), i.Total)
 				s.Equal(uint64(10*4096), i.Free)
 				s.Equal(uint64(20*4096), i.Active)
@@ -341,7 +369,7 @@ Pages bogus:                         lots.
 				s.Equal(&memory.Swap{
 					Total: 2048 << 20, Used: 512 << 20, Free: 1536 << 20, UsedPercent: 25,
 				}, i.Swap)
-			},
+			}),
 		},
 		{
 			name:    "darwin: vm_stat fails",
@@ -349,7 +377,7 @@ Pages bogus:                         lots.
 			runner: sourcetest.Commands{
 				Out: map[string]string{"sysctl -n hw.memsize": "409600\n"},
 			},
-			wantErr: "vm_stat: exec vm_stat: not found",
+			validateFunc: fails("vm_stat: exec vm_stat: not found"),
 		},
 		{
 			name:    "darwin: vm.swapusage fails",
@@ -357,7 +385,7 @@ Pages bogus:                         lots.
 			runner: sourcetest.Commands{
 				Out: map[string]string{"sysctl -n hw.memsize": "409600\n", "vm_stat": vmStat},
 			},
-			wantErr: "sysctl vm.swapusage",
+			validateFunc: fails("sysctl vm.swapusage"),
 		},
 		{
 			name:    "darwin: more available than the total, and no swap",
@@ -367,10 +395,10 @@ Pages bogus:                         lots.
 				"vm_stat":                vmStat,
 				"sysctl -n vm.swapusage": "total = 0.00M  used = 0.00M  free = 0.00M\n",
 			}},
-			check: func(i *memory.Info) {
+			validateFunc: is(func(i *memory.Info) {
 				s.Zero(i.Used)
 				s.Nil(i.Swap)
-			},
+			}),
 		},
 		{
 			name:    "darwin: a swap figure that is not a number, or too large, is left out",
@@ -383,12 +411,12 @@ Pages bogus:                         lots.
 				"sysctl -n vm.swapusage": "total = 3.00M  used = 1.2.3M  free = 2.00M  used = " +
 					strings.Repeat("9", 400) + "M\n",
 			}},
-			check: func(i *memory.Info) {
+			validateFunc: is(func(i *memory.Info) {
 				s.Require().NotNil(i.Swap)
 				s.Equal(uint64(3<<20), i.Swap.Total)
 				s.Zero(i.Swap.Used)
 				s.Equal(uint64(2<<20), i.Swap.Free)
-			},
+			}),
 		},
 		{
 			name:    "darwin: hw.memsize fails",
@@ -396,13 +424,15 @@ Pages bogus:                         lots.
 			runner: sourcetest.Commands{
 				Err: map[string]error{"sysctl -n hw.memsize": errors.New("boom")},
 			},
-			wantErr: "sysctl hw.memsize: boom",
+			validateFunc: fails("sysctl hw.memsize: boom"),
 		},
 		{
 			name:    "darwin: hw.memsize is not a number",
 			variant: "darwin",
-			runner:  sourcetest.Commands{Out: map[string]string{"sysctl -n hw.memsize": "lots\n"}},
-			wantErr: "sysctl hw.memsize",
+			runner: sourcetest.Commands{
+				Out: map[string]string{"sysctl -n hw.memsize": "lots\n"},
+			},
+			validateFunc: fails("sysctl hw.memsize"),
 		},
 	}
 	for _, tt := range tests {
@@ -418,23 +448,7 @@ Pages bogus:                         lots.
 				}
 				c = d
 			}
-			got, err := c.Collect(context.Background(), nil)
-			if tt.wantErr != "" {
-				s.ErrorContains(err, tt.wantErr)
-				// An error gives no fact.
-				s.Exactly(nil, got)
-
-				return
-			}
-			s.Require().NoError(err)
-			if tt.nilExec {
-				s.Exactly(nil, got)
-
-				return
-			}
-			info, ok := got.(*memory.Info)
-			s.Require().True(ok)
-			tt.check(info)
+			tt.validateFunc(c.Collect(context.Background(), nil))
 		})
 	}
 }
