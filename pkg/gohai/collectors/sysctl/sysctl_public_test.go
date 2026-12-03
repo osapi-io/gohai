@@ -158,6 +158,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 		name         string
 		variant      string
 		exec         func(*testing.T) source.Runner
+		host         string // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
 		{
@@ -429,11 +430,88 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 				s.Equal(map[string]string{}, info.Params)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real sysctl -a",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				params := got.(*sysctl.Info).Params
+				// Each key of the capture, split at its first " = ".
+				s.Len(params, 1336)
+				s.Equal("Linux", params["kernel.ostype"])
+				s.Equal("7.0.0-42-generic", params["kernel.osrelease"])
+				s.Equal("4194304", params["kernel.pid_max"])
+				s.Equal("10", params["vm.swappiness"])
+			},
+		},
+		{
+			name:    "debian-13: the real sysctl -a",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				params := got.(*sysctl.Info).Params
+				// Each key of the capture, split at its first " = ".
+				s.Len(params, 1165)
+				s.Equal("Linux", params["kernel.ostype"])
+				s.Equal("6.12.115+deb13.1-arm64", params["kernel.osrelease"])
+				s.Equal("4194304", params["kernel.pid_max"])
+				s.Equal("60", params["vm.swappiness"])
+			},
+		},
+		{
+			name:    "fedora-42: the real sysctl -a",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				params := got.(*sysctl.Info).Params
+				// Each key of the capture, split at its first " = ".
+				s.Len(params, 1188)
+				s.Equal("Linux", params["kernel.ostype"])
+				s.Equal("6.14.0-63.fc42.aarch64", params["kernel.osrelease"])
+				s.Equal("4194304", params["kernel.pid_max"])
+				s.Equal("60", params["vm.swappiness"])
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real sysctl -a",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				params := got.(*sysctl.Info).Params
+				// Each key of the capture, split at its first " = ".
+				s.Len(params, 1163)
+				s.Equal("Linux", params["kernel.ostype"])
+				s.Equal("6.12.0-160000.41-default", params["kernel.osrelease"])
+				s.Equal("4194304", params["kernel.pid_max"])
+				s.Equal("60", params["vm.swappiness"])
+			},
+		},
+		{
+			name:    "macos-26.5: the real sysctl -a",
+			variant: "host",
+			host:    "testdata/macos-26.5",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				params := got.(*sysctl.Info).Params
+				// Each key of the capture, split at its first ": ".
+				s.Len(params, 1831)
+				s.Equal("Darwin", params["kern.ostype"])
+				s.Equal("25.5.0", params["kern.osrelease"])
+				s.Equal("10", params["hw.ncpu"])
+				s.Equal("8000", params["kern.maxproc"])
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c sysctl.Collector
 			switch tt.variant {
+			case "host":
+				c = sysctl.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				c = &sysctl.Linux{Exec: tt.exec(s.T())}
 			case "darwin":

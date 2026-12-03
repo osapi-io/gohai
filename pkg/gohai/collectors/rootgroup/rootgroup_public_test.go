@@ -133,6 +133,7 @@ func (s *RootGroupPublicTestSuite) TestCollect() {
 		name    string
 		variant string
 		files   map[string]string
+		host    string // a real host, as sourcetest.Host reads it
 
 		validateFunc func(any, error)
 	}{
@@ -181,13 +182,47 @@ func (s *RootGroupPublicTestSuite) TestCollect() {
 			},
 			validateFunc: fails("lookup gid 0"),
 		},
+		{
+			name:         "ubuntu-24.04: the real /etc/passwd and /etc/group",
+			variant:      "host",
+			host:         "testdata/ubuntu-24.04",
+			validateFunc: is("root"),
+		},
+		{
+			name:         "debian-13: the real /etc/passwd and /etc/group",
+			variant:      "host",
+			host:         "testdata/debian-13",
+			validateFunc: is("root"),
+		},
+		{
+			name:         "fedora-42: the real /etc/passwd and /etc/group",
+			variant:      "host",
+			host:         "testdata/fedora-42",
+			validateFunc: is("root"),
+		},
+		{
+			name:         "opensuse-leap-16.0: the real /etc/passwd and /etc/group",
+			variant:      "host",
+			host:         "testdata/opensuse-leap-16.0",
+			validateFunc: is("root"),
+		},
+		{
+			name:         "macos-26.5: the real /etc/passwd and /etc/group",
+			variant:      "host",
+			host:         "testdata/macos-26.5",
+			validateFunc: is("wheel"),
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			fs := sourcetest.FS(s.T(), tt.files)
-			var c rootgroup.Collector = &rootgroup.Linux{FS: fs}
-			if tt.variant == "darwin" {
-				c = &rootgroup.Darwin{FS: fs}
+			var c rootgroup.Collector
+			switch tt.variant {
+			case "host":
+				c = rootgroup.NewWith(sourcetest.Host(s.T(), tt.host))
+			case "darwin":
+				c = &rootgroup.Darwin{FS: sourcetest.FS(s.T(), tt.files)}
+			default:
+				c = &rootgroup.Linux{FS: sourcetest.FS(s.T(), tt.files)}
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

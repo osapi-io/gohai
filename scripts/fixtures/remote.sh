@@ -25,13 +25,15 @@ n=0
 while read -r _ want kind arg; do
 	[ "$want" = "$os" ] || continue
 	case $kind in
-	file) [ -f "$arg" ] && copy "$arg" ;;
+	# The tests run as root, as a collector does, so that a file under
+	# /root or a home with mode 700 counts, and a glob expands there.
+	file) "${sudo[@]}" test -f "$arg" && copy "$arg" ;;
 	glob)
-		for p in $arg; do
-			[ -f "$p" ] && copy "$p"
-		done
+		while IFS= read -r p; do
+			copy "$p"
+		done < <("${sudo[@]}" sh -c 'for p in '"$arg"'; do [ -f "$p" ] && printf "%s\n" "$p"; done')
 		;;
-	dir) [ -d "$arg" ] && mkdir -p "$tmp/fs$arg" ;;
+	dir) "${sudo[@]}" test -d "$arg" && mkdir -p "$tmp/fs$arg" ;;
 	exists)
 		for p in $arg; do
 			"${sudo[@]}" test -e "$p" || continue
@@ -51,7 +53,8 @@ while read -r _ want kind arg; do
 		else
 			read -r -a line <<<"$arg"
 		fi
-		command -v "${line[0]}" >/dev/null 2>&1 || continue
+		# Under sudo, so that a command in /usr/sbin, such as sshd, counts.
+		"${sudo[@]}" sh -c 'command -v "$1"' _ "${line[0]}" >/dev/null 2>&1 || continue
 		n=$((n + 1))
 		printf '%s' "${line[*]}" >"$tmp/exec/$n.line"
 		"${sudo[@]}" "${line[@]}" 2>/dev/null >"$tmp/exec/$n.all"

@@ -1,0 +1,1442 @@
+ARCHITECTURE AND OS:
+build arch            : aarch64
+compatible build archs: aarch64 noarch
+build os              : Linux
+compatible build os's : Linux
+install arch          : aarch64
+install os            : Linux
+compatible archs      : aarch64 noarch
+compatible os's       : Linux
+BACKEND:
+default backend       : ndb
+available backends    : ndb bdb_ro dummy
+RPMRC VALUES:
+archcolor             : 2
+optflags              : -O2 -g
+Features supported by rpmlib:
+    rpmlib(BuiltinLuaScripts) = 4.2.2-1
+    rpmlib(CaretInVersions) = 4.15.0-1
+    rpmlib(CompressedFileNames) = 3.0.4-1
+    rpmlib(ConcurrentAccess) = 4.1-1
+    rpmlib(DynamicBuildRequires) = 4.15.0-1
+    rpmlib(ExplicitPackageProvide) = 4.0-1
+    rpmlib(FileCaps) = 4.6.1-1
+    rpmlib(FileDigests) = 4.6.0-1
+    rpmlib(HeaderLoadSortsTags) = 4.0.1-1
+    rpmlib(LargeFiles) = 4.12.0-1
+    rpmlib(PartialHardlinkSets) = 4.0.4-1
+    rpmlib(PayloadFilesHavePrefix) = 4.0-1
+    rpmlib(PayloadIsBzip2) = 3.0.5-1
+    rpmlib(PayloadIsLzma) = 4.4.2-1
+    rpmlib(PayloadIsXz) = 5.2-1
+    rpmlib(PayloadIsZstd) = 5.4.18-1
+    rpmlib(RichDependencies) = 4.12.0-1
+    rpmlib(ScriptletExpansion) = 4.9.0-1
+    rpmlib(ScriptletInterpreterArgs) = 4.0.3-1
+    rpmlib(TildeInVersions) = 4.10.0-1
+    rpmlib(VersionedDependencies) = 3.0.3-1
+Macro path: /usr/lib/rpm/macros:/usr/lib/rpm/macros.d/macros.*:/usr/lib/rpm/platform/%{_target}/macros:/usr/lib/rpm/fileattrs/*.attr:/usr/lib/rpm/suse/macros:/etc/rpm/macros.*:/etc/rpm/macros:/etc/rpm/%{_target}/macros:/root/.config/rpm/macros
+========================
+-20: P	<builtin>
+-20: S	<builtin>
+-13: __7zip	/usr/bin/7za
+-13: ___build_args	-e
+-13: ___build_cmd	%{?_sudo:%{_sudo} }%{?_remsh:%{_remsh} %{_remhost} }%{?_remsudo:%{_remsudo} }%{?_remchroot:%{_remchroot} %{_remroot} }%{___build_shell} %{___build_args}
+-13: ___build_post	
+  RPM_EC=$?
+  for pid in $(jobs -p); do kill -9 ${pid} || continue; done
+  exit ${RPM_EC}
+%{nil}
+-13: ___build_pre	
+  %{___build_pre_env} 
+  %[%{verbose}?"set -x":""]
+  umask 022
+  cd "%{builddir}"
+-13: ___build_pre_env	
+  RPM_SOURCE_DIR="%{_sourcedir}"
+  RPM_BUILD_DIR="%{builddir}"
+  RPM_OPT_FLAGS="%{optflags}"
+  RPM_LD_FLAGS="%{?build_ldflags}"
+  RPM_ARCH="%{_arch}"
+  RPM_OS="%{_os}"
+  RPM_BUILD_NCPUS="%{_smp_build_ncpus}"
+  RPM_SPECPARTS_DIR="%{specpartsdir}"
+  export RPM_SOURCE_DIR RPM_BUILD_DIR RPM_OPT_FLAGS RPM_ARCH RPM_OS RPM_BUILD_NCPUS RPM_SPECPARTS_DIR RPM_LD_FLAGS
+  RPM_DOC_DIR="%{_docdir}"
+  export RPM_DOC_DIR
+  RPM_PACKAGE_NAME="%{NAME}"
+  RPM_PACKAGE_VERSION="%{VERSION}"
+  RPM_PACKAGE_RELEASE="%{RELEASE}"
+  export RPM_PACKAGE_NAME RPM_PACKAGE_VERSION RPM_PACKAGE_RELEASE
+  LANG=C.UTF-8
+  export LANG
+  unset CDPATH DISPLAY ||:
+  unset DEBUGINFOD_URLS ||:
+  unset RPM_CONFIG_DIR ||:
+  RPM_BUILD_ROOT="%{buildroot}"
+  export RPM_BUILD_ROOT
+  %{?_javaclasspath:CLASSPATH="%{_javaclasspath}"
+  export CLASSPATH}
+  PKG_CONFIG_PATH="${PKG_CONFIG_PATH}:%{_libdir}/pkgconfig:%{_datadir}/pkgconfig"
+  export PKG_CONFIG_PATH
+-13: ___build_shell	%{?_buildshell:%{_buildshell}}%{!?_buildshell:/bin/sh}
+-13: ___build_template	#!%{___build_shell}
+%{___build_pre}
+%{nil}
+-13: __apply_patch(qp:m:)	
+%{lua:
+local file = rpm.expand("%{1}")
+local num = rpm.expand("%{2}")
+if posix.access(file, "r") then
+    local options = rpm.expand("%{-q} %{-p:-p%{-p*}} %{-m:-m%{-m*}}")
+    local scm_apply = rpm.expand("%__scm_apply_%{__scm}")
+    print(rpm.expand("%{uncompress:"..file.."} | "..scm_apply.." "..options.."  "..file.." "..num.."\n"))
+else
+    print("echo 'Cannot read "..file.."'; exit 1;".."\n")
+end}
+-13: __ar	ar
+-13: __arch_install_post	%{nil}
+-13: __as	as
+-13: __awk	/usr/bin/gawk
+-13: __bcond_override_default	%{expand:%%["%%{?bcond_override_default_%{1}}"||"%%{2}"]}
+-13: __brp_compress	%{_rpmconfigdir}/brp-compress %{?_prefix}
+-13: __brp_elfperms	%{_rpmconfigdir}/brp-elfperms
+-13: __brp_remove_la_files	%{_rpmconfigdir}/brp-remove-la-files
+-13: __brp_strip	%{_rpmconfigdir}/brp-strip %{__strip}
+-13: __brp_strip_comment_note	%{_rpmconfigdir}/brp-strip-comment-note %{__strip} %{__objdump}
+-13: __brp_strip_static_archive	%{_rpmconfigdir}/brp-strip-static-archive %{__strip}
+-13: __bzip2	/usr/bin/bzip2
+-13: __bzr	/usr/bin/bzr
+-13: __cat	/usr/bin/cat
+-13: __cc	gcc
+-13: __check_files	%{_rpmconfigdir}/check-files %{buildroot}
+-13: __chgrp_Rhf	%{__chgrp} -Rhf
+-13: __chmod	/usr/bin/chmod
+-13: __chown	/usr/bin/chown
+-13: __chown_Rhf	%{__chown} -Rhf
+-13: __cp	/usr/bin/cp
+-13: __cpp	gcc -E
+-13: __cxx	g++
+-13: __debug_install_post	
+    %{__find_debuginfo} \
+    %{?_smp_build_ncpus:-j%{_smp_build_ncpus}} \
+    %{?_missing_build_ids_terminate_build:--strict-build-id} \
+    %{?_no_recompute_build_ids:-n} \
+    %{?_include_minidebuginfo:-m} \
+    %{?_include_gdb_index:-i} \
+    %{?_unique_build_ids:--build-id-seed "%{VERSION}-%{RELEASE}"} \
+    %{?_unique_debug_names:--unique-debug-suffix "-%{VERSION}-%{RELEASE}.%{_arch}"} \
+    %{?_unique_debug_srcs:--unique-debug-src-base "%{name}-%{VERSION}-%{RELEASE}.%{_arch}"} \
+    %{?_find_debuginfo_dwz_opts} \
+    %{lua:if posix.access(rpm.expand("%_sourcedir/baselibs.conf"), "r") then print("--dwz-single-file-mode") end} \
+    %{?_find_debuginfo_opts} \
+    %{?_debugsource_packages:-S debugsourcefiles.list} \
+    "%{builddir}/%{?buildsubdir}"
+%{nil}
+-13: __docdir_path	%{_datadir}/doc:%{_datadir}/man:%{_datadir}/info:%{_datadir}/gtk-doc/html:%{_datadir}/gnome/help:%{?_docdir}:%{?_mandir}:%{?_infodir}:%{?_javadocdir}:/usr/doc:/usr/man:/usr/info:/usr/X11R6/man
+-13: __file	/usr/bin/file
+-13: __find_debuginfo	/usr/lib/rpm/find-debuginfo
+-13: __find_provides	%{_rpmconfigdir}/find-provides
+-13: __find_requires	%{_rpmconfigdir}/find-requires
+-13: __find_supplements	%{_rpmconfigdir}/find-supplements
+-13: __firmware_path	%{_firmwaredir}
+-13: __firmware_provides	%{_rpmconfigdir}/firmware.prov
+-13: __gem	/usr/bin/gem
+-13: __git	/usr/bin/git
+-13: __global_provides_exclude_from	%{?_docdir:%{_docdir}}
+-13: __global_requires_exclude_from	%{?_docdir:%{_docdir}}
+-13: __gpg	/usr/bin/gpg2
+-13: __gpg_reserved_space	4096
+-13: __gpg_sign_cmd	%{shescape:%{__gpg}} 
+	gpg --no-verbose --no-armor --no-secmem-warning 
+	%{?_gpg_digest_algo:--digest-algo=%{_gpg_digest_algo}} 
+	%{?_gpg_sign_cmd_extra_args} 
+	%{?_gpg_name:-u %{shescape:%{_gpg_name}}} 
+	-sbo %{shescape:%{?__signature_filename}} 
+	%{?__plaintext_filename:-- %{shescape:%{__plaintext_filename}}}
+-13: __grep	/usr/bin/grep
+-13: __gzip	/usr/bin/gzip
+-13: __hg	/usr/bin/hg
+-13: __id	/usr/bin/id
+-13: __id_u	%{__id} -u
+-13: __install	/usr/bin/install
+-13: __isa	%{__isa_name}-%{__isa_bits}
+-13: __isa_bits	64
+-13: __isa_name	aarch
+-13: __kernel_path	^((/usr)?/lib/modules/[^/]*/kernel/(.*.ko(.gz|.xz|.zst)?|vmlinu[xz])|/boot/vmlinu[xz].*)$
+-13: __kernel_provides	%{_rpmconfigdir}/find-provides.ksyms
+-13: __kmp_path	^(/usr)?/lib/modules/[^/]*/(updates|extra)/.*.ko(.gz|.xz|.zst)?
+-13: __kmp_provides	%{_rpmconfigdir}/find-provides.ksyms
+-13: __kmp_requires	%{_rpmconfigdir}/find-requires.ksyms
+-13: __kmp_supplements	%{_rpmconfigdir}/find-supplements.ksyms
+-13: __ld	/usr/bin/ld
+-13: __ln	/usr/bin/ln
+-13: __ln_s	%{__ln} -s
+-13: __locale_namespace	locale
+-13: __locale_path	/locales?/[^/]*/LC_MESSAGES/.*$
+-13: __locale_provides	%{_rpmconfigdir}/locale.prov
+-13: __locale_provides_opts	%{name}
+-13: __lrzip	/usr/bin/lrzip
+-13: __lzip	/usr/bin/lzip
+-13: __make	/usr/bin/make
+-13: __mkdir	/usr/bin/mkdir
+-13: __mkdir_p	%{__mkdir} -p
+-13: __modulesload_path	^(/usr)?/lib/modules-load.d/.*.conf$
+-13: __modulesload_requires	%{_rpmconfigdir}/find-requires.ksyms
+-13: __mv	/usr/bin/mv
+-13: __objdump	/usr/bin/objdump
+-13: __os_install_post	
+	/usr/lib/rpm/brp-compress 
+	/usr/lib/rpm/brp-suse  
+%{nil}
+-13: __patch	/usr/bin/patch
+-13: __perl	/usr/bin/perl
+-13: __plugindir	/usr/lib64/rpm-plugins
+-13: __quilt	/usr/bin/quilt
+-13: __rm	/usr/bin/rm
+-13: __rpmuncompress	%{_rpmconfigdir}/rpmuncompress
+-13: __rubygems_bundled_path	.*/vendor/bundle/.*/specifications/.*.gemspec$
+-13: __rubygems_bundled_provides	%{_rpmconfigdir}/rubygemsdeps.rb --provides --bundled
+-13: __rubygems_path	^%{_libdir}/.*/gems/[^/]*/specifications
+-13: __rubygems_provides	%{_rpmconfigdir}/rubygemsdeps.rb --provides
+-13: __rubygems_requires	%{_rpmconfigdir}/rubygemsdeps.rb --requires
+-13: __scm	patch
+-13: __scm_apply_bzr(qp:m:)	
+%{__patch} %{-p:-p%{-p*}} %{-q:-s}
+%{__bzr} commit %{-q} -m %{-m*}
+-13: __scm_apply_gendiff(qp:m:)	
+%{__patch} %{-p:-p%{-p*}} %{-q:-s} --fuzz=%{_default_patch_fuzz} %{_default_patch_flags} -b --suffix ".%{2}"
+-13: __scm_apply_git(qp:m:)	
+%{__git} apply --index --reject %{-p:-p%{-p*}} -
+GIT_COMMITTER_DATE=%{__scm_source_timestamp} GIT_AUTHOR_DATE=%{__scm_source_timestamp}\
+	%{__git} commit %{-q} -m %{-m*} --author "%{__scm_author}"
+-13: __scm_apply_git_am(qp:m:)	
+GIT_COMMITTER_DATE=%{__scm_source_timestamp}\
+	%{__git} am --reject %{-q} %{-p:-p%{-p*}}
+-13: __scm_apply_hg(qp:m:)	
+%{__hg} import - %{-p:-p%{-p*}} %{-q} -m %{-m*} --user "%{__scm_author}"
+-13: __scm_apply_patch(qp:m:)	
+%{__patch} %{-p:-p%{-p*}} %{-q:-s} --fuzz=%{_default_patch_fuzz} %{_default_patch_flags}
+-13: __scm_apply_quilt(qp:m:)	
+%{__quilt} import %{-p:-p%{-p*}} %{1} && %{__quilt} push %{-q}
+-13: __scm_author	%{__scm_username} %{__scm_usermail}
+-13: __scm_setup_bzr(q)	
+%{__bzr} init %{-q}
+%{__bzr} whoami --branch "%{__scm_author}"
+%{__bzr} add .
+%{__bzr} commit %{-q} -m "%{NAME}-%{VERSION} base"
+-13: __scm_setup_gendiff(q)	%{nil}
+-13: __scm_setup_git(q)	
+%{__git} init %{-q}
+%{__git} config user.name "%{__scm_username}"
+%{__git} config user.email "%{__scm_usermail}"
+%{__git} config gc.auto 0
+%{__git} add --force .
+GIT_COMMITTER_DATE=%{__scm_source_timestamp} GIT_AUTHOR_DATE=%{__scm_source_timestamp}\
+	%{__git} commit %{-q} --allow-empty -a\
+	--author "%{__scm_author}" -m "%{NAME}-%{VERSION} base"
+%{__git} checkout --track -b rpm-build
+-13: __scm_setup_git_am(q)	
+%{expand:%__scm_setup_git %{-q}}
+-13: __scm_setup_hg(q)	
+%{__hg} init %{-q} .
+%{__hg} add %{-q} .
+%{__hg} commit %{-q} --user "%{__scm_author}" -m "%{NAME}-%{VERSION} base"
+-13: __scm_setup_patch(q)	%{nil}
+-13: __scm_setup_quilt(q)	%{nil}
+-13: __scm_source_timestamp	@${SOURCE_DATE_EPOCH:-${RPM_BUILD_TIME:?}}
+-13: __scm_usermail	<rpm-build>
+-13: __scm_username	rpm-build
+-13: __sed	/usr/bin/sed
+-13: __smp_use_ncpus	%([ -z "$RPM_BUILD_NCPUS" ] \
+	&& RPM_BUILD_NCPUS="%{getncpus %{?1}}"; \
+        ncpus_max=%{?_smp_ncpus_max}; \
+        if [ -n "$ncpus_max" ] && [ "$ncpus_max" -gt 0 ] && [ "$RPM_BUILD_NCPUS" -gt "$ncpus_max" ]; then RPM_BUILD_NCPUS="$ncpus_max"; fi; \
+        echo "$RPM_BUILD_NCPUS";)
+-13: __spec_build_args	%{___build_args}
+-13: __spec_build_body	%{___build_body}
+-13: __spec_build_cmd	%{___build_cmd}
+-13: __spec_build_post	%{___build_post}
+-13: __spec_build_pre	%{___build_pre}
+%{?buildroot:  %__rm -rf "$RPM_BUILD_ROOT"
+  %__mkdir_p `dirname "$RPM_BUILD_ROOT"`
+  %__mkdir "$RPM_BUILD_ROOT"
+}
+-13: __spec_build_shell	%{___build_shell}
+-13: __spec_build_template	#!%{__spec_build_shell}
+%{__spec_build_pre}
+%{nil}
+-13: __spec_builddir_args	%{___build_args}
+-13: __spec_builddir_body	%{nil}
+-13: __spec_builddir_cmd	%{___build_cmd}
+-13: __spec_builddir_post	%{nil}
+-13: __spec_builddir_pre	%{nil}
+-13: __spec_builddir_shell	%{___build_shell}
+-13: __spec_builddir_template	%{nil}
+-13: __spec_buildrequires_args	%{___build_args}
+-13: __spec_buildrequires_body	%{___build_body}
+-13: __spec_buildrequires_cmd	%{___build_cmd}
+-13: __spec_buildrequires_post	%{___build_post}
+-13: __spec_buildrequires_pre	%{___build_pre}
+-13: __spec_buildrequires_shell	%{___build_shell}
+-13: __spec_buildrequires_template	#!%{__spec_buildrequires_shell}
+%{__spec_buildrequires_pre}
+%{nil}
+-13: __spec_check_args	%{___build_args}
+-13: __spec_check_body	%{___build_body}
+-13: __spec_check_cmd	%{___build_cmd}
+-13: __spec_check_post	%{___build_post}
+-13: __spec_check_pre	%{___build_pre}
+-13: __spec_check_shell	%{___build_shell}
+-13: __spec_check_template	#!%{__spec_check_shell}
+%{__spec_check_pre}
+%{nil}
+-13: __spec_clean_args	%{___build_args}
+-13: __spec_clean_body	%{___build_body}
+-13: __spec_clean_cmd	%{___build_cmd}
+-13: __spec_clean_post	%{___build_post}
+-13: __spec_clean_pre	%{___build_pre}
+-13: __spec_clean_shell	%{___build_shell}
+-13: __spec_clean_template	#!%{__spec_clean_shell}
+%{__spec_clean_pre}
+%{nil}
+-13: __spec_conf_args	%{___build_args}
+-13: __spec_conf_body	%{___build_body}
+-13: __spec_conf_cmd	%{___build_cmd}
+-13: __spec_conf_post	%{___build_post}
+-13: __spec_conf_pre	%{___build_pre}
+-13: __spec_conf_shell	%{___build_shell}
+-13: __spec_conf_template	#!%{__spec_build_shell}
+%{__spec_conf_pre}
+%{nil}
+-13: __spec_install_args	%{___build_args}
+-13: __spec_install_body	%{___build_body}
+-13: __spec_install_cmd	%{___build_cmd}
+-13: __spec_install_post	
+    %{?__debug_package:%{__debug_install_post}}
+    %{__arch_install_post}
+    %{__os_install_post}
+%{nil}
+-13: __spec_install_pre	%{___build_pre}
+    %{__rm} -rf "%{buildroot}"
+    %{__mkdir_p} "%{dirname:%{buildroot}}"
+    %{__mkdir} "%{buildroot}"
+%{nil}
+-13: __spec_install_shell	%{___build_shell}
+-13: __spec_install_template	
+%{__spec_install_pre}
+%[ 0%{?_enable_debug_packages} > 0 ? "%{?buildsubdir:%(echo "%{debug_package}" > %{specpartsdir}/rpm-debuginfo.specpart)}" : "" ]
+%{nil}
+-13: __spec_prep_args	%{___build_args}
+-13: __spec_prep_body	%{___build_body}
+-13: __spec_prep_cmd	%{___build_cmd}
+-13: __spec_prep_post	%{___build_post}
+-13: __spec_prep_pre	%{___build_pre}
+-13: __spec_prep_shell	%{___build_shell}
+-13: __spec_prep_template	#!%{__spec_prep_shell}
+%{__spec_prep_pre}
+%{nil}
+-13: __spec_rmbuild_args	%{___build_args}
+-13: __spec_rmbuild_body	%{___build_body}
+-13: __spec_rmbuild_cmd	%{___build_cmd}
+-13: __spec_rmbuild_post	%{___build_post}
+-13: __spec_rmbuild_pre	%{___build_pre}
+-13: __spec_rmbuild_shell	%{___build_shell}
+-13: __spec_rmbuild_template	#!%{__spec_rmbuild_shell}
+%{__spec_rmbuild_pre}
+%{nil}
+-13: __strip	/usr/bin/strip
+-13: __systemd_someargs_0(:)	%{error:The %%%1 macro requires some arguments}
+-13: __systemd_twoargs_2	%{nil}
+-13: __sysvinit_path	^/etc/init.d/
+-13: __sysvinit_provides	%{_rpmconfigdir}/sysvinitdeps.sh --provides
+-13: __tar	/usr/bin/tar
+-13: __transaction_selinux	%{__plugindir}/selinux.so
+-13: __unzip	/usr/bin/unzip
+-13: __urlhelper_proxyopts	%{?_httpproxy:--proxy %{_httpproxy}%{?_httpport::%{_httpport}}}%{!?_httpproxy:%{nil}}
+-13: __urlhelpercmd	/usr/bin/curl
+-13: __urlhelperopts	--silent --show-error --fail --globoff --location -o
+-13: __vsflags	0xf0000
+-13: __xz	/usr/bin/xz
+-13: __zstd	/usr/bin/zstd
+-13: _arch	aarch64
+-13: _binaries_in_noarch_packages_terminate_build	1
+-13: _binary_filedigest_algorithm	8
+-13: _binary_payload	w19T0.zstdio
+-13: _bindir	%{_exec_prefix}/bin
+-13: _binfmtdir	/usr/lib/binfmt.d
+-13: _build	%{_host}
+-13: _build_alias	%{_host_alias}
+-13: _build_arch	aarch64
+-13: _build_cpu	%{_host_cpu}
+-13: _build_id_links	alldebug
+-13: _build_name_fmt	%%{ARCH}/%%{NAME}-%%{VERSION}-%%{RELEASE}.%%{ARCH}.rpm
+-13: _build_os	%{_host_os}
+-13: _build_vendor	%{_host_vendor}
+-13: _builddir	%{_topdir}/BUILD
+-13: _buildshell	/usr/bin/bash
+-13: _changelog_trimage	0
+-13: _changelog_trimtime	0
+-13: _color_output	never
+-13: _configure	./configure
+-13: _datadir	%{_datarootdir}
+-13: _datarootdir	%{_prefix}/share
+-13= _db_backend	ndb
+-13: _dbpath	%{_usr}/lib/sysimage/rpm
+-13: _dbpath_rebuild	%{_dbpath}
+-13: _debuginfo_subpackages	1
+-13: _debuginfo_template	
+%package debuginfo
+Summary: Debug information for package %{name}
+Group: Development/Debug
+AutoReq: 0
+AutoProv: 1
+%description debuginfo
+This package provides debug information for package %{name}.
+Debug information is useful when developing applications that use this
+package or when debugging this package.
+%files debuginfo -f debugfiles.list
+%{nil}
+-13: _debugsource_packages	1
+-13: _debugsource_template	
+%package debugsource
+Summary: Debug sources for package %{name}
+Group: Development/Debug
+AutoReqProv: 0
+%description debugsource
+This package provides debug sources for package %{name}.
+Debug sources are useful when developing applications that use this
+package or when debugging this package.
+%files debugsource -f debugsourcefiles.list
+%{nil}
+-13: _default_patch_flags	--no-backup-if-mismatch -f
+-13: _default_patch_fuzz	0
+-13: _defaultdocdir	%{_usr}/share/doc/packages
+-13: _defaultlicensedir	%{_datadir}/licenses
+-13: _disable_source_fetch	1
+-13: _distconfdir	%{_usr}/etc
+-13: _docdir_fmt	%%{NAME}
+-13: _duplicate_files_terminate_build	0
+-13: _dwz_low_mem_die_limit	10000000
+-13: _dwz_max_die_limit	50000000
+-13: _empty_manifest_terminate_build	0
+-13: _enable_debug_packages	1
+-13: _environmentdir	/usr/lib/environment.d
+-13: _exec_prefix	%{_prefix}
+-13: _fail_on_postinstall_errors	0
+-13: _file_context_file	%{_sysconfdir}/selinux/${SELINUXTYPE}/contexts/files/file_contexts
+-13: _file_context_file_pre	/var/adm/update-scripts/file_contexts.pre
+-13: _file_custom_defined_booleans	%{_selinux_store_policy_path}/rpmbooleans.custom
+-13: _file_custom_defined_booleans_tmp	%{_selinux_store_policy_path}/rpmbooleans.custom.tmp
+-13: _fileattrsdir	%{_rpmconfigdir}/fileattrs
+-13: _fillupdir	%{_usr}/share/fillup-templates
+-13: _find_debuginfo_dwz_opts	--run-dwz\
+   --dwz-low-mem-die-limit %{_dwz_low_mem_die_limit}\
+   --dwz-max-die-limit %{_dwz_max_die_limit}
+-13: _firmwaredir	%{_usr}/lib/firmware
+-13: _fixgroup	[ `%{__id_u}` = '0' ] && %{__chgrp_Rhf} root
+-13: _fixowner	[ `%{__id_u}` = '0' ] && %{__chown_Rhf} root
+-13: _fixperms	%{__chmod} -Rf a+rX,u+w,g-w,o-w
+-13: _gnu	-gnu
+-13: _group_path	/etc/group
+-13: _host	aarch64-suse-linux
+-13: _host_alias	aarch64-suse-linux%{nil}
+-13: _host_cpu	aarch64
+-13: _host_os	linux
+-13: _host_vendor	suse
+-13: _iconsdir	%{_datadir}/icons
+-13: _includedir	%{_prefix}/include
+-13: _infodir	%{_prefix}/share/info
+-13: _initddir	%{_sysconfdir}/init.d
+-13: _initrddir	%{_initddir}
+-13: _install_langs	all
+-13: _install_script_path	/sbin:/bin:/usr/sbin:/usr/bin:/usr/X11R6/bin
+-13: _invalid_encoding_terminates_build	1
+-13: _isa	%{?__isa:(%{__isa})}%{!?__isa:%{nil}}
+-13: _journalcatalogdir	/usr/lib/systemd/catalog
+-13: _jvmjardir	%{_libdir}/jvm-exports
+-13: _keyring	rpmdb
+-13: _keyringpath	%{_dbpath}/pubkeys/
+-13: _langpack_template	
+%package langpack-%{1}
+Summary:       %{2} language data for %{name}
+BuildArch:     noarch
+Requires:      %{name} = %{version}-%{release}
+Supplements:   (%{name} = %{version}-%{release} and langpacks-%{1})
+%description langpack-%{1}
+%{2} language data for %{name}.
+%files langpack-%{1}
+%{nil}
+-13: _lib	lib64
+-13: _libdir	%{_prefix}/lib64
+-13: _libexecdir	%{_exec_prefix}/libexec
+-13: _localstatedir	/var
+-13: _lto_cflags	-flto=auto
+-13: _make_output_sync	%(! %{__make} --version -O >/dev/null 2>&1 || echo -O)
+-13: _make_verbose	V=1 VERBOSE=1
+-13: _mandir	%{_prefix}/share/man
+-13: _minimize_writes	1
+-13: _missing_doc_files_terminate_build	1
+-13: _modprobedir	/usr/lib/modprobe.d
+-13: _modulesloaddir	/usr/lib/modules-load.d
+-13: _no_recompute_build_ids	1
+-13: _ntpunitsdir	/usr/lib/systemd/ntp-units.d
+-13: _oldincludedir	/usr/include
+-13: _os	linux
+-13: _passwd_path	/etc/passwd
+-13: _pkgverify_flags	0x0
+-13: _pkgverify_level	digest
+-13: _prefix	/usr
+-13: _presetdir	/usr/lib/systemd/system-preset
+-13: _query_all_fmt	%%{nvr}%%{archsuffix}
+-13: _rpmconfigdir	%{getconfdir}
+-13: _rpmdir	%{_topdir}/RPMS
+-13: _rpmfilename	%{_build_name_fmt}
+-13: _rpmlock_path	%{_dbpath}/.rpm.lock
+-13: _rpmluadir	%{_rpmconfigdir}/lua
+-13: _rpmmacrodir	%{_rpmconfigdir}/macros.d
+-13: _rundir	/run
+-13: _sbindir	%{_exec_prefix}/sbin
+-13: _selinux_policy_version	20250627+git412.dbf877ab7-160000.1.1
+-13: _selinux_store_path	/var/lib/selinux
+-13: _selinux_store_policy_path	%{_selinux_store_path}/${_policytype}
+-13: _sharedstatedir	/var/lib
+-13: _smp_build_ncpus	%{__smp_use_ncpus:proc}
+-13: _smp_build_nthreads	%{__smp_use_ncpus:thread}
+-13: _smp_mflags	-j${RPM_BUILD_NCPUS}
+-13: _smp_tasksize_proc	512
+-13: _smp_tasksize_thread	%{_smp_tasksize_proc}
+-13: _source_filedigest_algorithm	8
+-13: _sourcedir	%{_topdir}/SOURCES
+-13: _specdir	%{_topdir}/SPECS
+-13: _srcrpmdir	%{_topdir}/SRPMS
+-13: _sysconfdir	/etc
+-13: _sysctldir	/usr/lib/sysctl.d
+-13: _systemd_system_env_generator_dir	/usr/lib/systemd/system-environment-generators
+-13: _systemd_user_env_generator_dir	/usr/lib/systemd/user-environment-generators
+-13: _systemd_util_dir	/usr/lib/systemd
+-13: _systemdgeneratordir	/usr/lib/systemd/system-generators
+-13: _systemdusergeneratordir	/usr/lib/systemd/user-generators
+-13: _sysusersdir	/usr/lib/sysusers.d
+-11: _target	aarch64-linux
+-13: _target_alias	%{_host_alias}
+-11= _target_cpu	aarch64
+-11= _target_os	linux
+-13: _target_platform	%{_target_cpu}-%{_vendor}-%{_target_os}
+-13: _target_vendor	%{_host_vendor}
+-13: _tmpfilesdir	/usr/lib/tmpfiles.d
+-13: _tmppath	%{_var}/tmp
+-13: _topdir	%{expand:%%global _topdir %{lua:if posix.access(rpm.expand("%{_usrsrc}/packages"), "w") then print "%{_usrsrc}/packages" else print "%{getenv:HOME}/rpmbuild" end} 
+}%_topdir
+-13: _transaction_color	0
+-13: _udevhwdbdir	/usr/lib/udev/hwdb.d
+-13: _udevrulesdir	/usr/lib/udev/rules.d
+-13: _unitdir	/usr/lib/systemd/system
+-13: _unpackaged_files_terminate_build	1
+-13: _urlhelper	%{__urlhelpercmd} %{?__urlhelper_localopts} %{?__urlhelper_proxyopts} %{__urlhelperopts}
+-13: _use_internal_dependency_generator	1
+-13: _user_tmpfilesdir	/usr/share/user-tmpfiles.d
+-13: _userpresetdir	/usr/lib/systemd/user-preset
+-13: _userunitdir	/usr/lib/systemd/user
+-13: _usr	/usr
+-13: _usrsrc	%{_usr}/src
+-13: _var	/var
+-13: _vendor	suse
+-13: _vpath_builddir	%_target_platform
+-13: _vpath_srcdir	.
+-13: _vsflags_build	%{__vsflags}
+-13: _vsflags_erase	%{__vsflags}
+-13: _vsflags_install	%{__vsflags}
+-13: _vsflags_query	%{__vsflags}
+-13: _vsflags_rebuilddb	0xc0c00
+-13: _vsflags_verify	%{__vsflags}
+-13: _wrong_version_format_terminate_build	0
+-13: _zstd_pool_threads	8
+-13: add_start_if_needed	
+    set -- %{?*} 
+    while [ ${#*} -gt 0 ] ; do 
+	SCRIPTNAME=$1 
+	SV_VALUE=$2 
+	shift 2 
+	test -n "$SCRIPTNAME" -a -n "$SV_VALUE" || { echo "SCRIPTNAME or SV_VALUE unknown"; exit 1;} 
+	if test "$FIRST_ARG" = "1" -a "$SV_VALUE" = "no" ; then 
+	    /sbin/insserv ${YAST_IS_RUNNING:+-f} -r /etc/init.d/$SCRIPTNAME 
+	elif test "$FIRST_ARG" = "1" -o "$FORCE_YES" = "1" ; then 
+	    /sbin/insserv ${YAST_IS_RUNNING:+-f} /etc/init.d/$SCRIPTNAME 
+	fi 
+    done
+-13: add_sysuser(-)	%{lua:
+    if arg[1] == '-b' then
+        prefix = ''
+        table.remove(arg, 1)
+    else
+        prefix = 'Provides: '
+    end
+    if #arg < 2 then
+        macros.error({'not enough arguments'})
+    end
+    name = arg[2]
+    if arg[1] == 'g' then
+        type = 'group'
+    elseif arg[1] == 'u' or arg[1] == 'u!' then
+        type = 'user'
+    elseif arg[1] == 'm' and #arg >=3 then
+        type = 'groupmember'
+    elseif arg[1] == 'r' then
+        macros.warn({'ignoring unsupported sysuser type: '..arg[1]})
+        return
+    else
+        macros.error({'invalid sysuser type: '..arg[1]})
+    end
+    line = table.concat(arg, ' ')
+    -- 0-pad source string to avoid '=' in the output
+    llen = line:len()
+    ulen = math.ceil(4 * (llen / 3))
+    plen = 4 * math.ceil(llen / 3)
+    pad = string.rep('\0', plen-ulen)
+    enc = rpm.b64encode(line..pad, 0);
+    if type == 'groupmember' then
+        print(string.format('%s%s(%s/%s) = %s\n', prefix, type, name, arg[3], enc))
+	if (prefix ~= '') then
+	   prefix2 = rpm.expand('%[%{?_use_weak_usergroup_deps} > 0 ? "Recommends" : "Requires"]')
+	   print(string.format('%s: user(%s)\n', prefix2, name))
+	   print(string.format('%s: group(%s)\n', prefix2, arg[3]))
+	end
+    else
+        print(string.format('%s%s(%s) = %s\n', prefix, type, name, enc))
+    end
+    if type == 'user' then
+        print(string.format('%s%s(%s)\n', prefix, 'group', name))
+    end
+}
+-13: alpha	alpha alphaev56 alphaev6 alphaev67
+-13: arm	%{arm32}
+-13: arm32	armv3l armv4b armv4l armv4tl armv5b armv5l armv5teb armv5tel armv5tejl armv6l armv6hl armv7l armv7hl armv7hnl armv8l armv8hl armv8hnl armv8hcnl
+-13: arm64	aarch64
+-13: armb	armv4b armv5b armv5teb
+-13: arml	armv3l armv4l armv5l armv5tel armv6l armv6hl armv7l armv7hl armv7hnl armv8l armv8hl armv8hnl armv8hcnl
+-13: autopatch(vqp:m:M:)	%{lua:
+if #arg == 0 then
+    local lo = tonumber(rpm.expand("%{-m:%{-m*}}"))
+    local hi = tonumber(rpm.expand("%{-M:%{-M*}}"))
+    for i, n in ipairs(patch_nums) do
+        if ((not lo or n >= lo) and (not hi or n <= hi)) then
+            table.insert(arg, n)
+        end
+    end
+end
+if #arg == 0 and not opt.q then
+   macros.warn({rpm.expand("%{?__file_name:%{__file_name} line %{__file_lineno}}: autopatch: no matching patches in range")})
+end
+local options = rpm.expand("%{!-v:-q} %{-p:-p%{-p*}} ")
+local bynum = {}
+for i, p in ipairs(patches) do
+    bynum[patch_nums[i]] = p
+end
+for i, a in ipairs(arg) do
+    local p = bynum[tonumber(a)]
+    if p then
+        print(rpm.expand("%__apply_patch -m %{basename:"..p.."}  "..options..p.." "..i.."\n"))
+    else
+        macros.error({"no such patch "..a})
+    end
+end
+}
+-13: autosetup(a:b:cCDn:TvNS:p:)	
+%setup %{-a} %{-b} %{-c} %{-C} %{-D} %{-n} %{-T} %{!-v:-q}
+%{-S:%global __scm %{-S*}}
+%{expand:%__scm_setup_%{__scm} %{!-v:-q}}
+%{!-N:%autopatch -q %{-v} %{-p:-p%{-p*}}}
+-20: basename	<builtin>
+-13: bcond	%[ %{__bcond_override_default %{1} %{2}}
+    ? "%{expand:%%{!?_without_%{1}:%%global with_%{1} 1}}"
+    : "%{expand:%%{?_with_%{1}:%%global with_%{1} 1}}"
+]
+-13: bcond_override_default	%{expand:%%global bcond_override_default_%{1} %{2}}
+-13: bcond_with	%bcond %{1} 0
+-13: bcond_without	%bcond %{1} 1
+-13: binfmt_apply	
+%{expand:%%{?__systemd_someargs_%#:%%__systemd_someargs_%# binfmt_apply}}	
+:										
+%{nil}
+-13: build_cflags	%{optflags}
+-13: build_cxxflags	%{optflags}
+-13: build_fflags	%{optflags} %{?_fmoddir:-I%{_fmoddir}}
+-13: buildsystem_default_prep	%autosetup -C -p1 %*
+-13: cflags_profile_feedback	-fprofile-use
+-13: cflags_profile_generate	-fprofile-update=atomic -fprofile-generate
+-13: configure	
+  %{set_build_flags}; 
+  %{_configure} --host=%{_host} --build=%{_build} \
+	--program-prefix=%{?_program_prefix} \
+	--disable-dependency-tracking \
+	--prefix=%{_prefix} \
+	--exec-prefix=%{_exec_prefix} \
+	--bindir=%{_bindir} \
+	--sbindir=%{_sbindir} \
+	--sysconfdir=%{_sysconfdir} \
+	--datadir=%{_datadir} \
+	--includedir=%{_includedir} \
+	--libdir=%{_libdir} \
+	--libexecdir=%{_libexecdir} \
+	--localstatedir=%{_localstatedir} \
+	--sharedstatedir=%{_sharedstatedir} \
+	--mandir=%{_mandir} \
+	--infodir=%{_infodir}
+-13: configure_kernel_source	
+	if test -d /usr/src/linux ; then 
+	    pushd /usr/src/linux 
+	    test -f .config || cp arch/%_arch/defconfig.default .config 
+	    yes "" | make oldconfig 
+	    make dep 
+	    popd 
+	fi 
+	%nil
+-13: cpython3_soabi	%(python3 -c "import sysconfig; print(sysconfig.get_config_var('SOABI'))")
+-13: debug_package	
+%ifnarch noarch
+%global __debug_package 1
+%{?buildsubdir:%%global __debug_package 1}
+%_debuginfo_template
+%{?_debugsource_packages:%_debugsource_template}
+%endif
+%{nil}
+-20: define	<builtin>
+-13: defined	%{expand:%%{?%{1}:1}%%{!?%{1}:0}}
+-20: dirname	<builtin>
+-20: dnl	<builtin>
+-13: do_profiling	1
+-13: do_real_fillup	
+    SYSC_TEMPLATE=%{_fillupdir}/sysconfig.$PNAME 
+    # If template not in new %{_fillupdir}, fallback to old TEMPLATE_DIR 
+    if [ ! -f $SYSC_TEMPLATE ] ; then 
+        TEMPLATE_DIR=/var/adm/fillup-templates 
+        SYSC_TEMPLATE=$TEMPLATE_DIR/sysconfig.$PNAME 
+    fi 
+    SD_NAME="" 
+    %{sysc_fillup}
+-20: dump	<builtin>
+-20: echo	<builtin>
+-20: error	<builtin>
+-20: exists	<builtin>
+-20: expand	<builtin>
+-20: expr	<builtin>
+-13: ext_info	.gz
+-13: ext_man	.gz
+-13: fdupes	/usr/lib/rpm/fdupes_wrapper
+-13: fillup_and_insserv(finpsyY)	
+    %{-p:echo "-p option for fillup_and_insserv no longer supported (ever only used on SL8.0)"; exit 1;} 
+    %{-s:echo "STARTVAR for fillup_and_insserv no longer supported (rc.config is gone since SL8.0)"; exit 1;} 
+    test -n "$FIRST_ARG" || FIRST_ARG=$1 
+    %{-Y:FORCE_YES=1}%{!-Y:FORCE_YES=0} 
+    set -- %{?*} 
+    %{-n:PNAME=$1 ; shift }%{!-n:PNAME=%{name}} 
+    INSSRV_ARRAY="" 
+    while [ ${#*} -gt 0 ] ; do 
+	SCRIPTNAME=$1 
+	shift 
+	SV_B='^### BEGIN INIT INFO' 
+	SV_E='^### END INIT INFO' 
+	SV_KW=Default-Enabled 
+	SV_VALUE=`sed -n -e "/$SV_B/,/$SV_E/{/^# [^[:space:]]*$SV_KW:[[:space:]]*\([^[:space:]]*\).*/s//\1/p;}" < /etc/init.d/$SCRIPTNAME` 
+	test "$FORCE_YES" = "1" && SV_VALUE="yes" 
+	test -n "$SV_VALUE" || SV_VALUE=%{-y:"yes"}%{!-y:"no"} 
+	INSSRV_ARRAY="$INSSRV_ARRAY $SCRIPTNAME $SV_VALUE" 
+    done 
+    %{!-f: %{do_real_fillup}} 
+    %{!-i: %{add_start_if_needed $INSSRV_ARRAY } } 
+    %nil
+-13: fillup_only(dans)	
+    %{-n:PNAME=%{1}}%{!-n:PNAME=%{name}} 
+    %{-s:SUBPNAME=-%{2}}%{!-s:SUBPNAME=%{-a:-%{name}}} 
+    SYSC_TEMPLATE=%{_fillupdir}/sysconfig.$PNAME$SUBPNAME 
+    # If template not in new %{_fillupdir}, fallback to old TEMPLATE_DIR 
+    if [ ! -f $SYSC_TEMPLATE ] ; then 
+        TEMPLATE_DIR=/var/adm/fillup-templates 
+        SYSC_TEMPLATE=$TEMPLATE_DIR/sysconfig.$PNAME$SUBPNAME 
+    fi 
+    SD_NAME="" 
+    %{-d:%{-s:SD_NAME=%{3}/}%{!-s:SD_NAME=%{2}/}} 
+    %{sysc_fillup} 
+    %nil
+-13: fillup_prereq	fillup /usr/bin/mkdir /usr/bin/touch
+-13: find_lang	%{_rpmconfigdir}/find-lang.sh %{buildroot}
+-13: gem_base	%(%{rb_binary} -rrubygems -e 'print Gem::Specification.new.base_dir' )
+-13: gem_build	
+GEMSPEC_SOURCE_DIR=`find . -maxdepth 2 -type f -name %{mod_name}-%{version}.gemspec | xargs dirname` 
+%{set_gem_binary} 
+cd $GEMSPEC_SOURCE_DIR && %{gem_binary} build --verbose %{mod_name}-%{version}.gemspec 
+%{nil}
+-13: gem_cleanup	
+for ruby in $(/usr/bin/ruby-find-versioned ruby) ; do 
+  gem_base="$(${ruby} -r rubygems -e 'puts Gem.default_dir')" 
+  /usr/lib/rpm/gem_build_cleanup.sh %{buildroot}${gem_base} 
+  fdupes -q -p -n -r -o name %{buildroot}${gem_base} | 
+    while read _file; do 
+      if test -z "$_target" ; then 
+        _target="$_file"; 
+      else 
+        if test -z "$_file" ; then 
+          _target=""; 
+          continue ; 
+        fi ; 
+        ln -sf "${_target#%{buildroot}}" "$_file"; 
+      fi ; 
+   done 
+done 
+%{nil}
+-13: gem_doc_ext	%(%{rb_binary} -r rubygems -e 'bs = Gem::Specification.new; rp = bs.extensions_dir.rpartition(bs.base_dir); print rp[1]+"/doc"+rp[2]' )
+-13: gem_extensions	%(%{rb_binary} -rrubygems -e 'print Gem::Specification.new.extensions_dir' || echo %{_libdir}/ruby/gems/%{rb_ver}/gems )
+-13: gem_install	/usr/lib/rpm/gem_install.sh              --default-gem %{mod_name}-%{version}.gem --gem-name=%{mod_name} --gem-version=%{version} --build-root %{buildroot} %{?mod_version_suffix:--gem-suffix=%{mod_version_suffix}} %{?gem_binary:--gem-binary %{gem_binary}}
+-13: gem_packages	%{expand:%(/usr/lib/rpm/gem_packages.sh --default-gem %{mod_name}-%{version}.gem --gem-name=%{mod_name} --gem-version=%{version} --build-root %{buildroot})}
+-13: gem_platform	%(%{rb_binary} -r rubygems -r rbconfig -e 'print Gem::Platform.new(RbConfig::CONFIG["arch"]).to_s' )
+-13: gem_unpack(s:)	
+  source=%{-s:%{-s*}}%{!-s:%{SOURCE0}} 
+  %{set_gem_binary} 
+  %{gem_binary} unpack --verbose $source 
+  cd %{mod_name}-%{version} 
+  chmod og-w -R . 
+  %{gem_binary} specification --ruby $source > %{mod_name}-%{version}.gemspec 
+%{nil}
+-20: getconfdir	<builtin>
+-20: getenv	<builtin>
+-20: getncpus	<builtin>
+-20: global	<builtin>
+-20: gsub	<builtin>
+-13: have_python3	1
+-13: insserv_cleanup	
+    /sbin/insserv /etc/init.d
+-13: insserv_force_if_yast	
+    /sbin/insserv ${YAST_IS_RUNNING:+-f} %{?*}
+-13: insserv_prereq	insserv sed
+-13: install_info(:-:)	
+   : # install_info deprecated in favor of file triggers
+-13: install_info_delete(:-:)	
+   : # install_info_delete deprecated in favor of file triggers
+-13: install_info_prereq	/bin/sh
+-13: is_opensuse	1
+-13: is_plus	%(if test -f /.buildenv ; then source /.buildenv ; if [[ "$BUILD_BASENAME" == *+kde ]] ; then echo 1 ; else echo 0 ; fi ; else echo 0 ; fi)
+-13: ix86	i386 i486 i586 i686 pentium3 pentium4 athlon geode
+-13: journal_catalog_update	:%{nil}
+-13: lang_package(n:r:b:)	
+%package %{-n:-n %{-n*}-}lang 
+Summary: Translations for package %{-n:%{-n*}}%{!-n:%{name}} 
+Group: System/Localization 
+%{-n:Requires: %{-n*} = %{version}} 
+%{!-n:%{!-r:Requires: %{name} = %{version}}} 
+%{-r:Requires: %{-r*}} 
+Provides: %{-n:%{-n*}}%{!-n:%{name}}-lang-all = %{version} 
+%{-b:Provides: %{-b*}-lang = %{version}} 
+%{-b:Conflicts: %{-b*}-lang} 
+BuildArch: noarch 
+%description %{-n:-n %{-n*}-}lang 
+Provides translations for the "%{-n:%{-n*}}%{!-n:%{name}}" package.
+-13: ldconfig	/sbin/ldconfig
+-13: ldconfig_post(n:)	%{?ldconfig:%post -p %ldconfig %{?*} %{-n:-n %{-n*}}
+%end}
+-13: ldconfig_postun(n:)	%{?ldconfig:%postun -p %ldconfig %{?*} %{-n:-n %{-n*}}
+%end}
+-13: ldconfig_scriptlets(n:)	%{?ldconfig:
+%ldconfig_post %{?*} %{-n:-n %{-n*}}
+%ldconfig_postun %{?*} %{-n:-n %{-n*}}
+}
+-13: leap_version	@leap_version@
+-20: len	<builtin>
+-13: libperl_requires	
+%if 0%{?suse_version} > 0 
+Requires: perl = %{perl_version} 
+%endif
+-20: load	<builtin>
+-13: loongarch64	loongarch64
+-20: lower	<builtin>
+-20: lua	<builtin>
+-20: macrobody	<builtin>
+-13: make_build	%{__make} %{_make_output_sync} %{?_smp_mflags} %{_make_verbose}
+-13: make_install	make install DESTDIR="%{?buildroot}"
+-13: makeinstall	make DESTDIR="%{?buildroot:%{buildroot}}" install
+-13: mime_database_post	
+%nil
+-13: mime_database_postun	
+%nil
+-13: mips	%{mips32} %{mips64}
+-13: mips32	mips mipsel mipsr6 mipsr6el
+-13: mips64	mips64 mips64el mips64r6 mips64r6el
+-13: mipseb	mips mipsr6 mips64 mips64r6
+-13: mipsel	mipsel mipsr6el mips64el mips64r6el
+-13: nil	%{!?nil}
+-13: no_lang_C	--without-C
+-11: optflags	-O2 -g
+-13: patches	%{lua: for i, p in ipairs(patches) do 
+  print(macros.shescape({p}).." ") end}
+-13: perl_archlib	%(eval "`%{__perl} -V:installarchlib`"; echo $installarchlib)
+-13: perl_gen_filelist(n)	
+FILES=%{name}.files
+# fgen_dir func
+# IN: dir
+fgen_dir(){
+%{__cat} >> $FILES << EOF
+%dir ${1}
+EOF
+}
+# fgen_file func
+# IN: file
+fgen_file(){
+%{__cat} >> $FILES << EOF
+${1}
+EOF
+}
+# check for files in %{perl_vendorlib}
+RES=`find ${RPM_BUILD_ROOT}%{perl_vendorlib} -maxdepth 1 -type f`
+if [ -n "$RES" ]; then
+  for file in $RES; do
+    fgen_file "%{perl_vendorlib}/$(basename ${file})"
+  done
+fi
+# get all dirs into array
+base_dir="${RPM_BUILD_ROOT}%{perl_vendorlib}/"
+for dir in `find ${base_dir} -type d | sort`; do
+  if [ "$dir" = "${base_dir}" ]; then
+    continue
+  else
+    el=${dir#$base_dir}
+    all_dir=(${all_dir[@]} $el)
+  fi
+done
+# build filelist
+for i in ${all_dir[@]}; do
+  # do not add "dir {perl_vendorlib/arch}/auto", included in perl package
+  if [ "${i}" = "auto" ]; then
+    continue
+  fi
+  if [ "%{perl_vendorlib}/${i}" = "%{perl_vendorarch}/auto" ]; then
+    continue
+  else
+    if [ -d ${base_dir}/${i} ]; then
+      if [ "%{perl_vendorlib}/${i}" != "%{perl_vendorarch}" ]; then
+        fgen_dir "%{perl_vendorlib}/${i}"
+      fi
+      RES=`find "${base_dir}/${i}" -maxdepth 1 -type f`
+      for file in $RES; do
+        fgen_file "%{perl_vendorlib}/${i}/$(basename ${file})"
+      done
+    fi
+  fi
+done
+# add man pages
+# if exist :)
+if [ -d "${RPM_BUILD_ROOT}%{_mandir}" ]; then
+for file in `cd "${RPM_BUILD_ROOT}%{_mandir}" && find . -type f -name "*3pm*"`; do 
+   if test -e "%{_mandir}/$file" -o -e "%{_mandir}/$file.gz"; then 
+     mv ${RPM_BUILD_ROOT}%{_mandir}/$file ${RPM_BUILD_ROOT}%{_mandir}/${file/3pm/3pmc} 
+   fi 
+done 
+fgen_file "%{_mandir}/man?/*"
+fi
+# add packlist file
+# generated fom perllocal.pod
+if [ -f "${RPM_BUILD_ROOT}/var/adm/perl-modules/%{name}" ]; then
+  fgen_file "/var/adm/perl-modules/%{name}"
+fi
+# check for files in %{_bindir}
+if [ -d ${RPM_BUILD_ROOT}%{_bindir} ]; then
+  RES=`find "${RPM_BUILD_ROOT}%{_bindir}" -maxdepth 1 -type f`
+  if [ -n "$RES" ]; then
+    for file in $RES; do
+      fgen_file "%{_bindir}/$(basename ${file})"
+    done
+  fi
+fi
+-13: perl_installarchlib	%(perl -V:installarchlib | sed "s!.*='!!;s!'.*!!")
+-13: perl_installman1dir	%(perl -V:installman1dir | sed "s!.*='!!;s!'.*!!")
+-13: perl_installman3dir	%(perl -V:installman3dir | sed "s!.*='!!;s!'.*!!")
+-13: perl_make_install	make DESTDIR=$RPM_BUILD_ROOT install_vendor
+-13: perl_man1dir	%(perl -V:man1dir | sed "s!.*='!!;s!'.*!!")
+-13: perl_man1ext	%(perl -V:man1ext | sed "s!.*='!!;s!'.*!!")
+-13: perl_man3dir	%(perl -V:man3dir | sed "s!.*='!!;s!'.*!!")
+-13: perl_man3ext	%(perl -V:man3ext | sed "s!.*='!!;s!'.*!!")
+-13: perl_prefix	%{buildroot}
+-13: perl_privlib	%(eval "`%{__perl} -V:installprivlib`"; echo $installprivlib)
+-13: perl_process_packlist(n:)	
+  if test -n "$RPM_BUILD_ROOT" -a -d $RPM_BUILD_ROOT%perl_vendorarch/auto; then 
+    find $RPM_BUILD_ROOT%perl_vendorarch/auto -name .packlist -print0 | xargs -0 -r rm 
+    if [ %{_target_cpu} == noarch ]; then 
+      find $RPM_BUILD_ROOT%perl_vendorarch/auto -depth -type d -print0 | xargs -0 -r rmdir 
+    fi 
+  fi 
+  rm -f $RPM_BUILD_ROOT%{perl_archlib}/perllocal.pod 
+  %nil
+-13: perl_requires	
+%if 0%{?suse_version} > 0 
+Requires: perl(:MODULE_COMPAT_%{perl_version}) 
+%endif
+-13: perl_sitearch	%(eval "`%{__perl} -V:installsitearch`"; echo $installsitearch)
+-13: perl_sitelib	%(eval "`%{__perl} -V:installsitelib`"; echo $installsitelib)
+-13: perl_vendorarch	%(eval "`%{__perl} -V:installvendorarch`"; echo $installvendorarch)
+-13: perl_vendorlib	%(eval "`%{__perl} -V:installvendorlib`"; echo $installvendorlib)
+-13: perl_version	%(perl -V:version | sed "s!.*='!!;s!'.*!!")
+-13: pkg_vcmp	(%{expand:%%{pkg_version_cmp %1 %3}} %2 0)
+-13: pkg_version	%(LC_ALL=C rpm -q --whatprovides --qf "%%{version}" "%1" | sed -e "s/^no package provides .*/~~~/")
+-13: pkg_version_cmp	%{expand:%{expand:%%%%{rpm_vercmp %%{pkg_version %1} %%2}}}
+-13: pkgconfig_personalitydir	/usr/share/pkgconfig/personality.d
+-13: power64	ppc64 ppc64p7 ppc64le
+-13: py3_compile(O)	
+find %1 -name '*.pyc' -exec rm -f {} ";"
+python3 -c "import sys, os, compileall; br='%{buildroot}'; compileall.compile_dir(sys.argv[1], ddir=br and (sys.argv[1][len(os.path.abspath(br)):]+'/') or None)" %1
+%{-O:
+find %1 -name '*.pyo' -exec rm -f {} ";"
+python3 -O -c "import sys, os, compileall; br='%{buildroot}'; compileall.compile_dir(sys.argv[1], ddir=br and (sys.argv[1][len(os.path.abspath(br)):]+'/') or None)" %1
+}
+-13: py3_soflags	%cpython3_soabi
+-13: py_incdir	%{py_prefix}/include/python%{py_ver}
+-13: py_libdir	%{py_prefix}/%{_lib}/python%{py_ver}
+-13: py_prefix	%(python -c "import sys; print sys.prefix" 2>/dev/null || echo PYTHON-NOT-FOUND)
+-13: py_sitedir	%{py_libdir}/site-packages
+-13: py_ver	%(python -c "import sys; v=sys.version_info[:2]; print '%%d.%%d'%%v" 2>/dev/null || echo PYTHON-NOT-FOUND)
+-20: quote	<builtin>
+-13: rb_arch	%(%{rb_binary} -e 'print RUBY_PLATFORM')
+-13: rb_archdir	%(%{rb_binary} -rrbconfig -e 'puts RbConfig::CONFIG["archdir"]' )
+-13: rb_binary	/usr/bin/ruby
+-13: rb_build_ruby_abis	%rb_default_ruby_abi
+-13: rb_build_versions	%rb_default_ruby
+-13: rb_default_ruby	ruby34
+-13: rb_default_ruby_abi	ruby:3.4.0
+-13: rb_default_ruby_suffix	ruby3.4
+-13: rb_dir	%(%{rb_binary} -rrbconfig -e 'puts RbConfig::CONFIG["rubylibprefix"]' )
+-13: rb_libdir	%(%{rb_binary} -rrbconfig -e 'puts RbConfig::CONFIG["rubylibdir"]' )
+-13: rb_sitearch	%{rb_sitearchdir}
+-13: rb_sitearchdir	%(%{rb_binary} -rrbconfig -e 'puts RbConfig::CONFIG["sitearchdir"]' )
+-13: rb_sitedir	%(%{rb_binary} -rrbconfig -e 'puts RbConfig::CONFIG["sitedir"]' )
+-13: rb_sitelib	%{rb_sitelibdir}
+-13: rb_sitelibdir	%(%{rb_binary} -rrbconfig -e 'puts RbConfig::CONFIG["sitelibdir"]' )
+-13: rb_vendorarch	%{rb_vendorarchdir}
+-13: rb_vendorarchdir	%(%{rb_binary} -rrbconfig -e 'puts RbConfig::CONFIG["vendorarchdir"]' )
+-13: rb_vendordir	%(%{rb_binary} -rrbconfig -e 'puts RbConfig::CONFIG["vendordir"]' )
+-13: rb_vendorlib	%{rb_vendorlibdir}
+-13: rb_vendorlibdir	%(%{rb_binary} -rrbconfig -e 'puts RbConfig::CONFIG["vendorlibdir"]' )
+-13: rb_ver	%(%{rb_binary} -r rbconfig -e 'print RbConfig::CONFIG["ruby_version"]')
+-13: regenerate_initrd_post	
+        ! command -v mkdir >/dev/null || mkdir -p /run/regenerate-initrd/; 
+	[ ! -d /run/regenerate-initrd ] || > /run/regenerate-initrd/all; 
+	%nil
+-13: regenerate_initrd_posttrans	
+	if test -x /usr/lib/module-init-tools/regenerate-initrd-posttrans; then 
+		/bin/bash -c 'set +e; /usr/lib/module-init-tools/regenerate-initrd-posttrans' 
+	fi 
+	%nil
+-13: regenerate_initrd_requires	
+Requires(post): /usr/bin/mkdir 
+%nil
+-13: remove_and_set(n:y)	
+    %{-n:PNAME=%{-n*}}%{!-n:PNAME=%{name}} 
+    DEF_VAL=%{-y:"yes"}%{!-y:"no"} 
+    DEL_TEMPL=%{_fillupdir}/$PNAME.del 
+    rm -f $DEL_TEMPL 
+    for var in %{?*} ; do 
+	printf "#\n%s=%s\n" "$var" "$DEF_VAL" >> $DEL_TEMPL 
+    done 
+    if [ -f /etc/sysconfig/$PNAME ] ; then 
+	/bin/fillup -q -t -r -i -d "=" /etc/sysconfig/$PNAME $DEL_TEMPL /etc/sysconfig/$PNAME.deleted.$$ 
+	test -f /etc/sysconfig/$PNAME.new && mv /etc/sysconfig/$PNAME.new /etc/sysconfig/$PNAME 
+    fi  
+    for i in $DEL_TEMPL /etc/sysconfig/$PNAME.deleted.$$ ; do 
+	if [ -f $i ] ; then 
+	    . $i 
+	    rm -f $i 
+	fi 
+    done
+-13: rename_sysconfig_variable(f:)	
+    %{!-f:echo "missing argument for rename_sysconfig_variable"; exit 1; }%{-f:FILE=%{-f*}} 
+    if [ -f $FILE ] ; then 
+	sed -i -e "s/^%{1}=/%{2}=/" $FILE 
+    fi
+-20: rep	<builtin>
+-13: requires_eq	%{expand:%(t=$(echo '%*' | LC_ALL=C xargs -r rpm -q --qf 'Requires: %%{name} = %%{epoch}:%%{version}\n' | sed -e 's/ (none):/ /' -e 's/ 0:/ /' | grep -v "is not"); test -n "$t" || echo "%%{error: %%%%{requires_eq %*} does not resolve}"; echo "$t")}
+-13: requires_ge	%{expand:%(t=$(echo '%*' | LC_ALL=C xargs -r rpm -q --qf 'Requires: %%{name} >= %%{epoch}:%%{version}\n' | sed -e 's/ (none):/ /' -e 's/ 0:/ /' | grep -v "is not"); test -n "$t" || echo "%%{error: %%%%{requires_eq %*} does not resolve}"; echo "$t")}
+-13: restart_on_update	%{expand::%%service_del_postun %{?**}}
+-20: reverse	<builtin>
+-13: riscv	%{riscv32} %{riscv64} %{riscv128}
+-13: riscv128	riscv128
+-13: riscv32	riscv32
+-13: riscv64	riscv64
+-13: rpm_vercmp	%{lua:print(rpm.expand('%1') == '~~~' and '~~~' or rpm.vercmp(rpm.expand('%1'), rpm.expand('%2')))}
+-20: rpmversion	<builtin>
+-13: ruby	%{expand:%%{ruby%rb_build_versions STOP %*}}
+-13: rubySTOP	%nil
+-13: rubydevel	%{expand:%%{rubydevel%rb_build_versions STOP %*}}
+-13: rubydevelSTOP	%nil
+-13: rubydevelruby34	ruby3.4-devel %{expand:%%rubydevelx%*} %{expand:%%{rubydevel%*}}
+-13: rubydevelxSTOP	%*
+-13: rubydevelxruby34	%{expand:%%{rubydevelx%*}}
+-13: rubygem	%{expand:%%{rubygems%rb_build_versions STOP %*}}
+-13: rubygemsSTOP	%nil
+-13: rubygems_requires	%{nil}
+-13: rubygemsruby34	rubygem(ruby:3.4.0:%{expand:%%rubygemsx%*} %{expand:%%{rubygems%*}}
+-13: rubygemsxSTOP	%{expand:%%rubygemsxxSTOP -a %*}
+-13: rubygemsxruby34	%{expand:%%{rubygemsx%*}}
+-13: rubygemsxxSTOP(a:)	%{-a*}) %*
+-13: rubyruby34	ruby3.4 %{expand:%%rubyx%*} %{expand:%%{ruby%*}}
+-13: rubyxSTOP	%*
+-13: rubyxruby34	%{expand:%%{rubyx%*}}
+-13: run_ldconfig	/sbin/ldconfig
+-13: sbat_distro	%{?is_opensuse:%{sbat_distro_opensuse}}%{!?is_opensuse:%{sbat_distro_sle}}
+-13: sbat_distro_opensuse	opensuse
+-13: sbat_distro_sle	sle
+-13: sbat_distro_summary	%{?is_opensuse:%{sbat_distro_summary_opensuse}}%{!?is_opensuse:%{sbat_distro_summary_sle}}
+-13: sbat_distro_summary_opensuse	The openSUSE Project
+-13: sbat_distro_summary_sle	SUSE Linux Enterprise
+-13: sbat_distro_url	mailto:security@suse.de
+-13: selinux_modules_install("s:p:")	
+if [ -e /etc/selinux/config ]; then 
+  . /etc/selinux/config 
+fi 
+_policytype=%{-s*} 
+if [ -z "${_policytype}" ]; then 
+  _policytype="targeted" 
+fi 
+if [ "${SELINUXTYPE}" = "${_policytype}" ]; then 
+  %{_sbindir}/semodule -n -s ${_policytype} -X %{!-p:200}%{-p*} -i %* || : 
+  if %{_sbindir}/selinuxenabled; then 
+    if [ -z "${TRANSACTIONAL_UPDATE}" ]; then 
+      %{_sbindir}/load_policy || : 
+    fi 
+  fi 
+fi 
+%{nil}
+-13: selinux_modules_uninstall("s:p:")	
+if [ -e /etc/selinux/config ]; then 
+  . /etc/selinux/config 
+fi 
+_policytype=%{-s*} 
+if [ -z "${_policytype}" ]; then 
+  _policytype="targeted" 
+fi 
+if [ $1 -eq 0 ]; then 
+  if [ "${SELINUXTYPE}" = "${_policytype}" ]; then 
+    %{_sbindir}/semodule -n -X %{!-p:200}%{-p*} -s ${_policytype} -r %* &> /dev/null || : 
+    if %{_sbindir}/selinuxenabled; then 
+      if [ -z "${TRANSACTIONAL_UPDATE}" ]; then 
+        %{_sbindir}/load_policy || : 
+      fi 
+    fi 
+  fi 
+fi 
+%{nil}
+-13: selinux_relabel_post("s:")	
+if [ -e /etc/selinux/config ]; then 
+  . /etc/selinux/config 
+fi 
+_policytype=%{-s*} 
+if [ -z "${_policytype}" ]; then 
+  _policytype="targeted" 
+fi 
+if %{_sbindir}/selinuxenabled && [ "${SELINUXTYPE}" = "${_policytype}" ]; then 
+   if [ -f %{_file_context_file_pre} ]; then 
+     if [ -z "${TRANSACTIONAL_UPDATE}" ]; then 
+       %{_sbindir}/fixfiles -C %{_file_context_file_pre} restore &> /dev/null 
+       rm -f %{_file_context_file_pre} 
+     else 
+       touch /etc/selinux/.autorelabel 
+     fi 
+   fi 
+fi 
+%{nil}
+-13: selinux_relabel_pre("s:")	
+if %{_sbindir}/selinuxenabled; then 
+  if [ -e /etc/selinux/config ]; then 
+    . /etc/selinux/config 
+  fi 
+  _policytype=%{-s*} 
+  if [ -z "${_policytype}" ]; then 
+    _policytype="targeted" 
+  fi 
+  if [ "${SELINUXTYPE}" = "${_policytype}" ]; then 
+    mkdir -p $(dirname %{_file_context_file_pre}) 
+    [ -f %{_file_context_file_pre} ] || cp -f %{_file_context_file} %{_file_context_file_pre} 
+  fi 
+fi 
+%{nil}
+-13: selinux_requires	
+Requires: selinux-policy >= %{_selinux_policy_version} 
+BuildRequires: pkgconfig(systemd) 
+BuildRequires: selinux-policy 
+BuildRequires: selinux-policy-devel 
+Requires(post): selinux-policy-base >= %{_selinux_policy_version} 
+Requires(post): libselinux-utils 
+Requires(post): policycoreutils 
+%if 0%{?fedora} || 0%{?rhel} > 7 || 0%{suse_version} > 1500
+Requires(post): policycoreutils-python-utils 
+%else 
+Requires(post): policycoreutils-python 
+%endif 
+%{nil}
+-13: selinux_set_booleans("s:")	
+if [ -e /etc/selinux/config ]; then 
+  . /etc/selinux/config 
+fi 
+_policytype=%{-s*} 
+if [ -z "${_policytype}" ]; then 
+  _policytype="targeted" 
+fi 
+if [ -d "%{_selinux_store_policy_path}" ]; then 
+  LOCAL_MODIFICATIONS=$(%{_sbindir}/semanage boolean -E) 
+  if [ ! -f %_file_custom_defined_booleans ]; then 
+      /bin/echo "# This file is managed by macros.selinux-policy. Do not edit it manually" > %_file_custom_defined_booleans 
+  fi 
+  semanage_import='' 
+  for boolean in %*; do 
+      boolean_name=${boolean%=*} 
+      boolean_value=${boolean#*=} 
+      boolean_local_string=$(grep "$boolean_name$" <<<$LOCAL_MODIFICATIONS) 
+      if [ -n "$boolean_local_string" ]; then 
+          semanage_import="${semanage_import}\nboolean -m -$boolean_value $boolean_name" 
+          boolean_customized_string=$(grep "$boolean_name$" %_file_custom_defined_booleans | tail -n 1) 
+          if [ -n "$boolean_customized_string" ]; then 
+              /bin/echo $boolean_customized_string >> %_file_custom_defined_booleans 
+          else 
+              /bin/echo $boolean_local_string >> %_file_custom_defined_booleans 
+          fi 
+      else 
+          semanage_import="${semanage_import}\nboolean -m -$boolean_value $boolean_name" 
+          boolean_default_value=$(LC_ALL=C %{_sbindir}/semanage boolean -l | grep "^$boolean_name " | sed 's/[^(]*([^,]*, *\(on\|off\).*/\1/') 
+          /bin/echo "boolean -m --$boolean_default_value $boolean_name" >> %_file_custom_defined_booleans 
+      fi 
+  done; 
+  if %{_sbindir}/selinuxenabled && [ "${SELINUXTYPE}" = "${_policytype}" ]; then 
+      /bin/echo -e "$semanage_import" | %{_sbindir}/semanage import -S "${_policytype}" 
+  else 
+      /bin/echo -e "$semanage_import" | %{_sbindir}/semanage import -S "${_policytype}" -N 
+  fi 
+fi 
+%{nil}
+-13: selinux_unset_booleans("s:")	
+if [ -e /etc/selinux/config ]; then 
+  . /etc/selinux/config 
+fi 
+_policytype=%{-s*} 
+if [ -z "${_policytype}" ]; then 
+  _policytype="targeted" 
+fi 
+if [ -d "%{_selinux_store_policy_path}" ]; then 
+  semanage_import='' 
+  for boolean in %*; do 
+      boolean_name=${boolean%=*} 
+      boolean_customized_string=$(grep "$boolean_name$" %_file_custom_defined_booleans | tail -n 1) 
+      if [ -n "$boolean_customized_string" ]; then 
+          awk "/$boolean_customized_string/ && !f{f=1; next} 1" %_file_custom_defined_booleans > %_file_custom_defined_booleans_tmp && mv %_file_custom_defined_booleans_tmp %_file_custom_defined_booleans 
+          if ! grep -q "$boolean_name$" %_file_custom_defined_booleans; then 
+              semanage_import="${semanage_import}\n${boolean_customized_string}" 
+          fi 
+      fi 
+  done; 
+  if %{_sbindir}/selinuxenabled && [ "${SELINUXTYPE}" = "${_policytype}" ]; then 
+      /bin/echo -e "$semanage_import" | %{_sbindir}/semanage import -S "${_policytype}" 
+  else 
+      /bin/echo -e "$semanage_import" | %{_sbindir}/semanage import -S "${_policytype}" -N 
+  fi 
+fi 
+%{nil}
+-13: service_add_post	
+%{expand:%%{?__systemd_someargs_%#:%%__systemd_someargs_%# service_add_post}}	
+if [ -x /usr/lib/systemd/systemd-update-helper ]; then				
+	/usr/lib/systemd/systemd-update-helper install-system-units %{?*} || :	
+fi										
+%{nil}
+-13: service_add_pre	
+%{expand:%%{?__systemd_someargs_%#:%%__systemd_someargs_%# service_add_pre}}	
+if [ -x /usr/lib/systemd/systemd-update-helper ]; then				
+	/usr/lib/systemd/systemd-update-helper mark-install-system-units %{?*} || : 
+fi										
+%{nil}
+-13: service_del_postun	
+%{expand:%%{?__systemd_someargs_%#:%%__systemd_someargs_%# service_del_postun}}	
+if [ $1 -ge 1 ] && [ -x /usr/lib/systemd/systemd-update-helper ]; then		
+	# Package upgrade, not uninstall					
+	DISABLE_RESTART_ON_UPDATE=no						
+	[ -e /etc/sysconfig/services ] && . /etc/sysconfig/services || :	
+										
+	case "$DISABLE_RESTART_ON_UPDATE" in					
+	yes|1)	;;								
+	*)	/usr/lib/systemd/systemd-update-helper mark-restart-system-units %{?*} || : 
+	esac									
+fi										
+%{nil}
+-13: service_del_postun_with_restart	
+%{expand:%%{?__systemd_someargs_%#:%%__systemd_someargs_%# service_del_postun_with_restart}} 
+if [ $1 -ge 1 ] && [ -x /usr/lib/systemd/systemd-update-helper ]; then		
+	# Package upgrade, not uninstall					
+	/usr/lib/systemd/systemd-update-helper mark-restart-system-units %{?*} || : 
+fi										
+%{nil}
+-13: service_del_postun_without_restart	
+%{expand:%%{?__systemd_someargs_%#:%%__systemd_someargs_%# service_del_postun_without_restart}} 
+:										
+%{nil}
+-13: service_del_preun	
+%{expand:%%{?__systemd_someargs_%#:%%__systemd_someargs_%# service_del_preun}}	
+if [ $1 -eq 0 ] && [ -x /usr/lib/systemd/systemd-update-helper ]; then		
+	# Package removal, not upgrade						
+	/usr/lib/systemd/systemd-update-helper remove-system-units %{?*} || :	
+fi										
+%{nil}
+-13: set_build_flags	
+  CONFIG_SHELL="${CONFIG_SHELL:-/usr/bin/bash}" ; export CONFIG_SHELL ; 
+  CFLAGS="${CFLAGS:-%{?build_cflags}}" ; export CFLAGS ; 
+  CXXFLAGS="${CXXFLAGS:-%{?build_cxxflags}}" ; export CXXFLAGS ; 
+  FFLAGS="${FFLAGS:-%{?build_fflags}}" ; export FFLAGS ; 
+  FCFLAGS="${FCFLAGS:-%{?build_fflags}}" ; export FCFLAGS ; 
+  LDFLAGS="${LDFLAGS:-%{?build_ldflags}}" ; export LDFLAGS
+-13: set_gem_binary	
+  %if "%{?gem_binary}" == "" 
+  %global gem_binary %(/usr/bin/ruby-find-versioned gem|head -n1) 
+  %endif 
+  %if "%{?gem_binary}" == "" 
+  echo "no gem binary found. Exiting." 
+  exit 1 
+  %endif 
+%{nil}
+-13: set_permissions(f:)	
+   if [ -x /usr/bin/permctl ]; then 
+     /usr/bin/permctl -n --set --system %{**} || : 
+   fi 
+   %nil
+-20: shescape	<builtin>
+-20: shrink	<builtin>
+-13: sles_version	0
+-13: source_date_epoch_from_changelog	0
+-13: sources	%{lua: for i, s in ipairs(sources) do 
+  print(macros.shescape({s}).." ") end}
+-13: sparc	sparc sparcv8 sparcv9 sparcv9v sparc64 sparc64v
+-13: stop_on_removal	%{expand:%%service_del_preun %{?**}}
+-20: sub	<builtin>
+-20: suffix	<builtin>
+-13: supplements_kernel_module	
+    %{expand:%(if ! rpm -q kernel-syms > /dev/null; then echo "%fail Please add the kernel-syms package to BuildRequires"; fi)}
+-13: suse_check	%{nil}
+-13: suse_install_update_message	
+    install -D -m 644 %1 %buildroot/var/adm/update-messages/%{name}-%{version}-%{release}-%(basename %1).txt 
+%nil
+-13: suse_install_update_script	
+     install -D -m 755 %1 %buildroot/var/adm/update-scripts/%{name}-%{version}-%{release}-%(basename %1).txt 
+%nil
+-13: suse_update_libdir	
+   if [ %_lib != lib ]; then 
+     for file in %{?*} ; do 
+        [ ! -e $file ] && echo "Error:  $file does not exist!" && exit -1 
+        [ -e $file.nolib64 ] && echo "Error:  $file.nolib64 already exists!" && exit -1 
+        cp $file $file.nolib64 
+        echo "patching $file" 
+        sed -e "s,/lib\>,/%_lib,g" $file.nolib64 | sed -e "s,/%_lib/cpp,/lib/cpp,; s,/usr/%_lib/perl,/usr/lib/perl, ; s,/%_lib\([$-]\),/lib\1,g" > $file 
+	diff -u $file.nolib64 $file 
+        rm -f $file.nolib64 
+     done; 
+   fi ;
+-13: suse_version	1600
+-13: suseconfig_fonts_prereq	perl aaa_base
+-13: sysc_fillup	
+    if [ -x /bin/fillup ] ; then 
+	if [ -f $SYSC_TEMPLATE ] ; then 
+	    echo "Updating /etc/sysconfig/$SD_NAME$PNAME ..." 
+	    mkdir -p /etc/sysconfig/$SD_NAME 
+	    touch /etc/sysconfig/$SD_NAME$PNAME 
+	    /bin/fillup -q /etc/sysconfig/$SD_NAME$PNAME $SYSC_TEMPLATE 
+	fi 
+    else 
+	echo "ERROR: fillup not found. This should not happen. Please compare" 
+	echo "/etc/sysconfig/$PNAME and $TEMPLATE_DIR/sysconfig.$PNAME and" 
+	echo "update by hand." 
+    fi
+-13: sysctl_apply	
+%{expand:%%{?__systemd_someargs_%#:%%__systemd_someargs_%# sysctl_apply}}	
+:										
+%{nil}
+-13: systemd_ordering	
+OrderWithRequires(pre): systemd 
+OrderWithRequires(post): systemd 
+OrderWithRequires(preun): systemd 
+OrderWithRequires(postun): systemd 
+Suggests: systemd 
+%{nil}
+-13: systemd_post	%{expand::%%service_add_post %{?**}}
+-13: systemd_postun	%{expand::%%service_del_postun_without_restart %{?**}}
+-13: systemd_postun_with_restart	%{expand::%%service_del_postun_with_restart %{?**}}
+-13: systemd_pre	%{expand::%%service_add_pre %{?**}}
+-13: systemd_preun	%{expand::%%service_del_preun %{?**}}
+-13: systemd_requires	
+Requires(pre): systemd 
+Requires(post): systemd 
+Requires(preun): systemd 
+Requires(postun): systemd 
+%{nil}
+-13: systemd_user_post	
+%{expand:%%{?__systemd_someargs_%#:%%__systemd_someargs_%# systemd_user_post}}	
+if [ -x /usr/lib/systemd/systemd-update-helper ]; then				
+	/usr/lib/systemd/systemd-update-helper install-user-units %{?*} || :	
+fi										
+%{nil}
+-13: systemd_user_postun	
+%{expand:%%{?__systemd_someargs_%#:%%__systemd_someargs_%# systemd_user_postun}} 
+:										
+%{nil}
+-13: systemd_user_postun_with_restart	
+%{expand:%%{?__systemd_someargs_%#:%%__systemd_someargs_%# systemd_user_postun_with_restart}} 
+if [ $1 -ge 1 ] && [ -x /usr/lib/systemd/systemd-update-helper ]; then		
+	# Package upgrade, not uninstall					
+	/usr/lib/systemd/systemd-update-helper mark-restart-user-units %{?*} || : 
+fi										
+%{nil}
+-13: systemd_user_pre	
+%{expand:%%{?__systemd_someargs_%#:%%__systemd_someargs_%# systemd_user_pre}}	
+if [ -x /usr/lib/systemd/systemd-update-helper ]; then				
+	/usr/lib/systemd/systemd-update-helper mark-install-user-units %{?*} || : 
+fi										
+%{nil}
+-13: systemd_user_preun	
+%{expand:%%{?__systemd_someargs_%#:%%__systemd_someargs_%# systemd_user_preun}}	
+if [ $1 -eq 0 ] && [ -x /usr/lib/systemd/systemd-update-helper ]; then		
+	# Package removal, not upgrade						
+	/usr/lib/systemd/systemd-update-helper remove-user-units %{?*} || :	
+fi										
+%{nil}
+-13: sysusers_create	
+%{expand:%%{?__systemd_someargs_%#:%%__systemd_someargs_%# sysusers_create}}	
+:										
+%{nil}
+-13: sysusers_create_package	
+%{expand:%%{?!__systemd_twoargs_%#:%%{error:The %%%%sysusers_create_package macro requires two arguments}}} 
+[ -x /usr/bin/systemd-sysusers ] && /usr/bin/systemd-sysusers --replace=%_sysusersdir/%1.conf - <<SYSTEMD_INLINE_EOF || : 
+%(cat %2) 
+SYSTEMD_INLINE_EOF
+%{nil}
+-13: tmpfiles_create	
+%{expand:%%{?__systemd_someargs_%#:%%__systemd_someargs_%# tmpfiles_create}}	
+:										
+%{nil}
+-20: trace	<builtin>
+-20: u2p	<builtin>
+-13: udev_hwdb_update	:%{nil}
+-13: udev_rules_update	:%{nil}
+-13: udev_trigger_with_reload(-)	
+if [ -e /run/udev/control ]; then						
+	/usr/bin/udevadm control --reload && /usr/bin/udevadm trigger %{?*} || : 
+fi										
+%{nil}
+-13: ul_version	0
+-20: uncompress	<builtin>
+-20: undefine	<builtin>
+-13: undefined	%{expand:%%{?%{1}:0}%%{!?%{1}:1}}
+-20: upper	<builtin>
+-20: url2path	<builtin>
+-13: use_source_date_epoch_as_buildtime	0
+-13: user_group_add	
+getent group %{1} >/dev/null || /usr/sbin/groupadd -r %{1} 
+getent passwd %{1} >/dev/null || /usr/sbin/useradd -r -g %{1} -d %{2} -s %{3} -c %{4} %{1} 
+%{nil}
+-20: verbose	<builtin>
+-13: verify_permissions(e:f:)	
+   /usr/bin/permctl -n --warn --system %{**} 1>&2 
+   %nil
+-20: warn	<builtin>
+-13: with	%{expand:%%{?with_%{1}:1}%%{!?with_%{1}:0}}
+-13: without	%{expand:%%{?with_%{1}:0}%%{!?with_%{1}:1}}
+-13: x86_64	x86_64 x86_64_v2 x86_64_v3 x86_64_v4 amd64 em64t
+======================== active 610 empty 0

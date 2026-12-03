@@ -209,6 +209,7 @@ func (s *SSHPublicTestSuite) TestCollect() {
 		commands     sourcetest.Commands
 		nilExec      bool
 		cancel       bool
+		host         string // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
 		{
@@ -1028,11 +1029,153 @@ func (s *SSHPublicTestSuite) TestCollect() {
 				s.Equal(0, info.Keys[0].KeyLength)
 			},
 		},
+		{
+			// The capture replaced each key with a placeholder of the same
+			// type and length. The fingerprints are the SHA-256 of those.
+			name:    "ubuntu-24.04: the real host keys and authorized_keys",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*gohaisssh.Info)
+				s.Equal([]gohaisssh.HostKey{
+					{
+						Type:              "ssh-rsa",
+						FingerprintSHA256: "SHA256:AbJMLrZ6SsSwmHWTeMwxg3rccdPROrPlzyAloouyZhg",
+						KeyLength:         3072,
+					},
+					{
+						Type:              "ecdsa-sha2-nistp256",
+						FingerprintSHA256: "SHA256:qKoCu0UHbqA2ZWNJD+B0fprgjFYEH2udIxNl9qSmZ6g",
+						KeyLength:         256,
+					},
+					{
+						Type:              "ssh-ed25519",
+						FingerprintSHA256: "SHA256:yKxrT8sK9Apu0Hf9kQhjtVkcOq9WLX1sg6EvjvWyrzo",
+						KeyLength:         256,
+					},
+				}, info.Keys)
+				// Only the lab user has a key; root's file is empty.
+				s.Len(info.AuthorizedKeys, 1)
+				s.Require().Len(info.AuthorizedKeys["redacted1"], 1)
+				key := info.AuthorizedKeys["redacted1"][0]
+				s.Equal("ssh-ed25519", key.Type)
+				s.Equal("SHA256:YoqGo9EKu2/+CFW6whhz3qZhYSdHAgddYex7Nov1VBo", key.FingerprintSHA256)
+				s.Equal("user2@host.example", key.Comment)
+			},
+		},
+		{
+			// The capture replaced each key with a placeholder of the same
+			// type and length. The fingerprints are the SHA-256 of those.
+			name:    "debian-13: the real host keys and authorized_keys",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*gohaisssh.Info)
+				s.Equal([]gohaisssh.HostKey{
+					{
+						Type:              "ssh-rsa",
+						FingerprintSHA256: "SHA256:AbJMLrZ6SsSwmHWTeMwxg3rccdPROrPlzyAloouyZhg",
+						KeyLength:         3072,
+					},
+					{
+						Type:              "ecdsa-sha2-nistp256",
+						FingerprintSHA256: "SHA256:qKoCu0UHbqA2ZWNJD+B0fprgjFYEH2udIxNl9qSmZ6g",
+						KeyLength:         256,
+					},
+					{
+						Type:              "ssh-ed25519",
+						FingerprintSHA256: "SHA256:yKxrT8sK9Apu0Hf9kQhjtVkcOq9WLX1sg6EvjvWyrzo",
+						KeyLength:         256,
+					},
+				}, info.Keys)
+				// Only the lab user has a key; root's file is empty.
+				s.Len(info.AuthorizedKeys, 1)
+				s.Require().Len(info.AuthorizedKeys["redacted1"], 1)
+				key := info.AuthorizedKeys["redacted1"][0]
+				s.Equal("ssh-ed25519", key.Type)
+				s.Equal("SHA256:YoqGo9EKu2/+CFW6whhz3qZhYSdHAgddYex7Nov1VBo", key.FingerprintSHA256)
+				s.Equal("user2@host.example", key.Comment)
+			},
+		},
+		{
+			// The capture replaced each key with a placeholder of the same
+			// type and length. The fingerprints are the SHA-256 of those.
+			name:    "fedora-42: the real host keys and authorized_keys",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*gohaisssh.Info)
+				s.Equal([]gohaisssh.HostKey{
+					{
+						Type:              "ssh-rsa",
+						FingerprintSHA256: "SHA256:AbJMLrZ6SsSwmHWTeMwxg3rccdPROrPlzyAloouyZhg",
+						KeyLength:         3072,
+					},
+					{
+						Type:              "ecdsa-sha2-nistp256",
+						FingerprintSHA256: "SHA256:qKoCu0UHbqA2ZWNJD+B0fprgjFYEH2udIxNl9qSmZ6g",
+						KeyLength:         256,
+					},
+					{
+						Type:              "ssh-ed25519",
+						FingerprintSHA256: "SHA256:yKxrT8sK9Apu0Hf9kQhjtVkcOq9WLX1sg6EvjvWyrzo",
+						KeyLength:         256,
+					},
+				}, info.Keys)
+				// Only the lab user has a key; root's file is empty.
+				s.Len(info.AuthorizedKeys, 1)
+				s.Require().Len(info.AuthorizedKeys["redacted1"], 1)
+				key := info.AuthorizedKeys["redacted1"][0]
+				s.Equal("ssh-ed25519", key.Type)
+				s.Equal("SHA256:YoqGo9EKu2/+CFW6whhz3qZhYSdHAgddYex7Nov1VBo", key.FingerprintSHA256)
+				s.Equal("user2@host.example", key.Comment)
+			},
+		},
+		{
+			// The capture replaced each key with a placeholder of the same
+			// type and length. The fingerprints are the SHA-256 of those.
+			name:    "opensuse-leap-16.0: the real host keys and authorized_keys",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*gohaisssh.Info)
+				s.Equal([]gohaisssh.HostKey{
+					{
+						Type:              "ssh-rsa",
+						FingerprintSHA256: "SHA256:AbJMLrZ6SsSwmHWTeMwxg3rccdPROrPlzyAloouyZhg",
+						KeyLength:         3072,
+					},
+					{
+						Type:              "ecdsa-sha2-nistp256",
+						FingerprintSHA256: "SHA256:qKoCu0UHbqA2ZWNJD+B0fprgjFYEH2udIxNl9qSmZ6g",
+						KeyLength:         256,
+					},
+					{
+						Type:              "ssh-ed25519",
+						FingerprintSHA256: "SHA256:yKxrT8sK9Apu0Hf9kQhjtVkcOq9WLX1sg6EvjvWyrzo",
+						KeyLength:         256,
+					},
+				}, info.Keys)
+				// Only the lab user has a key; root's file is empty.
+				s.Len(info.AuthorizedKeys, 1)
+				s.Require().Len(info.AuthorizedKeys["redacted1"], 1)
+				key := info.AuthorizedKeys["redacted1"][0]
+				s.Equal("ssh-ed25519", key.Type)
+				s.Equal("SHA256:YoqGo9EKu2/+CFW6whhz3qZhYSdHAgddYex7Nov1VBo", key.FingerprintSHA256)
+				s.Equal("user2@host.example", key.Comment)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c gohaisssh.Collector
 			switch tt.variant {
+			case "host":
+				c = gohaisssh.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				var exec source.Runner = tt.commands.Mock(s.T())
 				if tt.nilExec {

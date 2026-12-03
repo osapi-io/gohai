@@ -125,6 +125,7 @@ func (s *ShellsPublicTestSuite) TestCollect() {
 		name         string
 		variant      string
 		setupFS      func() avfs.VFS
+		host         string // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
 		{
@@ -268,11 +269,119 @@ func (s *ShellsPublicTestSuite) TestCollect() {
 				s.Equal([]string{}, info.Paths)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real /etc/shells",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&shells.Info{Paths: []string{
+					"/bin/sh",
+					"/usr/bin/sh",
+					"/bin/bash",
+					"/usr/bin/bash",
+					"/bin/rbash",
+					"/usr/bin/rbash",
+					"/usr/bin/dash",
+					"/usr/bin/screen",
+					"/usr/bin/tmux",
+				}}, got)
+			},
+		},
+		{
+			name:    "debian-13: the real /etc/shells",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&shells.Info{Paths: []string{
+					"/bin/sh",
+					"/usr/bin/sh",
+					"/bin/bash",
+					"/usr/bin/bash",
+					"/bin/rbash",
+					"/usr/bin/rbash",
+					"/usr/bin/dash",
+					"/usr/bin/screen",
+				}}, got)
+			},
+		},
+		{
+			name:    "fedora-42: the real /etc/shells",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&shells.Info{Paths: []string{
+					"/bin/sh",
+					"/bin/bash",
+					"/usr/bin/sh",
+					"/usr/bin/bash",
+				}}, got)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real /etc/shells",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&shells.Info{Paths: []string{
+					"/bin/ash",
+					"/bin/bash",
+					"/bin/csh",
+					"/bin/dash",
+					"/bin/false",
+					"/bin/ksh",
+					"/bin/ksh93",
+					"/bin/mksh",
+					"/bin/pdksh",
+					"/bin/sh",
+					"/bin/tcsh",
+					"/bin/true",
+					"/bin/zsh",
+					"/usr/bin/csh",
+					"/usr/bin/dash",
+					"/usr/bin/ksh",
+					"/usr/bin/ksh93",
+					"/usr/bin/mksh",
+					"/usr/bin/passwd",
+					"/usr/bin/pdksh",
+					"/usr/bin/bash",
+					"/usr/bin/tcsh",
+					"/usr/bin/zsh",
+					"/usr/bin/fish",
+					"/usr/bin/scsh",
+					"/usr/bin/rash",
+					"/usr/bin/nu",
+				}}, got)
+			},
+		},
+		{
+			name:    "macos-26.5: the real /etc/shells",
+			variant: "host",
+			host:    "testdata/macos-26.5",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&shells.Info{Paths: []string{
+					"/bin/bash",
+					"/bin/csh",
+					"/bin/dash",
+					"/bin/ksh",
+					"/bin/sh",
+					"/bin/tcsh",
+					"/bin/zsh",
+					"/home/user1/.homebrew/bin/zsh",
+				}}, got)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c shells.Collector
 			switch tt.variant {
+			case "host":
+				c = shells.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				c = &shells.Linux{FS: tt.setupFS()}
 			case "darwin":

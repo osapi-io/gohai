@@ -159,6 +159,7 @@ func (s *SessionsPublicTestSuite) TestCollect() {
 		exec         func(*testing.T) source.Runner
 		files        map[string]string
 		dirs         []string
+		host         string // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
 		{
@@ -372,6 +373,62 @@ func (s *SessionsPublicTestSuite) TestCollect() {
 				s.ErrorContains(err, "read /var/run/utmpx")
 			},
 		},
+		{
+			// The capture's own ssh login, as loginctl lists it.
+			name:    "ubuntu-24.04: the real loginctl list-sessions",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Contains(got.(*sessions.Info).LoggedIn, sessions.Session{
+					SessionID: "1136",
+					UID:       "1000",
+					User:      "redacted1",
+				})
+			},
+		},
+		{
+			// The capture's own ssh login, as loginctl lists it.
+			name:    "debian-13: the real loginctl list-sessions",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Contains(got.(*sessions.Info).LoggedIn, sessions.Session{
+					SessionID: "100",
+					UID:       "1000",
+					User:      "redacted1",
+				})
+			},
+		},
+		{
+			// The capture's own ssh login, as loginctl lists it.
+			name:    "fedora-42: the real loginctl list-sessions",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Contains(got.(*sessions.Info).LoggedIn, sessions.Session{
+					SessionID: "128",
+					UID:       "1000",
+					User:      "redacted1",
+				})
+			},
+		},
+		{
+			// The capture's own ssh login, as loginctl lists it.
+			name:    "opensuse-leap-16.0: the real loginctl list-sessions",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Contains(got.(*sessions.Info).LoggedIn, sessions.Session{
+					SessionID: "109",
+					UID:       "1000",
+					User:      "redacted1",
+				})
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
@@ -381,6 +438,8 @@ func (s *SessionsPublicTestSuite) TestCollect() {
 			}
 			var c sessions.Collector
 			switch tt.variant {
+			case "host":
+				c = sessions.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				c = &sessions.Linux{Exec: tt.exec(s.T()), FS: fs}
 			case "darwin":
