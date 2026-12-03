@@ -27,6 +27,7 @@ import (
 	"bufio"
 	"bytes"
 	"compress/gzip"
+	"fmt"
 	"io"
 	"path"
 	"slices"
@@ -196,14 +197,17 @@ func name(
 }
 
 // List is each device of /sys/bus/pci/devices, in address order. An entry
-// that is not a PCI address or has no modalias is left out.
+// that is not a PCI address or has no modalias is left out. A directory
+// that cannot be read is an error, and a host with no such directory gives
+// one that wraps fs.ErrNotExist, so that a caller can tell no PCI bus from
+// a bus it cannot read.
 func List(
 	fs avfs.VFS,
 	db *DB,
-) []Device {
+) ([]Device, error) {
 	entries, err := fs.ReadDir(devicesDir)
 	if err != nil {
-		return nil
+		return nil, fmt.Errorf("read %s: %w", devicesDir, err)
 	}
 	var out []Device
 	for _, e := range entries {
@@ -213,7 +217,7 @@ func List(
 	}
 	slices.SortFunc(out, func(a, b Device) int { return strings.Compare(a.Address, b.Address) })
 
-	return out
+	return out, nil
 }
 
 // Read is the device at a PCI address. Its IDs come from the modalias,
