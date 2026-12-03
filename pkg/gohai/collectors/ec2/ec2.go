@@ -269,7 +269,7 @@ type NetworkInterface struct {
 type IAMInstanceInfo struct {
 	Code               string `json:"code,omitempty"`
 	LastUpdated        string `json:"last_updated,omitempty"`
-	InstanceProfileArn string `json:"instance_profile_arn,omitempty"`
+	InstanceProfileARN string `json:"instance_profile_arn,omitempty"`
 	InstanceProfileID  string `json:"instance_profile_id,omitempty"`
 }
 
@@ -285,7 +285,7 @@ type identityDoc struct {
 type rawIAMInfo struct {
 	Code               string `json:"Code"`
 	LastUpdated        string `json:"LastUpdated"`
-	InstanceProfileArn string `json:"InstanceProfileArn"`
+	InstanceProfileARN string `json:"InstanceProfileArn"`
 	InstanceProfileID  string `json:"InstanceProfileId"`
 }
 
@@ -431,7 +431,7 @@ func (c *Metadata) Collect(
 			info.IAMInfo = &IAMInstanceInfo{
 				Code:               iam.Code,
 				LastUpdated:        iam.LastUpdated,
-				InstanceProfileArn: iam.InstanceProfileArn,
+				InstanceProfileARN: iam.InstanceProfileARN,
 				InstanceProfileID:  iam.InstanceProfileID,
 			}
 		}

@@ -155,15 +155,15 @@ func (m *metadata) RoundTrip(
 	}, nil
 }
 
-type GcePublicTestSuite struct {
+type GCEPublicTestSuite struct {
 	suite.Suite
 }
 
-func TestGcePublicTestSuite(t *testing.T) {
-	suite.Run(t, new(GcePublicTestSuite))
+func TestGCEPublicTestSuite(t *testing.T) {
+	suite.Run(t, new(GCEPublicTestSuite))
 }
 
-func (s *GcePublicTestSuite) TestNew() {
+func (s *GCEPublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
 		validateFunc func(gce.Collector)
@@ -185,7 +185,7 @@ func (s *GcePublicTestSuite) TestNew() {
 	}
 }
 
-func (s *GcePublicTestSuite) TestCollect() {
+func (s *GCEPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
 		meta         *metadata

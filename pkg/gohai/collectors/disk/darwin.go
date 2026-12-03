@@ -54,7 +54,7 @@ func NewDarwin() *Darwin {
 }
 
 // Collect returns per-device I/O counters. The times are in
-// milliseconds, and IoTime is the read and the write time.
+// milliseconds, and IOTime is the read and the write time.
 func (d *Darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
@@ -96,7 +96,7 @@ func (d *Darwin) Collect(
 				WriteBytes: stats["Bytes (Write)"],
 				ReadTime:   read,
 				WriteTime:  write,
-				IoTime:     read + write,
+				IOTime:     read + write,
 			}
 		default:
 			if m := bsdNameRE.FindStringSubmatch(line); m != nil && cur != nil {

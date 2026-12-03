@@ -70,7 +70,7 @@ type Cloud struct {
 //	}
 //	switch cloud.Name {
 //	case gohai.CloudAWS:
-//	    arn := facts.EC2.IAMInfo.InstanceProfileArn
+//	    arn := facts.EC2.IAMInfo.InstanceProfileARN
 //	case gohai.CloudGCE:
 //	    project := facts.GCE.ProjectID
 //	case gohai.CloudAzure:

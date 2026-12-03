@@ -61,8 +61,8 @@ type Info struct {
 	CacheSize       int32             `json:"cache_size,omitempty"` // KB, of the first logical CPU in /proc/cpuinfo
 	Flags           []string          `json:"flags,omitempty"`
 	Caches          *Caches           `json:"caches,omitempty"`           // per-level sizes from lscpu (Linux)
-	NumaNodes       map[int][]int     `json:"numa_nodes,omitempty"`       // node id → CPU indices (Linux)
-	NumaNodesCount  int               `json:"numa_nodes_count,omitempty"` // NUMA node count from "NUMA node(s):" line
+	NUMANodes       map[int][]int     `json:"numa_nodes,omitempty"`       // node id → CPU indices (Linux)
+	NUMANodesCount  int               `json:"numa_nodes_count,omitempty"` // NUMA node count from "NUMA node(s):" line
 	Vulnerabilities map[string]string `json:"vulnerabilities,omitempty"`  // mitigation → status (Linux)
 
 	// CPU availability (Linux, from lscpu).
@@ -459,7 +459,7 @@ func parseCPURange(
 }
 
 // applyLscpuToInfo merges a parsed lscpu summary into the Info built
-// from /proc/cpuinfo. Caches and NumaNodes are always surfaced when
+// from /proc/cpuinfo. Caches and NUMANodes are always surfaced when
 // lscpu provides them. The model name fills one that /proc/cpuinfo does
 // not have, as on arm64. The physical cores are Socket(s) times Core(s)
 // per socket when lscpu gives both. On s390x and ppc64le, where
@@ -474,10 +474,10 @@ func applyLscpuToInfo(
 		info.Caches = &c
 	}
 	if len(s.numaNodes) > 0 {
-		info.NumaNodes = s.numaNodes
+		info.NUMANodes = s.numaNodes
 	}
 	if s.numaNodesCount > 0 {
-		info.NumaNodesCount = s.numaNodesCount
+		info.NUMANodesCount = s.numaNodesCount
 	}
 	if s.cpusOnline > 0 {
 		info.Online = s.cpusOnline

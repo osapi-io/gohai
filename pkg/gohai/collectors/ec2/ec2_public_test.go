@@ -393,7 +393,7 @@ func (s *EC2PublicTestSuite) TestCollect() {
 				s.Require().NotNil(info.IAMInfo)
 				s.Equal(
 					"arn:aws:iam::123456789012:instance-profile/web",
-					info.IAMInfo.InstanceProfileArn,
+					info.IAMInfo.InstanceProfileARN,
 				)
 				// The user-data is a secret: the facts leave it out.
 				facts, err := json.Marshal(info)

@@ -43,7 +43,7 @@ type Device struct {
 	WriteBytes uint64 `json:"write_bytes"`
 	ReadTime   uint64 `json:"read_time,omitempty"`
 	WriteTime  uint64 `json:"write_time,omitempty"`
-	IoTime     uint64 `json:"io_time,omitempty"`
+	IOTime     uint64 `json:"io_time,omitempty"`
 }
 
 // Collector is the public interface every disk variant satisfies.
