@@ -205,8 +205,10 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 				"/proc/13/stat":   "13 (agetty) S 1 13 13 1088\n", // 4:64
 				"/proc/14/stat":   "14 (sh) S 1 14 14 1281\n",     // 5:1
 				"/proc/15/stat":   "15 (cron) S 1 15 15 0\n",
+				// 136:300; minor 300 needs the bits above bit 19.
+				"/proc/16/stat": "16 (ssh) S 1 16 16 1083436\n",
 			},
-			want: &process.Info{Count: 6, Processes: []process.Process{
+			want: &process.Info{Count: 7, Processes: []process.Process{
 				{
 					PID:       10,
 					Name:      "bash",
@@ -221,6 +223,7 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 				{PID: 13, Name: "agetty", State: "sleep", ParentPID: 1, TTY: "ttyS0"},
 				{PID: 14, Name: "sh", State: "sleep", ParentPID: 1},
 				{PID: 15, Name: "cron", State: "sleep", ParentPID: 1},
+				{PID: 16, Name: "ssh", State: "sleep", ParentPID: 1, TTY: "pts/300"},
 			}},
 		},
 		{
@@ -404,6 +407,8 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 			got, err := c.Collect(ctx, nil)
 			if tt.wantErr != "" {
 				s.ErrorContains(err, tt.wantErr)
+				// An error gives no snapshot.
+				s.Exactly(nil, got)
 
 				return
 			}
@@ -522,6 +527,7 @@ func (s *ProcessPublicTestSuite) TestRead() {
 			got, err := c.Read(context.Background(), 7)
 			if tt.wantErr != "" {
 				s.ErrorContains(err, tt.wantErr)
+				s.Nil(got)
 
 				return
 			}

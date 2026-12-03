@@ -124,7 +124,7 @@ func (s *MemoryPublicTestSuite) TestNew() {
 func (s *MemoryPublicTestSuite) TestCollect() {
 	const meminfo = `MemTotal:        1000 kB
 MemFree:          200 kB
-MemAvailable:     500 kB
+MemAvailable:     600 kB
 Buffers:           10 kB
 Cached:           100 kB
 SwapCached:         5 kB
@@ -133,7 +133,7 @@ Inactive:         150 kB
 Active(anon):     120 kB
 Inactive(anon):    30 kB
 Active(file):     180 kB
-Inactive(file):   120 kB
+Inactive(file):   121 kB
 Unevictable:        1 kB
 Dirty:              2 kB
 Writeback:          3 kB
@@ -141,10 +141,10 @@ WritebackTmp:       4 kB
 AnonPages:         50 kB
 Mapped:            60 kB
 Shmem:             70 kB
-KReclaimable:      40 kB
+KReclaimable:      41 kB
 Slab:              80 kB
 SReclaimable:      40 kB
-SUnreclaim:        40 kB
+SUnreclaim:        39 kB
 KernelStack:        6 kB
 PageTables:         7 kB
 NFS_Unstable:       8 kB
@@ -153,17 +153,17 @@ CommitLimit:      900 kB
 Committed_AS:     800 kB
 VmallocTotal:     100 kB
 VmallocUsed:       20 kB
-VmallocChunk:      30 kB
+VmallocChunk:      31 kB
 Percpu:            11 kB
 HighTotal:         12 kB
 HighFree:          13 kB
 LowTotal:          14 kB
 LowFree:           15 kB
 AnonHugePages:     16 kB
-HugePages_Total:     2
-HugePages_Free:      1
-HugePages_Rsvd:      0
-HugePages_Surp:      0
+HugePages_Total:     9
+HugePages_Free:      4
+HugePages_Rsvd:      2
+HugePages_Surp:      1
 Hugepagesize:    2048 kB
 Hugetlb:         4096 kB
 DirectMap4k:      100 kB
@@ -203,33 +203,62 @@ Pages bogus:                         lots.
 			variant: "linux",
 			files:   map[string]string{"/proc/meminfo": meminfo},
 			check: func(i *memory.Info) {
-				s.Equal(uint64(1000*kb), i.Total)
-				s.Equal(uint64(200*kb), i.Free)
-				s.Equal(uint64(500*kb), i.Available)
-				// Cached includes SReclaimable, as in gopsutil.
-				s.Equal(uint64(140*kb), i.Cached)
-				// Used is Total less Available.
-				s.Equal(uint64(500*kb), i.Used)
-				s.InDelta(50.0, i.UsedPercent, 0.001)
-				s.Equal(uint64(70*kb), i.Shared)
-				s.Equal(uint64(70*kb), i.Shmem)
-				s.Equal(uint64(120*kb), i.ActiveAnon)
-				s.Equal(uint64(800*kb), i.CommittedAS)
-				s.Equal(uint64(15*kb), i.LowFree)
-				s.Equal(&memory.Hugepages{
-					Total: 2, Free: 1, Size: 2048 * kb, AnonHugePages: 16 * kb, Hugetlb: 4096 * kb,
-				}, i.HugePages)
-				s.Equal(
-					&memory.DirectMap{Map4k: 100 * kb, Map2M: 200 * kb, Map1G: 300 * kb},
-					i.DirectMap,
-				)
-				s.Equal(&memory.Swap{
-					Total:       400 * kb,
-					Used:        300 * kb,
-					Free:        100 * kb,
-					UsedPercent: 75,
-					Cached:      5 * kb,
-				}, i.Swap)
+				// Each key has its own value, so a field that reads the
+				// wrong key fails. Cached includes SReclaimable, as in
+				// gopsutil, and Used is Total less Available.
+				s.Equal(&memory.Info{
+					Total:        1000 * kb,
+					Available:    600 * kb,
+					Used:         400 * kb,
+					UsedPercent:  40,
+					Free:         200 * kb,
+					Active:       300 * kb,
+					Inactive:     150 * kb,
+					ActiveAnon:   120 * kb,
+					InactiveAnon: 30 * kb,
+					ActiveFile:   180 * kb,
+					InactiveFile: 121 * kb,
+					Unevictable:  1 * kb,
+					Buffers:      10 * kb,
+					Cached:       140 * kb,
+					Dirty:        2 * kb,
+					WriteBack:    3 * kb,
+					WriteBackTmp: 4 * kb,
+					Shared:       70 * kb,
+					Mapped:       60 * kb,
+					Slab:         80 * kb,
+					SReclaimable: 40 * kb,
+					SUnreclaim:   39 * kb,
+					KReclaimable: 41 * kb,
+					PageTables:   7 * kb,
+					KernelStack:  6 * kb,
+					PerCPU:       11 * kb,
+					HighTotal:    12 * kb,
+					HighFree:     13 * kb,
+					LowTotal:     14 * kb,
+					LowFree:      15 * kb,
+					NFSUnstable:  8 * kb,
+					Bounce:       9 * kb,
+					AnonPages:    50 * kb,
+					Shmem:        70 * kb,
+					CommitLimit:  900 * kb,
+					CommittedAS:  800 * kb,
+					VmallocTotal: 100 * kb,
+					VmallocUsed:  20 * kb,
+					VmallocChunk: 31 * kb,
+					HugePages: &memory.Hugepages{
+						Total: 9, Free: 4, Reserved: 2, Surplus: 1, Size: 2048 * kb,
+						AnonHugePages: 16 * kb, Hugetlb: 4096 * kb,
+					},
+					DirectMap: &memory.DirectMap{Map4k: 100 * kb, Map2M: 200 * kb, Map1G: 300 * kb},
+					Swap: &memory.Swap{
+						Total:       400 * kb,
+						Used:        300 * kb,
+						Free:        100 * kb,
+						UsedPercent: 75,
+						Cached:      5 * kb,
+					},
+				}, i)
 			},
 		},
 		{
@@ -392,6 +421,8 @@ Pages bogus:                         lots.
 			got, err := c.Collect(context.Background(), nil)
 			if tt.wantErr != "" {
 				s.ErrorContains(err, tt.wantErr)
+				// An error gives no fact.
+				s.Exactly(nil, got)
 
 				return
 			}

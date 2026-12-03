@@ -151,7 +151,9 @@ func (s *OpenStackPublicTestSuite) TestCollect() {
 		passwdLines string // when non-empty, written before Collect
 		handler     http.HandlerFunc
 		closed      bool
-		maxRequests int // when non-zero, the most requests the walk may make
+		// requests, when non-zero, is the number of requests that the
+		// collector makes: the walk's, then one for meta_data.json.
+		requests int
 		// noFS builds the collector as a bare Metadata with no FS.
 		noFS         bool
 		validateFunc func(any, bool, error)
@@ -472,9 +474,10 @@ func (s *OpenStackPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:        "a directory that lists itself stops at the depth limit",
-			handler:     endlessTree("loop/\nleaf\n"),
-			maxRequests: 2*openstack.MaxWalkDepth + 2,
+			name:    "a directory that lists itself stops at the depth limit",
+			handler: endlessTree("loop/\nleaf\n"),
+			// A listing and a leaf at each depth the walk reads.
+			requests: 2*openstack.MaxWalkDepth + 1,
 			validateFunc: func(out any, _ bool, err error) {
 				s.Require().NoError(err)
 				s.NotNil(out)
@@ -485,16 +488,16 @@ func (s *OpenStackPublicTestSuite) TestCollect() {
 			handler: endlessTree(
 				"sub/\n" + strings.Repeat("leaf\n", openstack.MaxWalkRequests/4),
 			),
-			maxRequests: openstack.MaxWalkRequests + 2,
+			requests: openstack.MaxWalkRequests + 1,
 			validateFunc: func(out any, _ bool, err error) {
 				s.Require().NoError(err)
 				s.NotNil(out)
 			},
 		},
 		{
-			name:        "a directory with too many leaves stops at the request limit",
-			handler:     endlessTree(strings.Repeat("leaf\n", openstack.MaxWalkRequests+50)),
-			maxRequests: openstack.MaxWalkRequests + 2,
+			name:     "a directory with too many leaves stops at the request limit",
+			handler:  endlessTree(strings.Repeat("leaf\n", openstack.MaxWalkRequests+50)),
+			requests: openstack.MaxWalkRequests + 1,
 			validateFunc: func(out any, _ bool, err error) {
 				s.Require().NoError(err)
 				s.NotNil(out)
@@ -550,8 +553,8 @@ func (s *OpenStackPublicTestSuite) TestCollect() {
 				prior = osPrior()
 			}
 			out, err := c.Collect(context.Background(), prior)
-			if tt.maxRequests > 0 {
-				s.LessOrEqual(int(requests.Load()), tt.maxRequests)
+			if tt.requests > 0 {
+				s.Equal(tt.requests, int(requests.Load()))
 			}
 
 			tt.validateFunc(out, httpCalled, err)

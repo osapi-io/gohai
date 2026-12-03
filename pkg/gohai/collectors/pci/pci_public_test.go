@@ -148,6 +148,28 @@ func (s *PCIPublicTestSuite) TestCollect() {
 			},
 		},
 		{
+			name:    "linux: a device's IOMMU group and the bridge it is behind",
+			variant: "linux",
+			files: map[string]string{
+				"/usr/share/hwdata/pci.ids": ids,
+				"/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/modalias": "pci:v000010DEd00001C82" +
+					"sv00001458sd00003764bc03sc00i00\n",
+			},
+			links: map[string]string{
+				dev + "0000:01:00.0": "../../../devices/pci0000:00/0000:00:01.0/0000:01:00.0",
+				"/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/iommu_group": "../../../../kernel/iommu_groups/7",
+			},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info, ok := got.(*pci.Info)
+				s.Require().True(ok)
+				s.Require().Contains(info.Devices, "0000:01:00.0")
+				d := info.Devices["0000:01:00.0"]
+				s.Equal("7", d.IOMMUGroup)
+				s.Equal("0000:00:01.0", d.ParentAddress)
+			},
+		},
+		{
 			name:    "linux: no /sys/bus/pci",
 			variant: "linux",
 			validateFunc: func(got any, err error) {

@@ -747,7 +747,6 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			fs:      memfs.New(),
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
-					swVersLine: "",
 					"uname -m": "x86_64\n",
 				}}.Mock(t)
 			},
@@ -764,7 +763,6 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			fs:      memfs.New(),
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
-					swVersLine: "",
 					"uname -m": "aarch64\n",
 				}}.Mock(t)
 			},
@@ -781,7 +779,6 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			fs:      memfs.New(),
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
-					swVersLine: "",
 					"uname -m": "sparc64\n",
 				}}.Mock(t)
 			},
@@ -798,7 +795,6 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			fs:      memfs.New(),
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
-					swVersLine: "",
 					"uname -m": "\n",
 				}}.Mock(t)
 			},
@@ -810,13 +806,11 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: a failed uname is the binary's architecture",
+			name:    "linux: no uname is the binary's architecture",
 			variant: "linux",
 			fs:      memfs.New(),
 			exec: func(t *testing.T) source.Runner {
-				return sourcetest.Commands{Out: map[string]string{
-					swVersLine: "",
-				}}.Mock(t)
+				return sourcetest.Commands{}.Mock(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)

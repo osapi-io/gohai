@@ -353,8 +353,9 @@ func (s *OCIPublicTestSuite) TestCollect() {
 		{
 			name:     "malformed instance JSON surfaces error",
 			instance: "not json",
-			validateFunc: func(_ any, _ bool, _ string, err error) {
-				s.Require().Error(err)
+			validateFunc: func(got any, _ bool, _ string, err error) {
+				s.Require().ErrorContains(err, "oci: decode /instance")
+				s.Nil(got)
 			},
 		},
 		{
