@@ -243,7 +243,8 @@ func df(
 	// With no network mount, one df of all the mounts cannot wait for a
 	// server. It is the command line that a fake host answers.
 	if len(network) == 0 {
-		out, _ := exec.Execute(ctx, "df", flags)
+		// See df: its error is not used.
+		out, _ := exec.Execute(ctx, "df", flags) //nolint:errcheck
 
 		return dfRows(out, local, n)
 	}
@@ -270,7 +271,8 @@ func df(
 				defer func() { <-slots }()
 			}
 			args := append([]string{flags, "--"}, points...)
-			outs[i], _ = exec.Execute(ctx, "df", args...)
+			// See df: its error is not used.
+			outs[i], _ = exec.Execute(ctx, "df", args...) //nolint:errcheck
 		}()
 	}
 	wg.Wait()

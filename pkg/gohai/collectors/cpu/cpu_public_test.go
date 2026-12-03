@@ -654,6 +654,27 @@ Socket(s):           2
 			},
 		},
 		{
+			name:    "linux: an lscpu count of - is unset, so cpuinfo's counts stay",
+			variant: "linux",
+			cpuinfo: oneCPUInfo,
+			fs:      newVulnFS(s, nil),
+			exec: func(t *testing.T) source.Runner {
+				return lscpuExec(t, `Architecture:        aarch64
+Thread(s) per core:  -
+Core(s) per socket:  -
+Socket(s):           -
+`)
+			},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				i, ok := got.(*cpu.Info)
+				s.Require().True(ok)
+				s.Equal(1, i.Count)
+				s.Equal(1, i.Cores)
+				s.Equal(1, i.Sockets)
+			},
+		},
+		{
 			name:    "linux: lscpu whitespace-only CPU op-mode(s) leaves slice nil",
 			variant: "linux",
 			cpuinfo: linuxCPUInfo,
@@ -1164,7 +1185,7 @@ Book(s) per drawer:  1
 				}
 				for path, content := range map[string]string{"/proc/cpuinfo": tt.cpuinfo, "/proc/stat": tt.stat} {
 					if content != "" {
-						_ = fs.MkdirAll("/proc", 0o755)
+						s.Require().NoError(fs.MkdirAll("/proc", 0o755))
 						s.Require().NoError(fs.WriteFile(path, []byte(content), 0o644))
 					}
 				}

@@ -2483,7 +2483,9 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 			var c network.Collector
 			switch tt.variant {
 			case "darwin":
-				r := sourcetest.Commands{Out: map[string]string{"ifconfig -a -v": ifconfigOf(ifs)}}
+				r := sourcetest.Commands{
+					Out: map[string]string{"ifconfig -a -v": ifconfigOf(s.T(), ifs)},
+				}
 				if ifsErr != nil {
 					r.Err = map[string]error{"ifconfig -a -v": ifsErr}
 				}
@@ -2648,8 +2650,10 @@ func ipAddrOf(
 
 // ifconfigOf is `ifconfig -a -v` for the interfaces.
 func ifconfigOf(
+	t *testing.T,
 	ifs []tIface,
 ) string {
+	t.Helper()
 	var out string
 	for _, i := range ifs {
 		out += fmt.Sprintf("%s: flags=8863<%s> mtu %d index %d\n",
@@ -2663,7 +2667,8 @@ func ifconfigOf(
 				out += "\tinet6 " + ip + " prefixlen " + prefix + "\n"
 				continue
 			}
-			n, _ := strconv.Atoi(prefix)
+			n, err := strconv.Atoi(prefix)
+			require.NoError(t, err)
 			out += fmt.Sprintf("\tinet %s netmask 0x%08x\n", ip, ^uint32(0)<<(32-n))
 		}
 	}

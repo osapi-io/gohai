@@ -85,7 +85,8 @@ On Linux:
 1. The collector reads `/proc/diskstats`. For each device, it gives the read and
    write counts, the bytes (sectors × 512) and the time in milliseconds as a
    `Device` row. A device with no reads and no writes, such as an unused loop
-   device, is left out.
+   device, is left out. A line with a counter that is not a number is not a
+   device, and is left out.
 2. A host with no `/proc/diskstats`, such as gVisor or some containers, has no
    devices and no error. A `/proc/diskstats` that cannot be read is an error.
 
@@ -94,8 +95,8 @@ On macOS:
 1. The collector runs `ioreg -r -c IOBlockStorageDriver -d 2 -l -w0`. Each
    driver gives its `Statistics` and the `BSD Name` of its media. The times
    change from nanoseconds to milliseconds. A driver with no media is left out.
-   The device names are the same as the names that `iostat` reports, for example
-   `disk0`.
+   A figure too large for 64 bits is left out, so it reads as 0. The device
+   names are the same as the names that `iostat` reports, for example `disk0`.
 
 This collector does not report the physical device metadata (model, vendor,
 serial, rotational, block sizes). The [`block_device`](block_device.md)
