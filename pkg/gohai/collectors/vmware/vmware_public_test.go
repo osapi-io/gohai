@@ -186,14 +186,14 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupLinux: func() *vmware.Linux {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc/scsi", 0o755)
-				_ = f.WriteFile(
+				s.Require().NoError(f.MkdirAll("/proc/scsi", 0o755))
+				s.Require().NoError(f.WriteFile(
 					"/proc/scsi/scsi",
 					[]byte(
 						"Host: scsi0 Channel: 00 Id: 00 Lun: 00\n  Vendor: VMware   Model: Virtual disk\n",
 					),
 					fs.FileMode(0o444),
-				)
+				))
 				return &vmware.Linux{FS: f, Exec: toolboxCommands("", "", nil).Mock(s.T())}
 			},
 			validateFunc: func(got any, err error) {
@@ -210,10 +210,10 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupLinux: func() *vmware.Linux {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc/scsi", 0o755)
-				_ = f.WriteFile("/proc/scsi/scsi",
+				s.Require().NoError(f.MkdirAll("/proc/scsi", 0o755))
+				s.Require().NoError(f.WriteFile("/proc/scsi/scsi",
 					[]byte("VMware SCSI\n"),
-					fs.FileMode(0o444))
+					fs.FileMode(0o444)))
 				return &vmware.Linux{
 					FS:   f,
 					Exec: toolboxCommands(`{"version":"7.0.3"}`, "", nil).Mock(s.T()),
@@ -300,8 +300,9 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupLinux: func() *vmware.Linux {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc/scsi", 0o755)
-				_ = f.WriteFile("/proc/scsi/scsi", []byte("VMware SCSI\n"), fs.FileMode(0o444))
+				s.Require().NoError(f.MkdirAll("/proc/scsi", 0o755))
+				s.Require().
+					NoError(f.WriteFile("/proc/scsi/scsi", []byte("VMware SCSI\n"), fs.FileMode(0o444)))
 				return &vmware.Linux{FS: f}
 			},
 			validateFunc: func(got any, err error) {
@@ -314,7 +315,7 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupLinux: func() *vmware.Linux {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc/scsi/scsi", 0o755)
+				s.Require().NoError(f.MkdirAll("/proc/scsi/scsi", 0o755))
 				return &vmware.Linux{FS: f, Exec: toolboxCommands("", "", nil).Mock(s.T())}
 			},
 			validateFunc: func(got any, err error) {
@@ -357,8 +358,9 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupLinux: func() *vmware.Linux {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc/scsi", 0o755)
-				_ = f.WriteFile("/proc/scsi/scsi", []byte("VMware SCSI\n"), fs.FileMode(0o444))
+				s.Require().NoError(f.MkdirAll("/proc/scsi", 0o755))
+				s.Require().
+					NoError(f.WriteFile("/proc/scsi/scsi", []byte("VMware SCSI\n"), fs.FileMode(0o444)))
 				return &vmware.Linux{
 					FS: f,
 					Exec: toolboxCommands(
@@ -385,8 +387,9 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupLinux: func() *vmware.Linux {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc/scsi", 0o755)
-				_ = f.WriteFile("/proc/scsi/scsi", []byte("VMware SCSI\n"), fs.FileMode(0o444))
+				s.Require().NoError(f.MkdirAll("/proc/scsi", 0o755))
+				s.Require().
+					NoError(f.WriteFile("/proc/scsi/scsi", []byte("VMware SCSI\n"), fs.FileMode(0o444)))
 				return &vmware.Linux{
 					FS: f,
 					Exec: toolboxCommands(
@@ -410,8 +413,9 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupLinux: func() *vmware.Linux {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc/scsi", 0o755)
-				_ = f.WriteFile("/proc/scsi/scsi", []byte("VMware SCSI\n"), fs.FileMode(0o444))
+				s.Require().NoError(f.MkdirAll("/proc/scsi", 0o755))
+				s.Require().
+					NoError(f.WriteFile("/proc/scsi/scsi", []byte("VMware SCSI\n"), fs.FileMode(0o444)))
 				return &vmware.Linux{
 					FS: f,
 					Exec: toolboxCommands(
@@ -450,8 +454,9 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupLinux: func() *vmware.Linux {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc/scsi", 0o755)
-				_ = f.WriteFile("/proc/scsi/scsi", []byte("VMware SCSI\n"), fs.FileMode(0o444))
+				s.Require().NoError(f.MkdirAll("/proc/scsi", 0o755))
+				s.Require().
+					NoError(f.WriteFile("/proc/scsi/scsi", []byte("VMware SCSI\n"), fs.FileMode(0o444)))
 				return &vmware.Linux{
 					FS: f,
 					Exec: toolboxCommands(
