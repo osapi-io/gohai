@@ -127,6 +127,7 @@ func (s *InterruptsPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
 		variant      string
+		host         string // a real host, as sourcetest.Host reads it
 		setupFS      func() avfs.VFS
 		validateFunc func(any, error)
 	}{
@@ -396,11 +397,86 @@ func (s *InterruptsPublicTestSuite) TestCollect() {
 				s.Exactly(nil, got)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real /proc/interrupts",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				irqs := got.(*interrupts.Info).IRQs
+				s.Len(irqs, 40)
+				s.Equal("10", irqs[0].Number)
+				s.Equal([]int64{60516687, 27718224}, irqs[0].CountsPerCPU)
+				s.Equal("GICv3", irqs[0].Type)
+				s.Equal("arch_timer", irqs[0].Device)
+				s.Equal("Err", irqs[len(irqs)-1].Number)
+				s.Equal([]int64{0, 0}, irqs[len(irqs)-1].CountsPerCPU)
+			},
+		},
+		{
+			name:    "debian-13: the real /proc/interrupts",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				irqs := got.(*interrupts.Info).IRQs
+				s.Len(irqs, 40)
+				s.Equal("10", irqs[0].Number)
+				s.Equal([]int64{25086722, 21418401}, irqs[0].CountsPerCPU)
+				s.Equal("GICv3", irqs[0].Type)
+				s.Equal("arch_timer", irqs[0].Device)
+				s.Equal("Err", irqs[len(irqs)-1].Number)
+				s.Equal([]int64{0, 0}, irqs[len(irqs)-1].CountsPerCPU)
+			},
+		},
+		{
+			name:    "fedora-42: the real /proc/interrupts",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				irqs := got.(*interrupts.Info).IRQs
+				s.Len(irqs, 35)
+				s.Equal("10", irqs[0].Number)
+				s.Equal([]int64{32436462, 29285115}, irqs[0].CountsPerCPU)
+				s.Equal("GICv3", irqs[0].Type)
+				s.Equal("arch_timer", irqs[0].Device)
+				s.Equal("Err", irqs[len(irqs)-1].Number)
+				s.Equal([]int64{0, 0}, irqs[len(irqs)-1].CountsPerCPU)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real /proc/interrupts",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				irqs := got.(*interrupts.Info).IRQs
+				s.Len(irqs, 40)
+				s.Equal("10", irqs[0].Number)
+				s.Equal([]int64{21815164, 19942781}, irqs[0].CountsPerCPU)
+				s.Equal("GICv3", irqs[0].Type)
+				s.Equal("arch_timer", irqs[0].Device)
+				s.Equal("Err", irqs[len(irqs)-1].Number)
+				s.Equal([]int64{0, 0}, irqs[len(irqs)-1].CountsPerCPU)
+			},
+		},
+		{
+			name:    "macos-26.5: unsupported on the real host",
+			variant: "host",
+			host:    "testdata/macos-26.5",
+			validateFunc: func(got any, err error) {
+				s.Nil(got)
+				s.ErrorIs(err, collector.ErrUnsupported)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c interrupts.Collector
 			switch tt.variant {
+			case "host":
+				c = interrupts.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				c = &interrupts.Linux{FS: tt.setupFS()}
 			case "darwin":

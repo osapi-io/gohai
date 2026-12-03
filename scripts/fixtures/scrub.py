@@ -29,6 +29,8 @@ MAC = re.compile(r"(?<![0-9A-Fa-f:])((?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2})(?![0-
 # An IPv6 address with colons, with an optional zone, such as
 # 2001:db8::1%eth0. ipaddress decides what is one.
 IPV6 = re.compile(r"(?<![\w:.])((?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4})(?![\w:])")
+# A machine-id: 32 lowercase hex digits.
+HEX_ID = re.compile(r"[0-9a-f]{32}")
 # An IPv6 address as /proc/net/if_inet6 writes it: 32 hex digits, no colons.
 IPV6_HEX = re.compile(r"(?<![0-9A-Fa-f])([0-9A-Fa-f]{32})(?![0-9A-Fa-f])")
 DOC_V6 = ipaddress.IPv6Network("2001:db8::/32")
@@ -106,6 +108,10 @@ class Scrubber:
             "number": str(90000 + n),
             "port": f"0x{0xE0000 + n:x}",
             "disk": f"disk{n}",
+            # 32 hex digits, as a machine-id has, so a collector still reads
+            # it as an ID. It is 2001:db8::/32 in the 32-hex form of
+            # /proc/net/if_inet6, which the IPv6 rule keeps.
+            "hexid": f"20010db8{n:024x}",
         }[kind]
         return self.seen[value]
 
@@ -231,6 +237,8 @@ def classify(value):
         return "mac"
     if UUID.fullmatch(value):
         return "uuid"
+    if HEX_ID.fullmatch(value):
+        return "hexid"
     if value.startswith("/"):
         return "path"
     return "word"
@@ -252,6 +260,9 @@ def third_party(name):
     """Whether a reverse-DNS name is software that is not Apple's."""
     return not (
         name in APPLE
+        # A version, such as the xnu-12377.121.10 of the kernel's version
+        # string: each name after the first is a number.
+        or all(part.isdigit() for part in name.split(".")[1:])
         or name.split(".", 1)[0] in SYSCTL
         or "com.apple." in name
         or name.startswith("com.example.service.")

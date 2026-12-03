@@ -1,0 +1,36 @@
+           CPU0       CPU1       
+ 10:   32436462   29285115    GICv3  27 Level     arch_timer
+ 13:          0          0 ARMH0061:00   6 Edge      ACPI:Event
+ 22:          0          0 GICv2m-PCI-MSIX-0000:00:0a.0   0 Edge      virtio6-config
+ 23:          0          0 GICv2m-PCI-MSIX-0000:00:0a.0   1 Edge      virtio6-input
+ 24:          0          0 GICv2m-PCI-MSIX-0000:00:0a.0   2 Edge      virtio6-output
+ 25:          2          0 GICv2m-PCI-MSIX-0000:00:0a.0   3 Edge      virtio6-control-i
+ 26:          0          0 GICv2m-PCI-MSIX-0000:00:0b.0   0 Edge      virtio7-config
+ 27:          0          0 GICv2m-PCI-MSIX-0000:00:0b.0   1 Edge      virtio7-input
+ 28:          0          0 GICv2m-PCI-MSIX-0000:00:0b.0   2 Edge      virtio7-output
+ 29:          2          0 GICv2m-PCI-MSIX-0000:00:0b.0   3 Edge      virtio7-control-i
+ 30:          0          0 GICv2m-PCI-MSIX-0000:00:09.0   0 Edge      virtio5-config
+ 31:       9805          0 GICv2m-PCI-MSIX-0000:00:09.0   1 Edge      virtio5-input
+ 32:          0          0 GICv2m-PCI-MSIX-0000:00:05.0   0 Edge      virtio1-config
+ 33:     417979          0 GICv2m-PCI-MSIX-0000:00:05.0   1 Edge      virtio1-req.0
+ 35:         50          0 GICv2m-PCI-MSIX-0000:00:0c.0   0 Edge      xhci_hcd
+ 38:          0          0    GICv3  23 Level     arm-pmu
+ 39:          0          0 GICv2m-PCI-MSIX-0000:00:06.0   0 Edge      virtio2-config
+ 40:          0          0 GICv2m-PCI-MSIX-0000:00:06.0   1 Edge      virtio2-rx
+ 41:          0          0 GICv2m-PCI-MSIX-0000:00:06.0   2 Edge      virtio2-tx
+ 42:          0          0 GICv2m-PCI-MSIX-0000:00:06.0   3 Edge      virtio2-event
+ 43:          0          0 GICv2m-PCI-MSIX-0000:00:01.0   0 Edge      virtio0-config
+ 44:    1192202          0 GICv2m-PCI-MSIX-0000:00:01.0   1 Edge      virtio0-input.0
+ 45:    1003257          0 GICv2m-PCI-MSIX-0000:00:01.0   2 Edge      virtio0-output.0
+ 46:          0          0 GICv2m-PCI-MSIX-0000:00:07.0   0 Edge      virtio3-config
+ 47:    2874171          0 GICv2m-PCI-MSIX-0000:00:07.0   1 Edge      virtio3-control
+ 48:          0          0 GICv2m-PCI-MSIX-0000:00:07.0   2 Edge      virtio3-cursor
+IPI0:    599297     621908       Rescheduling interrupts
+IPI1:   8746949   10111986       Function call interrupts
+IPI2:         0          0       CPU stop interrupts
+IPI3:         0          0       CPU stop NMIs
+IPI4:         0          0       Timer broadcast interrupts
+IPI5:         0          1       IRQ work interrupts
+IPI6:         0          0       CPU backtrace interrupts
+IPI7:         0          0       KGDB roundup interrupts
+Err:          0

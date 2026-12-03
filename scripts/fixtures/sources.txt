@@ -55,3 +55,50 @@ services linux dir /run/systemd/system
 services linux exec systemctl list-units --type=service --all --no-pager --plain
 services linux exec systemctl list-unit-files --type=service --no-legend --no-pager
 services darwin exec launchctl print system
+
+initd linux file /proc/1/comm
+
+interrupts linux file /proc/interrupts
+
+ipc linux file /proc/sys/kernel/sem
+ipc linux file /proc/sys/kernel/msgmnb
+ipc linux file /proc/sys/kernel/msgmni
+ipc linux file /proc/sys/kernel/msgmax
+ipc linux file /proc/sys/kernel/shmall
+ipc linux file /proc/sys/kernel/shmmax
+ipc linux file /proc/sys/kernel/shmmni
+
+kernel linux file /proc/sys/kernel/ostype
+kernel linux file /proc/sys/kernel/osrelease
+kernel linux file /proc/sys/kernel/version
+kernel linux file /proc/sys/kernel/arch
+kernel linux exec uname -m
+kernel darwin exec sysctl -n kern.ostype kern.osrelease kern.version hw.machine
+kernel darwin exec sysctl -n sysctl.proc_translated
+
+kernelmodules linux file /proc/modules
+kernelmodules linux glob /sys/module/*/version
+kernelmodules darwin exec kextstat -k -l
+
+languages linux exec go version
+languages linux exec python3 --version
+languages linux exec ruby --version
+languages linux exec node --version
+languages linux exec java --version
+languages linux exec perl --version
+
+livepatch linux dir /sys/kernel/livepatch
+livepatch linux glob /sys/kernel/livepatch/*/enabled
+livepatch linux glob /sys/kernel/livepatch/*/transition
+
+load linux file /proc/loadavg
+load darwin exec sysctl -n vm.loadavg
+
+lsb linux exec lsb_release -a
+
+machineid linux file /etc/machine-id
+machineid linux file /var/lib/dbus/machine-id
+machineid linux file /sys/class/dmi/id/product_uuid
+machineid darwin execgrep IOPlatformUUID ioreg -rd1 -c IOPlatformExpertDevice
+
+mdadm linux file /proc/mdstat

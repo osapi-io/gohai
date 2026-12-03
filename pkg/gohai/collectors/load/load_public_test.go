@@ -131,6 +131,7 @@ func (s *LoadPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
 		variant      string
+		host         string // a real host, as sourcetest.Host reads it
 		files        map[string]string
 		runner       sourcetest.Commands
 		nilExec      bool
@@ -193,11 +194,58 @@ func (s *LoadPublicTestSuite) TestCollect() {
 			},
 			validateFunc: fails("sysctl vm.loadavg: boom"),
 		},
+		{
+			name:    "ubuntu-24.04: the real /proc/loadavg",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&load.Info{One: 0.08, Five: 0.20, Fifteen: 0.17}, got)
+			},
+		},
+		{
+			name:    "debian-13: the real /proc/loadavg",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&load.Info{One: 0.23, Five: 0.16, Fifteen: 0.07}, got)
+			},
+		},
+		{
+			name:    "fedora-42: the real /proc/loadavg",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&load.Info{One: 0.30, Five: 0.09, Fifteen: 0.02}, got)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real /proc/loadavg",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&load.Info{One: 0.20, Five: 0.19, Fifteen: 0.17}, got)
+			},
+		},
+		{
+			name:    "macos-26.5: the real sysctl vm.loadavg",
+			variant: "host",
+			host:    "testdata/macos-26.5",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&load.Info{One: 5.36, Five: 6.42, Fifteen: 5.74}, got)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c load.Collector
 			switch tt.variant {
+			case "host":
+				c = load.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				c = &load.Linux{FS: sourcetest.FS(s.T(), tt.files)}
 			case "darwin":

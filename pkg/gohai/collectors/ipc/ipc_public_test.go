@@ -30,6 +30,7 @@ import (
 
 	"github.com/osapi-io/gohai/internal/collector"
 	"github.com/osapi-io/gohai/internal/platform"
+	"github.com/osapi-io/gohai/internal/sourcetest"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/ipc"
 )
 
@@ -113,6 +114,7 @@ func (s *IPCPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
 		variant      string
+		host         string // a real host, as sourcetest.Host reads it
 		setupFS      func() *memfs.MemFS
 		validateFunc func(any, error)
 	}{
@@ -266,11 +268,130 @@ func (s *IPCPublicTestSuite) TestCollect() {
 				s.Exactly(nil, got)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real /proc/sys/kernel limits",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*ipc.Info)
+				s.Equal(
+					ipc.SemLimits{
+						SEMMSL: "32000",
+						SEMMNS: "1024000000",
+						SEMOPM: "500",
+						SEMMNI: "32000",
+					},
+					info.Sem,
+				)
+				s.Equal(ipc.MsgLimits{MSGMNB: "16384", MSGMNI: "32000", MSGMAX: "8192"}, info.Msg)
+				s.Equal(
+					ipc.ShmLimits{
+						SHMALL: "18446744073692774399",
+						SHMMAX: "18446744073692774399",
+						SHMMNI: "4096",
+					},
+					info.Shm,
+				)
+			},
+		},
+		{
+			name:    "debian-13: the real /proc/sys/kernel limits",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*ipc.Info)
+				s.Equal(
+					ipc.SemLimits{
+						SEMMSL: "32000",
+						SEMMNS: "1024000000",
+						SEMOPM: "500",
+						SEMMNI: "32000",
+					},
+					info.Sem,
+				)
+				s.Equal(ipc.MsgLimits{MSGMNB: "16384", MSGMNI: "32000", MSGMAX: "8192"}, info.Msg)
+				s.Equal(
+					ipc.ShmLimits{
+						SHMALL: "18446744073692774399",
+						SHMMAX: "18446744073692774399",
+						SHMMNI: "4096",
+					},
+					info.Shm,
+				)
+			},
+		},
+		{
+			name:    "fedora-42: the real /proc/sys/kernel limits",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*ipc.Info)
+				s.Equal(
+					ipc.SemLimits{
+						SEMMSL: "32000",
+						SEMMNS: "1024000000",
+						SEMOPM: "500",
+						SEMMNI: "32000",
+					},
+					info.Sem,
+				)
+				s.Equal(ipc.MsgLimits{MSGMNB: "16384", MSGMNI: "32000", MSGMAX: "8192"}, info.Msg)
+				s.Equal(
+					ipc.ShmLimits{
+						SHMALL: "18446744073692774399",
+						SHMMAX: "18446744073692774399",
+						SHMMNI: "4096",
+					},
+					info.Shm,
+				)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real /proc/sys/kernel limits",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*ipc.Info)
+				s.Equal(
+					ipc.SemLimits{
+						SEMMSL: "32000",
+						SEMMNS: "1024000000",
+						SEMOPM: "500",
+						SEMMNI: "32000",
+					},
+					info.Sem,
+				)
+				s.Equal(ipc.MsgLimits{MSGMNB: "65536", MSGMNI: "32000", MSGMAX: "65536"}, info.Msg)
+				s.Equal(
+					ipc.ShmLimits{
+						SHMALL: "1152921504606846720",
+						SHMMAX: "18446744073709551615",
+						SHMMNI: "4096",
+					},
+					info.Shm,
+				)
+			},
+		},
+		{
+			name:    "macos-26.5: unsupported on the real host",
+			variant: "host",
+			host:    "testdata/macos-26.5",
+			validateFunc: func(got any, err error) {
+				s.Nil(got)
+				s.ErrorIs(err, collector.ErrUnsupported)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c ipc.Collector
 			switch tt.variant {
+			case "host":
+				c = ipc.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				c = &ipc.Linux{FS: tt.setupFS()}
 			case "darwin":

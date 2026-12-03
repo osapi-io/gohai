@@ -192,6 +192,7 @@ func (s *MdadmPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name    string
 		variant string
+		host    string // a real host, as sourcetest.Host reads it
 		setupFS func() avfs.VFS
 		// setupEx returns a source.Runner to inject. Return nil to test
 		// the no-executor path (Exec field left nil on the Linux struct).
@@ -536,11 +537,58 @@ func (s *MdadmPublicTestSuite) TestCollect() {
 				s.Exactly(nil, got)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real /proc/mdstat with no arrays",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&mdadm.Info{Arrays: []mdadm.Array{}}, got)
+			},
+		},
+		{
+			name:    "debian-13: no /proc/mdstat gives no fact",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Nil(got)
+			},
+		},
+		{
+			name:    "fedora-42: the real /proc/mdstat with no arrays",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&mdadm.Info{Arrays: []mdadm.Array{}}, got)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: no /proc/mdstat gives no fact",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Nil(got)
+			},
+		},
+		{
+			name:    "macos-26.5: unsupported on the real host",
+			variant: "host",
+			host:    "testdata/macos-26.5",
+			validateFunc: func(got any, err error) {
+				s.Nil(got)
+				s.ErrorIs(err, collector.ErrUnsupported)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c mdadm.Collector
 			switch tt.variant {
+			case "host":
+				c = mdadm.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				lc := &mdadm.Linux{FS: tt.setupFS()}
 				if tt.setupEx != nil {

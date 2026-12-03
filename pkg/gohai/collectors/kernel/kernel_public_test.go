@@ -205,6 +205,7 @@ func (s *KernelPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
 		variant      string
+		host         string // a real host, as sourcetest.Host reads it
 		files        func() map[string]string
 		failRead     []string
 		answers      []answer
@@ -394,11 +395,96 @@ func (s *KernelPublicTestSuite) TestCollect() {
 				s.ErrorContains(err, "not 4")
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real /proc/sys/kernel",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*kernel.Info)
+				s.Equal("Linux", info.Name)
+				s.Equal("7.0.0-42-generic", info.Release)
+				s.Equal(
+					"#42~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Mon Oct 19 15:32:40 UTC 2",
+					info.Version,
+				)
+				s.Equal("aarch64", info.Machine)
+				s.Equal("aarch64", info.Processor)
+				s.Equal("GNU/Linux", info.OS)
+			},
+		},
+		{
+			name:    "debian-13: the real /proc/sys/kernel",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*kernel.Info)
+				s.Equal("Linux", info.Name)
+				s.Equal("6.12.115+deb13.1-arm64", info.Release)
+				s.Equal("#1 SMP Debian 6.12.115-2 (2026-11-01)", info.Version)
+				s.Equal("aarch64", info.Machine)
+				s.Equal("aarch64", info.Processor)
+				s.Equal("GNU/Linux", info.OS)
+			},
+		},
+		{
+			name:    "fedora-42: the real /proc/sys/kernel",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*kernel.Info)
+				s.Equal("Linux", info.Name)
+				s.Equal("6.14.0-63.fc42.aarch64", info.Release)
+				s.Equal("#1 SMP PREEMPT_DYNAMIC Mon Mar 24 20:18:11 UTC 2025", info.Version)
+				s.Equal("aarch64", info.Machine)
+				s.Equal("aarch64", info.Processor)
+				s.Equal("GNU/Linux", info.OS)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real /proc/sys/kernel",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*kernel.Info)
+				s.Equal("Linux", info.Name)
+				s.Equal("6.12.0-160000.41-default", info.Release)
+				s.Equal(
+					"#1 SMP PREEMPT_DYNAMIC Tue Nov  3 12:52:17 UTC 2026 (c837330)",
+					info.Version,
+				)
+				s.Equal("aarch64", info.Machine)
+				s.Equal("aarch64", info.Processor)
+				s.Equal("GNU/Linux", info.OS)
+			},
+		},
+		{
+			name:    "macos-26.5: the real sysctl kern and hw values",
+			variant: "host",
+			host:    "testdata/macos-26.5",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*kernel.Info)
+				s.Equal("Darwin", info.Name)
+				s.Equal("25.5.0", info.Release)
+				s.Equal(
+					"Darwin Kernel Version 25.5.0: Tue Jun  9 22:18:58 PDT 2026; root:xnu-12377.121.10~1/RELEASE_ARM64_T6000",
+					info.Version,
+				)
+				s.Equal("arm64", info.Machine)
+				s.False(info.RosettaTranslated)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c kernel.Collector
 			switch tt.variant {
+			case "host":
+				c = kernel.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				l := &kernel.Linux{
 					FS:   sourcetest.FailRead(s.T(), s.hostFS(tt.files()), tt.failRead...),
