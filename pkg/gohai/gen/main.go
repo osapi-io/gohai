@@ -228,19 +228,19 @@ func writeAtomic(
 	name := tmp.Name()
 	if _, err := tmp.Write(data); err != nil {
 		_ = tmp.Close()
-		_ = fs.Remove(name)
+		_ = fs.Remove(name) //nolint:errcheck // cleanup; the error above is the one returned
 		return fmt.Errorf("write temp: %w", err)
 	}
 	if err := tmp.Close(); err != nil {
-		_ = fs.Remove(name)
+		_ = fs.Remove(name) //nolint:errcheck // cleanup; the error above is the one returned
 		return fmt.Errorf("close temp: %w", err)
 	}
 	if err := fs.Chmod(name, 0o644); err != nil {
-		_ = fs.Remove(name)
+		_ = fs.Remove(name) //nolint:errcheck // cleanup; the error above is the one returned
 		return fmt.Errorf("chmod temp: %w", err)
 	}
 	if err := fs.Rename(name, path); err != nil {
-		_ = fs.Remove(name)
+		_ = fs.Remove(name) //nolint:errcheck // cleanup; the error above is the one returned
 		return fmt.Errorf("rename: %w", err)
 	}
 

@@ -27,6 +27,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/internal/pcidev"
@@ -57,12 +58,15 @@ const gpuModalias = "pci:v000010DEd00001C82sv00001458sd00003764bc03sc00i00\n"
 
 // gz is b, gzip-compressed.
 func gz(
+	t *testing.T,
 	b string,
 ) string {
+	t.Helper()
 	var buf bytes.Buffer
 	zw := gzip.NewWriter(&buf)
-	_, _ = zw.Write([]byte(b))
-	_ = zw.Close()
+	_, err := zw.Write([]byte(b))
+	require.NoError(t, err)
+	require.NoError(t, zw.Close())
 
 	return buf.String()
 }
@@ -88,7 +92,7 @@ func (s *PCIDevPublicTestSuite) TestLoadDB() {
 		{
 			name: "reads a gzip pci.ids",
 			files: map[string]string{
-				"/usr/share/misc/pci.ids.gz": gz(ids),
+				"/usr/share/misc/pci.ids.gz": gz(s.T(), ids),
 				modalias:                     gpuModalias,
 			},
 			validateFunc: func(d pcidev.Device) {
@@ -108,7 +112,7 @@ func (s *PCIDevPublicTestSuite) TestLoadDB() {
 		{
 			name: "a pci.ids.gz that is cut short: names unknown",
 			files: map[string]string{
-				"/usr/share/hwdata/pci.ids.gz": gz(ids)[:30],
+				"/usr/share/hwdata/pci.ids.gz": gz(s.T(), ids)[:30],
 				modalias:                       gpuModalias,
 			},
 			validateFunc: func(d pcidev.Device) {

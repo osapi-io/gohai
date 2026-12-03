@@ -314,8 +314,8 @@ func (c *Client) do(
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		// Read the body, up to MaxBody, so that the shared transport can
-		// reuse the connection.
-		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, MaxBody))
+		// reuse the connection. A drain that fails only costs that reuse.
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, MaxBody)) //nolint:errcheck
 
 		return nil, fmt.Errorf(
 			"%w: unexpected status %d from %s",

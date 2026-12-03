@@ -85,7 +85,13 @@ func (d *Darwin) Collect(
 		case strings.Contains(line, `"Statistics" = {`):
 			stats := map[string]uint64{}
 			for _, m := range statRE.FindAllStringSubmatch(line, -1) {
-				stats[m[1]], _ = strconv.ParseUint(m[2], 10, 64)
+				// statRE takes only digits, so a figure fails only when it
+				// is too large for 64 bits. It is left out.
+				v, err := strconv.ParseUint(m[2], 10, 64)
+				if err != nil {
+					continue
+				}
+				stats[m[1]] = v
 			}
 			read := stats["Total Time (Read)"] / 1_000_000
 			write := stats["Total Time (Write)"] / 1_000_000

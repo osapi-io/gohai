@@ -391,13 +391,17 @@ func parseLscpu(
 	return s
 }
 
-// atoi is an error-suppressing Atoi for lscpu values that are
-// structurally guaranteed to be integers. It returns 0 on a parse failure,
-// which preserves the "unset" invariant callers rely on.
+// atoi is the integer of an lscpu value, or 0 when the value is not one,
+// as lscpu prints "-" for a count it does not know. 0 is the "unset" that
+// callers rely on.
 func atoi(
 	v string,
 ) int {
-	n, _ := strconv.Atoi(v)
+	n, err := strconv.Atoi(v)
+	if err != nil {
+		return 0
+	}
+
 	return n
 }
 

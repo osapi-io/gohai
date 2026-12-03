@@ -151,6 +151,20 @@ func (s *DiskPublicTestSuite) TestCollect() {
 			},
 		},
 		{
+			name:    "linux: a line with a counter that is not a number is not a device",
+			variant: "linux",
+			files: map[string]string{"/proc/diskstats": "" +
+				"   8       0 sda 100 5 2000 30 50 6 4000 70 0 90 100 0 0 0 0\n" +
+				"   8      16 sdb 100 5 x 30 50 6 4000 70 0 90 100 0 0 0 0\n"},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&disk.Info{Devices: []disk.Device{{
+					Name: "sda", ReadCount: 100, ReadBytes: 2000 * 512, ReadTime: 30,
+					WriteCount: 50, WriteBytes: 4000 * 512, WriteTime: 70, IOTime: 90,
+				}}}, got)
+			},
+		},
+		{
 			name:    "linux: no /proc/diskstats gives no devices",
 			variant: "linux",
 			validateFunc: func(got any, err error) {
@@ -176,6 +190,21 @@ func (s *DiskPublicTestSuite) TestCollect() {
 				s.Equal(&disk.Info{Devices: []disk.Device{{
 					Name: "disk0", ReadCount: 10, WriteCount: 20, ReadBytes: 4096, WriteBytes: 8192,
 					ReadTime: 3, WriteTime: 5, IOTime: 8,
+				}}}, got)
+			},
+		},
+		{
+			name:    "darwin: a figure too large for 64 bits is left out",
+			variant: "darwin",
+			runner: sourcetest.Commands{Out: map[string]string{ioregLine: "" +
+				"+-o IOBlockStorageDriver  <class IOBlockStorageDriver, id 0x2>\n" +
+				`  |   "Statistics" = {"Operations (Read)"=99999999999999999999,` +
+				`"Operations (Write)"=20}` + "\n" +
+				`        "BSD Name" = "disk0"` + "\n"}},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&disk.Info{Devices: []disk.Device{{
+					Name: "disk0", WriteCount: 20,
 				}}}, got)
 			},
 		},

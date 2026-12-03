@@ -163,7 +163,7 @@ func (l *Linux) Collect(
 		// The walk function adds each error to errs and never returns one,
 		// so the walk goes on past a path it cannot read, and WalkDir
 		// returns nil.
-		_ = l.FS.WalkDir(d.Path, func(p string, e fs.DirEntry, err error) error {
+		_ = l.FS.WalkDir(d.Path, func(p string, e fs.DirEntry, err error) error { //nolint:errcheck
 			if err != nil {
 				if we := walkErr(p, err); !errors.Is(we, fs.SkipDir) {
 					errs = append(errs, we)

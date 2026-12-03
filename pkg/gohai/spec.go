@@ -194,7 +194,7 @@ func readsOf(
 			err = fmt.Errorf("collector %s panicked: %v", c.Name(), r)
 		}
 	}()
-	_, _ = c.Collect(context.Background(), collector.PriorResults{})
+	_, _ = c.Collect(context.Background(), collector.PriorResults{}) //nolint:errcheck
 
 	return nil
 }

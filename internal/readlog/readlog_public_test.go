@@ -131,16 +131,28 @@ func (s *ReadlogPublicTestSuite) TestFiles() {
 			validateFunc: func(src source.Sources, log *readlog.Log) {
 				_, err := src.FS.Open("/a")
 				s.ErrorIs(err, fs.ErrNotExist)
-				_, _ = src.FS.OpenFile("/b", os.O_RDONLY, 0)
-				_, _ = src.FS.ReadFile("/c")
-				_, _ = src.FS.ReadDir("/d")
-				_, _ = src.FS.Stat("/e")
-				_, _ = src.FS.Lstat("/f")
-				_, _ = src.FS.Readlink("/g")
-				_, _ = src.FS.EvalSymlinks("/h")
-				_, _ = src.FS.Glob("/i/*")
-				_ = src.FS.WalkDir("/j", func(string, fs.DirEntry, error) error { return nil })
-				_, _ = src.FS.ReadFile("/c")
+				_, err = src.FS.OpenFile("/b", os.O_RDONLY, 0)
+				s.ErrorIs(err, fs.ErrNotExist)
+				_, err = src.FS.ReadFile("/c")
+				s.ErrorIs(err, fs.ErrNotExist)
+				_, err = src.FS.ReadDir("/d")
+				s.ErrorIs(err, fs.ErrNotExist)
+				_, err = src.FS.Stat("/e")
+				s.ErrorIs(err, fs.ErrNotExist)
+				_, err = src.FS.Lstat("/f")
+				s.ErrorIs(err, fs.ErrNotExist)
+				_, err = src.FS.Readlink("/g")
+				s.ErrorIs(err, fs.ErrNotExist)
+				_, err = src.FS.EvalSymlinks("/h")
+				s.ErrorIs(err, fs.ErrNotExist)
+				matches, err := src.FS.Glob("/i/*")
+				s.NoError(err)
+				s.Empty(matches)
+				s.NoError(
+					src.FS.WalkDir("/j", func(string, fs.DirEntry, error) error { return nil }),
+				)
+				_, err = src.FS.ReadFile("/c")
+				s.ErrorIs(err, fs.ErrNotExist)
 
 				s.Equal(
 					[]string{"/a", "/b", "/c", "/d", "/e", "/f", "/g", "/h", "/i/*", "/j"},
@@ -153,11 +165,13 @@ func (s *ReadlogPublicTestSuite) TestFiles() {
 			validateFunc: func(src source.Sources, log *readlog.Log) {
 				root, err := src.FS.Sub("/")
 				s.Require().NoError(err)
-				_, _ = root.ReadFile("etc/os-release")
-				_ = root.MkdirAll("etc/ssh", 0o755)
+				_, err = root.ReadFile("etc/os-release")
+				s.ErrorIs(err, fs.ErrNotExist)
+				s.Require().NoError(root.MkdirAll("etc/ssh", 0o755))
 				etc, err := root.Sub("etc")
 				s.Require().NoError(err)
-				_, _ = etc.ReadFile("ssh/sshd_config")
+				_, err = etc.ReadFile("ssh/sshd_config")
+				s.ErrorIs(err, fs.ErrNotExist)
 				_, err = src.FS.Sub("/missing")
 				s.Error(err)
 
@@ -194,7 +208,9 @@ func (s *ReadlogPublicTestSuite) TestCommands() {
 				)
 				s.NoError(err)
 				s.Nil(out)
-				_, _ = src.Exec.Execute(context.Background(), "hostname")
+				out, err = src.Exec.Execute(context.Background(), "hostname")
+				s.NoError(err)
+				s.Nil(out)
 
 				s.Equal([]string{"hostname", "systemctl list-units --all"}, log.Commands())
 			},

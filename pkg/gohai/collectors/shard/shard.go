@@ -28,9 +28,8 @@ package shard
 
 import (
 	"crypto/sha256"
+	"encoding/binary"
 	"errors"
-	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/osapi-io/gohai/internal/collector"
@@ -185,7 +184,7 @@ func computeSeed(
 ) int {
 	data := machinename + serial + uuid
 	h := sha256.Sum256([]byte(data))
-	hex := fmt.Sprintf("%x", h)
-	val, _ := strconv.ParseInt(hex[:7], 16, 64)
-	return int(val)
+	// The first 7 hex digits of the digest, as Ohai takes them: its top
+	// 28 bits.
+	return int(binary.BigEndian.Uint32(h[:4]) >> 4)
 }

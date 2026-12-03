@@ -20,6 +20,10 @@ linters:
     - unused
 
   settings:
+    errcheck:
+      # A discarded error with _ is still an error that nobody checked
+      # (osapi-io/gohai#778). Check it, or write why it cannot fail.
+      check-blank: true
     forbidigo:
       # Code that is not a test never calls panic. It returns an error.
       forbid:
@@ -116,6 +120,12 @@ linters:
       - path: _test\.go
         linters:
           - forbidigo
+      # A test HTTP handler's write to its client. When it fails, the client
+      # reads a short body, and the test fails on that.
+      - path: _test\.go
+        linters:
+          - errcheck
+        text: "`(w\\.Write|io\\.WriteString)` is not checked"
     paths:
       # Go shipped inside a JS package. Not ours, and not tracked in git.
       - node_modules

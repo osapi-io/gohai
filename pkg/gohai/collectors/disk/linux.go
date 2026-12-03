@@ -72,26 +72,46 @@ func (l *Linux) Collect(
 		if len(f) < 14 {
 			continue
 		}
-		n := func(i int) uint64 {
-			v, _ := strconv.ParseUint(f[i], 10, 64)
-			return v
+		// A line with a counter that is not a number is not a device: its
+		// counters cannot be read.
+		n, ok := counters(f, 3, 5, 6, 7, 9, 10, 12)
+		if !ok {
+			continue
 		}
 		// A device that has never read or written, such as an unused
 		// loop device, is left out, as gopsutil left it out.
-		if n(3) == 0 && n(7) == 0 {
+		if n[3] == 0 && n[7] == 0 {
 			continue
 		}
 		devs = append(devs, Device{
 			Name:       f[2],
-			ReadCount:  n(3),
-			ReadBytes:  n(5) * sectorSize,
-			ReadTime:   n(6),
-			WriteCount: n(7),
-			WriteBytes: n(9) * sectorSize,
-			WriteTime:  n(10),
-			IOTime:     n(12),
+			ReadCount:  n[3],
+			ReadBytes:  n[5] * sectorSize,
+			ReadTime:   n[6],
+			WriteCount: n[7],
+			WriteBytes: n[9] * sectorSize,
+			WriteTime:  n[10],
+			IOTime:     n[12],
 		})
 	}
 
 	return &Info{Devices: devs}, nil
+}
+
+// counters is each field of f at idx, as a number, by its index. ok is
+// false when one of them is not a number.
+func counters(
+	f []string,
+	idx ...int,
+) (map[int]uint64, bool) {
+	n := make(map[int]uint64, len(idx))
+	for _, i := range idx {
+		v, err := strconv.ParseUint(f[i], 10, 64)
+		if err != nil {
+			return nil, false
+		}
+		n[i] = v
+	}
+
+	return n, true
 }
