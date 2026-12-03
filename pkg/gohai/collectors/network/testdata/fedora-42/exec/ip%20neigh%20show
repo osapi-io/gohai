@@ -1,0 +1,2 @@
+192.0.2.5 dev enp0s1 lladdr 02:00:00:00:00:03 REACHABLE 
+2001:db8::4 dev enp0s1 lladdr 02:00:00:00:00:03 router STALE 

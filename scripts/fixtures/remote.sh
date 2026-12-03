@@ -11,7 +11,7 @@ if [ "$(uname -s)" = Darwin ]; then
 fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-mkdir -p "$tmp/fs" "$tmp/exec"
+mkdir -p "$tmp/fs" "$tmp/exec" "$tmp/link"
 
 copy() {
 	local p=$1
@@ -45,6 +45,14 @@ while read -r _ want kind arg; do
 			fi
 		done
 		;;
+	link)
+		# Each symbolic link that the glob matches, as a file that holds
+		# its target, such as a sysfs device's driver link.
+		while IFS= read -r p; do
+			mkdir -p "$tmp/link$(dirname "$p")"
+			"${sudo[@]}" readlink "$p" >"$tmp/link$p"
+		done < <("${sudo[@]}" sh -c 'for p in '"$arg"'; do [ -L "$p" ] && printf "%s\n" "$p"; done')
+		;;
 	exec | execgrep | execv)
 		keep=.
 		[ "$kind" = execgrep ] && read -r keep arg <<<"$arg"
@@ -57,11 +65,17 @@ while read -r _ want kind arg; do
 		"${sudo[@]}" sh -c 'command -v "$1"' _ "${line[0]}" >/dev/null 2>&1 || continue
 		n=$((n + 1))
 		printf '%s' "${line[*]}" >"$tmp/exec/$n.line"
-		"${sudo[@]}" "${line[@]}" 2>/dev/null >"$tmp/exec/$n.all"
+		"${sudo[@]}" "${line[@]}" 2>"$tmp/exec/$n.err" >"$tmp/exec/$n.all"
 		code=$?
 		grep -E -- "$keep" "$tmp/exec/$n.all" >"$tmp/exec/$n.out"
 		rm -f "$tmp/exec/$n.all"
-		[ "$code" = 0 ] || printf '%s' "$code" >"$tmp/exec/$n.exit"
+		# A collector reads stderr only in the error of a line that
+		# failed, as the runner gives it, so only a failure keeps it.
+		if [ "$code" = 0 ]; then
+			rm -f "$tmp/exec/$n.err"
+		else
+			printf '%s' "$code" >"$tmp/exec/$n.exit"
+		fi
 		;;
 	esac
 done < <(printf '%s\n' "$MANIFEST" | grep -v '^#' | grep -v '^$')

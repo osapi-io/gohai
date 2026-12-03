@@ -165,6 +165,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		runner       sourcetest.Commands
 		nilExec      bool
 		cancel       bool
+		host         string // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
 		{
@@ -303,6 +304,31 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 			nilExec:      true,
 			validateFunc: is("", ""),
 		},
+		{
+			name:         "ubuntu-24.04: the real command -v answers",
+			host:         "testdata/ubuntu-24.04",
+			validateFunc: is("apt", "/usr/bin/apt"),
+		},
+		{
+			name:         "debian-13: the real command -v answers",
+			host:         "testdata/debian-13",
+			validateFunc: is("apt", "/usr/bin/apt"),
+		},
+		{
+			name:         "fedora-42: the real command -v answers",
+			host:         "testdata/fedora-42",
+			validateFunc: is("dnf", "/usr/sbin/dnf"),
+		},
+		{
+			name:         "opensuse-leap-16.0: the real command -v answers",
+			host:         "testdata/opensuse-leap-16.0",
+			validateFunc: is("zypper", "/usr/bin/zypper"),
+		},
+		{
+			name:         "macos-26.5: the real command -v answers",
+			host:         "testdata/macos-26.5",
+			validateFunc: is("brew", "/home/user1/.homebrew/bin/brew"),
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
@@ -314,6 +340,13 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 			defer cancel()
 			if tt.cancel {
 				cancel()
+			}
+			if tt.host != "" {
+				tt.validateFunc(
+					packagemgr.NewWith(sourcetest.Host(s.T(), tt.host)).Collect(ctx, nil),
+				)
+
+				return
 			}
 			tt.validateFunc(tt.c(exec).Collect(ctx, nil))
 		})

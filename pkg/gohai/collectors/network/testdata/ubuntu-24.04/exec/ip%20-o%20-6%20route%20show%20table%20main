@@ -1,0 +1,5 @@
+2001:db8::6/64 dev enp0s1 proto ra metric 100 expires 2591986sec mtu 1280 hoplimit 64 pref medium
+2001:db8::7/64 dev enp0s1 proto kernel metric 256 pref medium
+2001:db8::7/64 dev osapi0 proto kernel metric 256 pref medium
+2001:db8::7/64 dev docker0 proto kernel metric 256 linkdown pref medium
+default via 2001:db8::5 dev enp0s1 proto ra metric 100 expires 8986sec mtu 1280 hoplimit 64 pref medium

@@ -71,15 +71,20 @@ func FS(
 //     is /proc/meminfo.
 //   - dir/exec holds the output of each command line, in a file named for
 //     the line, escaped as url.PathEscape escapes it. A line that failed
-//     has a file named for it plus ".exit", with its exit status. Its error
-//     has an ExitCode method, as *exec.ExitError has.
+//     has a file named for it plus ".exit", with its exit status, and one
+//     plus ".stderr" when it wrote to stderr. Its error is the one that
+//     source.Commands gives, and has an ExitCode method, as *exec.ExitError
+//     has.
+//   - dir/link holds each symbolic link at its path on the host, as a
+//     file that holds the link's target. Host makes the links in the
+//     filesystem.
 //
 // A command line with no file is a command the host does not have. Family
 // is left zero, so a collector reads the family from the captured
 // os-release or SystemVersion.plist, as on the host. Now, Resolver and HTTP
 // are left zero too: Wire gives a collector the real clock and resolver,
-// and the cloud collectors' shared transport. The capture has no stderr
-// and no symbolic links.
+// and the cloud collectors' shared transport. The capture keeps stderr
+// only for a line that failed, and only the links that sources.txt names.
 func Host(
 	t testing.TB,
 	dir string,
@@ -107,6 +112,29 @@ func Host(
 
 		return nil
 	}))
+	links := map[string]string{}
+	linkRoot := filepath.Join(dir, "link")
+	_, err := disk.Stat(linkRoot)
+	if !errors.Is(err, fs.ErrNotExist) {
+		// A host with no link directory has no captured link.
+		require.NoError(t, err)
+		require.NoError(t, avfs.WalkDir(disk, linkRoot, func(
+			name string,
+			d fs.DirEntry,
+			err error,
+		) error {
+			require.NoError(t, err)
+			if !d.IsDir() {
+				b, err := disk.ReadFile(name)
+				require.NoError(t, err)
+				host := path.Clean("/" + filepath.ToSlash(strings.TrimPrefix(name, linkRoot)))
+				links[host] = strings.TrimSpace(string(b))
+			}
+
+			return nil
+		}))
+	}
+	Links(t, files, links)
 	cmds := Commands{Out: map[string]string{}, Err: map[string]error{}}
 	entries, err := disk.ReadDir(filepath.Join(dir, "exec"))
 	if !errors.Is(err, fs.ErrNotExist) {
@@ -114,6 +142,10 @@ func Host(
 		require.NoError(t, err)
 	}
 	for _, e := range entries {
+		if strings.HasSuffix(e.Name(), ".stderr") {
+			// The stderr of a failed line goes into its error, below.
+			continue
+		}
 		name, failed := strings.CutSuffix(e.Name(), ".exit")
 		line, err := url.PathUnescape(name)
 		require.NoError(t, err)
@@ -122,7 +154,15 @@ func Host(
 		if failed {
 			code, err := strconv.Atoi(strings.TrimSpace(string(b)))
 			require.NoError(t, err)
-			cmds.Err[line] = exitError{line: line, code: code}
+			stderr, err := disk.ReadFile(filepath.Join(dir, "exec", name+".stderr"))
+			if !errors.Is(err, fs.ErrNotExist) {
+				require.NoError(t, err)
+			}
+			cmds.Err[line] = exitError{
+				name:   strings.Fields(line)[0],
+				code:   code,
+				stderr: strings.TrimSpace(string(stderr)),
+			}
 
 			continue
 		}
@@ -136,13 +176,22 @@ func Host(
 // is not zero, on the host that Host read. A collector reads the status
 // through an ExitCode method, as *exec.ExitError has.
 type exitError struct {
-	line string
-	code int
+	name   string
+	code   int
+	stderr string
 }
 
-// Error is the line and its exit status.
+// Error is the error that source.Commands gives for the line: the
+// command's name, its exit status, and its stderr when it wrote any. A
+// collector that tells a failure by its stderr, such as ethtool's
+// "Operation not supported", reads it here.
 func (e exitError) Error() string {
-	return fmt.Sprintf("%s: exit status %d", e.line, e.code)
+	msg := fmt.Sprintf("exec %s: exit status %d", e.name, e.code)
+	if e.stderr != "" {
+		msg += ": " + e.stderr
+	}
+
+	return msg
 }
 
 // ExitCode is the exit status of the line.

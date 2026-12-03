@@ -257,7 +257,27 @@ func (s *SourcetestPublicTestSuite) TestHost() {
 			dir:  "testdata/host",
 			validateFunc: func(src source.Sources) {
 				_, err := src.Exec.Execute(context.Background(), "sysctl", "-n", "hw.packages")
-				s.EqualError(err, "sysctl -n hw.packages: exit status 1")
+				s.EqualError(err, "exec sysctl: exit status 1")
+			},
+		},
+		{
+			name: "puts a failed line's stderr in its error, as the runner does",
+			dir:  "testdata/host",
+			validateFunc: func(src source.Sources) {
+				_, err := src.Exec.Execute(context.Background(), "ethtool", "-a", "eth0")
+				s.EqualError(
+					err,
+					"exec ethtool: exit status 1: netlink error: Operation not supported",
+				)
+			},
+		},
+		{
+			name: "makes each captured link at its host path, with its target",
+			dir:  "testdata/host",
+			validateFunc: func(src source.Sources) {
+				target, err := src.FS.Readlink("/sys/class/net/eth0/device/driver")
+				s.Require().NoError(err)
+				s.Equal("../../../../bus/virtio/drivers/virtio_net", target)
 			},
 		},
 		{

@@ -157,6 +157,7 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 		runner    sourcetest.Commands
 		cancelled bool // the context is cancelled before Collect
 		nilExec   bool
+		host      string // a real host, as sourcetest.Host reads it
 
 		validateFunc func(any, error)
 	}{
@@ -404,6 +405,104 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 			cancelled:    true,
 			validateFunc: fails(context.Canceled.Error()),
 		},
+		{
+			name:    "ubuntu-24.04: the real /proc/1 and the files it needs",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*process.Info)
+				s.Equal(1, info.Count)
+				p := info.Processes[0]
+				s.Equal(int32(1), p.PID)
+				s.Equal("systemd", p.Name)
+				s.Equal("root", p.Owner)
+				s.Equal("/sbin/init", p.CmdLine)
+				s.Equal("sleep", p.State)
+				// btime plus the start time, which is 0 ticks for pid 1.
+				s.Equal(int64(1795815498), p.CreationTime)
+				s.Equal(int64(13672448), p.RSS)
+				// utime plus stime, at 100 ticks a second.
+				s.InDelta(23.76, p.CPUSeconds, 1e-9)
+				s.InDelta(0.6686832668923657, p.MemPercent, 1e-9)
+				s.Equal(1, p.Threads)
+			},
+		},
+		{
+			name:    "debian-13: the real /proc/1 and the files it needs",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*process.Info)
+				s.Equal(1, info.Count)
+				p := info.Processes[0]
+				s.Equal(int32(1), p.PID)
+				s.Equal("systemd", p.Name)
+				s.Equal("root", p.Owner)
+				s.Equal("/sbin/init", p.CmdLine)
+				s.Equal("sleep", p.State)
+				// btime plus the start time, which is 0 ticks for pid 1.
+				s.Equal(int64(1795739623), p.CreationTime)
+				s.Equal(int64(15073280), p.RSS)
+				// utime plus stime, at 100 ticks a second.
+				s.InDelta(13.87, p.CPUSeconds, 1e-9)
+				s.InDelta(0.7296245407628146, p.MemPercent, 1e-9)
+				s.Equal(1, p.Threads)
+			},
+		},
+		{
+			name:    "fedora-42: the real /proc/1 and the files it needs",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*process.Info)
+				s.Equal(1, info.Count)
+				p := info.Processes[0]
+				s.Equal(int32(1), p.PID)
+				s.Equal("systemd", p.Name)
+				s.Equal("root", p.Owner)
+				s.Equal(
+					"/usr/lib/systemd/systemd --switched-root --system --deserialize=47 no_timer_check",
+					p.CmdLine,
+				)
+				s.Equal("sleep", p.State)
+				// btime plus the start time, which is 0 ticks for pid 1.
+				s.Equal(int64(1795739632), p.CreationTime)
+				s.Equal(int64(19419136), p.RSS)
+				// utime plus stime, at 100 ticks a second.
+				s.InDelta(40.07, p.CPUSeconds, 1e-9)
+				s.InDelta(0.9510722381592409, p.MemPercent, 1e-9)
+				s.Equal(1, p.Threads)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real /proc/1 and the files it needs",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*process.Info)
+				s.Equal(1, info.Count)
+				p := info.Processes[0]
+				s.Equal(int32(1), p.PID)
+				s.Equal("systemd", p.Name)
+				s.Equal("root", p.Owner)
+				s.Equal(
+					"/usr/lib/systemd/systemd --switched-root --system --deserialize=50",
+					p.CmdLine,
+				)
+				s.Equal("sleep", p.State)
+				// btime plus the start time, which is 0 ticks for pid 1.
+				s.Equal(int64(1795735401), p.CreationTime)
+				s.Equal(int64(51335168), p.RSS)
+				// utime plus stime, at 100 ticks a second.
+				s.InDelta(42.6, p.CPUSeconds, 1e-9)
+				s.InDelta(2.4898581935068598, p.MemPercent, 1e-9)
+				s.Equal(1, p.Threads)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
@@ -420,6 +519,8 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 					d.Exec = nil
 				}
 				c = d
+			case "host":
+				c = process.NewWith(sourcetest.Host(s.T(), tt.host))
 			}
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()

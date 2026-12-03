@@ -26,6 +26,7 @@ import (
 	"fmt"
 	osexec "os/exec"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -194,6 +195,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 		files map[string]string
 		// noManager runs the Linux variant with no package manager.
 		noManager    bool
+		host         string // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
 		{
@@ -1314,6 +1316,98 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 				s.Exactly(nil, got)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: each installed line of the real dpkg-query",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*packages.Info)
+				s.Len(info.Packages, 706)
+				i := slices.IndexFunc(
+					info.Packages,
+					func(p packages.Package) bool { return p.Name == "bash" },
+				)
+				s.Require().GreaterOrEqual(i, 0)
+				s.Equal(packages.Package{
+					Name:           "bash",
+					Version:        "5.2.21-2ubuntu4",
+					Architecture:   "arm64",
+					PackageManager: "dpkg",
+					Description:    "GNU Bourne Again SHell",
+					Size:           2044 * 1024,
+				}, info.Packages[i])
+			},
+		},
+		{
+			name:    "debian-13: each installed line of the real dpkg-query",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*packages.Info)
+				s.Len(info.Packages, 355)
+				i := slices.IndexFunc(
+					info.Packages,
+					func(p packages.Package) bool { return p.Name == "bash" },
+				)
+				s.Require().GreaterOrEqual(i, 0)
+				s.Equal(packages.Package{
+					Name:           "bash",
+					Version:        "5.2.37-2+b10",
+					Architecture:   "arm64",
+					PackageManager: "dpkg",
+					Description:    "GNU Bourne Again SHell",
+					Size:           7359 * 1024,
+				}, info.Packages[i])
+			},
+		},
+		{
+			name:    "fedora-42: each line of the real rpm -qa",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*packages.Info)
+				s.Len(info.Packages, 439)
+				i := slices.IndexFunc(
+					info.Packages,
+					func(p packages.Package) bool { return p.Name == "bash" },
+				)
+				s.Require().GreaterOrEqual(i, 0)
+				s.Equal(packages.Package{
+					Name:           "bash",
+					Version:        "5.2.37-1.fc42",
+					Architecture:   "aarch64",
+					PackageManager: "rpm",
+					Description:    "The GNU Bourne Again shell",
+					Size:           8610926,
+				}, info.Packages[i])
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: each line of the real rpm -qa",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*packages.Info)
+				s.Len(info.Packages, 387)
+				i := slices.IndexFunc(
+					info.Packages,
+					func(p packages.Package) bool { return p.Name == "bash" },
+				)
+				s.Require().GreaterOrEqual(i, 0)
+				s.Equal(packages.Package{
+					Name:           "bash",
+					Version:        "5.2.37-160000.2.2",
+					Architecture:   "aarch64",
+					PackageManager: "rpm",
+					Description:    "The GNU Bourne-Again Shell",
+					Size:           1265047,
+				}, info.Packages[i])
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
@@ -1333,6 +1427,8 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 					FS:   sourcetest.FS(s.T(), tt.files),
 					Exec: tt.exec(s.T()),
 				}
+			case "host":
+				c = packages.NewWith(sourcetest.Host(s.T(), tt.host))
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

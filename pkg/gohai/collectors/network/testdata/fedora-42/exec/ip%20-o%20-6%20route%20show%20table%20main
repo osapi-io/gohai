@@ -1,0 +1,4 @@
+2001:db8::5/64 dev enp0s1 proto ra metric 100 pref medium
+2001:db8::6/64 dev docker0 proto kernel metric 256 linkdown pref medium
+2001:db8::6/64 dev enp0s1 proto kernel metric 1024 pref medium
+default via 2001:db8::4 dev enp0s1 proto ra metric 100 pref medium

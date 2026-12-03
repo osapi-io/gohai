@@ -1,0 +1,387 @@
+elfutils	0.192-160000.3.1	aarch64	Higher-level library to access ELF files	3530619
+hwdata	0.406-160000.1.1	noarch	Hardware identification and configuration data	10350310
+compat-usrmerge-tools	84.87-160000.2.2	aarch64	UsrMerge tools	675377
+crypto-policies	20250714.cd6043a-160000.3.1	noarch	System-wide crypto policies	135120
+libldap-data	2.6.13+157-160000.1.1	noarch	Configuration file for system-wide defaults for all uses of libldap	6643
+system-user-root	20190513-160000.2.2	noarch	System user and group root	275
+filesystem	84.87-160000.2.2	aarch64	Basic Directory Layout	1289
+glibc	2.40-160000.7.1	aarch64	Standard Shared Libraries (from the GNU C Library)	6531329
+terminfo-base	6.5.20250531-160000.3.1	aarch64	A terminal descriptions database	1254542
+libncurses6	6.5.20250531-160000.3.1	aarch64	Terminal control library	1520262
+libzstd1	1.5.7-160000.2.2	aarch64	Zstd compression library	742664
+libz1	1.2.13-160000.3.1	aarch64	Library implementing the DEFLATE compression algorithm	151651
+libverto1	0.3.2-160000.2.2	aarch64	Runtime libraries for libverto	69334
+libunistring5	1.3-160000.3.2	aarch64	GNU Unicode string library	2010991
+libtasn1-6	4.21.0-160000.1.1	aarch64	ASN.1 parsing library	159604
+libsqlite3-0	3.53.2-160000.1.1	aarch64	Shared libraries for the Embeddable SQL Database Engine	1658748
+libsasl2-3	2.1.28-160000.4.1	aarch64	Simple Authentication and Security Layer (SASL) library	133921
+libpopt0	1.19-160000.2.2	aarch64	A C library for parsing command line parameters	69149
+libpcre2-8-0	10.45-160000.5.1	aarch64	A library for Perl-compatible regular expressions	1017267
+libnpth0	1.8-160000.2.3	aarch64	GNU Portable Threads library	94093
+libnghttp2-14	1.64.0-160000.4.1	aarch64	Shared library for nghttp2	199873
+liblzma5	5.8.1-160000.3.1	aarch64	Lempel–Ziv–Markov chain algorithm compression library	285467
+liblua5_4-5	5.4.7-160000.2.2	aarch64	The Lua integration library	329776
+libkeyutils1	1.6.3-160000.3.2	aarch64	Key utilities library	94029
+libjitterentropy3	3.6.3-160000.3.1	aarch64	Jitter entropy generator shared library	88728
+libgpg-error0	1.58-160000.2.1	aarch64	Library That Defines Common Error Values for All GnuPG Components	1259878
+libgmp10	6.3.0-160000.2.2	aarch64	A library for calculating huge numbers	622421
+libgcc_s1	16.2.0+git9497-160000.2.1	aarch64	C compiler runtime library	133384
+libffi8	3.4.6-160000.2.2	aarch64	Foreign Function Interface Library	68851
+libfa1	1.14.1-160000.2.2	aarch64	Finite automaton library for Augeas	67566
+libcom_err2	1.47.0-160000.3.2	aarch64	E2fsprogs error reporting library	135141
+libcap2	2.73-160000.3.1	aarch64	Library for Capabilities (linux-privs) Support	88004
+libbz2-1	1.0.8-160000.3.1	aarch64	The bzip2 runtime library	133114
+libbrotlicommon1	1.1.0-160000.3.1	aarch64	Common Library for Brotli Compression	198656
+libattr1	2.6.0-160000.1.1	aarch64	A dynamic library for filesystem extended attribute support	113306
+libacl1	2.4.0-160000.1.1	aarch64	A dynamic library for accessing POSIX Access Control Lists	94340
+glibc-locale-base	2.40-160000.7.1	aarch64	en_US Locale Data for Localized Programs	2960425
+fillup	1.42-160000.2.2	aarch64	Tool for Merging Config Files	69767
+libreadline8	8.2.13-160000.2.2	aarch64	The Readline Library	519542
+libidn2-0	2.3.8-160000.2.2	aarch64	Support for Internationalized Domain Names (IDN)	202671
+libselinux1	3.8.1-160000.4.1	aarch64	SELinux runtime library	264464
+libglib-2_0-0	2.84.4-160000.5.1	aarch64	General-Purpose Utility Library	2258549
+libxml2-2	2.13.8-160000.5.1	aarch64	A Library to Manipulate XML Files	1752181
+libksba8	1.6.7-160000.2.2	aarch64	A X.509 Library	468914
+libgcrypt20	1.12.1-160000.3.1	aarch64	The GNU Crypto Library	2314562
+libassuan9	3.0.2-160000.2.2	aarch64	IPC library used by GnuPG version 2	283736
+libmpfr6	4.2.1-160000.2.2	aarch64	The GNU multiple-precision floating-point shared library	736017
+libstdc++6	16.2.0+git9497-160000.2.1	aarch64	The standard C++ shared library	2624547
+libp11-kit0	0.25.5-160000.3.1	aarch64	Library to work with PKCS#11 modules	2505918
+libudev1	257.13-160000.4.1	aarch64	Dynamic library to access udev device information	356935
+libbrotlidec1	1.1.0-160000.3.1	aarch64	Library for Brotli Decompression	67501
+bash	5.2.37-160000.2.2	aarch64	The GNU Bourne-Again Shell	1265047
+bash-sh	5.2.37-160000.2.2	noarch	Handle behaviour of /bin/sh	4
+libpsl5	0.21.5-160000.3.2	aarch64	C library for the Publix Suffix List	134091
+libaugeas0	1.14.1-160000.2.2	aarch64	A library for changing configuration files	329803
+libyaml-cpp0_8	0.8.0-160000.2.2	aarch64	YAML parser and emitter in C++	330921
+libsigc-2_0-0	2.12.1-160000.3.2	aarch64	Typesafe Signal Framework for C++	170843
+libboost_thread1_86_0	1.86.0-160000.2.2	aarch64	Boost.Thread runtime libraries	133312
+p11-kit	0.25.5-160000.3.1	aarch64	Library to work with PKCS#11 modules	907171
+p11-kit-tools	0.25.5-160000.3.1	aarch64	Library to work with PKCS#11 modules -- Tools	472129
+libusb-1_0-0	1.0.28-160000.3.1	aarch64	USB Library	180224
+pinentry	1.3.1-160000.2.2	aarch64	Collection of Simple PIN or Passphrase Entry Dialogs	321366
+libssh-config	0.11.5-160000.2.1	noarch	SSH library configuration files	281
+gawk	5.3.2-160000.3.1	aarch64	Domain-specific language for text processing	5466735
+coreutils	9.6-160000.3.1	aarch64	GNU Core Utilities	8459350
+gpg2	2.5.5-160000.6.1	aarch64	File encryption, decryption, signature creation and verification utility	8027704
+rpm-config-SUSE	20250328-160000.2.2	noarch	SUSE specific RPM configuration files	41737
+rpm	4.20.1-160000.4.1	aarch64	The RPM Package Manager	4321809
+ca-certificates	2+git20240805.fd24d50-160000.2.2	noarch	Utilities for system wide CA certificate installation	29071
+ca-certificates-mozilla	2.92-160000.1.1	noarch	CA certificates for OpenSSL	575462
+libgpgme11	1.24.3-160000.3.1	aarch64	Programmatic library interface to GnuPG	446353
+libsolv-tools-base	0.7.40-160000.1.1	aarch64	Utilities used by libzypp to manage .solv files	540006
+libopenssl3	3.5.0-160000.11.1	aarch64	Secure Sockets and Transport Layer Security	7360524
+libzck1	1.5.1-160000.3.1	aarch64	Zchunk library	134517
+libldap-2	2.6.13+157-160000.1.1	aarch64	OpenLDAP Client Libraries	529676
+krb5	1.21.3-160000.4.1	aarch64	MIT Kerberos5 implementation	2589917
+libssh4	0.11.5-160000.2.1	aarch64	SSH library	566599
+libcurl4	8.14.1-160000.9.1	aarch64	Library for transferring data from URLs	923136
+libzypp	17.38.16-160000.1.1	aarch64	Library for package, patch, pattern and product management	9228061
+zypper	1.14.101-160000.1.1	aarch64	Command line software manager using libzypp	7696947
+Leap-release	16.0+leap-lp160.264.1	aarch64	openSUSE Leap 16.0	175221
+branding-openSUSE	16.0.20240405-lp160.10.1	aarch64	openSUSE Leap 16.0 Brand File	1623
+openSUSE-build-key	1.0-lp160.17.1	aarch64	The public gpg keys for rpm package signature verification	40634
+openSUSE-repos-Leap	20260218.3c95c01-lp160.1.1	aarch64	openSUSE package repositories	1832
+patterns-base-minimal_base	20241218-lp160.5.1	aarch64	Minimal Appliance Base	58
+acl	2.4.0-160000.1.1	aarch64	Commands for Manipulating POSIX Access Control Lists	338583
+bc	1.07.1-160000.2.2	aarch64	GNU Command Line Calculator	288738
+btrfsprogs-udev-rules	6.14-160000.2.2	noarch	Udev rules for configuring btrfs file systems	733
+cloud-init-config-suse	25.1.3-160000.3.1	aarch64	Configuration file for Cloud node initialization tool	2345
+cpio	2.15-160000.3.1	aarch64	A Backup and Archiving Utility	289021
+cracklib-dict-small	2.9.11-160000.2.2	aarch64	Small dictionary for cracklib, a password checking library	259081
+curl	8.14.1-160000.9.1	aarch64	A Tool for Transferring Data from URLs	587919
+dbus-broker-block-restart	36-160000.3.1	noarch	Restart behavior configuration for dbus-broker - Block restarting	10953
+diffutils	3.12-160000.2.2	aarch64	GNU diff Utilities	467820
+dmidecode	3.7-160000.2.1	aarch64	DMI table decoder	239695
+dosfstools	4.2-160000.2.2	aarch64	Utilities for Making and Checking MS-DOS FAT File Systems on Linux	517544
+envsubst	0.22.5-160000.2.2	aarch64	Environment substitution helper binary	107614
+fdupes	2.3.1-160000.2.2	aarch64	Tool to identify or delete duplicate files	144792
+file-magic	5.46-160000.2.2	noarch	Database for libmagic to help identify files	12210556
+findutils	4.10.0-160000.2.2	aarch64	The GNU versions of find utilities (find and xargs)	600395
+fipscheck	1.7.0-160000.2.2	aarch64	A library for integrity verification of FIPS validated modules	143768
+libfipscheck1	1.7.0-160000.2.2	aarch64	Library files for fipscheck	70635
+grep	3.11-160000.2.2	aarch64	Print lines matching a pattern	1026658
+gzip	1.13-160000.4.1	aarch64	GNU Zip Compression Utilities	406252
+hostname	3.23-160000.2.2	aarch64	Utility to Set/Show the Host Name or Domain Name	86998
+issue-generator	1.13-160000.3.2	noarch	Generates an issue files from different snippets	27717
+libaio1	0.3.113-160000.3.2	aarch64	Linux-Native Asynchronous I/O Access Library	94027
+libalternatives1	1.2+30.a5431e9-160000.2.2	aarch64	Runtime for libalternatives	67582
+libaudit1	4.0-160000.2.2	aarch64	Library for interfacing with the kernel audit subsystem	133857
+libcap-ng0	0.8.5-160000.3.2	aarch64	An alternate Linux/POSIX capabilities library	94112
+libcbor0_11	0.11.0-160000.2.2	aarch64	Library for parsing Concise Binary Object Representation (CBOR)	68860
+libcrypt1	4.4.38-160000.3.2	aarch64	Extended crypt library for DES, MD5, Blowfish and others	260333
+libdevmapper1_03	2.03.29_1.02.203-160000.3.1	aarch64	Library for device-mapper	403756
+libdialog15	1.3-160000.2.2	aarch64	Menus and Input Boxes for Shell Scripts	272419
+libduktape207	2.7.0-160000.2.2	aarch64	The core library for duktape	664813
+libeconf0	0.7.9-160000.2.2	aarch64	Enhanced config file parser ala systemd	68709
+libedit0	20210910.3.1-160000.2.2	aarch64	Command Line Editing and History Library	279903
+libefivar1	38-160000.2.2	aarch64	Library to manage UEFI variables	401788
+libelf1	0.192-160000.3.1	aarch64	Library to read and write ELF files	133255
+libexpat1	2.8.5-160000.1.1	aarch64	XML Parser Toolkit	199794
+libext2fs2	1.47.0-160000.3.2	aarch64	Ext2fs library	532389
+libfreebl3	3.125.1-160000.1.1	aarch64	Freebl library for the Network Security Services	921880
+libgdbm6	1.24-160000.2.2	aarch64	GNU dbm key/data database	168288
+libgmodule-2_0-0	2.84.4-160000.5.1	aarch64	General-Purpose Utility Library -- Library for Modules	93553
+libgobject-2_0-0	2.84.4-160000.5.1	aarch64	Object-Oriented Framework for C	490433
+libhidapi-hidraw0	0.14.0-160000.3.2	aarch64	Simple library for communicating with USB and Bluetooth HID devices	104996
+libinih0	58-160000.2.2	aarch64	INIH dynamic libary files	136558
+libjson-c5	0.17-160000.2.2	aarch64	JSON-C shared library	135639
+libkbdfile1	2.7.1-160000.3.1	aarch64	File I/O library for kbd utilities	67579
+libkmod2	34.2-160000.3.2	aarch64	Library to interact with Linux kernel modules	133184
+liblastlog2-2	2.41.1-160000.5.1	aarch64	Library to report most recent login of users	67580
+libleancrypto1	1.7.2-160000.2.1	aarch64	Cryptographic library with stack-only support and PQC-safe algorithms	2209998
+liblz1	1.15-160000.2.2	aarch64	LZMA Compression and Decompression Library	85882
+liblz4-1	1.10.0-160000.3.1	aarch64	Hash-based predictive Lempel-Ziv compressor	198640
+liblzo2-2	2.10-160000.3.2	aarch64	A Real-Time Data Compression Library	151196
+libmnl0	1.0.5-160000.2.2	aarch64	Minimalistic Netlink communication library	94177
+libmpdec4	4.0.1-160000.2.2	aarch64	C library for arbitrary precision decimal floating point arithmetic	265798
+libndp0	1.8-160000.2.2	aarch64	Libraries and header files for libndp development	94361
+libnettle8	3.10.1-160000.2.2	aarch64	Cryptographic Library	456275
+libnl-config	3.11.0-160000.2.2	noarch	Name maps for libnl	2662
+libnss_usrfiles2	2.27.1-160000.3.2	aarch64	NSS usrfiles plugin for glibc	95337
+libnuma1	2.0.19.14.g690a72c-160000.2.2	aarch64	NUMA Policy Control	67936
+libparted-fs-resize0	3.6-160000.3.1	aarch64	Library for manipulating partitions	133132
+libpci3	3.13.0-160000.3.1	aarch64	PCI utility library	151795
+libpkgconf5	2.2.0-160000.2.2	aarch64	Backend library for pkgconf	134872
+libpng16-16	1.6.59-160000.1.1	aarch64	Library for the Portable Network Graphics Format (PNG)	264267
+libseccomp2	2.6.0-160000.2.2	aarch64	An enhanced Seccomp (mode 2) helper library	223127
+libsemanage-conf	3.8.1-160000.3.1	aarch64	Configuration for the SELinux policy management library	2321
+libsepol2	3.8.1-160000.2.2	aarch64	SELinux binary policy manipulation library	788648
+libslang2	2.3.3+git16.89d32bb-160000.2.2	aarch64	Programming Library and Embeddable Extension Language	1677649
+libsmartcols1	2.41.1-160000.5.1	aarch64	Column-based text sort engine	198733
+libsystemd0	257.13-160000.4.1	aarch64	Component library for systemd	1212866
+libtextstyle0	0.22.5-160000.2.2	aarch64	Provides textstyling for console output	724261
+libtirpc-netconfig	1.3.6-160000.2.2	aarch64	Netconfig configuration file for TI-RPC Library	1962
+liburcu8	0.14.0-160000.2.2	aarch64	Userspace Read-Copy-Update Library	665431
+liburing2	2.8-160000.3.1	aarch64	Linux-native io_uring I/O access library	112710
+libuuid1	2.41.1-160000.5.1	aarch64	Library to generate UUIDs	67720
+libwayland-client0	1.24.0-160000.1.2	aarch64	Wayland core client library	69719
+libwrap0	7.6-160000.2.2	aarch64	The TCP wrapper library	72234
+libxtables12	1.8.11-160000.2.2	aarch64	The iptables plugin interface	67580
+libxxhash0	0.8.3-160000.2.2	aarch64	Non-cryptographic hash algorithm	67498
+libyaml-0-2	0.2.5-160000.3.2	aarch64	A YAML parser and emitter written in C	133082
+login_defs	4.17.2-160000.2.2	noarch	The login.defs configuration file	17288
+mdadm	4.4+40.gad81df32-160000.1.1	aarch64	Utility for configuring "MD" software RAID devices	1121112
+mozilla-nspr	4.39-160000.1.1	aarch64	Netscape Portable Runtime	401872
+ncurses-utils	6.5.20250531-160000.3.1	aarch64	Tools using the new curses libraries	500410
+openssh-common	10.0p2-160000.7.1	aarch64	SSH (Secure Shell) common files	1360529
+openssl	3.5.0-160000.2.2	noarch	Secure Sockets and Transport Layer Security	246
+openssl-3	3.5.0-160000.11.1	aarch64	Secure Sockets and Transport Layer Security	2821613
+permctl	1699_20250120-160000.2.2	aarch64	SUSE Linux Default Permissions tool	1315970
+pigz	2.8-160000.2.2	aarch64	Multi-core gzip version	203805
+pkgconf-m4	2.2.0-160000.2.2	noarch	m4 macros for pkgconf	14761
+pv	1.8.12-160000.2.2	aarch64	Tool for monitor the progress of data through pipes	292585
+python313-urllib3	2.5.0-160000.8.1	noarch	HTTP library with thread-safe connection pooling, file post, and more	1095854
+rpm-plugin-selinux	4.20.1-160000.4.1	aarch64	Rpm plugin for SELinux functionality	494
+sed	4.9-160000.3.1	aarch64	A Stream-Oriented Non-Interactive Text Editor	268514
+shared-mime-info	2.4-160000.2.2	aarch64	Shared MIME Database	2671150
+systemd-default-settings-branding-openSUSE	0.10-160000.2.2	noarch	openSUSE Specific Customization of systemd defaults	399
+systemd-default-settings	0.10-160000.2.2	noarch	Generic SUSE Customization of systemd defaults	2061
+systemd-presets-common-SUSE	15-160000.2.2	noarch	Systemd default presets for SUSE distributions	5053
+systemd-rpm-macros	26-160000.2.2	noarch	RPM macros for systemd	9909
+thin-provisioning-tools	1.1.0-160000.2.2	aarch64	Thin Provisioning Tools	3077715
+timezone	2026e-160000.1.1	aarch64	Time Zone Descriptions	1298389
+update-alternatives	1.22.21-160000.3.1	aarch64	Maintain symbolic links determining default commands	92257
+vim-data-common	9.2.0957-160000.1.1	noarch	Common Data files for vim & gvim	664435
+xz	5.8.1-160000.3.1	aarch64	A Program for Compressing Files with the Lempel–Ziv–Markov algorithm	653289
+zstd	1.5.7-160000.2.2	aarch64	Zstandard compression tools	1560155
+zypper-needs-restarting	1.14.101-160000.1.1	noarch	needs-restarting compatibility with zypper	2334
+libcrack2	2.9.11-160000.2.2	aarch64	Library to crack passwords using dictionaries	67569
+cracklib	2.9.11-160000.2.2	aarch64	Library to crack passwords using dictionaries	360676
+combustion	1.5-160000.2.2	noarch	System for initial configuration of appliances	48908
+net-tools	2.10-160000.4.1	aarch64	Important Programs for Networking	313852
+alts	1.2+30.a5431e9-160000.2.2	aarch64	Helper for executing preferred application based on user preferences	84052
+libsubid5	4.17.2-160000.2.2	aarch64	A library to manage subordinate uid and gid ranges	69785
+libauparse0	4.0-160000.2.2	aarch64	Library for parsing and interpreting audit events	198659
+perl-base	5.42.0-160000.3.1	aarch64	The Perl interpreter	6605306
+libruby3_4-3_4	3.4.10-160000.1.1	aarch64	Dynamic runtime library for Ruby	4854276
+libdevmapper-event1_03	2.03.29_1.02.203-160000.3.1	aarch64	Event library for device-mapper	67618
+dialog	1.3-160000.2.2	aarch64	Menus and Input Boxes for Shell Scripts	157030
+libblkid1	2.41.1-160000.5.1	aarch64	Filesystem detection library	265145
+efibootmgr	18-160000.2.2	aarch64	EFI Boot Manager	163326
+libdw1	0.192-160000.3.1	aarch64	Library to access DWARF debugging information	658550
+libbpf1	1.6.1-160000.1.2	aarch64	C library for managing eBPF programs and maps	461015
+libmetalink3	0.1.3-160000.2.2	aarch64	Metalink Library	72159
+libgdbm_compat4	1.24-160000.2.2	aarch64	GNU dbm key/data database compat wrapper	102583
+libfido2-1	1.15.0-160000.3.2	aarch64	FIDO U2F and FIDO 2.0 protocols	270927
+libkfont0	2.7.1-160000.3.1	aarch64	Font I/O library for kbd utilities	67649
+libkeymap1	2.7.1-160000.3.1	aarch64	Keymap library for kbd utilities	264426
+libmagic1	5.46-160000.2.2	aarch64	Library for heuristic file type identification	198929
+libhogweed6	3.10.1-160000.2.2	aarch64	Cryptographic Library for Public Key Algorithms	390748
+libnl3-200	3.11.0-160000.2.2	aarch64	Convenience library for working with Netlink sockets	2026434
+netcfg	11.6-160000.4.1	noarch	Network Configuration Files in /etc	898526
+pkgconf	2.2.0-160000.2.2	aarch64	Package compiler and linker metadata toolkit	180040
+libfreetype6	2.14.3-160000.1.1	aarch64	A TrueType Font Library	1489778
+selinux-tools	3.8.1-160000.4.1	aarch64	SELinux command-line utilities	2129223
+libsemanage2	3.8.1-160000.3.1	aarch64	SELinux policy management library	329776
+libnewt0_52	0.52.24-160000.2.2	aarch64	Shared libraries for Nifty Erik's Windowing Toolkit	133610
+libwtmpdb0	0.74.0+git20250509.272b109-160000.2.2	aarch64	Library to store login and logout of users (wtmpdb)	69034
+libproc2-1	4.0.5-160000.2.2	aarch64	The procps library	264793
+coreutils-systemd	9.6-160000.3.1	aarch64	GNU Core Utilities	621510
+gettext-runtime	0.22.5-160000.2.2	aarch64	Tools for Native Language Support (NLS)	2499155
+libtirpc3	1.3.6-160000.2.2	aarch64	Transport Independent RPC Library	234749
+python313-base	3.13.14-160000.2.1	aarch64	Python 3 Interpreter and Stdlib Core	42838367
+libpython3_13-1_0	3.13.14-160000.2.1	aarch64	Python Interpreter shared library	6024776
+gptfdisk	1.0.10-160000.2.2	aarch64	GPT partitioning and MBR repair software	722802
+mozilla-nss-certs	3.125.1-160000.1.1	aarch64	CA certificates for NSS	633192
+mokutil	0.7.2-160000.2.2	aarch64	Tools for manipulating machine owner keys	107314
+permissions-config	1699_20250120-160000.2.2	noarch	SUSE Linux Default Permissions config files	49321
+tar	1.35-160000.5.1	aarch64	GNU implementation of ((t)ape (ar)chiver)	521255
+libpwquality1	1.4.5-160000.3.2	aarch64	Library for password quality checking and generating random passwords	101091
+vim-small	9.2.0957-160000.1.1	aarch64	Vim with reduced features	1888807
+device-mapper	2.03.29_1.02.203-160000.3.1	aarch64	Device Mapper Tools	420108
+ssh-pairing	0.2-160000.2.2	aarch64	Passwordless SSH key exchange through pairing	95514
+libparted2	3.6-160000.3.1	aarch64	Library for manipulating partitions	397474
+libmount1	2.41.1-160000.5.1	aarch64	Device mount library	395969
+liblvm2cmd2_03	2.03.29-160000.3.1	aarch64	LVM2 command line library	2438984
+libfdisk1	2.41.1-160000.5.1	aarch64	Filesystem detection library	395433
+e2fsprogs	1.47.0-160000.3.2	aarch64	Utilities for the Second Extended File System	5069675
+btrfsprogs	6.14-160000.2.2	aarch64	Utilities for the Btrfs filesystem	5970495
+libasm1	0.192-160000.3.1	aarch64	A collection of utilities and DSOs to handle compiled objects	67719
+iproute2	6.12-160000.4.1	aarch64	Linux network configuration utilities	3574256
+perl	5.42.0-160000.3.1	aarch64	The Perl interpreter	51572375
+openssh-clients	10.0p2-160000.7.1	aarch64	SSH (Secure Shell) client applications	3313683
+file	5.46-160000.2.2	aarch64	A Tool to Determine File Types	142007
+libgnutls30	3.8.10-160000.5.1	aarch64	The GNU Transport Layer Security Library	2499365
+libcares2	1.34.8-160000.1.1	aarch64	Library for asynchronous name resolves	330957
+pkgconf-pkg-config	2.2.0-160000.2.2	aarch64	pkgconf shim to provide /usr/bin/pkg-config	1405
+procps	4.0.5-160000.2.2	aarch64	The ps utilities for /proc	1453894
+lsof	4.99.4-160000.2.2	aarch64	A Program That Lists Information about Files Opened by Processes	967476
+python313	3.13.14-160000.2.1	aarch64	Python 3 Interpreter	249571
+mozilla-nss	3.125.1-160000.1.1	aarch64	Network Security Services	2174224
+libsoftokn3	3.125.1-160000.1.1	aarch64	Network Security Services Softoken Module	538656
+permissions	1699_20250120-160000.2.2	aarch64	SUSE Linux Default Permissions	0
+libcryptsetup12	2.8.4-160000.2.1	aarch64	Library for setting up dm-crypt Based Encrypted Block Devices	741809
+parted	3.6-160000.3.1	aarch64	GNU partitioner	882602
+boost-license1_86_0	1.86.0-160000.2.2	noarch	Boost License	1338
+less	668-160000.2.2	aarch64	Text File Browser and Pager Similar to more	541399
+python313-typing_extensions	4.13.2-160000.2.2	noarch	Backported and Experimental Type Hints for Python 3.8+	589239
+python313-setuptools	78.1.1-160000.2.2	noarch	Download, build, install, upgrade, and uninstall Python packages	11395530
+python313-pyserial	3.5-160000.2.2	noarch	Python Serial Port Extension	645197
+python313-pycparser	2.22-160000.2.2	noarch	C parser in Python	1474095
+python313-maturin	1.8.7-160000.5.1	aarch64	Rust/Python Interoperability	17155449
+python313-jsonpointer	3.0.0-160000.2.2	noarch	Module to identify specific nodes in a JSON document	43563
+python313-idna	3.10-160000.3.1	noarch	Internationalized Domain Names in Applications (IDNA)	646033
+python313-configobj	5.0.9-160000.2.2	noarch	Config file reading, writing and validation	405290
+python313-charset-normalizer	3.4.2-160000.2.2	noarch	Python Universal Charset detector	342283
+python313-certifi	2025.1.31-160000.2.2	noarch	Python package for providing Mozilla's CA Bundle	7756
+python313-blinker	1.9.0-160000.2.2	noarch	Object-to-object and broadcast signaling in Python	77751
+python313-bcrypt	4.3.0-160000.2.2	aarch64	BSD type 2a and 2b password hashing	782809
+python313-attrs	24.3.0-160000.2.2	noarch	Attributes without boilerplate	479706
+python313-PyYAML	6.0.2-160000.2.2	aarch64	YAML parser and emitter for Python	821687
+python313-MarkupSafe	3.0.2-160000.2.2	aarch64	Implements a XML/HTML/XHTML Markup safe string for Python	120815
+python3-base	3.13.14-160000.2.1	aarch64	Unversioned Python 3 interpreter entry points	2748
+pam	1.7.1-160000.5.1	aarch64	A Security Tool that Provides Authentication for Applications	3918073
+iputils	20240905-160000.2.2	aarch64	IPv4 and IPv6 Networking Utilities	791088
+cryptsetup	2.8.4-160000.2.1	aarch64	Setup program for dm-crypt Based Encrypted Block Devices	517980
+pciutils	3.13.0-160000.3.1	aarch64	PCI utilities for the Linux Kernel	310666
+python313-cffi	1.17.1-160000.2.2	aarch64	Foreign Function Interface for Python calling C code	1710025
+python313-rpds-py	0.22.3-160000.2.2	aarch64	Python bindings to Rust's persistent data structures (rpds)	1183681
+python313-jsonpatch	1.33-160000.2.2	noarch	Python - JSON-Patches	75475
+python313-Jinja2	3.1.6-160000.2.2	aarch64	A template engine written in pure Python	504883
+xfsprogs	6.19.0-160000.3.1	aarch64	Utilities for managing the XFS file system	4750675
+util-linux	2.41.1-160000.5.1	aarch64	A collection of basic system utilities (core part)	8841866
+sudo	1.9.17p1-160000.3.1	aarch64	Execute some commands as root	8823556
+shadow	4.17.2-160000.2.2	aarch64	Utilities to Manage User and Group Accounts	4245751
+pam-extra	1.7.1-160000.5.1	aarch64	PAM module with extended dependencies	272827
+kbd	2.7.1-160000.3.1	aarch64	Keyboard and Font Utilities	5893238
+python313-cryptography	44.0.3-160000.5.1	aarch64	Python library which exposes cryptographic recipes and primitives	4516653
+python313-referencing	0.36.2-160000.2.2	noarch	JSON Referencing + Python	337882
+update-bootloader	1.28-160000.1.1	aarch64	Tool for boot loader configuration	70839
+ruby3.4	3.4.10-160000.1.1	aarch64	An Interpreted Object-Oriented Scripting Language	33694185
+ruby3.4-rubygem-gem2rpm	0.10.1-160000.2.2	aarch64	Generate rpm specfiles from gems	62677
+ruby-common	3.2.1-160000.2.2	noarch	Collection of scripts and macros for ruby packaging	41039
+policycoreutils	3.8.1-160000.5.1	aarch64	SELinux policy core utilities	1052856
+libfuse3-3	3.16.2-160000.3.1	aarch64	Library of FUSE, the User space File System for GNU/Linux and BSD	329930
+fuse3	3.16.2-160000.3.1	aarch64	Reference implementation of the "Filesystem in Userspace"	224347
+growpart	0.33-160000.3.2	noarch	Grow a partition	66127
+sysuser-shadow	3.3-160000.2.2	noarch	Tool to execute sysusers.d with shadow utilities	3102
+pam-config	2.13+git.20250715-160000.2.2	aarch64	Utility to modify common PAM configuration files	721847
+pam_pwquality	1.4.5-160000.3.2	aarch64	PAM module to disallow weak new passwords	72411
+python313-requests	2.32.4-160000.3.1	noarch	Python HTTP Library	494787
+python313-passlib	1.7.4-160000.2.2	noarch	Password hashing framework supporting over 20 schemes	5015461
+python313-PyJWT	2.12.1-160000.3.1	noarch	JSON Web Token implementation in Python	285744
+python313-jsonschema-specifications	2024.10.1-160000.2.2	noarch	The JSON Schema meta-schemas and vocabularies, exposed as a Registry	53313
+grub2-common	2.12-160000.8.1	aarch64	Utilies to manage grub	27755419
+system-user-nobody	20170617-160000.2.2	noarch	System user and group nobody	101
+system-user-mail	20170617-160000.2.2	noarch	System user and group mail	77
+system-user-lp	20170617-160000.2.2	noarch	System user lp	68
+system-group-wheel	20170617-160000.2.2	noarch	System group 'wheel'	38
+system-group-kvm	20170617-160000.2.2	noarch	System group kvm	37
+system-group-hardware	20170617-160000.2.2	noarch	Hardware related system groups	358
+system-group-audit	4.0-160000.2.2	noarch	System group 'audit'	38
+dhcpcd	10.5.2-160000.2.1	aarch64	Minimal DHCPv4 and DHCPv6 client	461807
+dbus-1-common	1.14.10-160000.2.2	noarch	D-BUS message bus configuration	12065
+wtmpdb	0.74.0+git20250509.272b109-160000.2.2	aarch64	Database for recording the last logged in users and system reboots	211372
+python313-oauthlib	3.2.2-160000.3.1	noarch	A Generic Implementation of the OAuth Request-Signing Logic	522795
+python313-jsonschema	4.24.0-160000.2.2	noarch	An implementation of JSON-Schema validation for Python	336990
+grub2-arm64-efi	2.12-160000.8.1	noarch	Bootloader with support for Linux, Multiboot and more	6748448
+libdbus-1-3	1.14.10-160000.2.2	aarch64	Library package for D-Bus	395483
+shim	16.1-160000.2.1	aarch64	UEFI shim loader	2173674
+grub2	2.12-160000.8.1	aarch64	Bootloader with support for Linux, Multiboot and more	979148
+dbus-1-tools	1.14.10-160000.2.2	aarch64	Tools that go along with dbus	278510
+systemd-presets-branding-openSUSE	12.2-lp160.7.1	noarch	Systemd default presets for openSUSE	933
+grub2-branding-openSUSE	16.0.20240405-lp160.10.1	noarch	openSUSE Leap 16.0 branding for GRUB2	46672
+patterns-base-bootloader	20241218-lp160.5.1	aarch64	Bootloader	56
+logrotate	3.22.0-160000.2.2	aarch64	Cron service for rotating, compressing, mailing and removing system log files	199878
+aaa_base	84.87+git20260610.3b5a868c-160000.1.1	aarch64	openSUSE Base Package	306548
+systemd	257.13-160000.4.1	aarch64	A System and Session Manager	16146092
+dbus-broker	36-160000.3.1	aarch64	XDG message bus implementation	416080
+dbus-1	1.14.10-160000.2.2	aarch64	D-Bus Message Bus System	348471
+util-linux-systemd	2.41.1-160000.5.1	aarch64	A collection of basic system utilities (systemd dependent part)	516175
+suse-module-tools	16.0.65-160000.1.1	aarch64	Configuration for module loading and SUSE-specific utilities for KMPs	98718
+kmod	34.2-160000.3.2	aarch64	Utilities to load modules into the kernel	228831
+udev	257.13-160000.4.1	aarch64	A rule-based device node and kernel event manager	13841413
+selinux-autorelabel	4.0+git16-160000.2.2	aarch64	Automatic SELinux relabelling during early boot	28180
+zypper-lifecycle-plugin	0.6.1601367426.843fe7a-160000.2.2	noarch	Zypper subcommand for lifecycle information	22024
+wpa_supplicant	2.11-160000.5.1	aarch64	WPA supplicant implementation	7166975
+suseconnect-ng	1.23.0-160000.1.1	aarch64	Utility to register a system with the SUSE Customer Center	30153623
+rsync	3.4.1-160000.6.1	aarch64	Versatile tool for fast incremental file transfer	1095806
+live-langset-data	3.0-160000.3.2	noarch	Scripts and data to allow locale switching in live media	42448
+chrony-pool-openSUSE	4.8-160000.2.1	noarch	Chrony preconfiguration for openSUSE	36
+chrony	4.8-160000.2.1	aarch64	System Clock Synchronization Client and Server	699365
+audit-rules	4.0-160000.2.2	aarch64	Rules and utilities for audit	131717
+audit	4.0-160000.2.2	aarch64	User Space Tools for Kernel Auditing	811013
+aaa_base-extras	84.87+git20260610.3b5a868c-160000.1.1	aarch64	SUSE Linux Base Package (recommended part)	12429
+selinux-policy	20250627+git412.dbf877ab7-160000.1.1	noarch	SELinux policy configuration	25508
+openssh-server	10.0p2-160000.7.1	aarch64	SSH (Secure Shell) server	2147641
+dracut	059+suse.732.g39fc900f5-160000.1.1	aarch64	Event driven initramfs infrastructure	2242596
+selinux-policy-targeted	20250627+git412.dbf877ab7-160000.1.1	noarch	SELinux targeted base policy	21488665
+openssh	10.0p2-160000.7.1	aarch64	Secure Shell Client and Server (Remote Login Program)	0
+suse-module-tools-scriptlets	16.0.65-160000.1.1	aarch64	Kernel rpm scriptlets	25045
+qemu-guest-agent	10.0.13-160000.2.1	aarch64	Guest agent for QEMU	1232012
+lvm2	2.03.29-160000.3.1	aarch64	Logical Volume Manager Tools	4315843
+kernel-default-base	6.12.0-160000.41.1.160000.2.33	aarch64	The Standard Kernel - base modules	157193235
+dracut-kiwi-lib	10.2.33-160000.7.1	aarch64	KIWI - Dracut kiwi Library	48740
+dracut-kiwi-oem-repart	10.2.33-160000.7.1	aarch64	KIWI - Dracut module for oem(repart) image type	9511
+gio-branding-openSUSE	42.1-lp160.3.2	noarch	openSUSE definitions of default settings and applications	8379
+patterns-base-selinux	20241218-lp160.5.1	aarch64	SELinux Support	53
+libgio-2_0-0	2.84.4-160000.5.1	aarch64	A virtual file system library API	2259648
+glib2-tools	2.84.4-160000.5.1	aarch64	Tools from glib2, a general-purpose utility library	696257
+libpxbackend-1_0	0.5.9-160000.2.2	aarch64	Backend library for libproxy, handles plugin loading	67480
+libnm0	1.52.0-160000.5.1	aarch64	Convenience library for clients of NetworkManager	1641798
+libproxy1	0.5.9-160000.2.2	aarch64	Automatic proxy configuration management for applications	67497
+wget	1.25.0-160000.4.1	aarch64	A Tool for Mirroring FTP and HTTP Servers	765541
+cloud-init	25.1.3-160000.3.1	aarch64	Cloud node initialization tool	5439989
+NetworkManager-branding-openSUSE	42.1-lp160.5.1	noarch	Default openSUSE branding for NetworkManager configuration file	18291
+NetworkManager	1.52.0-160000.5.1	aarch64	Standard Linux network configuration tool suite	6741259
+NetworkManager-tui	1.52.0-160000.5.1	aarch64	NetworkManager curses-based UI	894758
+jeos-firstboot	1.5.14-160000.1.1	noarch	Simple text based JeOS first boot wizard	49457
+patterns-base-base	20241218-lp160.5.1	aarch64	Base System	50
+gpg-pubkey	09d9ea69-68595a8c	(none)	SUSE 16 Package Signing Key <build-suse16@suse.de> public key	0
+gpg-pubkey	25db7ae0-645bae34	(none)	openSUSE:Backports OBS Project <openSUSE:Backports@build.opensuse.org> public key	0
+gpg-pubkey	287a0027-682477e3	(none)	openSUSE Backports for SUSE Linux 16 <sle-backports-202500514@opensuse.org> public key	0
+gpg-pubkey	29b700a4-6a17fa38	(none)	openSUSE Project Signing Key <opensuse@opensuse.org> public key	0
+gpg-pubkey	39db7c82-66c5d91a	(none)	SuSE Package Signing Key <build@suse.de> public key	0
+gpg-pubkey	3fa1d6ce-67c856ee	(none)	SUSE Package Signing Key <build@suse.de> public key	0
+catatonit	0.2.0-160000.2.2	aarch64	A signal-forwarding process manager for containers	624334
+container-selinux	2.239.0-160000.3.1	noarch	SELinux policies for container runtimes	91950
+libnfnetlink0	1.0.2-160000.3.2	aarch64	Low-level library for Netfilter-related kernel/userspace communication	86656
+libnftnl11	1.2.9-160000.2.2	aarch64	Userspace library to access the nftables Netlink interface	270026
+runc	1.3.6-160000.1.1	aarch64	Tool for spawning and running OCI containers	12221142
+libnetfilter_conntrack3	1.1.0-160000.2.2	aarch64	Userspace library for the in-kernel connection tracking state table	132767
+containerd	1.7.33-160000.1.1	aarch64	Standalone OCI Container Daemon	74126873
+xtables-plugins	1.8.11-160000.2.2	aarch64	Match and target extension plugins for iptables	7979061
+iptables	1.8.11-160000.2.2	aarch64	IP packet filter administration utilities	369379
+docker-buildx	0.36.1-160000.8.1	aarch64	Docker CLI plugin for extended build capabilities with BuildKit	66388268
+docker	29.7.2_ce-160000.8.1	aarch64	The Moby-project Linux container runtime	132555226
