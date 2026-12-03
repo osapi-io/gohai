@@ -1,0 +1,27 @@
+Filesystem     1024-blocks    Used Available Capacity Mounted on
+/dev/vda2         18940384 1991216  16949168      11% /
+devtmpfs              4096       0      4096       0% /dev
+tmpfs              1006724       0   1006724       0% /dev/shm
+devpts                   0       0         0        - /dev/pts
+sysfs                    0       0         0        - /sys
+securityfs               0       0         0        - /sys/kernel/security
+cgroup2                  0       0         0        - /sys/fs/cgroup
+pstore                   0       0         0        - /sys/fs/pstore
+efivarfs                56       2        55       3% /sys/firmware/efi/efivars
+bpf                      0       0         0        - /sys/fs/bpf
+configfs                 0       0         0        - /sys/kernel/config
+proc                     0       0         0        - /proc
+tmpfs               402692     576    402116       1% /run
+selinuxfs                0       0         0        - /sys/fs/selinux
+systemd-1                -       -         -        - /proc/sys/fs/binfmt_misc
+mqueue                   0       0         0        - /dev/mqueue
+hugetlbfs                0       0         0        - /dev/hugepages
+tmpfs              1006724      28   1006696       1% /tmp
+tracefs                  0       0         0        - /sys/kernel/tracing
+debugfs                  0       0         0        - /sys/kernel/debug
+tmpfs                 1024       0      1024       0% /run/credentials/systemd-journald.service
+fusectl                  0       0         0        - /sys/fs/fuse/connections
+/dev/vda1           524000    4344    519656       1% /boot/efi
+binfmt_misc              0       0         0        - /proc/sys/fs/binfmt_misc
+tmpfs                 1024       0      1024       0% /run/credentials/getty@tty1.service
+tmpfs               201344       4    201340       1% /run/user/1000

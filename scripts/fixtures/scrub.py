@@ -28,6 +28,36 @@ import urllib.parse
 
 IPV4 = re.compile(r"(?<![\d.])(\d{1,3}(?:\.\d{1,3}){3})(?![\d.])")
 MAC = re.compile(r"(?<![0-9A-Fa-f:])((?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2})(?![0-9A-Fa-f:])")
+# A VPN's DNS name under ts.net, such as tail0000.ts.net, which a DNS
+# search list or a host name holds. It names the owner's network.
+TAILNET = re.compile(r"(?<![\w.-])((?:[A-Za-z0-9-]+\.)+ts\.net)(?![\w-])", re.IGNORECASE)
+# A FAT or exFAT volume ID, which lsblk gives as the UUID of a vfat
+# partition, such as "uuid": "ABCD-1234", and blkid as UUID="ABCD-1234".
+# It is the serial of the volume.
+VOLUME_ID = re.compile(
+    r'((?:"uuid"\s*:\s*|\b(?:PART)?UUID=)")([0-9A-Fa-f]{4}-[0-9A-Fa-f]{4})(")'
+)
+# A file system or partition label, as lsblk gives it ("label": "data")
+# and as blkid gives it (LABEL="data"). A person names it.
+LABEL = re.compile(r'((?:"(?:part)?label"\s*:\s*|\b(?:PART)?LABEL=)")([^"]+)(")')
+# The name of a macOS volume under the top-level /Volumes, which a person
+# names, as mount and df give it: up to the next /, the " (" of mount, a
+# quote or the end of the line. /System/Volumes/VM and the like are
+# Apple's fixed names, so a /Volumes/ inside a longer path stays. A
+# file:// URL of a volume is scrubbed too.
+MAC_VOLUME = re.compile(
+    r'(?:(?<![\w./-])|(?<=file://))(/Volumes/)([^/\n"(]+?)(?=/|\s+\(|"|[ \t]*$)',
+    re.MULTILINE,
+)
+# What the leak check flags, apart from the rule above: each /Volumes/
+# name anywhere, also inside a longer path or a URL, except Apple's
+# /System/Volumes and the CoreSimulator runtime volumes of Xcode, when
+# that prefix starts its path (see apple_volume).
+VOLUME_LEAK = re.compile(r'/Volumes/([^/\n"(]+?)(?=/|\s+\(|"|[ \t]*$)', re.MULTILINE)
+APPLE_VOLUME_PREFIXES = ("/System", "/Library/Developer/CoreSimulator")
+# What can come before a path: the start of a line, a space, a quote, an
+# = or ( of an option, or a file:// URL.
+PATH_START = re.compile(r'(?:^|[\s"\'=(]|file://)$')
 # An IPv6 address with colons, with an optional zone, such as
 # 2001:db8::1%eth0. ipaddress decides what is one.
 IPV6 = re.compile(r"(?<![\w:.])((?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4})(?![\w:])")
@@ -112,7 +142,11 @@ class Scrubber:
         self.seen = {}
         self.count = {}
         self.secrets = sorted(
-            (s for s in secrets if len(s) >= 3 and s.lower() not in COMMON),
+            (
+                s
+                for s in secrets
+                if len(s) >= 3 and s.lower() not in COMMON and not shared_address(s)
+            ),
             key=len,
             reverse=True,
         )
@@ -145,6 +179,10 @@ class Scrubber:
             "hexid": f"20010db8{n:024x}",
             "keycomment": f"user{n}@host.example",
             "command": f"/usr/local/bin/command{n}",
+            "volume": f"0000-{n:04X}",
+            "domain": f"vpn{n}.example",
+            "label": f"label{n}",
+            "macvolume": f"Volume {n}",
         }[kind]
         return self.seen[value]
 
@@ -165,6 +203,14 @@ class Scrubber:
                 text,
                 flags=re.IGNORECASE,
             )
+        text = TAILNET.sub(lambda m: self.placeholder(m.group(1).lower(), "domain"), text)
+        text = LABEL.sub(
+            lambda m: m.group(1) + self.placeholder(m.group(2), "label") + m.group(3), text
+        )
+        text = MAC_VOLUME.sub(lambda m: m.group(1) + self.placeholder(m.group(2), "macvolume"), text)
+        text = VOLUME_ID.sub(
+            lambda m: m.group(1) + self.placeholder(m.group(2), "volume") + m.group(3), text
+        )
         text = IPV4.sub(lambda m: self.ipv4(m.group(1)), text)
         text = MAC.sub(lambda m: self.mac(m.group(1)), text)
         text = IPV6.sub(lambda m: self.ipv6(m.group(1)), text)
@@ -405,6 +451,29 @@ def classify(value):
     return "word"
 
 
+def apple_volume(text, start):
+    """Whether the /Volumes/ at start in text is one of Apple's: its path
+    starts with /System or /Library/Developer/CoreSimulator, so that
+    /Users/example/System/Volumes/x is not."""
+    for prefix in APPLE_VOLUME_PREFIXES:
+        if text.endswith(prefix, 0, start):
+            before = text[: start - len(prefix)].rsplit("\n", 1)[-1]
+            if PATH_START.search(before):
+                return True
+    return False
+
+
+def shared_address(value):
+    """Whether value is an address that every host has, such as ::1 or
+    127.0.0.1. It names no host, and replacing it would break the
+    addresses that hold it."""
+    try:
+        ip = ipaddress.ip_address(value)
+    except ValueError:
+        return False
+    return ip.is_loopback or ip.is_unspecified
+
+
 def real_ipv6(value):
     """The address of value, if it is an IPv6 address that names a host:
     not loopback, not unspecified and not in 2001:db8::/32."""
@@ -566,6 +635,19 @@ def main(raw, sources, collectors_dir):
             for blob in scrubber.real_blobs:
                 if blob in text:
                     leaks.append((f, "ssh key", len(blob)))
+            for m in TAILNET.finditer(text):
+                leaks.append((f, "vpn domain", len(m.group(1))))
+            for m in LABEL.finditer(text):
+                if not re.fullmatch(r"label\d+", m.group(2)):
+                    leaks.append((f, "label", len(m.group(2))))
+            for m in VOLUME_LEAK.finditer(text):
+                if not re.fullmatch(r"Volume \d+", m.group(1)) and not apple_volume(
+                    text, m.start()
+                ):
+                    leaks.append((f, "volume name", len(m.group(1))))
+            for m in VOLUME_ID.finditer(text):
+                if not re.fullmatch(r"0000-[0-9A-F]{4}", m.group(2)):
+                    leaks.append((f, "volume id", len(m.group(2))))
             for m in DISK_ID.finditer(text):
                 if not re.fullmatch(r"disk\d+", m.group(2)):
                     leaks.append((f, "disk id", len(m.group(2))))

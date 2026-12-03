@@ -114,6 +114,7 @@ func (s *FIPSPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
 		variant      string
+		host         string // a real host, as sourcetest.Host reads it
 		setupFS      func() avfs.VFS
 		validateFunc func(any, error)
 	}{
@@ -299,11 +300,49 @@ func (s *FIPSPublicTestSuite) TestCollect() {
 				s.Exactly(nil, got)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: no fips_enabled and no crypto-policies",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&fips.Info{}, got)
+			},
+		},
+		{
+			name:    "debian-13: fips_enabled 0, no crypto-policies",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&fips.Info{Kernel: fips.Kernel{Enabled: false}}, got)
+			},
+		},
+		{
+			name:    "fedora-42: fips_enabled 0, policy DEFAULT",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&fips.Info{Policy: &fips.Policy{Name: "DEFAULT"}}, got)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: fips_enabled 0, policy DEFAULT",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&fips.Info{Policy: &fips.Policy{Name: "DEFAULT"}}, got)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c fips.Collector
 			switch tt.variant {
+			case "host":
+				c = fips.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				c = &fips.Linux{FS: tt.setupFS()}
 			case "darwin":

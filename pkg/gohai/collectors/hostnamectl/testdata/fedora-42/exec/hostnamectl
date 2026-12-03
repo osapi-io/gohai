@@ -1,0 +1,20 @@
+   Static hostname: redacted2
+         Icon name: computer-vm
+           Chassis: vm 🖴
+        Machine ID: redacted3
+           Boot ID: 20010db8000000000000000000000002
+      Product UUID: 00000000-0000-4000-8000-000000000001
+      AF_VSOCK CID: 3
+    Virtualization: apple
+  Operating System: Fedora Linux 42 (Cloud Edition)
+       CPE OS Name: cpe:/o:fedoraproject:fedora:42
+    OS Support End: Wed 2026-05-13
+OS Support Expired: 6month 3w 1d
+            Kernel: Linux 6.14.0-63.fc42.aarch64
+      Architecture: arm64
+   Hardware Vendor: Apple Inc.
+    Hardware Model: Apple Virtualization Generic Platform
+   Hardware Serial: redacted1
+  Firmware Version: 2094.80.5.0.0
+     Firmware Date: Fri 2026-01-16
+      Firmware Age: 10month 2w 3d

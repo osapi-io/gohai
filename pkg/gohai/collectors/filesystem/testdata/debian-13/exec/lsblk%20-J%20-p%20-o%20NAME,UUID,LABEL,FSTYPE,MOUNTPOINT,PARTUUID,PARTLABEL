@@ -1,0 +1,32 @@
+{
+   "blockdevices": [
+      {
+         "name": "/dev/vda",
+         "uuid": null,
+         "label": null,
+         "fstype": null,
+         "mountpoint": null,
+         "partuuid": null,
+         "partlabel": null,
+         "children": [
+            {
+               "name": "/dev/vda1",
+               "uuid": "00000000-0000-4000-8000-000000000001",
+               "label": null,
+               "fstype": "ext4",
+               "mountpoint": "/",
+               "partuuid": "00000000-0000-4000-8000-000000000002",
+               "partlabel": null
+            },{
+               "name": "/dev/vda15",
+               "uuid": "0000-0001",
+               "label": null,
+               "fstype": "vfat",
+               "mountpoint": "/boot/efi",
+               "partuuid": "00000000-0000-4000-8000-000000000003",
+               "partlabel": null
+            }
+         ]
+      }
+   ]
+}

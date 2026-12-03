@@ -112,6 +112,7 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
 		variant      string
+		host         string            // a real host, as sourcetest.Host reads it
 		files        map[string]string // device files, by path
 		dirs         []string          // directories that hold no file
 		failRead     []string          // paths whose read fails
@@ -350,11 +351,169 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 				s.Exactly(nil, got)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real /sys/block",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&blockdevice.Info{
+					Devices: []blockdevice.BlockDevice{
+						{
+							Name:              "loop0",
+							Size:              "0",
+							Removable:         "0",
+							Rotational:        "1",
+							PhysicalBlockSize: "512",
+							LogicalBlockSize:  "512",
+						},
+						{
+							Name:              "loop1",
+							Size:              "0",
+							Removable:         "0",
+							Rotational:        "0",
+							PhysicalBlockSize: "512",
+							LogicalBlockSize:  "512",
+						},
+						{
+							Name:              "loop2",
+							Size:              "0",
+							Removable:         "0",
+							Rotational:        "0",
+							PhysicalBlockSize: "512",
+							LogicalBlockSize:  "512",
+						},
+						{
+							Name:              "loop3",
+							Size:              "0",
+							Removable:         "0",
+							Rotational:        "0",
+							PhysicalBlockSize: "512",
+							LogicalBlockSize:  "512",
+						},
+						{
+							Name:              "loop4",
+							Size:              "0",
+							Removable:         "0",
+							Rotational:        "0",
+							PhysicalBlockSize: "512",
+							LogicalBlockSize:  "512",
+						},
+						{
+							Name:              "loop5",
+							Size:              "0",
+							Removable:         "0",
+							Rotational:        "0",
+							PhysicalBlockSize: "512",
+							LogicalBlockSize:  "512",
+						},
+						{
+							Name:              "loop6",
+							Size:              "0",
+							Removable:         "0",
+							Rotational:        "0",
+							PhysicalBlockSize: "512",
+							LogicalBlockSize:  "512",
+						},
+						{
+							Name:              "loop7",
+							Size:              "0",
+							Removable:         "0",
+							Rotational:        "0",
+							PhysicalBlockSize: "512",
+							LogicalBlockSize:  "512",
+						},
+						{
+							Name:              "vda",
+							Size:              "39062500",
+							Removable:         "0",
+							Rotational:        "1",
+							PhysicalBlockSize: "512",
+							LogicalBlockSize:  "512",
+							Vendor:            "0x1af4",
+						},
+					},
+				}, got)
+			},
+		},
+		{
+			name:    "debian-13: the real /sys/block",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&blockdevice.Info{
+					Devices: []blockdevice.BlockDevice{
+						{
+							Name:              "vda",
+							Size:              "39062500",
+							Removable:         "0",
+							Rotational:        "1",
+							PhysicalBlockSize: "512",
+							LogicalBlockSize:  "512",
+							Vendor:            "0x1af4",
+						},
+					},
+				}, got)
+			},
+		},
+		{
+			name:    "fedora-42: the real /sys/block",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&blockdevice.Info{
+					Devices: []blockdevice.BlockDevice{
+						{
+							Name:              "vda",
+							Size:              "39062500",
+							Removable:         "0",
+							Rotational:        "1",
+							PhysicalBlockSize: "512",
+							LogicalBlockSize:  "512",
+							Vendor:            "0x1af4",
+						},
+						{
+							Name:              "zram0",
+							Size:              "3987456",
+							Removable:         "0",
+							Rotational:        "0",
+							PhysicalBlockSize: "4096",
+							LogicalBlockSize:  "4096",
+						},
+					},
+				}, got)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real /sys/block",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&blockdevice.Info{
+					Devices: []blockdevice.BlockDevice{
+						{
+							Name:              "vda",
+							Size:              "39062500",
+							Removable:         "0",
+							Rotational:        "1",
+							PhysicalBlockSize: "512",
+							LogicalBlockSize:  "512",
+							Vendor:            "0x1af4",
+						},
+					},
+				}, got)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c blockdevice.Collector
 			switch tt.variant {
+			case "host":
+				c = blockdevice.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				f := sourcetest.FS(s.T(), tt.files)
 				for _, dir := range tt.dirs {

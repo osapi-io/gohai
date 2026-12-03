@@ -202,6 +202,7 @@ func (s *CACertificatesPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
 		variant      string
+		host         string // a real host, as sourcetest.Host reads it
 		layout       string
 		files        map[string]string
 		links        map[string]string
@@ -532,12 +533,64 @@ func (s *CACertificatesPublicTestSuite) TestCollect() {
 				s.Equal([]cacertificates.Certificate{}, got.(*cacertificates.Info).Certificates)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: real mozilla CAs and ca-certificates.conf",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*cacertificates.Info)
+				// One CA in each captured file. The CAs that the conf turns
+				// off are not on the host, so each one read is enabled.
+				s.Len(info.Certificates, 13)
+				for _, c := range info.Certificates {
+					s.True(c.Enabled, c.Name)
+				}
+				// The values that openssl x509 gives for this file.
+				s.Contains(info.Certificates, cacertificates.Certificate{
+					Name:        "mozilla/DigiCert_Global_Root_G2",
+					Path:        "/usr/share/ca-certificates/mozilla/DigiCert_Global_Root_G2.crt",
+					Source:      cacertificates.SourceSystem,
+					Enabled:     true,
+					Subject:     "CN=DigiCert Global Root G2,OU=www.digicert.com,O=DigiCert Inc,C=US",
+					Fingerprint: "cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f",
+					NotAfter:    "2038-01-15T12:00:00Z",
+				})
+			},
+		},
+		{
+			name:    "debian-13: real mozilla CAs and ca-certificates.conf",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*cacertificates.Info)
+				// One CA in each captured file. The CAs that the conf turns
+				// off are not on the host, so each one read is enabled.
+				s.Len(info.Certificates, 16)
+				for _, c := range info.Certificates {
+					s.True(c.Enabled, c.Name)
+				}
+				// The values that openssl x509 gives for this file.
+				s.Contains(info.Certificates, cacertificates.Certificate{
+					Name:        "mozilla/DigiCert_Global_Root_G2",
+					Path:        "/usr/share/ca-certificates/mozilla/DigiCert_Global_Root_G2.crt",
+					Source:      cacertificates.SourceSystem,
+					Enabled:     true,
+					Subject:     "CN=DigiCert Global Root G2,OU=www.digicert.com,O=DigiCert Inc,C=US",
+					Fingerprint: "cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f",
+					NotAfter:    "2038-01-15T12:00:00Z",
+				})
+			},
+		},
 	}
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c collector.Collector
 			switch tt.variant {
+			case "host":
+				c = cacertificates.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				fs := sourcetest.FS(s.T(), tt.files)
 				if tt.links != nil {

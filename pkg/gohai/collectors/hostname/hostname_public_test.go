@@ -156,6 +156,7 @@ func (s *HostnamePublicTestSuite) TestCollect() {
 	tests := []struct {
 		name       string
 		variant    string
+		host       string // a real host, as sourcetest.Host reads it
 		files      map[string]string
 		lookupHost func(string) ([]string, error)
 		lookupAddr func(string) ([]string, error)
@@ -583,6 +584,91 @@ func (s *HostnamePublicTestSuite) TestCollect() {
 				s.Equal(1, cancelledCalls)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real hostname output; no DNS name",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			lookupHost: func(string) ([]string, error) {
+				return nil, &net.DNSError{Err: "no such host", IsNotFound: true}
+			},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				// The capture replaced the name with a placeholder. With
+				// no DNS answer the FQDN is the short name.
+				s.Equal(
+					&hostname.Info{Name: "redacted2", MachineName: "redacted2", FQDN: "redacted2"},
+					got,
+				)
+			},
+		},
+		{
+			name:    "debian-13: the real hostname output; no DNS name",
+			variant: "host",
+			host:    "testdata/debian-13",
+			lookupHost: func(string) ([]string, error) {
+				return nil, &net.DNSError{Err: "no such host", IsNotFound: true}
+			},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				// The capture replaced the name with a placeholder. With
+				// no DNS answer the FQDN is the short name.
+				s.Equal(
+					&hostname.Info{Name: "redacted2", MachineName: "redacted2", FQDN: "redacted2"},
+					got,
+				)
+			},
+		},
+		{
+			name:    "fedora-42: the real hostname output; no DNS name",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			lookupHost: func(string) ([]string, error) {
+				return nil, &net.DNSError{Err: "no such host", IsNotFound: true}
+			},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				// The capture replaced the name with a placeholder. With
+				// no DNS answer the FQDN is the short name.
+				s.Equal(
+					&hostname.Info{Name: "redacted2", MachineName: "redacted2", FQDN: "redacted2"},
+					got,
+				)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real hostname output; no DNS name",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			lookupHost: func(string) ([]string, error) {
+				return nil, &net.DNSError{Err: "no such host", IsNotFound: true}
+			},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				// The capture replaced the name with a placeholder. With
+				// no DNS answer the FQDN is the short name.
+				s.Equal(
+					&hostname.Info{Name: "redacted2", MachineName: "redacted2", FQDN: "redacted2"},
+					got,
+				)
+			},
+		},
+		{
+			name:    "macos-26.5: the real hostname output; no DNS name",
+			variant: "host",
+			host:    "testdata/macos-26.5",
+			lookupHost: func(string) ([]string, error) {
+				return nil, &net.DNSError{Err: "no such host", IsNotFound: true}
+			},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				// The capture replaced the name with a placeholder. With
+				// no DNS answer the FQDN is the short name.
+				s.Equal(
+					&hostname.Info{Name: "redacted1", MachineName: "redacted1", FQDN: "redacted1"},
+					got,
+				)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
@@ -600,6 +686,10 @@ func (s *HostnamePublicTestSuite) TestCollect() {
 
 			var c hostname.Collector
 			switch tt.variant {
+			case "host":
+				src := sourcetest.Host(s.T(), tt.host)
+				src.Resolver = resolver
+				c = hostname.NewWith(src)
 			case "linux":
 				c = &hostname.Linux{Exec: tt.exec(s.T()), FS: fs, Resolver: resolver}
 			case "darwin":

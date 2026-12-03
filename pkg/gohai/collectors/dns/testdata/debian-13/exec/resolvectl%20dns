@@ -1,0 +1,3 @@
+Global:
+Link 2 (enp0s1): 192.0.2.1 2001:db8::1
+Link 3 (docker0):
