@@ -85,7 +85,7 @@ const cannedResponse = `{
         "dnsServers": ["169.254.169.254"],
         "ipAliases": ["10.132.0.0/20"],
         "forwardedIps": ["34.102.0.1"],
-        "targetInstanceIps": [],
+        "targetInstanceIps": ["34.102.0.2"],
         "mtu": 1460,
         "accessConfigs": [
           {"externalIp": "34.123.45.67", "type": "ONE_TO_ONE_NAT"},
@@ -244,17 +244,22 @@ func (s *GCEPublicTestSuite) TestCollect() {
 					Encrypted:  true,
 				}}, info.Disks)
 
-				s.Require().Len(info.NetworkInterfaces, 1)
-				iface := info.NetworkInterfaces[0]
-				s.Equal("10.128.0.5", iface.IP)
-				s.Equal("default", iface.Network)
-				s.Equal([]string{"10.132.0.0/20"}, iface.IPAliases)
-				s.Equal([]string{"34.102.0.1"}, iface.ForwardedIPs)
-				s.Equal(1460, iface.MTU)
-				s.Equal([]gce.AccessConfig{
-					{ExternalIP: "34.123.45.67", Type: "ONE_TO_ONE_NAT"},
-					{ExternalIP: "34.123.45.68", Type: "ONE_TO_ONE_NAT"},
-				}, iface.AccessConfigs)
+				s.Equal([]gce.NetworkInterface{{
+					IP:                "10.128.0.5",
+					MAC:               "42:01:0a:80:00:05",
+					Network:           "default",
+					Subnetmask:        "255.255.240.0",
+					Gateway:           "10.128.0.1",
+					DNSServers:        []string{"169.254.169.254"},
+					IPAliases:         []string{"10.132.0.0/20"},
+					ForwardedIPs:      []string{"34.102.0.1"},
+					TargetInstanceIPs: []string{"34.102.0.2"},
+					MTU:               1460,
+					AccessConfigs: []gce.AccessConfig{
+						{ExternalIP: "34.123.45.67", Type: "ONE_TO_ONE_NAT"},
+						{ExternalIP: "34.123.45.68", Type: "ONE_TO_ONE_NAT"},
+					},
+				}}, info.NetworkInterfaces)
 
 				s.Equal([]gce.ServiceAccount{{
 					Key:     "default",

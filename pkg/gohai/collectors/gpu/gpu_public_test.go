@@ -234,15 +234,17 @@ func (s *GPUPublicTestSuite) TestCollect() {
 				s.Require().NoError(err)
 				i, ok := got.(*gpu.Info)
 				s.Require().True(ok)
-				s.Require().Len(i.Cards, 2)
-				s.Equal("Apple", i.Cards[0].Vendor)
-				s.Equal("Apple M1 Pro", i.Cards[0].Model)
-				s.Equal("builtin", i.Cards[0].Bus)
-				s.Equal(16, i.Cards[0].Cores)
-				s.Equal("NVIDIA", i.Cards[1].Vendor)
-				s.Equal("GeForce RTX 4090", i.Cards[1].Model)
-				s.Equal("pcie", i.Cards[1].Bus)
-				s.Zero(i.Cards[1].Cores) // non-numeric Cores ignored
+				// The second card's cores are not a number, so they are 0.
+				s.Equal([]gpu.Card{
+					{
+						Vendor: "Apple", Model: "Apple M1 Pro",
+						Address: "spdisplays_builtin", Bus: "builtin", Cores: 16,
+					},
+					{
+						Vendor: "NVIDIA", Model: "GeForce RTX 4090",
+						Address: "spdisplays_pcie", Bus: "pcie",
+					},
+				}, i.Cards)
 			},
 		},
 		{
