@@ -1,0 +1,17 @@
+ Static hostname: redacted2
+       Icon name: computer-vm
+         Chassis: vm 🖴
+      Machine ID: redacted3
+         Boot ID: 20010db8000000000000000000000002
+    Product UUID: 00000000-0000-4000-8000-000000000001
+    AF_VSOCK CID: 3
+  Virtualization: apple
+Operating System: Debian GNU/Linux 13 (trixie)
+          Kernel: Linux 6.12.115+deb13.1-arm64
+    Architecture: arm64
+ Hardware Vendor: Apple Inc.
+  Hardware Model: Apple Virtualization Generic Platform
+ Hardware Serial: redacted1
+Firmware Version: 2094.80.5.0.0
+   Firmware Date: Fri 2026-01-16
+    Firmware Age: 10month 2w 3d

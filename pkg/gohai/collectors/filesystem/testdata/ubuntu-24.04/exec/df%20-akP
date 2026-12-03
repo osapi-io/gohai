@@ -1,0 +1,25 @@
+Filesystem     1024-blocks    Used Available Capacity Mounted on
+sysfs                    0       0         0        - /sys
+proc                     0       0         0        - /proc
+udev                820768       0    820768       0% /dev
+devpts                   0       0         0        - /dev/pts
+tmpfs               199676    1012    198664       1% /run
+efivarfs                56       6        51      10% /sys/firmware/efi/efivars
+/dev/vda1         17825644 4537624  13271636      26% /
+securityfs               0       0         0        - /sys/kernel/security
+tmpfs               998380       0    998380       0% /dev/shm
+tmpfs                 5120       0      5120       0% /run/lock
+cgroup2                  0       0         0        - /sys/fs/cgroup
+none                     0       0         0        - /sys/fs/pstore
+bpf                      0       0         0        - /sys/fs/bpf
+systemd-1                -       -         -        - /proc/sys/fs/binfmt_misc
+hugetlbfs                0       0         0        - /dev/hugepages
+mqueue                   0       0         0        - /dev/mqueue
+debugfs                  0       0         0        - /sys/kernel/debug
+tracefs                  0       0         0        - /sys/kernel/tracing
+configfs                 0       0         0        - /sys/kernel/config
+fusectl                  0       0         0        - /sys/fs/fuse/connections
+/dev/vda16          911580  172848    675092      21% /boot
+/dev/vda15           99791    6483     93309       7% /boot/efi
+binfmt_misc              0       0         0        - /proc/sys/fs/binfmt_misc
+tmpfs               199676      12    199664       1% /run/user/1000

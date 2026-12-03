@@ -1,0 +1,27 @@
+Filesystem      Inodes IUsed   IFree IUse% Mounted on
+/dev/vda2      9502912 25239 9477673    1% /
+devtmpfs        245232   450  244782    1% /dev
+tmpfs           251681     2  251679    1% /dev/shm
+devpts               0     0       0     - /dev/pts
+sysfs                0     0       0     - /sys
+securityfs           0     0       0     - /sys/kernel/security
+cgroup2              0     0       0     - /sys/fs/cgroup
+pstore               0     0       0     - /sys/fs/pstore
+efivarfs             0     0       0     - /sys/firmware/efi/efivars
+bpf                  0     0       0     - /sys/fs/bpf
+configfs             0     0       0     - /sys/kernel/config
+proc                 0     0       0     - /proc
+tmpfs           819200   647  818553    1% /run
+selinuxfs            0     0       0     - /sys/fs/selinux
+systemd-1            -     -       -     - /proc/sys/fs/binfmt_misc
+mqueue               0     0       0     - /dev/mqueue
+hugetlbfs            0     0       0     - /dev/hugepages
+tmpfs          1048576    32 1048544    1% /tmp
+tracefs              0     0       0     - /sys/kernel/tracing
+debugfs              0     0       0     - /sys/kernel/debug
+tmpfs             1024     2    1022    1% /run/credentials/systemd-journald.service
+fusectl              0     0       0     - /sys/fs/fuse/connections
+/dev/vda1            0     0       0     - /boot/efi
+binfmt_misc          0     0       0     - /proc/sys/fs/binfmt_misc
+tmpfs             1024     2    1022    1% /run/credentials/getty@tty1.service
+tmpfs            50336    19   50317    1% /run/user/1000

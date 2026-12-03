@@ -33,6 +33,7 @@ import (
 
 	"github.com/osapi-io/gohai/internal/collector"
 	"github.com/osapi-io/gohai/internal/platform"
+	"github.com/osapi-io/gohai/internal/sourcetest"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/hostnamectl"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/source/mocks"
@@ -149,6 +150,7 @@ func (s *HostnamectlPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
 		variant      string
+		host         string // a real host, as sourcetest.Host reads it
 		exec         func(*testing.T) source.Runner
 		validateFunc func(any, error)
 	}{
@@ -388,11 +390,103 @@ func (s *HostnamectlPublicTestSuite) TestCollect() {
 				s.Exactly(nil, got)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real hostnamectl output",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				// The chassis icon is stripped, and the machine ID, boot
+				// ID and serial are lines that Info does not keep.
+				s.Equal(&hostnamectl.Info{
+					StaticHostname:            "redacted2",
+					IconName:                  "computer-vm",
+					Chassis:                   "vm",
+					KernelName:                "Linux",
+					KernelRelease:             "7.0.0-42-generic",
+					OperatingSystemPrettyName: "Ubuntu 24.04.5 LTS",
+					Virtualization:            "apple",
+					HardwareVendor:            "Apple Inc.",
+					HardwareModel:             "Apple Virtualization Generic Platform",
+					FirmwareVersion:           "2094.80.5.0.0",
+				}, got)
+			},
+		},
+		{
+			name:    "debian-13: the real hostnamectl output",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				// The chassis icon is stripped, and the machine ID, boot
+				// ID and serial are lines that Info does not keep.
+				s.Equal(&hostnamectl.Info{
+					StaticHostname:            "redacted2",
+					IconName:                  "computer-vm",
+					Chassis:                   "vm",
+					KernelName:                "Linux",
+					KernelRelease:             "6.12.115+deb13.1-arm64",
+					OperatingSystemPrettyName: "Debian GNU/Linux 13 (trixie)",
+					Virtualization:            "apple",
+					HardwareVendor:            "Apple Inc.",
+					HardwareModel:             "Apple Virtualization Generic Platform",
+					FirmwareVersion:           "2094.80.5.0.0",
+				}, got)
+			},
+		},
+		{
+			name:    "fedora-42: the real hostnamectl output",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				// The chassis icon is stripped, and the machine ID, boot
+				// ID and serial are lines that Info does not keep.
+				s.Equal(&hostnamectl.Info{
+					StaticHostname:            "redacted2",
+					IconName:                  "computer-vm",
+					Chassis:                   "vm",
+					KernelName:                "Linux",
+					KernelRelease:             "6.14.0-63.fc42.aarch64",
+					OperatingSystemPrettyName: "Fedora Linux 42 (Cloud Edition)",
+					OperatingSystemCPEName:    "cpe:/o:fedoraproject:fedora:42",
+					Virtualization:            "apple",
+					HardwareVendor:            "Apple Inc.",
+					HardwareModel:             "Apple Virtualization Generic Platform",
+					FirmwareVersion:           "2094.80.5.0.0",
+				}, got)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real hostnamectl output",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				// The chassis icon is stripped, and the machine ID, boot
+				// ID and serial are lines that Info does not keep.
+				s.Equal(&hostnamectl.Info{
+					StaticHostname:            "redacted2",
+					IconName:                  "computer-vm",
+					Chassis:                   "vm",
+					KernelName:                "Linux",
+					KernelRelease:             "6.12.0-160000.41-default",
+					OperatingSystemPrettyName: "openSUSE Leap 16.0",
+					OperatingSystemCPEName:    "cpe:/o:opensuse:leap:16.0",
+					Virtualization:            "apple",
+					HardwareVendor:            "Apple Inc.",
+					HardwareModel:             "Apple Virtualization Generic Platform",
+					FirmwareVersion:           "2094.80.5.0.0",
+				}, got)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c hostnamectl.Collector
 			switch tt.variant {
+			case "host":
+				c = hostnamectl.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				c = &hostnamectl.Linux{Exec: tt.exec(s.T())}
 			case "darwin":

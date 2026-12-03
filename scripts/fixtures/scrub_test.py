@@ -7,6 +7,7 @@ import pathlib
 import sys
 import tempfile
 import unittest
+import unittest.mock
 import urllib.parse
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -256,6 +257,151 @@ class HashTest(unittest.TestCase):
         for name, darwin, text, want in tests:
             with self.subTest(name):
                 self.assertEqual(want, scrub.Scrubber([], darwin=darwin).scrub(text))
+
+
+class AddressTest(unittest.TestCase):
+    """The address, DNS name, label and volume rules."""
+
+    def test_scrub(self):
+        tests = [
+            (
+                "a loopback secret stays, and a link-local server is whole",
+                ["::1", "127.0.0.1"],
+                "fe80::1:2:3:4 ::1 127.0.0.1",
+                "2001:db8::1 ::1 127.0.0.1",
+            ),
+            (
+                "a link-local and a global address of the host",
+                ["fe80::1:2:3:4", "2001:db8:1::5", "::1"],
+                "fe80::1:2:3:4 2001:db8:1::5 ::1",
+                "2001:db8::1 2001:db8::2 ::1",
+            ),
+            (
+                "a VPN's ts.net name, and a host in it, become example names",
+                [],
+                "search tail0000.ts.net\nhost.tail0000.ts.net",
+                "search vpn1.example\nvpn2.example",
+            ),
+            (
+                "a DNS domain of the host, in a search list and a full name",
+                ["corp.example.org"],
+                "search corp.example.org\nweb.corp.example.org",
+                "search redacted1\nweb.redacted1",
+            ),
+            (
+                "the volume ID that blkid gives",
+                [],
+                '/dev/vda1: UUID="ABCD-1234" TYPE="vfat"',
+                '/dev/vda1: UUID="0000-0001" TYPE="vfat"',
+            ),
+            (
+                "the labels that lsblk gives",
+                [],
+                '{"label": "my-data", "partlabel": "my-part"}',
+                '{"label": "label1", "partlabel": "label2"}',
+            ),
+            (
+                "the labels that blkid gives",
+                [],
+                '/dev/vda2: LABEL="my-data" PARTLABEL="my-part"',
+                '/dev/vda2: LABEL="label1" PARTLABEL="label2"',
+            ),
+            (
+                "Apple's system volumes stay",
+                [],
+                "/dev/disk3s6 on /System/Volumes/VM (apfs, local, noexec)\n"
+                "/System/Volumes/VM/kernelcore\n"
+                "/dev/disk3s5 on /System/Volumes/Data (apfs, local)",
+                "/dev/disk3s6 on /System/Volumes/VM (apfs, local, noexec)\n"
+                "/System/Volumes/VM/kernelcore\n"
+                "/dev/disk3s5 on /System/Volumes/Data (apfs, local)",
+            ),
+            (
+                "a file:// URL of a volume",
+                [],
+                "file:///Volumes/Example/notes.txt",
+                "file:///Volumes/Volume 1/notes.txt",
+            ),
+            (
+                "a top-level volume name in mount",
+                [],
+                "/dev/disk9s1 on /Volumes/Example Backup (apfs, local)",
+                "/dev/disk9s1 on /Volumes/Volume 1 (apfs, local)",
+            ),
+            (
+                "a macOS volume name in mount, df and a path",
+                [],
+                "/dev/disk9s1 on /Volumes/My Disk (apfs, local)\n"
+                "/dev/disk9s1 10 1 9 10% /Volumes/My Disk\n"
+                "/Volumes/My Disk/notes",
+                "/dev/disk9s1 on /Volumes/Volume 1 (apfs, local)\n"
+                "/dev/disk9s1 10 1 9 10% /Volumes/Volume 1\n"
+                "/Volumes/Volume 1/notes",
+            ),
+            (
+                "the volume ID that lsblk gives a vfat partition",
+                [],
+                '{"uuid": "ABCD-1234", "label": "EFI"}',
+                '{"uuid": "0000-0001", "label": "label1"}',
+            ),
+        ]
+        for name, secrets, text, want in tests:
+            with self.subTest(name):
+                self.assertEqual(want, scrub.Scrubber(secrets).scrub(text))
+
+    def test_leak(self):
+        tests = [
+            ("a ts.net name", "search tail0000.ts.net\n", 1),
+            ("a volume ID", '{"uuid": "ABCD-1234"}\n', 1),
+            ("a blkid volume ID", 'UUID="ABCD-1234"\n', 1),
+            ("a label", '{"label": "my-data"}\n', 1),
+            ("a macOS volume name", "/Volumes/My Disk/notes\n", 1),
+            ("a volume in a file:// URL", "file:///Volumes/Example/notes\n", 1),
+            ("a volume inside a longer path", "/private/mnt/Volumes/Example/notes\n", 1),
+            (
+                "Apple's system and simulator volumes are no leak",
+                "/System/Volumes/VM/kernelcore\n"
+                "/dev/disk3s6 on /System/Volumes/VM (apfs, local)\n"
+                'path="/System/Volumes/Data/x"\n'
+                "file:///System/Volumes/Preboot/x\n"
+                "/Library/Developer/CoreSimulator/Volumes/iOS_0000/x\n",
+                0,
+            ),
+            (
+                "a System folder of a person's own",
+                "/Users/example/System/Volumes/Backup/x\n",
+                1,
+            ),
+            (
+                "a CoreSimulator folder of a person's own",
+                "/Users/example/Library/Developer/CoreSimulator/Volumes/Example/x\n",
+                1,
+            ),
+        ]
+        for name, data, want in tests:
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                tmp = pathlib.Path(tmp)
+                raw = tmp / "raw"
+                (raw / "exec").mkdir(parents=True)
+                (raw / "fs" / "etc").mkdir(parents=True)
+                (raw / "fs" / "etc" / "os-release").write_text(
+                    'ID=example\nVERSION_ID="1.0"\n'
+                )
+                (raw / "fs" / "etc" / "example.conf").write_text(data)
+                (raw / "secrets").write_text("")
+                sources = tmp / "sources.txt"
+                sources.write_text("widget linux file /etc/example.conf\n")
+                out = tmp / "collectors"
+                # With the replacement off, the check must still find each leak.
+                with (
+                    unittest.mock.patch.object(scrub.Scrubber, "scrub", lambda _s, t: t),
+                    contextlib.redirect_stderr(io.StringIO()),
+                    contextlib.redirect_stdout(io.StringIO()),
+                ):
+                    code = scrub.main(raw, sources, out)
+                self.assertEqual(want, code)
+                written = (out / "widget" / "testdata" / "example-1.0").exists()
+                self.assertEqual(want == 0, written)
 
 
 if __name__ == "__main__":

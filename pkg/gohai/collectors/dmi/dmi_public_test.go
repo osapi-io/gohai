@@ -108,9 +108,44 @@ func (s *DMIPublicTestSuite) TestCollect() {
 		"/sys/class/dmi/id/product_uuid":      "4c4c4544-0042\n",
 		"/sys/class/dmi/id/product_sku":       "LENOVO_MT_21DC\n",
 	}
+	// The four lab VMs are the same Apple Virtualization guest, so their
+	// sysfs DMI strings are the same. The guest has no board_* file, so
+	// each Baseboard field is unknown, and an empty file stays empty.
+	appleVM := &dmi.Info{
+		BIOS: &dmi.BIOS{
+			Manufacturer: "Apple Inc.",
+			Ver:          "2094.80.5.0.0",
+			Date:         "01/16/2026",
+		},
+		Baseboard: &dmi.Baseboard{
+			Vendor:       "unknown",
+			Product:      "unknown",
+			Version:      "unknown",
+			SerialNumber: "unknown",
+			AssetTag:     "unknown",
+		},
+		Chassis: &dmi.Chassis{
+			Vendor:          "Apple Inc.",
+			Type:            "3",
+			TypeDescription: "Desktop",
+			Version:         "1",
+			SerialNumber:    "redacted1",
+			AssetTag:        "",
+		},
+		Product: &dmi.Product{
+			VendorName:   "Apple Inc.",
+			Name:         "Apple Virtualization Generic Platform",
+			Family:       "",
+			Version:      "1",
+			SerialNumber: "redacted1",
+			UUID:         "00000000-0000-4000-8000-000000000001",
+			SKU:          "",
+		},
+	}
 	tests := []struct {
 		name         string
 		variant      string
+		host         string // a real host, as sourcetest.Host reads it
 		files        map[string]string
 		fail         []string // paths whose read fails, as for a file the host cannot read
 		denied       []string // paths whose read is refused, as for a root-only file
@@ -228,11 +263,50 @@ func (s *DMIPublicTestSuite) TestCollect() {
 				s.Exactly(nil, got)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real sysfs DMI strings",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(appleVM, got)
+			},
+		},
+		{
+			name:    "debian-13: the real sysfs DMI strings",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(appleVM, got)
+			},
+		},
+		{
+			name:    "fedora-42: the real sysfs DMI strings",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(appleVM, got)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real sysfs DMI strings",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(appleVM, got)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c dmi.Collector = &dmi.Darwin{}
-			if tt.variant == "linux" {
+			switch tt.variant {
+			case "host":
+				c = dmi.NewWith(sourcetest.Host(s.T(), tt.host))
+			case "linux":
 				vfs := sourcetest.FailRead(s.T(), sourcetest.FS(s.T(), tt.files), tt.fail...)
 				c = &dmi.Linux{FS: sourcetest.ReadError(vfs, fs.ErrPermission, tt.denied...)}
 			}

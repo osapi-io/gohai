@@ -1,0 +1,48 @@
+{
+   "blockdevices": [
+      {
+         "name": "/dev/zram0",
+         "uuid": "00000000-0000-4000-8000-000000000001",
+         "label": "label1",
+         "fstype": "swap",
+         "mountpoint": "[SWAP]",
+         "partuuid": null,
+         "partlabel": null
+      },{
+         "name": "/dev/vda",
+         "uuid": null,
+         "label": null,
+         "fstype": null,
+         "mountpoint": null,
+         "partuuid": null,
+         "partlabel": null,
+         "children": [
+            {
+               "name": "/dev/vda1",
+               "uuid": "0000-0001",
+               "label": "label2",
+               "fstype": "vfat",
+               "mountpoint": "/boot/efi",
+               "partuuid": "00000000-0000-4000-8000-000000000002",
+               "partlabel": "label3"
+            },{
+               "name": "/dev/vda2",
+               "uuid": "00000000-0000-4000-8000-000000000003",
+               "label": "label4",
+               "fstype": "ext4",
+               "mountpoint": "/boot",
+               "partuuid": "00000000-0000-4000-8000-000000000004",
+               "partlabel": "label5"
+            },{
+               "name": "/dev/vda3",
+               "uuid": "00000000-0000-4000-8000-000000000005",
+               "label": "label6",
+               "fstype": "btrfs",
+               "mountpoint": "/var",
+               "partuuid": "00000000-0000-4000-8000-000000000006",
+               "partlabel": "label7"
+            }
+         ]
+      }
+   ]
+}

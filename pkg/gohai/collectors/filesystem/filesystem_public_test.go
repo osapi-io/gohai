@@ -23,6 +23,7 @@ package filesystem_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"strconv"
 	"testing"
 
@@ -239,6 +240,7 @@ func (s *FilesystemPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
 		variant      string
+		host         string            // a real host, as sourcetest.Host reads it
 		mounts       string            // /proc/mounts on Linux
 		out          map[string]string // df on Linux; mount and df on macOS
 		errs         map[string]error
@@ -912,11 +914,123 @@ func (s *FilesystemPublicTestSuite) TestCollect() {
 				s.Exactly(nil, got)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real /proc/mounts, df and lsblk",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*filesystem.Info)
+				s.Len(info.Mounts, 24)
+				root := info.Mounts[slices.IndexFunc(info.Mounts, func(m filesystem.Mount) bool { return m.Mountpoint == "/" })]
+				s.Equal("/dev/vda1", root.Device)
+				s.Equal("ext4", root.Type)
+				s.Equal(uint64(17825644)*1024, root.Total)
+				s.Equal(uint64(4537624)*1024, root.Used)
+				s.Equal(uint64(13271636)*1024, root.Free)
+				s.Equal(uint64(2310144), root.InodesTotal)
+				s.Equal(uint64(144144), root.InodesUsed)
+				s.Equal("00000000-0000-4000-8000-000000000001", root.UUID)
+			},
+		},
+		{
+			name:    "debian-13: the real /proc/mounts, df and lsblk",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*filesystem.Info)
+				s.Len(info.Mounts, 28)
+				root := info.Mounts[slices.IndexFunc(info.Mounts, func(m filesystem.Mount) bool { return m.Mountpoint == "/" })]
+				s.Equal("/dev/vda1", root.Device)
+				s.Equal("ext4", root.Type)
+				s.Equal(uint64(19012596)*1024, root.Total)
+				s.Equal(uint64(1659220)*1024, root.Used)
+				s.Equal(uint64(16530972)*1024, root.Free)
+				s.Equal(uint64(1212416), root.InodesTotal)
+				s.Equal(uint64(34745), root.InodesUsed)
+				s.Equal("00000000-0000-4000-8000-000000000001", root.UUID)
+			},
+		},
+		{
+			name:    "fedora-42: the real /proc/mounts, df and lsblk",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*filesystem.Info)
+				s.Len(info.Mounts, 30)
+				root := info.Mounts[slices.IndexFunc(info.Mounts, func(m filesystem.Mount) bool { return m.Mountpoint == "/" })]
+				s.Equal("/dev/vda3", root.Device)
+				s.Equal("btrfs", root.Type)
+				s.Equal(uint64(18403808)*1024, root.Total)
+				s.Equal(uint64(1056904)*1024, root.Used)
+				s.Equal(uint64(16884312)*1024, root.Free)
+				s.Equal(uint64(0), root.InodesTotal)
+				s.Equal(uint64(0), root.InodesUsed)
+				s.Equal("00000000-0000-4000-8000-000000000005", root.UUID)
+				s.Require().NotNil(root.Btrfs)
+				s.Equal(
+					map[string]filesystem.BtrfsAllocation{
+						"data":     {TotalBytes: 2390753280, BytesUsed: 1001234432},
+						"metadata": {TotalBytes: 268435456, BytesUsed: 37617664},
+						"system":   {TotalBytes: 8388608, BytesUsed: 16384},
+					},
+					root.Btrfs.Allocation,
+				)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real /proc/mounts, df and lsblk",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*filesystem.Info)
+				s.Len(info.Mounts, 26)
+				root := info.Mounts[slices.IndexFunc(info.Mounts, func(m filesystem.Mount) bool { return m.Mountpoint == "/" })]
+				s.Equal("/dev/vda2", root.Device)
+				s.Equal("xfs", root.Type)
+				s.Equal(uint64(18940384)*1024, root.Total)
+				s.Equal(uint64(1991216)*1024, root.Used)
+				s.Equal(uint64(16949168)*1024, root.Free)
+				s.Equal(uint64(9502912), root.InodesTotal)
+				s.Equal(uint64(25239), root.InodesUsed)
+				s.Equal("00000000-0000-4000-8000-000000000002", root.UUID)
+			},
+		},
+		{
+			name:    "macos-26.5: the real mount and df",
+			variant: "host",
+			host:    "testdata/macos-26.5",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*filesystem.Info)
+				s.Len(info.Mounts, 14)
+				root := info.Mounts[slices.IndexFunc(info.Mounts, func(m filesystem.Mount) bool { return m.Mountpoint == "/" })]
+				s.Equal("/dev/disk3s1s1", root.Device)
+				s.Equal("apfs", root.Type)
+				s.Equal(uint64(971350180)*1024, root.Total)
+				s.Equal(uint64(16680636)*1024, root.Used)
+				s.Equal(uint64(142276560)*1024, root.Free)
+				s.Equal(uint64(1423224326), root.InodesTotal)
+				s.Equal(uint64(458726), root.InodesUsed)
+				// Apple's system volumes keep their paths.
+				s.True(
+					slices.ContainsFunc(
+						info.Mounts,
+						func(m filesystem.Mount) bool { return m.Mountpoint == "/System/Volumes/VM" },
+					),
+				)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c filesystem.Collector
 			switch tt.variant {
+			case "host":
+				c = filesystem.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				fs := tt.fs
 				if fs == nil {

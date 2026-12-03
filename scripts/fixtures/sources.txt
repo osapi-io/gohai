@@ -193,3 +193,61 @@ sysconf darwin exec getconf _NPROCESSORS_ONLN
 
 sysctl linux exec sysctl -a
 sysctl darwin exec sysctl -a
+
+blockdevice linux glob /sys/block/*/size
+blockdevice linux glob /sys/block/*/removable
+blockdevice linux glob /sys/block/*/queue/rotational
+blockdevice linux glob /sys/block/*/queue/physical_block_size
+blockdevice linux glob /sys/block/*/queue/logical_block_size
+blockdevice linux glob /sys/block/*/device/model
+blockdevice linux glob /sys/block/*/device/vendor
+blockdevice linux glob /sys/block/*/device/rev
+blockdevice linux glob /sys/block/*/device/state
+blockdevice linux glob /sys/block/*/device/timeout
+blockdevice linux glob /sys/block/*/device/queue_depth
+blockdevice linux glob /sys/block/*/device/firmware_rev
+
+cacertificates linux file /etc/ca-certificates.conf
+cacertificates linux glob /usr/share/ca-certificates/mozilla/D*.crt
+
+command linux execgrep ^UID|\[kthreadd\]|/sbin/init|systemd-journald ps -ef
+
+dmi linux glob /sys/class/dmi/id/*_vendor
+dmi linux glob /sys/class/dmi/id/*_version
+dmi linux glob /sys/class/dmi/id/*_name
+dmi linux glob /sys/class/dmi/id/*_serial
+dmi linux glob /sys/class/dmi/id/*_asset_tag
+dmi linux file /sys/class/dmi/id/bios_date
+dmi linux file /sys/class/dmi/id/chassis_type
+dmi linux file /sys/class/dmi/id/product_family
+dmi linux file /sys/class/dmi/id/product_uuid
+dmi linux file /sys/class/dmi/id/product_sku
+
+dns linux dir /run/systemd/resolve
+dns linux file /etc/resolv.conf
+dns linux exec resolvectl dns
+dns linux exec resolvectl domain
+
+filesystem linux file /proc/mounts
+filesystem linux exec lsblk -J -p -o NAME,UUID,LABEL,FSTYPE,MOUNTPOINT,PARTUUID,PARTLABEL
+filesystem linux exec df -akP
+filesystem linux exec df -aiP
+filesystem linux glob /sys/fs/btrfs/*/allocation/*/total_bytes
+filesystem linux glob /sys/fs/btrfs/*/allocation/*/bytes_used
+filesystem linux glob /sys/fs/btrfs/*/allocation/*/*/total_bytes
+filesystem darwin exec mount
+filesystem darwin exec df -ki
+
+fips linux file /proc/sys/crypto/fips_enabled
+fips linux file /etc/crypto-policies/config
+
+grub2 linux file /boot/grub2/grubenv
+grub2 linux file /boot/grub/grubenv
+
+hostname linux file /proc/sys/kernel/hostname
+hostname linux exec hostname -s
+hostname linux exec hostname
+hostname darwin exec hostname -s
+hostname darwin exec hostname
+
+hostnamectl linux exec hostnamectl

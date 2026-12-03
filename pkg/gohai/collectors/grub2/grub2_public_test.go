@@ -122,6 +122,7 @@ func (s *Grub2PublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
 		variant      string
+		host         string // a real host, as sourcetest.Host reads it
 		setupFS      func() avfs.VFS
 		validateFunc func(any, error)
 	}{
@@ -279,11 +280,49 @@ func (s *Grub2PublicTestSuite) TestCollect() {
 				s.Len(info.Environment["long"], 70_000)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: a real /boot/grub/grubenv with no pair gives an empty map",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&grub2.Info{Environment: map[string]string{}}, got)
+			},
+		},
+		{
+			name:    "debian-13: a real /boot/grub/grubenv with no pair gives an empty map",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&grub2.Info{Environment: map[string]string{}}, got)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: a real /boot/grub2/grubenv with no pair gives an empty map",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&grub2.Info{Environment: map[string]string{}}, got)
+			},
+		},
+		{
+			name:    "fedora-42: no grubenv on either path gives no fact",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Exactly(nil, got)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c grub2.Collector
 			switch tt.variant {
+			case "host":
+				c = grub2.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				c = &grub2.Linux{FS: tt.setupFS()}
 			case "darwin":

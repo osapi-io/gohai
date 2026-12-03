@@ -86,6 +86,7 @@ func (s *DNSPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
 		variant      string
+		host         string // a real host, as sourcetest.Host reads it
 		files        map[string]string
 		runner       sourcetest.Commands
 		nilExec      bool
@@ -345,12 +346,87 @@ func (s *DNSPublicTestSuite) TestCollect() {
 				s.Equal(&dns.Info{}, got)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: resolved stub, resolv.conf and resolvectl links",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				// A link that resolvectl lists with no value has an empty
+				// resolver, and the zone of a link-local server is gone.
+				s.Equal(&dns.Info{
+					Nameservers: []string{"127.0.0.53"},
+					Search:      []string{"redacted1"},
+					Options:     []string{"edns0", "trust-ad"},
+					Interfaces: map[string]dns.Resolver{
+						"enp0s1": {
+							Nameservers: []string{"192.0.2.1", "2001:db8::1"},
+							Domains:     []string{"redacted1"},
+						},
+						"docker0": {},
+						"osapi0":  {},
+					},
+				}, got)
+			},
+		},
+		{
+			name:    "debian-13: a search of the root domain, and a link with no domain",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&dns.Info{
+					Nameservers: []string{"127.0.0.53"},
+					Search:      []string{"."},
+					Options:     []string{"edns0", "trust-ad"},
+					Interfaces: map[string]dns.Resolver{
+						"enp0s1":  {Nameservers: []string{"192.0.2.1", "2001:db8::1"}},
+						"docker0": {},
+					},
+				}, got)
+			},
+		},
+		{
+			name:    "fedora-42: resolved stub, resolv.conf and resolvectl links",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&dns.Info{
+					Nameservers: []string{"127.0.0.53"},
+					Search:      []string{"redacted1"},
+					Options:     []string{"edns0", "trust-ad"},
+					Interfaces: map[string]dns.Resolver{
+						"enp0s1": {
+							Nameservers: []string{"192.0.2.1", "2001:db8::1"},
+							Domains:     []string{"redacted1"},
+						},
+						"docker0": {},
+					},
+				}, got)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: no resolved, so only resolv.conf",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				// resolv.conf keeps the zone of a link-local server.
+				s.Equal(&dns.Info{
+					Nameservers: []string{"192.0.2.1", "2001:db8::1%eth0"},
+					Search:      []string{"redacted1"},
+				}, got)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			fs := sourcetest.FS(s.T(), tt.files)
 			var c dns.Collector
 			switch tt.variant {
+			case "host":
+				c = dns.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				l := &dns.Linux{FS: fs, Exec: tt.runner.Mock(s.T())}
 				if tt.nilExec {

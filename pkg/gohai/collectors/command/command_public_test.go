@@ -34,6 +34,7 @@ import (
 
 	"github.com/osapi-io/gohai/internal/collector"
 	"github.com/osapi-io/gohai/internal/platform"
+	"github.com/osapi-io/gohai/internal/sourcetest"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/command"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/source/mocks"
@@ -147,6 +148,7 @@ user      1234     1  0 10:01 pts/0    00:00:00 bash
 	tests := []struct {
 		name         string
 		variant      string
+		host         string // a real host, as sourcetest.Host reads it
 		exec         func(*testing.T) source.Runner
 		validateFunc func(any, error)
 	}{
@@ -426,11 +428,67 @@ user      1234     1  0 10:01 pts/0    00:00:00 bash
 				s.Equal([]string{}, info.PS)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: real ps -ef lines, each with no argument",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&command.Info{PS: []string{
+					"UID          PID    PPID  C STIME TTY          TIME CMD",
+					"root           1       0  0 Nov27 ?        00:00:23 /sbin/init",
+					"root           2       0  0 Nov27 ?        00:00:00 [kthreadd]",
+					"root         273       1  0 Nov27 ?        00:00:52 /usr/lib/systemd/systemd-journald",
+				}}, got)
+			},
+		},
+		{
+			name:    "debian-13: real ps -ef lines, each with no argument",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&command.Info{PS: []string{
+					"UID          PID    PPID  C STIME TTY          TIME CMD",
+					"root           1       0  0 Nov27 ?        00:00:13 /sbin/init",
+					"root           2       0  0 Nov27 ?        00:00:00 [kthreadd]",
+					"root         266       1  0 Nov27 ?        00:00:52 /usr/lib/systemd/systemd-journald",
+				}}, got)
+			},
+		},
+		{
+			name:    "fedora-42: real ps -ef lines, each with no argument",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&command.Info{PS: []string{
+					"UID          PID    PPID  C STIME TTY          TIME CMD",
+					"root           2       0  0 Nov27 ?        00:00:00 [kthreadd]",
+					"root         527       1  0 Nov27 ?        00:01:06 /usr/lib/systemd/systemd-journald",
+				}}, got)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: real ps -ef lines, each with no argument",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&command.Info{PS: []string{
+					"UID          PID    PPID  C STIME TTY          TIME CMD",
+					"root           2       0  0 Nov26 ?        00:00:00 [kthreadd]",
+					"root         785       1  0 Nov26 ?        00:08:36 /usr/lib/systemd/systemd-journald",
+				}}, got)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c command.Collector
 			switch tt.variant {
+			case "host":
+				c = command.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				c = &command.Linux{Exec: tt.exec(s.T())}
 			case "darwin":

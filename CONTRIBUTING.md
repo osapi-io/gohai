@@ -452,21 +452,24 @@ just fixtures-capture fedora-1        # one host
 `scripts/fixtures/sources.txt` names the sources of each collector. Add the
 sources of a collector there first. The capture replaces each private value,
 such as a hostname, a user, an IPv4 or IPv6 address, a MAC, a UUID, a serial, a
-disk's UUID, label or by-id name, or an OpenSSH key or certificate with its
-comment and the environment and command options before it, with a placeholder. A
-key's placeholder has the same type and length. It finds them in each form that
-a tool writes, such as the `\x2d` of an escaped systemd unit name or the 32 hex
-digits of `/proc/net/if_inet6`, and also in the file names and the command
-lines. On macOS it also replaces the name of each piece of software that is not
-Apple's, such as a launchd label, an app, a kext or a system extension, and the
-pid, status or port on its line, and each hash of 64 hex digits or more, such as
-the boot-object hash of `kern.bootobjectspath`. Thus a capture from a person's
-own Mac does not tell what that person installed. The capture reads each file
-and runs each command as root on Linux, so a file under `/root` and a command in
-`/usr/sbin` count. Then it searches the output and its paths for each value, and
-for any UUID, disk name, address, hash or key blob, in any line, that is not a
-placeholder. If it finds one, it writes no testdata and fails. Do not change a
-captured file by hand. Capture it again.
+disk's UUID, label or by-id name, the volume ID of a FAT partition, a file
+system or partition label, a macOS volume name, a DNS domain of the host, such
+as a search domain or a VPN's ts.net name, or an OpenSSH key or certificate with
+its comment and the environment and command options before it, with a
+placeholder. A key's placeholder has the same type and length. It finds them in
+each form that a tool writes, such as the `\x2d` of an escaped systemd unit name
+or the 32 hex digits of `/proc/net/if_inet6`, and also in the file names and the
+command lines. On macOS it also replaces the name of each piece of software that
+is not Apple's, such as a launchd label, an app, a kext or a system extension,
+and the pid, status or port on its line, and each hash of 64 hex digits or more,
+such as the boot-object hash of `kern.bootobjectspath`. Thus a capture from a
+person's own Mac does not tell what that person installed. The capture reads
+each file and runs each command as root on Linux, so a file under `/root` and a
+command in `/usr/sbin` count. Then it searches the output and its paths for each
+value, and for any UUID, disk name, volume ID, label, volume name, ts.net name,
+address, hash or key blob, in any line, that is not a placeholder. If it finds
+one, it writes no testdata and fails. Do not change a captured file by hand.
+Capture it again.
 
 ## Quick reference
 
