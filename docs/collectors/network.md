@@ -221,11 +221,14 @@ On Linux:
     flags are the `IFF_*` bits that Go names: up, broadcast, loopback,
     pointtopoint and multicast. The admin `state` (`"up"` or `"down"`) comes
     from the `up` flag. This is the same as Ohai's `iface[:state]`, which reads
-    `ip link show`. The interfaces are in `number` order.
+    `ip link show`. The interfaces are in `number` order. A file that is not
+    there, or a value that is not a number, leaves its field empty. A file that
+    is there and cannot be read is an error.
 
 02. **Counters.** `/proc/net/dev` gives the bytes, packets, errors and drops of
     each interface. A host with no `/proc/net/dev` has no counters, and a file
-    that cannot be read is an error.
+    that cannot be read is an error. An interface whose line has a counter that
+    is not a number has no counters, so that no counter reads as 0.
 
 03. **Address structure.** `ip -o addr show` gives the address CIDRs of each
     interface. A host with no `ip` has no addresses, and a failed run is an

@@ -114,8 +114,13 @@ func parseIfconfig(
 				set[f] = true
 			}
 			item := Interface{Name: m[1], Flags: orderFlags(set)}
-			item.MTU, _ = strconv.Atoi(m[3])
-			item.Number, _ = strconv.Atoi(m[4])
+			// The index is optional, and a line without it has no number.
+			if n, err := strconv.Atoi(m[3]); err == nil {
+				item.MTU = n
+			}
+			if n, err := strconv.Atoi(m[4]); err == nil {
+				item.Number = n
+			}
 			item.State = stateFromFlags(item.Flags)
 			ifs = append(ifs, item)
 
@@ -184,7 +189,8 @@ var netstatLinkRE = pattern.New(`^<Link#\d+>$`)
 // -ibdnW`, by interface. A row is the name (with a "*" when the interface
 // is down), the MTU, "<Link#N>", the MAC when the interface has
 // one, then Ipkts Ierrs Ibytes Opkts Oerrs Obytes Coll Drop. Drop is
-// output drops, as gopsutil read it.
+// output drops, as gopsutil read it. A row with a counter that is not a
+// number gives no counters, so that no counter reads as 0.
 func parseNetstatLinks(
 	out []byte,
 ) map[string]*Counters {
@@ -197,13 +203,13 @@ func parseNetstatLinks(
 		if !netstatLinkRE.MatchString(f[2]) {
 			continue
 		}
-		n := func(i int) uint64 {
-			v, _ := strconv.ParseUint(f[len(f)-8+i], 10, 64)
-			return v
+		n, ok := parseUints(f[len(f)-8:])
+		if !ok {
+			continue
 		}
 		links[strings.TrimSuffix(f[0], "*")] = &Counters{
-			PacketsRecv: n(0), Errin: n(1), BytesRecv: n(2),
-			PacketsSent: n(3), Errout: n(4), BytesSent: n(5), Dropout: n(7),
+			PacketsRecv: n[0], Errin: n[1], BytesRecv: n[2],
+			PacketsSent: n[3], Errout: n[4], BytesSent: n[5], Dropout: n[7],
 		}
 	}
 

@@ -136,6 +136,7 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 		name      string
 		variant   string
 		files     map[string]string
+		failRead  []string
 		runner    sourcetest.Commands
 		cancelled bool // the context is cancelled before Collect
 		nilExec   bool
@@ -170,7 +171,7 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 			}},
 		},
 		{
-			name:    "linux: no boot time, no passwd, and no MemTotal",
+			name:    "linux: no boot time, no passwd, and no MemTotal keeps the CPU seconds",
 			variant: "linux",
 			files: map[string]string{
 				"/proc/stat":    "cpu 1 2 3\n",
@@ -178,7 +179,7 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 				"/proc/1/stat":  "1 (init) Z 0 1 1 0 -1 4194560 1 2 3 4 5 6 7 8 20 0 1 0 500 9 10\n",
 			},
 			want: &process.Info{Count: 1, Processes: []process.Process{
-				{PID: 1, Name: "init", State: "zombie"},
+				{PID: 1, Name: "init", State: "zombie", CPUSeconds: 0.11},
 			}},
 		},
 		{
@@ -220,6 +221,67 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 				{PID: 13, Name: "agetty", State: "sleep", ParentPID: 1, TTY: "ttyS0"},
 				{PID: 14, Name: "sh", State: "sleep", ParentPID: 1},
 				{PID: 15, Name: "cron", State: "sleep", ParentPID: 1},
+			}},
+		},
+		{
+			name:    "linux: fields that are not numbers are left empty",
+			variant: "linux",
+			files: map[string]string{
+				"/proc/stat":     "btime 1700000000\n",
+				"/proc/1/stat":   "1 (init) S x 1 1 y -1 4194560 1 2 3 4 u s 7 8 20 0 1 0 z 9 10\n",
+				"/proc/1/status": "VmRSS:\t lots kB\nThreads:\tsome\n",
+			},
+			want: &process.Info{Count: 1, Processes: []process.Process{
+				{PID: 1, Name: "init", State: "sleep"},
+			}},
+		},
+		{
+			name:    "linux: a btime that is not a number is an error",
+			variant: "linux",
+			files: map[string]string{
+				"/proc/stat":   "btime 17000000x0\n",
+				"/proc/1/stat": "1 (init) S 0\n",
+			},
+			wantErr: "btime of /proc/stat: strconv.ParseInt",
+		},
+		{
+			name:     "linux: a /proc/stat that can't be read is an error",
+			variant:  "linux",
+			failRead: []string{"/proc/stat"},
+			wantErr:  "read /proc/stat",
+		},
+		{
+			name:    "linux: a MemTotal that is not a number is an error",
+			variant: "linux",
+			files: map[string]string{
+				"/proc/meminfo": "MemTotal: 4x96 kB\n",
+				"/proc/1/stat":  "1 (init) S 0\n",
+			},
+			wantErr: "MemTotal of /proc/meminfo: strconv.ParseInt",
+		},
+		{
+			name:     "linux: a /proc/meminfo that can't be read is an error",
+			variant:  "linux",
+			failRead: []string{"/proc/meminfo"},
+			wantErr:  "read /proc/meminfo",
+		},
+		{
+			name:    "darwin: ps columns that are not numbers are left empty",
+			variant: "darwin",
+			runner: sourcetest.Commands{Out: map[string]string{
+				psMain: "    7     x john     S     a.b  c.d    e 0:03.00 ??\n",
+				psName: "    7 osapi\n",
+				psArgs: "    7 osapi\n",
+			}},
+			want: &process.Info{Count: 1, Processes: []process.Process{
+				{
+					PID:        7,
+					Name:       "osapi",
+					Owner:      "john",
+					State:      "sleep",
+					CmdLine:    "osapi",
+					CPUSeconds: 3,
+				},
 			}},
 		},
 		{name: "linux: no /proc", variant: "linux", wantErr: "read /proc"},
@@ -324,7 +386,7 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 			switch tt.variant {
 			case "linux":
 				c = &process.Linux{
-					FS:  sourcetest.FS(s.T(), tt.files),
+					FS:  sourcetest.FailRead(s.T(), sourcetest.FS(s.T(), tt.files), tt.failRead...),
 					Now: func() time.Time { return time.Unix(1700000016, 0) },
 				}
 			case "darwin":
@@ -388,6 +450,24 @@ func (s *ProcessPublicTestSuite) TestRead() {
 			},
 		},
 		{name: "linux: no such process", variant: "linux", wantErr: "no process 7"},
+		{
+			name:    "linux: a btime that is not a number is an error",
+			variant: "linux",
+			files: map[string]string{
+				"/proc/stat":   "btime x\n",
+				"/proc/7/stat": "7 (agent) S 1\n",
+			},
+			wantErr: "btime of /proc/stat",
+		},
+		{
+			name:    "linux: a MemTotal that is not a number is an error",
+			variant: "linux",
+			files: map[string]string{
+				"/proc/meminfo": "MemTotal: x kB\n",
+				"/proc/7/stat":  "7 (agent) S 1\n",
+			},
+			wantErr: "MemTotal of /proc/meminfo",
+		},
 		{
 			name:    "darwin: ps -p",
 			variant: "darwin",

@@ -822,10 +822,6 @@ func (l *Linux) interfaces(
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", sysClassNet, err)
 	}
-	read := func(name, file string) string {
-		b, _ := l.FS.ReadFile(sysClassNet + "/" + name + "/" + file)
-		return strings.TrimSpace(string(b))
-	}
 	addrs := map[string][]Address{}
 	if l.Exec != nil {
 		out, err := l.Exec.Execute(ctx, "ip", "-o", "addr", "show")
@@ -850,12 +846,24 @@ func (l *Linux) interfaces(
 		}
 		name := e.Name()
 		item := Interface{Name: name, Addresses: addrs[name], Counters: counters[name]}
-		item.Number, _ = strconv.Atoi(read(name, "ifindex"))
-		item.MTU, _ = strconv.Atoi(read(name, "mtu"))
-		if mac := read(name, "address"); strings.Trim(mac, "0:") != "" {
+		attr, err := l.attributes(name)
+		if err != nil {
+			return nil, err
+		}
+		// An attribute that is missing, or is not a number, is left empty.
+		if n, err := strconv.Atoi(attr["ifindex"]); err == nil {
+			item.Number = n
+		}
+		if n, err := strconv.Atoi(attr["mtu"]); err == nil {
+			item.MTU = n
+		}
+		if mac := attr["address"]; strings.Trim(mac, "0:") != "" {
 			item.MAC = mac
 		}
-		bits, _ := strconv.ParseUint(read(name, "flags"), 0, 64)
+		var bits uint64
+		if n, err := strconv.ParseUint(attr["flags"], 0, 64); err == nil {
+			bits = n
+		}
 		set := map[string]bool{}
 		for f, bit := range iffFlags {
 			set[f] = bits&bit != 0
@@ -926,9 +934,33 @@ func parseIPAddrFields(
 	return a, true
 }
 
+// attributes is the ifindex, mtu, address and flags files of the
+// interface name under /sys/class/net, trimmed. A file that is not there
+// is left out, and one that cannot be read is an error.
+func (l *Linux) attributes(
+	name string,
+) (map[string]string, error) {
+	attr := map[string]string{}
+	for _, file := range []string{"ifindex", "mtu", "address", "flags"} {
+		path := sysClassNet + "/" + name + "/" + file
+		b, err := l.FS.ReadFile(path)
+		if collector.Absent(err) {
+			continue
+		}
+		if err != nil {
+			return nil, fmt.Errorf("read %s: %w", path, err)
+		}
+		attr[file] = strings.TrimSpace(string(b))
+	}
+
+	return attr, nil
+}
+
 // readNetDev is the counters of /proc/net/dev, by interface: received
 // bytes, packets, errors and drops, then the same sent. A host with no
 // /proc/net/dev has no counters, and one that cannot be read is an error.
+// An interface whose line has a counter that is not a number has no
+// counters, so that no counter reads as 0.
 func readNetDev(
 	fs avfs.VFS,
 ) (map[string]*Counters, error) {
@@ -949,13 +981,13 @@ func readNetDev(
 		if len(f) < 12 {
 			continue
 		}
-		n := func(i int) uint64 {
-			v, _ := strconv.ParseUint(f[i], 10, 64)
-			return v
+		n, ok := parseUints(f[:12])
+		if !ok {
+			continue
 		}
 		counters[strings.TrimSpace(name)] = &Counters{
-			BytesRecv: n(0), PacketsRecv: n(1), Errin: n(2), Dropin: n(3),
-			BytesSent: n(8), PacketsSent: n(9), Errout: n(10), Dropout: n(11),
+			BytesRecv: n[0], PacketsRecv: n[1], Errin: n[2], Dropin: n[3],
+			BytesSent: n[8], PacketsSent: n[9], Errout: n[10], Dropout: n[11],
 		}
 	}
 

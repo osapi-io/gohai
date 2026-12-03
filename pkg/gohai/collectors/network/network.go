@@ -267,6 +267,23 @@ func orderFlags(
 	return out
 }
 
+// parseUints is each of fields as a decimal number, or false when one of
+// them is not a number.
+func parseUints(
+	fields []string,
+) ([]uint64, bool) {
+	n := make([]uint64, len(fields))
+	for i, f := range fields {
+		v, err := strconv.ParseUint(f, 10, 64)
+		if err != nil {
+			return nil, false
+		}
+		n[i] = v
+	}
+
+	return n, true
+}
+
 // withPrefix is cidr with a prefix: a host prefix when it has none, as
 // a point-to-point address prints.
 func withPrefix(

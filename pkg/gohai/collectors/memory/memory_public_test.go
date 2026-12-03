@@ -344,6 +344,24 @@ Pages bogus:                         lots.
 			},
 		},
 		{
+			name:    "darwin: a swap figure that is not a number, or too large, is left out",
+			variant: "darwin",
+			runner: sourcetest.Commands{Out: map[string]string{
+				"sysctl -n hw.memsize": "409600\n",
+				"vm_stat":              vmStat,
+				// 1.2.3 does not parse, and 400 nines parse as +Inf with an
+				// error, which a uint64 would hold as a large number.
+				"sysctl -n vm.swapusage": "total = 3.00M  used = 1.2.3M  free = 2.00M  used = " +
+					strings.Repeat("9", 400) + "M\n",
+			}},
+			check: func(i *memory.Info) {
+				s.Require().NotNil(i.Swap)
+				s.Equal(uint64(3<<20), i.Swap.Total)
+				s.Zero(i.Swap.Used)
+				s.Equal(uint64(2<<20), i.Swap.Free)
+			},
+		},
+		{
 			name:    "darwin: hw.memsize fails",
 			variant: "darwin",
 			runner: sourcetest.Commands{
