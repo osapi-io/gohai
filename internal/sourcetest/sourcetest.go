@@ -25,21 +25,27 @@ package sourcetest
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/url"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/avfs/avfs"
 	"github.com/avfs/avfs/vfs/memfs"
+	"github.com/avfs/avfs/vfs/osfs"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/source/mocks"
 )
 
@@ -56,6 +62,92 @@ func FS(
 	}
 
 	return fs
+}
+
+// Host is the sources of a real host, as scripts/fixtures/capture.sh
+// wrote its output under dir:
+//
+//   - dir/fs holds each file at its path on the host, so dir/fs/proc/meminfo
+//     is /proc/meminfo.
+//   - dir/exec holds the output of each command line, in a file named for
+//     the line, escaped as url.PathEscape escapes it. A line that failed
+//     has a file named for it plus ".exit", with its exit status. Its error
+//     has an ExitCode method, as *exec.ExitError has.
+//
+// A command line with no file is a command the host does not have. Family
+// is left zero, so a collector reads the family from the captured
+// os-release or SystemVersion.plist, as on the host. Now, Resolver and HTTP
+// are left zero too: Wire gives a collector the real clock and resolver,
+// and the cloud collectors' shared transport. The capture has no stderr
+// and no symbolic links.
+func Host(
+	t testing.TB,
+	dir string,
+) source.Sources {
+	t.Helper()
+	disk := osfs.NewWithNoIdm()
+	files := memfs.New()
+	root := filepath.Join(dir, "fs")
+	require.NoError(t, avfs.WalkDir(disk, root, func(
+		name string,
+		d fs.DirEntry,
+		err error,
+	) error {
+		require.NoError(t, err)
+		host := path.Clean("/" + filepath.ToSlash(strings.TrimPrefix(name, root)))
+		switch {
+		case d.IsDir():
+			require.NoError(t, files.MkdirAll(host, 0o755))
+		case d.Name() != ".keep":
+			// .keep holds an empty directory, which git does not keep.
+			b, err := disk.ReadFile(name)
+			require.NoError(t, err)
+			require.NoError(t, files.WriteFile(host, b, 0o644))
+		}
+
+		return nil
+	}))
+	cmds := Commands{Out: map[string]string{}, Err: map[string]error{}}
+	entries, err := disk.ReadDir(filepath.Join(dir, "exec"))
+	if !errors.Is(err, fs.ErrNotExist) {
+		// A host with no exec directory ran no command.
+		require.NoError(t, err)
+	}
+	for _, e := range entries {
+		name, failed := strings.CutSuffix(e.Name(), ".exit")
+		line, err := url.PathUnescape(name)
+		require.NoError(t, err)
+		b, err := disk.ReadFile(filepath.Join(dir, "exec", e.Name()))
+		require.NoError(t, err)
+		if failed {
+			code, err := strconv.Atoi(strings.TrimSpace(string(b)))
+			require.NoError(t, err)
+			cmds.Err[line] = exitError{line: line, code: code}
+
+			continue
+		}
+		cmds.Out[line] = string(b)
+	}
+
+	return source.Sources{FS: files, Exec: cmds.Mock(t)}
+}
+
+// exitError is the error of a command line that exited with a status that
+// is not zero, on the host that Host read. A collector reads the status
+// through an ExitCode method, as *exec.ExitError has.
+type exitError struct {
+	line string
+	code int
+}
+
+// Error is the line and its exit status.
+func (e exitError) Error() string {
+	return fmt.Sprintf("%s: exit status %d", e.line, e.code)
+}
+
+// ExitCode is the exit status of the line.
+func (e exitError) ExitCode() int {
+	return e.code
 }
 
 // Commands is the output of each command line of a fake host, "name arg

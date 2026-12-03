@@ -118,10 +118,12 @@ just deps
   - `<name>_public_test.go`. The **only** test file. At the top, it has the
     compile-time `collector.Collector` asserts. It has `TestNew` for the factory
     selection. It has one table-driven `TestCollect`. Each row has a
-    `variant: "linux" | "darwin"` column and makes the correct struct for that
-    OS. It can also have separate test methods for public helpers that are
-    really pure, for example `TestHumanDuration` and `TestBytesToString`. There
-    are no `linux_public_test.go` / `darwin_public_test.go` files.
+    `variant: "linux" | "darwin" | "host"` column. A `linux` or `darwin` row
+    makes the correct struct for that OS. A `host` row gives the real output of
+    a captured host to `NewWith` ([Real-host fixtures](#real-host-fixtures)). It
+    can also have separate test methods for public helpers that are really pure,
+    for example `TestHumanDuration` and `TestBytesToString`. There are no
+    `linux_public_test.go` / `darwin_public_test.go` files.
 - **`schemas/`.** The JSON Schema and the field-name artifacts.
   - `gen/`. The generator tool. `go run .` reflects `gohai.Facts` into JSON
     Schema through `invopop/jsonschema`. `just generate` runs its
@@ -142,9 +144,9 @@ just deps
 - **`internal/collector/`.** The collector interface and the registry code.
   - `collector.go`. The `Collector` interface.
   - `sources.go`. `IsDarwin(src)` and `Family(src)` select a variant. `Wire`
-    sets the `FS`, `Exec`, `Now` and `Resolver` fields of a variant from the
-    sources. `CheckSources` reports a field with one of those names and another
-    type, and `Registry.Register` refuses that collector.
+    sets the `FS`, `Exec`, `Now`, `Resolver`, `HTTP` and `Family` fields of a
+    variant from the sources. `CheckSources` reports a field with one of those
+    names and another type, and `Registry.Register` refuses that collector.
   - `registry.go`. `Registry`. It registers collectors, resolves the
     dependencies and runs the collectors at the same time.
   - `mocks/`. The gomock generation (`go generate`) and the committed mock.
@@ -400,9 +402,9 @@ they test. Tables have `validateFunc` callbacks. The setter form is
 These rules are specific to collectors:
 
 - **One `TestCollect` for each collector.** All scenarios are rows in one table
-  with a `variant` column. The rows include Linux and Darwin, and the success
-  paths and the error paths. Do not split into `TestCollectLinux` /
-  `TestCollectDarwin`.
+  with a `variant` column: `linux`, `darwin` or `host`. The rows include Linux,
+  Darwin and each captured host, and the success paths and the error paths. Do
+  not split into `TestCollectLinux` / `TestCollectDarwin`.
 - Use separate test methods only for public helpers that are really pure and
   have their own contract (`TestHumanDuration`, `TestBytesToString`). Do not use
   them for bridge code that `Collect` already tests.
@@ -410,6 +412,56 @@ These rules are specific to collectors:
   the upstream library (`hostInfoFn`, `partitionsFn`, ...). Thus the bridge
   mapping runs on each row.
 - The target is 100% test coverage on all packages.
+
+### Real-host fixtures
+
+A fixture that a person writes can have the same error as the parser. Both come
+from the same idea of the output. Thus each collector also has rows that read
+the real output of real hosts (#774).
+
+`pkg/gohai/collectors/<name>/testdata/<distro>-<version>/` holds what one host
+gave:
+
+- `fs/` holds each file at its path on the host. `fs/proc/meminfo` is
+  `/proc/meminfo`. A `.keep` file holds a directory that is empty.
+- `exec/` holds the output of each command line, in a file named for the line,
+  escaped as `url.PathEscape` escapes it. A line that failed also has a file
+  with the same name and `.exit`, which holds its exit status.
+
+`sourcetest.Host(t, dir)` gives these sources to a collector. Give the result to
+the collector's `NewWith`. Then the collector selects its variant from the
+captured `os-release` or `SystemVersion.plist`, as it does on the host. A line
+that failed gives an error with an `ExitCode` method, as `*exec.ExitError` does.
+A row asserts values that you read from the captured files, not from the
+collector.
+
+`Host` leaves `Now`, `Resolver` and `HTTP` at zero. Thus `Wire` gives the
+collector the real clock and resolver, and the shared transport of the cloud
+collectors. Set them on the result when a row needs them. The capture keeps no
+stderr and no symbolic links. Thus a collector that reads stderr, or follows a
+link in `/sys`, needs a capture that keeps them first.
+
+To capture the output again, for example when a distro updates, run this on a
+machine that reaches the lab:
+
+```bash
+just fixtures-capture                 # each lab VM, and this machine
+just fixtures-capture fedora-1        # one host
+```
+
+`scripts/fixtures/sources.txt` names the sources of each collector. Add the
+sources of a collector there first. The capture replaces each private value,
+such as a hostname, a user, an IPv4 or IPv6 address, a MAC, a UUID, a serial, or
+a disk's UUID, label or by-id name, with a placeholder. It finds them in each
+form that a tool writes, such as the `\x2d` of an escaped systemd unit name or
+the 32 hex digits of `/proc/net/if_inet6`, and also in the file names and the
+command lines. On macOS it also replaces the name of each piece of software that
+is not Apple's, such as a launchd label, an app, a kext or a system extension,
+and the pid, status or port on its line. Thus a capture from a person's own Mac
+does not tell what that person installed. Then it searches the output and its
+paths for each value, and for any UUID, disk name or address that is not a
+placeholder. If it finds one, it writes no testdata and fails. Do not change a
+captured file by hand. Capture it again.
 
 ## Quick reference
 

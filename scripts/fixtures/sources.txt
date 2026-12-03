@@ -1,0 +1,57 @@
+# The sources that scripts/fixtures/capture.sh reads from a real host,
+# one on each line:
+#
+#   <collectors> <os> <kind> <argument>
+#
+# collectors  the collectors whose testdata gets the source, separated by
+#             commas, or * for each collector named in this file
+# os          linux or darwin
+# kind        file  a file, at its path
+#             glob  each file that a shell glob matches
+#             dir   a directory that a collector only stats
+#             exec  a command line, run as root on linux
+#             execgrep <regexp> <command line>
+#                   the lines of a command's output that match regexp,
+#                   for a command whose whole output is too large or
+#                   holds private data, such as ioreg's whole tree
+#
+# Each collector reads its family from the os-release or the
+# SystemVersion.plist that * gives it. Add the sources of a collector
+# here, then run `just fixtures-capture`.
+
+* linux file /etc/os-release
+* linux file /usr/lib/os-release
+* darwin file /System/Library/CoreServices/SystemVersion.plist
+
+cpu linux file /proc/cpuinfo
+cpu linux file /proc/stat
+cpu linux glob /sys/devices/system/cpu/cpu[0-9]*/topology/core_id
+cpu linux glob /sys/devices/system/cpu/cpu[0-9]*/cpufreq/cpuinfo_max_freq
+cpu linux glob /sys/devices/system/cpu/vulnerabilities/*
+cpu linux exec lscpu
+cpu darwin exec sysctl -n hw.logicalcpu
+cpu darwin exec sysctl -n hw.physicalcpu
+cpu darwin exec sysctl -n hw.packages
+cpu darwin exec sysctl -n hw.cpufrequency
+cpu darwin exec sysctl -n hw.cpufrequency_max
+cpu darwin exec sysctl -n machdep.cpu.brand_string
+cpu darwin exec sysctl -n machdep.cpu.vendor
+cpu darwin exec sysctl -n machdep.cpu.family
+cpu darwin exec sysctl -n machdep.cpu.model
+cpu darwin exec sysctl -n machdep.cpu.stepping
+cpu darwin exec sysctl -n machdep.cpu.features
+cpu darwin exec sysctl -n machdep.cpu.leaf7_features
+cpu darwin execgrep voltage-states5-sram ioreg -l -w0 -c AppleARMIODevice -n pmgr
+
+disk linux file /proc/diskstats
+disk darwin exec ioreg -r -c IOBlockStorageDriver -d 2 -l -w0
+
+memory linux file /proc/meminfo
+memory darwin exec sysctl -n hw.memsize
+memory darwin exec vm_stat
+memory darwin exec sysctl -n vm.swapusage
+
+services linux dir /run/systemd/system
+services linux exec systemctl list-units --type=service --all --no-pager --plain
+services linux exec systemctl list-unit-files --type=service --no-legend --no-pager
+services darwin exec launchctl print system
