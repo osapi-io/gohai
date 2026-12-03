@@ -955,10 +955,10 @@ func isOpenVZAlias(
 	return "", false
 }
 
-// NICStat captures the per-interface link-layer fields we surface on
+// nicStat captures the per-interface link-layer fields we surface on
 // `Interface.{Driver, Speed, Duplex}`. Speed is a string, such as
 // "1000Mb/s", so it keeps its unit and an "Unknown!" value.
-type NICStat struct {
+type nicStat struct {
 	Driver string
 	Speed  string
 	Duplex string
@@ -971,8 +971,8 @@ type NICStat struct {
 func readNIC(
 	fs avfs.VFS,
 	name string,
-) NICStat {
-	var st NICStat
+) nicStat {
+	var st nicStat
 	if b, err := fs.ReadFile("/sys/class/net/" + name + "/speed"); err == nil {
 		st.Speed = "Unknown!"
 		if n, err := strconv.Atoi(strings.TrimSpace(string(b))); err == nil && n > 0 {
