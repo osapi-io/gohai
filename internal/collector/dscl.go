@@ -18,8 +18,6 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-// Package collector defines the Collector interface gohai uses to plug
-// fact collectors into the registry.
 package collector
 
 import "strings"
