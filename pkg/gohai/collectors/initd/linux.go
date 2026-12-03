@@ -43,15 +43,15 @@ func NewLinux() *Linux {
 }
 
 // Collect reads /proc/1/comm and classifies the result. A missing
-// /proc/1/comm (rare, but possible in restricted containers) returns an
-// empty Name. A /proc/1/comm that is there and can't be read is an error.
+// /proc/1/comm (rare, but possible in restricted containers) gives no
+// fact. A /proc/1/comm that is there and can't be read is an error.
 func (l *Linux) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
 	b, err := l.FS.ReadFile(proc1CommPath)
 	if collector.Absent(err) {
-		return &Info{}, nil
+		return nil, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", proc1CommPath, err)

@@ -31,7 +31,7 @@ import (
 
 // Linux reports hostnamectl fields on Linux by running `hostnamectl`
 // and parsing its "Key: value" output. Matches Ohai's linux/hostnamectl
-// plugin. A host with no `hostnamectl` gives an empty Info; a
+// plugin. A host with no `hostnamectl` gives no fact; a
 // hostnamectl that fails is an error.
 type Linux struct {
 	base
@@ -45,17 +45,18 @@ func NewLinux() *Linux {
 }
 
 // Collect runs `hostnamectl` and returns the parsed Info. A missing
-// binary yields an empty Info; any other exec error is returned.
+// binary, or a host where systemd does not run, gives no fact; any
+// other exec error is returned.
 func (l *Linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
 	if l.Exec == nil {
-		return &Info{}, nil
+		return nil, nil
 	}
 	out, err := l.Exec.Execute(ctx, "hostnamectl")
 	if collector.Absent(err) || noSystemd(err) {
-		return &Info{}, nil
+		return nil, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("read hostnamectl: %w", err)

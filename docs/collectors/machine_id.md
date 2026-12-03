@@ -21,7 +21,7 @@ Limits:
 
 - Some hosts have **none** of the expected sources, for example very minimal
   container images or systems that boot from initramfs. On these hosts, the
-  collector returns an empty value. It does not use
+  collector gives no fact, with the status `absent`. It does not use
   `/proc/sys/kernel/random/boot_id`, because that value changes at each reboot.
 
 ## Collected fields
@@ -102,8 +102,9 @@ On Linux:
    digits, as machine-id(5) says. Thus the `uninitialized` that systemd writes
    on a first-boot image is not an ID, and the collector reads the next file.
 3. A missing file is skipped. Only root can read `product_uuid`, so for a user
-   that isn't root a permission error there is skipped too, and the result has
-   no ID. Any other file that is there but can't be read is an error.
+   that isn't root a permission error there is skipped too. When no file has a
+   valid ID, the collector gives no fact, with the status `absent`. Any other
+   file that is there but can't be read is an error.
 
 On macOS:
 
@@ -111,6 +112,8 @@ On macOS:
    `IOPlatformUUID` as `id` with no change, so the shape is the same as on
    Linux. Ohai has no `:darwin` `machineid` handler. Its darwin plugin reports
    the same UUID under `hardware.uuid`.
+2. If the output has no `IOPlatformUUID`, the collector gives no fact, with the
+   status `absent`.
 
 ## Backing library
 

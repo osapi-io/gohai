@@ -301,16 +301,14 @@ func (s *HostnamectlPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: no hostnamectl on the host yields empty Info, no error",
+			name:    "linux: no hostnamectl on the host gives no fact",
 			variant: "linux",
 			exec: func(t *testing.T) source.Runner {
 				return hostnamectlExec(t, nil, fmt.Errorf("exec hostnamectl: %w", exec.ErrNotFound))
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
-				info, ok := got.(*hostnamectl.Info)
-				s.Require().True(ok)
-				s.Equal(hostnamectl.Info{}, *info)
+				s.Nil(got)
 			},
 		},
 		{
@@ -326,7 +324,7 @@ func (s *HostnamectlPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: a host not booted with systemd yields empty Info, no error",
+			name:    "linux: a host not booted with systemd gives no fact",
 			variant: "linux",
 			exec: func(t *testing.T) source.Runner {
 				return hostnamectlExec(t, nil, errors.New(
@@ -336,13 +334,11 @@ func (s *HostnamectlPublicTestSuite) TestCollect() {
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
-				info, ok := got.(*hostnamectl.Info)
-				s.Require().True(ok)
-				s.Equal(hostnamectl.Info{}, *info)
+				s.Nil(got)
 			},
 		},
 		{
-			name:    "linux: a hostnamectl that cannot reach the bus yields empty Info, no error",
+			name:    "linux: a hostnamectl that cannot reach the bus gives no fact",
 			variant: "linux",
 			exec: func(t *testing.T) source.Runner {
 				return hostnamectlExec(
@@ -353,9 +349,7 @@ func (s *HostnamectlPublicTestSuite) TestCollect() {
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
-				info, ok := got.(*hostnamectl.Info)
-				s.Require().True(ok)
-				s.Equal(hostnamectl.Info{}, *info)
+				s.Nil(got)
 			},
 		},
 		{
@@ -378,14 +372,12 @@ func (s *HostnamectlPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: nil Exec yields empty Info, no error",
+			name:    "linux: nil Exec gives no fact",
 			variant: "linux",
 			exec:    func(*testing.T) source.Runner { return nil },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
-				info, ok := got.(*hostnamectl.Info)
-				s.Require().True(ok)
-				s.Equal(hostnamectl.Info{}, *info)
+				s.Nil(got)
 			},
 		},
 		{
