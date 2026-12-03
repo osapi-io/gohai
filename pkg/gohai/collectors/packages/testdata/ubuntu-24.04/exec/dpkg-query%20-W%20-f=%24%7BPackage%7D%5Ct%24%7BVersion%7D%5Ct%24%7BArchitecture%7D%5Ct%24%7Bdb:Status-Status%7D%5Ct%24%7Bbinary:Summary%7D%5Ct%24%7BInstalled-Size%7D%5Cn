@@ -1,0 +1,707 @@
+adduser	3.137ubuntu1	all	installed	add and remove users and groups	452
+apparmor	4.0.1really4.0.1-0ubuntu0.24.04.9	arm64	installed	user-space parser utility for AppArmor	3380
+apport	2.28.3-0ubuntu0.1	all	installed	automatically generate crash reports for debugging	656
+apport-core-dump-handler	2.28.3-0ubuntu0.1	all	installed	Kernel core dump handler for Apport	38
+apport-symptoms	0.25	all	installed	symptom scripts for apport	60
+appstream	1.0.2-1build6	arm64	installed	Software component metadata management	388
+apt	2.8.3	arm64	installed	commandline package manager	4596
+apt-utils	2.8.3	arm64	installed	package management related utility programs	772
+base-files	13ubuntu10.5	arm64	installed	Debian base system miscellaneous files	475
+base-passwd	3.6.3build1	arm64	installed	Debian base system master password and group files	286
+bash	5.2.21-2ubuntu4	arm64	installed	GNU Bourne Again SHell	2044
+bash-completion	1:2.11-8	all	installed	programmable completion for the bash shell	1454
+bc	1.07.1-3ubuntu4	arm64	installed	GNU bc arbitrary precision calculator language	253
+bcache-tools	1.0.8-5build1	arm64	installed	bcache userspace tools	306
+bind9-dnsutils	1:9.18.39-0ubuntu0.24.04.8	arm64	installed	Clients provided with BIND 9	598
+bind9-host	1:9.18.39-0ubuntu0.24.04.8	arm64	installed	DNS Lookup Utility	172
+bind9-libs	1:9.18.39-0ubuntu0.24.04.8	arm64	installed	Shared Libraries used by BIND 9	3626
+bolt	0.9.7-1	arm64	installed	system daemon to manage thunderbolt 3 devices	521
+bpfcc-tools	0.29.1+ds-1ubuntu7	all	installed	tools for BPF Compiler Collection (BCC)	2817
+bpftrace	0.20.2-1ubuntu4.3	arm64	installed	high-level tracing language for Linux eBPF	3139
+bridge-utils	1.7.1-1ubuntu2	arm64	installed	Utilities for configuring the Linux Ethernet bridge	143
+bsdextrautils	2.39.3-9ubuntu6.6	arm64	installed	extra utilities from 4.4BSD-Lite	620
+bsdutils	1:2.39.3-9ubuntu6.6	arm64	installed	basic utilities from 4.4BSD-Lite	481
+btrfs-progs	6.6.3-1.1build2	arm64	installed	Checksumming Copy on Write Filesystem utilities	5088
+busybox-initramfs	1:1.36.1-6ubuntu3.1	arm64	installed	Standalone shell setup for initramfs	414
+busybox-static	1:1.36.1-6ubuntu3.1	arm64	installed	Standalone rescue shell with tons of builtin utilities	1918
+byobu	6.11-0ubuntu1.1	all	installed	text window manager, shell multiplexer, integrated DevOps environment	560
+ca-certificates	20260601~24.04.1	all	installed	Common CA certificates	333
+chrony	4.5-1ubuntu4.2	arm64	installed	Versatile implementation of the Network Time Protocol	701
+cloud-guest-utils	0.33-1	all	installed	cloud guest utilities	67
+cloud-init	26.1-0ubuntu1~24.04.1	all	installed	initialization and customization tool for cloud instances	3193
+cloud-initramfs-copymods	0.49~24.04.1	all	installed	copy initramfs modules into root filesystem for later use	25
+cloud-initramfs-dyn-netconf	0.49~24.04.1	all	installed	write a network interface file in /run for BOOTIF	28
+command-not-found	23.04.0	all	installed	Suggest installation of packages in interactive bash sessions	29
+console-setup	1.226ubuntu1.1	all	installed	console font and keymap setup program	436
+console-setup-linux	1.226ubuntu1.1	all	installed	Linux specific part of console-setup	2202
+containerd	2.2.1-0ubuntu1~24.04.4	arm64	installed	daemon to control runC	96398
+coreutils	9.4-3ubuntu6.3	arm64	installed	GNU core utilities	9464
+cpio	2.15+dfsg-1ubuntu2.1	arm64	installed	GNU cpio -- a program to manage archives of files	320
+cron	3.0pl1-184ubuntu2	arm64	installed	process scheduling daemon	266
+cron-daemon-common	3.0pl1-184ubuntu2	all	installed	process scheduling daemon's configuration files	50
+cryptsetup	2:2.7.0-1ubuntu4.2	arm64	installed	disk encryption support - startup scripts	526
+cryptsetup-bin	2:2.7.0-1ubuntu4.2	arm64	installed	disk encryption support - command line tools	696
+cryptsetup-initramfs	2:2.7.0-1ubuntu4.2	all	installed	disk encryption support - initramfs integration	110
+curl	8.5.0-2ubuntu10.16	arm64	installed	command line tool for transferring data with URL syntax	556
+dash	0.5.12-6ubuntu5	arm64	installed	POSIX-compliant shell	191
+dbus	1.14.10-4ubuntu4.1	arm64	installed	simple interprocess messaging system (system message bus)	198
+dbus-bin	1.14.10-4ubuntu4.1	arm64	installed	simple interprocess messaging system (command line utilities)	447
+dbus-daemon	1.14.10-4ubuntu4.1	arm64	installed	simple interprocess messaging system (reference message bus)	449
+dbus-session-bus-common	1.14.10-4ubuntu4.1	all	installed	simple interprocess messaging system (session bus configuration)	109
+dbus-system-bus-common	1.14.10-4ubuntu4.1	all	installed	simple interprocess messaging system (system bus configuration)	120
+dbus-user-session	1.14.10-4ubuntu4.1	arm64	installed	simple interprocess messaging system (systemd --user integration)	113
+debconf	1.5.86ubuntu1	all	installed	Debian configuration management system	493
+debconf-i18n	1.5.86ubuntu1	all	installed	full internationalization support for debconf	794
+debianutils	5.17build1	arm64	installed	Miscellaneous utilities specific to Debian	368
+device-tree-compiler	1.7.0-2build1	arm64	installed	Device Tree Compiler for Flat Device Trees	646
+devio	1.2-2build1	arm64	installed	correctly read (or write) a region of a block device	82
+dhcpcd-base	1:10.0.6-1ubuntu3.2	arm64	installed	DHCPv4 and DHCPv6 dual-stack client (binaries and exit hooks)	565
+diffutils	1:3.10-1ubuntu0.1	arm64	installed	File comparison utilities	496
+dirmngr	2.4.4-2ubuntu17.6	arm64	installed	GNU privacy guard - network certificate management service	789
+distro-info	1.7build1	arm64	installed	provides information about the distributions' releases	154
+distro-info-data	0.72-0ubuntu0.24.04.1	all	installed	information about the distributions' releases (data files)	21
+dmeventd	2:1.02.185-3ubuntu3.2	arm64	installed	Linux Kernel Device Mapper event daemon	531
+dmidecode	3.5-3ubuntu0.2	arm64	installed	SMBIOS/DMI table decoder	225
+dmsetup	2:1.02.185-3ubuntu3.2	arm64	installed	Linux Kernel Device Mapper userspace library	280
+dns-root-data	2024071801~ubuntu0.24.04.1	all	installed	DNS root hints and DNSSEC trust anchor	19
+dnsmasq-base	2.91-0ubuntu0.24.04.2	arm64	installed	Small caching DNS proxy and DHCP/TFTP server - executable	872
+docker.io	29.1.3-0ubuntu3~24.04.2	arm64	installed	Linux container runtime	127867
+dosfstools	4.2-1.1build1	arm64	installed	utilities for making and checking MS-DOS FAT filesystems	328
+dpkg	1.22.6ubuntu6.6	arm64	installed	Debian package management system	6474
+dracut-install	060+5-1ubuntu3.4	arm64	installed	dracut is an event driven initramfs infrastructure (dracut-install)	87
+e2fsprogs	1.47.0-2.4~exp1ubuntu4.1	arm64	installed	ext2/ext3/ext4 file system utilities	2052
+e2fsprogs-l10n	1.47.0-2.4~exp1ubuntu4.1	all	installed	ext2/ext3/ext4 file system utilities - translations	60
+eatmydata	131-1ubuntu1	all	installed	Library and utilities designed to disable fsync and friends	21
+ed	1.20.1-1	arm64	installed	classic UNIX line editor	116
+efibootmgr	18-1build2	arm64	installed	Interact with the EFI Boot Manager	156
+eject	2.39.3-9ubuntu6.6	arm64	installed	ejects CDs and operates CD-Changers under Linux	122
+ethtool	1:6.7-1build1	arm64	installed	display or change Ethernet device settings	790
+fdisk	2.39.3-9ubuntu6.6	arm64	installed	collection of partitioning utilities	469
+file	1:5.45-3build1	arm64	installed	Recognize the type of data in a file using "magic" numbers	99
+finalrd	9build1	all	installed	final runtime directory for shutdown	30
+findutils	4.9.0-5build1	arm64	installed	utilities for finding files--find, xargs	616
+firmware-sof-signed	2023.12.1-1ubuntu1.11	all	installed	Intel SOF firmware - signed	12219
+flash-kernel	3.107ubuntu13~24.04.6	arm64	installed	utility to make certain embedded devices bootable	252
+fontconfig-config	2.15.0-1.1ubuntu2	arm64	installed	generic font configuration library - configuration	239
+fonts-dejavu-core	2.37-8	all	installed	Vera font family derivate with additional characters	2292
+fonts-dejavu-mono	2.37-8	all	installed	Vera font family derivate with additional characters	1281
+fonts-ubuntu-console	0.869+git20240321-0ubuntu1	all	installed	console version of the Ubuntu Mono font	58
+friendly-recovery	0.2.42	all	installed	Make recovery boot mode more user-friendly	45
+ftp	20230507-2build3	all	installed	dummy transitional package for tnftp	24
+fuse3	3.14.0-5build1	arm64	installed	Filesystem in Userspace (3.x version)	170
+fwupd	2.0.20-1ubuntu2~24.04.2	arm64	installed	Firmware update daemon	13001
+fwupd-signed	1.52+1.4-1	arm64	installed	Linux Firmware Updater EFI signed binary	79
+gawk	1:5.2.1-2ubuntu0.1	arm64	installed	GNU awk, a pattern scanning and processing language	2492
+gcc-14-base	14.2.0-4ubuntu2~24.04.1	arm64	installed	GCC, the GNU Compiler Collection (base package)	113
+gdisk	1.0.10-1build1	arm64	installed	GPT fdisk text-mode partitioning tool	832
+gettext-base	0.21-14ubuntu2	arm64	installed	GNU Internationalization utilities for the base system	364
+gir1.2-girepository-2.0	1.80.1-1	arm64	installed	Introspection data for GIRepository library	102
+gir1.2-glib-2.0	2.80.0-6ubuntu3.9	arm64	installed	Introspection data for GLib, GObject, Gio and GModule	766
+gir1.2-packagekitglib-1.0	1.2.8-2ubuntu1.5	arm64	installed	GObject introspection data for the PackageKit GLib library	112
+git	1:2.43.0-1ubuntu7.3	arm64	installed	fast, scalable, distributed revision control system	21796
+git-man	1:2.43.0-1ubuntu7.3	all	installed	fast, scalable, distributed revision control system (manual pages)	2162
+gnupg	2.4.4-2ubuntu17.6	all	installed	GNU privacy guard - a free PGP replacement	509
+gnupg-l10n	2.4.4-2ubuntu17.6	all	installed	GNU privacy guard - localization files	400
+gnupg-utils	2.4.4-2ubuntu17.6	arm64	installed	GNU privacy guard - utility programs	463
+gpg	2.4.4-2ubuntu17.6	arm64	installed	GNU Privacy Guard -- minimalist public key operations	1194
+gpg-agent	2.4.4-2ubuntu17.6	arm64	installed	GNU privacy guard - cryptographic agent	742
+gpg-wks-client	2.4.4-2ubuntu17.6	arm64	installed	GNU privacy guard - Web Key Service client	232
+gpgconf	2.4.4-2ubuntu17.6	arm64	installed	GNU privacy guard - core configuration utilities	321
+gpgsm	2.4.4-2ubuntu17.6	arm64	installed	GNU privacy guard - S/MIME version	565
+gpgv	2.4.4-2ubuntu17.6	arm64	installed	GNU privacy guard - signature verification tool	356
+grep	3.11-4build1	arm64	installed	GNU grep, egrep and fgrep	356
+groff-base	1.23.0-3build2	arm64	installed	GNU troff text-formatting system (base system components)	3892
+grub-common	2.12-1ubuntu7.3	arm64	installed	GRand Unified Bootloader (common files)	13176
+grub-efi-arm64	2.12-1ubuntu7.3	arm64	installed	GRand Unified Bootloader, version 2 (ARM64 UEFI version)	204
+grub-efi-arm64-bin	2.12-1ubuntu7.3	arm64	installed	GRand Unified Bootloader, version 2 (ARM64 UEFI modules)	10506
+grub-efi-arm64-signed	1.202.5+2.12-1ubuntu7.3	arm64	installed	GRand Unified Bootloader, version 2 (EFI-ARM64 version, signed)	7542
+grub2-common	2.12-1ubuntu7.3	arm64	installed	GRand Unified Bootloader (common files for version 2)	1440
+gzip	1.12-1ubuntu3.2	arm64	installed	GNU compression utilities	283
+hdparm	9.65+ds-1build1	arm64	installed	tune hard disk parameters for high performance	292
+hostname	3.23+nmu2ubuntu2	arm64	installed	utility to set/show the host name or domain name	90
+htop	3.3.0-4build1	arm64	installed	interactive processes viewer	444
+hwdata	0.379-1	all	installed	hardware identification / configuration data	77
+ibverbs-providers	50.0-2ubuntu0.2	arm64	installed	User space provider drivers for libibverbs	1676
+ieee-data	20220827.1	all	installed	OUI and IAB listings	13386
+inetutils-telnet	2:2.5-3ubuntu4.2	arm64	installed	telnet client	269
+info	7.1-3build2	arm64	installed	Standalone GNU Info documentation browser	464
+init	1.66ubuntu1	arm64	installed	metapackage ensuring an init system is installed	17
+init-system-helpers	1.66ubuntu1	all	installed	helper tools for all init systems	130
+initramfs-tools	0.142ubuntu25.8	all	installed	generic modular initramfs generator (automation)	68
+initramfs-tools-bin	0.142ubuntu25.8	arm64	installed	binaries used by initramfs-tools	159
+initramfs-tools-core	0.142ubuntu25.8	all	installed	generic modular initramfs generator (core tools)	207
+install-info	7.1-3build2	arm64	installed	Manage installed documentation in info format	232
+iproute2	6.1.0-1ubuntu6.4	arm64	installed	networking and traffic control tools	3642
+iptables	1.8.10-3ubuntu2	arm64	installed	administration tools for packet filtering and NAT	8431
+iputils-ping	3:20240117-1ubuntu0.1	arm64	installed	Tools to test the reachability of network hosts	177
+iputils-tracepath	3:20240117-1ubuntu0.1	arm64	installed	Tools to trace the network path to a remote host	90
+iso-codes	4.16.0-1	all	installed	ISO language, territory, currency, script codes and their translations	20418
+jq	1.7.1-3ubuntu0.24.04.2	arm64	installed	lightweight and flexible command-line JSON processor	148
+kbd	2.6.4-2ubuntu2	arm64	installed	Linux console font and keytable utilities	2496
+keyboard-configuration	1.226ubuntu1.1	all	installed	system-wide keyboard preferences	804
+keyboxd	2.4.4-2ubuntu17.6	arm64	installed	GNU privacy guard - public key material service	238
+klibc-utils	2.0.13-4ubuntu0.2	arm64	installed	small utilities built with klibc for early boot	2304
+kmod	31+20240202-2ubuntu7.2	arm64	installed	tools for managing Linux kernel modules	277
+kpartx	0.9.4-5ubuntu8.2	arm64	installed	create device mappings for partitions	100
+krb5-locales	1.20.1-6ubuntu2.10	all	installed	internationalization support for MIT Kerberos	104
+landscape-common	24.02-0ubuntu5.7	arm64	installed	Landscape administration system client - Common files	408
+less	590-2ubuntu2.1	arm64	installed	pager program similar to more	424
+libacl1	2.3.2-1build1.1	arm64	installed	access control list - shared library	101
+libaio1t64	0.3.113-6build1.1	arm64	installed	Linux kernel AIO access library - shared library	89
+libaom3	3.8.2-2ubuntu0.2	arm64	installed	AV1 Video Codec Library	3887
+libapparmor1	4.0.1really4.0.1-0ubuntu0.24.04.9	arm64	installed	changehat AppArmor library	168
+libappstream5	1.0.2-1build6	arm64	installed	Library to access AppStream services	775
+libapt-pkg6.0t64	2.8.3	arm64	installed	package management runtime library	3149
+libarchive13t64	3.7.2-2ubuntu0.9	arm64	installed	Multi-format archive and compression library (shared library)	904
+libargon2-1	0~20190702+dfsg-4build1	arm64	installed	memory-hard hashing function - runtime library	88
+libassuan0	2.5.6-1build1	arm64	installed	IPC library for the GnuPG components	152
+libatasmart4	0.19-5build3	arm64	installed	ATA S.M.A.R.T. reading and parsing library	88
+libatm1t64	1:2.5.1-5.1build1	arm64	installed	shared library for ATM (Asynchronous Transfer Mode)	133
+libattr1	1:2.5.2-1ubuntu0.1	arm64	installed	extended attribute handling - shared library	100
+libaudit-common	1:3.1.2-2.1ubuntu0.1	all	installed	Dynamic library for security auditing - common files	18
+libaudit1	1:3.1.2-2.1ubuntu0.1	arm64	installed	Dynamic library for security auditing	151
+libblkid1	2.39.3-9ubuntu6.6	arm64	installed	block device ID library	317
+libblockdev-crypto3	3.1.1-1ubuntu0.1	arm64	installed	Crypto plugin for libblockdev	89
+libblockdev-fs3	3.1.1-1ubuntu0.1	arm64	installed	file system plugin for libblockdev	155
+libblockdev-loop3	3.1.1-1ubuntu0.1	arm64	installed	Loop device plugin for libblockdev	87
+libblockdev-mdraid3	3.1.1-1ubuntu0.1	arm64	installed	MD RAID plugin for libblockdev	87
+libblockdev-nvme3	3.1.1-1ubuntu0.1	arm64	installed	NVMe plugin for libblockdev	88
+libblockdev-part3	3.1.1-1ubuntu0.1	arm64	installed	Partitioning plugin for libblockdev	87
+libblockdev-swap3	3.1.1-1ubuntu0.1	arm64	installed	Swap plugin for libblockdev	87
+libblockdev-utils3	3.1.1-1ubuntu0.1	arm64	installed	Utility functions for libblockdev	88
+libblockdev3	3.1.1-1ubuntu0.1	arm64	installed	Library for manipulating block devices	303
+libbpf1	1:1.3.0-2build2	arm64	installed	eBPF helper library (shared library)	424
+libbpfcc	0.29.1+ds-1ubuntu7	arm64	installed	shared library for BPF Compiler Collection (BCC)	2543
+libbrotli1	1.1.0-2build2	arm64	installed	library implementing brotli encoder and decoder (shared libraries)	863
+libbsd0	0.12.1-1build1.1	arm64	installed	utility functions from BSD systems - shared library	179
+libbytesize-common	2.10-1ubuntu2	all	installed	library for common operations with sizes in bytes - translations	40
+libbytesize1	2.10-1ubuntu2	arm64	installed	library for common operations with sizes in bytes	82
+libbz2-1.0	1.0.8-5.1ubuntu0.1	arm64	installed	high-quality block-sorting file compressor library - runtime	86
+libc-bin	2.39-0ubuntu8.9	arm64	installed	GNU C Library: Binaries	2217
+libc-dev-bin	2.39-0ubuntu8.9	arm64	installed	GNU C Library: Development binaries	147
+libc-devtools	2.39-0ubuntu8.9	arm64	installed	GNU C Library: Development tools	235
+libc6	2.39-0ubuntu8.9	arm64	installed	GNU C Library: Shared libraries	23352
+libc6-dev	2.39-0ubuntu8.9	arm64	installed	GNU C Library: Development Libraries and Header Files	9457
+libcap-ng0	0.8.4-2build2	arm64	installed	alternate POSIX capabilities library	150
+libcap2	1:2.66-5ubuntu2.4	arm64	installed	POSIX 1003.1e capabilities (library)	157
+libcap2-bin	1:2.66-5ubuntu2.4	arm64	installed	POSIX 1003.1e capabilities (utilities)	303
+libcbor0.10	0.10.2-1.2ubuntu2	arm64	installed	library for parsing and generating CBOR (RFC 7049)	94
+libclang-cpp18	1:18.1.3-1ubuntu1	arm64	installed	C++ interface to the Clang library	63779
+libclang1-18	1:18.1.3-1ubuntu1	arm64	installed	C interface to the Clang library	33911
+libcom-err2	1.47.0-2.4~exp1ubuntu4.1	arm64	installed	common error description library	104
+libcrypt-dev	1:4.4.36-4build1	arm64	installed	libcrypt development files	352
+libcrypt1	1:4.4.36-4build1	arm64	installed	libcrypt shared library	225
+libcryptsetup12	2:2.7.0-1ubuntu4.2	arm64	installed	disk encryption support - shared library	643
+libcurl3t64-gnutls	8.5.0-2ubuntu10.16	arm64	installed	easy-to-use client-side URL transfer library (GnuTLS flavour)	877
+libcurl4t64	8.5.0-2ubuntu10.16	arm64	installed	easy-to-use client-side URL transfer library (OpenSSL flavour)	940
+libdb5.3t64	5.3.28+dfsg2-7	arm64	installed	Berkeley v5.3 Database Libraries [runtime]	1701
+libdbus-1-3	1.14.10-4ubuntu4.1	arm64	installed	simple interprocess messaging system (library)	518
+libdebconfclient0	0.271ubuntu3	arm64	installed	Debian Configuration Management System (C-implementation library)	89
+libdebuginfod-common	0.190-1.1ubuntu0.1	all	installed	configuration to enable the Debian debug info server	51
+libdebuginfod1t64	0.190-1.1ubuntu0.1	arm64	installed	library to interact with debuginfod (development files)	102
+libdeflate0	1.19-1build1.1	arm64	installed	fast, whole-buffer DEFLATE-based compression and decompression	81
+libdevmapper-event1.02.1	2:1.02.185-3ubuntu3.2	arm64	installed	Linux Kernel Device Mapper event support library	87
+libdevmapper1.02.1	2:1.02.185-3ubuntu3.2	arm64	installed	Linux Kernel Device Mapper userspace library	504
+libdrm-amdgpu1	2.4.125-1ubuntu0.1~24.04.2	arm64	installed	Userspace interface to amdgpu-specific kernel DRM services -- runtime	101
+libdrm-common	2.4.125-1ubuntu0.1~24.04.2	all	installed	Userspace interface to kernel DRM services -- common files	49
+libdrm2	2.4.125-1ubuntu0.1~24.04.2	arm64	installed	Userspace interface to kernel DRM services -- runtime	168
+libduktape207	2.7.0+tests-0ubuntu3	arm64	installed	embeddable Javascript engine, library	411
+libdw1t64	0.190-1.1ubuntu0.1	arm64	installed	library that provides access to the DWARF debug information	754
+libeatmydata1	131-1ubuntu1	arm64	installed	Library and utilities designed to disable fsync and friends - shared library	86
+libedit2	3.1-20230828-1build1	arm64	installed	BSD editline and history libraries	302
+libefiboot1t64	38-3.1build1	arm64	installed	Library to manage UEFI variables	149
+libefivar1t64	38-3.1build1	arm64	installed	Library to manage UEFI variables	214
+libelf1t64	0.190-1.1ubuntu0.1	arm64	installed	library to read and write ELF files	216
+liberror-perl	0.17029-2	all	installed	Perl module for error/exception handling in an OO-ish way	69
+libestr0	0.1.11-1build1	arm64	installed	Helper functions for handling strings (lib)	81
+libevdev2	1.13.1+dfsg-1build1	arm64	installed	wrapper library for evdev devices	153
+libevent-core-2.1-7t64	2.1.12-stable-9ubuntu2.2	arm64	installed	Asynchronous event notification library (core)	306
+libexpat1	2.6.1-2ubuntu0.6	arm64	installed	XML parsing C library - runtime library	440
+libext2fs2t64	1.47.0-2.4~exp1ubuntu4.1	arm64	installed	ext2/ext3/ext4 file system libraries	589
+libfastjson4	1.2304.0-1build1	arm64	installed	fast json library for C	84
+libfdisk1	2.39.3-9ubuntu6.6	arm64	installed	fdisk partitioning library	463
+libfdt1	1.7.0-2build1	arm64	installed	Flat Device Trees manipulation library	85
+libffi8	3.4.6-1build1	arm64	installed	Foreign Function Interface library runtime	92
+libfido2-1	1.14.0-1build3	arm64	installed	library for generating and verifying FIDO 2.0 objects	285
+libflashrom1	1.3.0-2.1ubuntu2	arm64	installed	Identify, read, write, erase, and verify BIOS/ROM/flash chips - library	794
+libfontconfig1	2.15.0-1.1ubuntu2	arm64	installed	generic font configuration library - runtime	412
+libfreetype6	2.13.2+dfsg-1ubuntu0.2	arm64	installed	FreeType 2 font engine, shared library files	895
+libfribidi0	1.0.13-3build1	arm64	installed	Free Implementation of the Unicode BiDi algorithm	156
+libftdi1-2	1.5-6build5	arm64	installed	C Library to control and program the FTDI USB controllers	85
+libfuse3-3	3.14.0-5build1	arm64	installed	Filesystem in Userspace (library) (3.x version)	295
+libfwupd3	2.0.20-1ubuntu2~24.04.2	arm64	installed	Firmware update daemon library	522
+libgcc-s1	14.2.0-4ubuntu2~24.04.1	arm64	installed	GCC support library	148
+libgcrypt20	1.10.3-2ubuntu0.2	arm64	installed	LGPL Crypto library - runtime library	1064
+libgd3	2.3.3-9ubuntu5	arm64	installed	GD Graphics Library	480
+libgdbm-compat4t64	1.23-5.1build1	arm64	installed	GNU dbm database routines (legacy support runtime version) 	86
+libgdbm6t64	1.23-5.1build1	arm64	installed	GNU dbm database routines (runtime version) 	88
+libgirepository-1.0-1	1.80.1-1	arm64	installed	Library for handling GObject introspection data (runtime library)	281
+libglib2.0-0t64	2.80.0-6ubuntu3.9	arm64	installed	GLib library of C routines	4770
+libglib2.0-bin	2.80.0-6ubuntu3.9	arm64	installed	Programs for the GLib library	531
+libglib2.0-data	2.80.0-6ubuntu3.9	all	installed	Common files for GLib library	120
+libgmp10	2:6.3.0+dfsg-2ubuntu6.1	arm64	installed	Multiprecision arithmetic library	535
+libgnutls30t64	3.8.3-1.1ubuntu3.6	arm64	installed	GNU TLS library - main runtime library	2464
+libgpg-error-l10n	1.47-3build2.1	all	installed	library of error values and messages in GnuPG (localization files)	60
+libgpg-error0	1.47-3build2.1	arm64	installed	GnuPG development runtime library	232
+libgpgme11t64	1.18.0-4.1ubuntu4	arm64	installed	GPGME - GnuPG Made Easy (library)	422
+libgpm2	1.20.7-11	arm64	installed	General Purpose Mouse - shared library	83
+libgssapi-krb5-2	1.20.1-6ubuntu2.10	arm64	installed	MIT Kerberos runtime libraries - krb5 GSS-API Mechanism	422
+libgstreamer1.0-0	1.24.2-1ubuntu0.1	arm64	installed	Core GStreamer libraries and elements	3844
+libgudev-1.0-0	1:238-5ubuntu1	arm64	installed	GObject-based wrapper library for libudev	84
+libheif-plugin-aomdec	1.17.6-1ubuntu4.9	arm64	installed	ISO/IEC 23008-12:2017 HEIF file format decoder - aomdec plugin	90
+libheif-plugin-aomenc	1.17.6-1ubuntu4.9	arm64	installed	ISO/IEC 23008-12:2017 HEIF file format decoder - aomenc plugin	90
+libheif1	1.17.6-1ubuntu4.9	arm64	installed	ISO/IEC 23008-12:2017 HEIF file format decoder - shared library	809
+libhogweed6t64	3.9.1-2.2build1.1	arm64	installed	low level cryptographic library (public-key cryptos)	376
+libibverbs1	50.0-2ubuntu0.2	arm64	installed	Library for direct userspace use of RDMA (InfiniBand/iWARP)	253
+libicu74	74.2-1ubuntu3.1	arm64	installed	International Components for Unicode	36201
+libidn2-0	2.3.7-2build1.1	arm64	installed	Internationalized domain names (IDNA2008/TR46) library	224
+libinih1	55-1ubuntu2	arm64	installed	simple .INI file parser	81
+libiniparser1	4.1-7ubuntu0.1	arm64	installed	runtime library for the iniParser INI file reader/writer	82
+libintl-perl	1.33-1build3	all	installed	Uniforum message translations system compatible i18n library	4290
+libintl-xs-perl	1.33-1build3	arm64	installed	XS Uniforum message translations system compatible i18n library	98
+libip4tc2	1.8.10-3ubuntu2	arm64	installed	netfilter libip4tc library	99
+libip6tc2	1.8.10-3ubuntu2	arm64	installed	netfilter libip6tc library	99
+libisns0t64	0.101-0.3ubuntu0.1	arm64	installed	Internet Storage Name Service - shared libraries	539
+libjansson4	2.14-2build2	arm64	installed	C library for encoding, decoding and manipulating JSON data	99
+libjbig0	2.1-6.1ubuntu2	arm64	installed	JBIGkit libraries	93
+libjcat1	0.2.3-1~ubuntu0.24.04.1	arm64	installed	JSON catalog library	150
+libjpeg-turbo8	2.1.5-2ubuntu2	arm64	installed	libjpeg-turbo JPEG runtime library	450
+libjpeg8	8c-2ubuntu11	arm64	installed	Independent JPEG Group's JPEG runtime library (dependency package)	9
+libjq1	1.7.1-3ubuntu0.24.04.2	arm64	installed	lightweight and flexible command-line JSON processor - shared library	362
+libjson-c5	0.17-1build1	arm64	installed	JSON manipulation library - shared library	157
+libjson-glib-1.0-0	1.8.0-2build2	arm64	installed	GLib JSON manipulation library	226
+libjson-glib-1.0-common	1.8.0-2build2	all	installed	GLib JSON manipulation library (common files)	40
+libk5crypto3	1.20.1-6ubuntu2.10	arm64	installed	MIT Kerberos runtime libraries - Crypto Library	278
+libkeyutils1	1.6.3-3build1	arm64	installed	Linux Key Management Utilities (library)	84
+libklibc	2.0.13-4ubuntu0.2	arm64	installed	minimal libc subset for use with initramfs	154
+libkmod2	31+20240202-2ubuntu7.2	arm64	installed	libkmod shared library	163
+libkrb5-3	1.20.1-6ubuntu2.10	arm64	installed	MIT Kerberos runtime libraries	1098
+libkrb5support0	1.20.1-6ubuntu2.10	arm64	installed	MIT Kerberos runtime libraries - Support library	153
+libksba8	1.6.6-1build1	arm64	installed	X.509 and CMS support library	358
+libldap-common	2.6.10+dfsg-0ubuntu0.24.04.1	all	installed	OpenLDAP common files for libraries	95
+libldap2	2.6.10+dfsg-0ubuntu0.24.04.1	arm64	installed	OpenLDAP libraries	573
+liblerc4	4.0.0+ds-4ubuntu2	arm64	installed	Limited Error Raster Compression library	547
+libllvm18	1:18.1.3-1ubuntu1	arm64	installed	Modular compiler and toolchain technologies, runtime library	116457
+libllvm19	1:19.1.1-1ubuntu1~24.04.2	arm64	installed	Modular compiler and toolchain technologies, runtime library	121821
+liblmdb0	0.9.31-1build1	arm64	installed	Lightning Memory-Mapped Database shared library	147
+liblocale-gettext-perl	1.07-6ubuntu5	arm64	installed	module using libc functions for internationalization in Perl	100
+liblvm2cmd2.03	2.03.16-3ubuntu3.2	arm64	installed	LVM2 command library	3087
+liblz4-1	1.9.4-1build1.1	arm64	installed	Fast LZ compression algorithm library - runtime	151
+liblzma5	5.6.1+really5.4.5-1ubuntu0.3	arm64	installed	XZ-format compression library	374
+liblzo2-2	2.10-2build4	arm64	installed	data compression library	160
+libmagic-mgc	1:5.45-3build1	arm64	installed	File type determination library using "magic" numbers (compiled magic file)	8335
+libmagic1t64	1:5.45-3build1	arm64	installed	Recognize the type of data in a file using "magic" numbers - library	239
+libmaxminddb0	1.9.1-1build1	arm64	installed	IP geolocation database library	120
+libmbim-glib4	1.31.2-0ubuntu3.1	arm64	installed	Support library to use the MBIM protocol	963
+libmbim-proxy	1.31.2-0ubuntu3.1	arm64	installed	Proxy to communicate with MBIM ports	80
+libmbim-utils	1.31.2-0ubuntu3.1	arm64	installed	Utilities to use the MBIM protocol from the command line	303
+libmd0	1.1.0-2build1.1	arm64	installed	message digest functions from BSD systems - shared library	90
+libmm-glib0	1.23.4-0ubuntu2	arm64	installed	D-Bus service for managing modems - shared libraries	1346
+libmnl0	1.0.5-2build1	arm64	installed	minimalistic Netlink communication library	85
+libmodule-find-perl	0.16-2	all	installed	module to find and use installed Perl modules	29
+libmodule-scandeps-perl	1.35-1ubuntu0.24.04.1	all	installed	module to recursively scan Perl code for dependencies	95
+libmount1	2.39.3-9ubuntu6.6	arm64	installed	device mounting library	388
+libmpfr6	4.2.1-1build1.1	arm64	installed	multiple precision floating-point computation	1121
+libmspack0t64	0.11-1.1build1	arm64	installed	library for Microsoft compression formats (shared library)	149
+libncurses6	6.4+20240113-1ubuntu2.2	arm64	installed	shared libraries for terminal handling	499
+libncursesw6	6.4+20240113-1ubuntu2.2	arm64	installed	shared libraries for terminal handling (wide character support)	569
+libnetfilter-conntrack3	1.0.9-6build1	arm64	installed	Netfilter netlink-conntrack library	151
+libnetplan1	1.1.2-8ubuntu1~24.04.3	arm64	installed	Declarative network configuration runtime library	416
+libnettle8t64	3.9.1-2.2build1.1	arm64	installed	low level cryptographic library (symmetric and one-way cryptos)	476
+libnewt0.52	0.52.24-2ubuntu2	arm64	installed	Not Erik's Windowing Toolkit - text mode windowing with slang	212
+libnfnetlink0	1.0.2-2build1	arm64	installed	Netfilter netlink library	83
+libnftables1	1.0.9-1ubuntu0.1	arm64	installed	Netfilter nftables high level userspace API library	1028
+libnftnl11	1.2.6-2build1	arm64	installed	Netfilter nftables userspace API library	293
+libnghttp2-14	1.59.0-1ubuntu0.4	arm64	installed	library implementing HTTP/2 protocol (shared library)	228
+libnl-3-200	3.7.0-0.3build1.1	arm64	installed	library for dealing with netlink sockets	236
+libnl-genl-3-200	3.7.0-0.3build1.1	arm64	installed	library for dealing with netlink sockets - generic netlink	92
+libnl-route-3-200	3.7.0-0.3build1.1	arm64	installed	library for dealing with netlink sockets - route interface	666
+libnpth0t64	1.6-3.1build1	arm64	installed	replacement for GNU Pth using system threads	86
+libnspr4	2:4.35-1.1build1	arm64	installed	NetScape Portable Runtime Library	425
+libnss-systemd	255.4-1ubuntu8.18	arm64	installed	nss module providing dynamic user and group name resolution	510
+libnss3	2:3.98-1ubuntu0.2	arm64	installed	Network Security Service libraries	4070
+libntfs-3g89t64	1:2022.10.3-1.2ubuntu3.2	arm64	installed	read/write NTFS driver for FUSE (runtime library)	418
+libnuma1	2.0.18-1ubuntu0.24.04.1	arm64	installed	Libraries for controlling NUMA policy	87
+libnvme1t64	1.8-3ubuntu1	arm64	installed	NVMe management library (library)	293
+libonig5	6.9.9-1build1	arm64	installed	regular expressions library	697
+libopeniscsiusr	2.1.9-3ubuntu5.5	arm64	installed	iSCSI userspace library	164
+libp11-kit0	0.25.3-4ubuntu2.2	arm64	installed	library for loading and coordinating access to PKCS#11 modules - runtime	1884
+libpackagekit-glib2-18	1.2.8-2ubuntu1.5	arm64	installed	Library for accessing PackageKit using GLib	496
+libpam-cap	1:2.66-5ubuntu2.4	arm64	installed	POSIX 1003.1e capabilities (PAM module)	104
+libpam-modules	1.5.3-5ubuntu5.7	arm64	installed	Pluggable Authentication Modules for PAM	3145
+libpam-modules-bin	1.5.3-5ubuntu5.7	arm64	installed	Pluggable Authentication Modules for PAM - helper binaries	602
+libpam-runtime	1.5.3-5ubuntu5.7	all	installed	Runtime support for the PAM library	276
+libpam-systemd	255.4-1ubuntu8.18	arm64	installed	system and service manager - PAM module	771
+libpam0g	1.5.3-5ubuntu5.7	arm64	installed	Pluggable Authentication Modules library	297
+libparted2t64	3.6-4build1	arm64	installed	disk partition manipulator - shared library	458
+libpcap0.8t64	1.10.4-4.1ubuntu3.1	arm64	installed	system interface for user-level packet capture	379
+libpci3	1:3.10.0-2build1	arm64	installed	PCI utilities (shared library)	163
+libpcre2-8-0	10.42-4ubuntu2.1	arm64	installed	New Perl Compatible Regular Expression Library- 8 bit runtime files	603
+libperl5.38t64	5.38.2-3.2ubuntu0.6	arm64	installed	shared Perl library	31048
+libpipeline1	1.5.7-2	arm64	installed	Unix process pipeline manipulation library	87
+libplymouth5	24.004.60-1ubuntu7.2	arm64	installed	graphical boot animation and logger - shared libraries	579
+libpng16-16t64	1.6.43-5ubuntu0.7	arm64	installed	PNG library - runtime (version 1.6)	370
+libpolkit-agent-1-0	124-2ubuntu1.24.04.4	arm64	installed	polkit Authentication Agent API	92
+libpolkit-gobject-1-0	124-2ubuntu1.24.04.4	arm64	installed	polkit Authorization API	163
+libpopt0	1.19+dfsg-1build1	arm64	installed	lib for parsing cmdline parameters	132
+libproc-processtable-perl	0.636-1build3	arm64	installed	Perl library for accessing process table information	138
+libproc2-0	2:4.0.4-4ubuntu3.3	arm64	installed	library for accessing process information from /proc	295
+libprotobuf-c1	1.4.1-1ubuntu4	arm64	installed	Protocol Buffers C shared library (protobuf-c)	84
+libpsl5t64	0.21.2-1.1build1	arm64	installed	Library for Public Suffix List (shared libraries)	155
+libpython3-stdlib	3.12.3-0ubuntu2.1	arm64	installed	interactive high-level object-oriented language (default python3 version)	27
+libpython3.12-minimal	3.12.3-1ubuntu0.17	arm64	installed	Minimal subset of the Python language (version 3.12)	5199
+libpython3.12-stdlib	3.12.3-1ubuntu0.17	arm64	installed	Interactive high-level object-oriented language (standard library, version 3.12)	10471
+libpython3.12t64	3.12.3-1ubuntu0.17	arm64	installed	Shared Python runtime library (version 3.12)	8891
+libqmi-glib5	1.35.2-0ubuntu2	arm64	installed	Support library to use the Qualcomm MSM Interface (QMI) protocol	4551
+libqmi-proxy	1.35.2-0ubuntu2	arm64	installed	Proxy to communicate with QMI ports	81
+libqmi-utils	1.35.2-0ubuntu2	arm64	installed	Utilities to use the QMI protocol from the command line	838
+libqrtr-glib0	1.2.2-1ubuntu4	arm64	installed	Support library to use the QRTR protocol	88
+libreadline8t64	8.2-4build1	arm64	installed	GNU readline and history libraries, run-time libraries	554
+libreiserfscore0t64	1:3.6.27-7.1build1	arm64	installed	ReiserFS core library	212
+librtmp1	2.4+20151223.gitfa8646d.1-2build7	arm64	installed	toolkit for RTMP streams (shared library)	149
+libsasl2-2	2.1.28+dfsg1-5ubuntu3.1	arm64	installed	Cyrus SASL - authentication abstraction library	180
+libsasl2-modules	2.1.28+dfsg1-5ubuntu3.1	arm64	installed	Cyrus SASL - pluggable authentication modules	525
+libsasl2-modules-db	2.1.28+dfsg1-5ubuntu3.1	arm64	installed	Cyrus SASL - pluggable authentication modules (DB)	106
+libseccomp2	2.5.5-1ubuntu3.1	arm64	installed	high level interface to Linux seccomp filter	151
+libselinux1	3.5-2ubuntu2.1	arm64	installed	SELinux runtime shared libraries	224
+libsemanage-common	3.5-1build5	all	installed	Common files for SELinux policy management libraries	26
+libsemanage2	3.5-1build5	arm64	installed	SELinux policy management library	291
+libsensors-config	1:3.6.0-9build1	all	installed	lm-sensors configuration files	25
+libsensors5	1:3.6.0-9build1	arm64	installed	library to read temperature/voltage/fan sensors	87
+libsepol2	3.5-2build1	arm64	installed	SELinux library for manipulating binary security policies	799
+libsgutils2-1.46-2	1.46-3ubuntu4.1	arm64	installed	utilities for devices using the SCSI command set (shared libraries)	307
+libsharpyuv0	1.3.2-0.4build3	arm64	installed	Library for sharp RGB to YUV conversion	87
+libsigsegv2	2.14-1ubuntu2	arm64	installed	Library for handling page faults in a portable way	95
+libslang2	2.3.3-3build2	arm64	installed	S-Lang programming library - runtime version	2555
+libsmartcols1	2.39.3-9ubuntu6.6	arm64	installed	smart column output alignment library	191
+libsodium23	1.0.18-1ubuntu0.24.04.1	arm64	installed	Network communication, cryptography and signaturing library	313
+libsort-naturally-perl	1.03-4	all	installed	Sort naturally - sort lexically except for numerical parts	40
+libsqlite3-0	3.45.1-1ubuntu2.8	arm64	installed	SQLite 3 shared library	1787
+libss2	1.47.0-2.4~exp1ubuntu4.1	arm64	installed	command-line interface parsing library	104
+libssh-4	0.10.6-2ubuntu0.5	arm64	installed	tiny C SSH library (OpenSSL flavor)	506
+libssl3t64	3.0.13-0ubuntu3.16	arm64	installed	Secure Sockets Layer toolkit - shared libraries	6123
+libstdc++6	14.2.0-4ubuntu2~24.04.1	arm64	installed	GNU Standard C++ Library v3	3149
+libstemmer0d	2.2.0-4build1	arm64	installed	Snowball stemming algorithms for use in Information Retrieval	930
+libsystemd-shared	255.4-1ubuntu8.18	arm64	installed	systemd shared private library	6081
+libsystemd0	255.4-1ubuntu8.18	arm64	installed	systemd utility library	1105
+libtasn1-6	4.19.0-3ubuntu0.24.04.2	arm64	installed	Manage ASN.1 structures (runtime)	165
+libtcl8.6	8.6.14+dfsg-1build1	arm64	installed	Tcl (the Tool Command Language) v8.6 - run-time library files	4169
+libterm-readkey-perl	2.38-2build4	arm64	installed	perl module for simple terminal control	114
+libtext-charwidth-perl	0.04-11build3	arm64	installed	get display widths of characters on the terminal	93
+libtext-iconv-perl	1.7-8build3	arm64	installed	module to convert between character sets in Perl	95
+libtext-wrapi18n-perl	0.06-10	all	installed	internationalized substitute of Text::Wrap	24
+libtiff6	4.5.1+git230720-4ubuntu2.5	arm64	installed	Tag Image File Format (TIFF) library	605
+libtinfo6	6.4+20240113-1ubuntu2.2	arm64	installed	shared low-level terminfo library for terminal handling	604
+libtirpc-common	1.3.4+ds-1.1build1	all	installed	transport-independent RPC library - common files	29
+libtirpc3t64	1.3.4+ds-1.1build1	arm64	installed	transport-independent RPC library	237
+libtraceevent1	1:1.8.2-1ubuntu2.1	arm64	installed	Linux kernel trace event library (shared library)	215
+libtraceevent1-plugin	1:1.8.2-1ubuntu2.1	arm64	installed	Linux kernel trace event library (plugins)	813
+libtracefs1	1.8.0-1ubuntu1	arm64	installed	API to access the kernel tracefs directory (shared library)	221
+libubootenv-tool	0.3.5-0.1build1	arm64	installed	Library to access U-Boot environment - tool	84
+libubootenv0.1	0.3.5-0.1build1	arm64	installed	Library to access U-Boot environment - runtime	84
+libuchardet0	0.0.8-1build1	arm64	installed	universal charset detection library - shared library	210
+libudev1	255.4-1ubuntu8.18	arm64	installed	libudev shared library	373
+libudisks2-0	2.10.1-6ubuntu1.5	arm64	installed	GObject based library to access udisks2	982
+libunistring5	1.1-2build1.1	arm64	installed	Unicode string library for C	1772
+libunwind8	1.6.2-3build1.1	arm64	installed	library to determine the call-chain of a program - runtime	287
+liburcu8t64	0.14.0-3.1build1	arm64	installed	userspace RCU (read-copy-update) library	596
+libusb-1.0-0	2:1.0.27-1	arm64	installed	userspace USB programming library	153
+libutempter0	1.2.1-3build1	arm64	installed	privileged helper for utmp/wtmp updates (runtime)	153
+libuuid1	2.39.3-9ubuntu6.6	arm64	installed	Universally Unique ID library	116
+libuv1t64	1.48.0-1.1build1	arm64	installed	asynchronous event notification library - runtime library	315
+libvolume-key1	0.3.12-7build2	arm64	installed	Library for manipulating storage encryption keys and passphrases	204
+libwebp7	1.3.2-0.4build3	arm64	installed	Lossy compression of digital photographic images	408
+libwrap0	7.6.q-33	arm64	installed	Wietse Venema's TCP wrappers library	130
+libx11-6	2:1.8.7-1ubuntu0.1	arm64	installed	X11 client-side library	1454
+libx11-data	2:1.8.7-1ubuntu0.1	all	installed	X11 client-side library	1343
+libxau6	1:1.0.9-1build6	arm64	installed	X11 authorisation library	81
+libxcb1	1.15-1ubuntu2	arm64	installed	X C Binding	232
+libxdmcp6	1:1.1.3-0ubuntu6	arm64	installed	X11 Display Manager Control Protocol library	80
+libxext6	2:1.3.4-1build2	arm64	installed	X11 miscellaneous extension library	159
+libxkbcommon0	1.6.0-1build1	arm64	installed	library interface to the XKB compiler - shared library	345
+libxml2	2.9.14+dfsg-1.3ubuntu3.10	arm64	installed	GNOME XML library	2211
+libxmlb2	0.3.24-1~ubuntu0.24.04.1	arm64	installed	Binary XML library	219
+libxmlsec1t64	1.2.39-5build2	arm64	installed	XML security library	567
+libxmlsec1t64-openssl	1.2.39-5build2	arm64	installed	Openssl engine for the XML security library	354
+libxmuu1	2:1.1.3-3build2	arm64	installed	X11 miscellaneous micro-utility library	83
+libxpm4	1:3.5.17-1ubuntu0.24.04.2	arm64	installed	X11 pixmap library	148
+libxslt1.1	1.1.39-0exp1ubuntu0.24.04.3	arm64	installed	XSLT 1.0 processing library - runtime library	456
+libxtables12	1.8.10-3ubuntu2	arm64	installed	netfilter xtables library	102
+libxxhash0	0.8.2-2build1	arm64	installed	shared library for xxhash	85
+libyaml-0-2	0.2.5-1build1	arm64	installed	Fast YAML 1.1 parser and emitter library	147
+libzstd1	1.5.5+dfsg2-2build1.1	arm64	installed	fast lossless compression algorithm	665
+linux-base	4.5ubuntu9+24.04.2	all	installed	Linux image base package	345
+linux-firmware	20240318.git3b128b60.0ubuntu3.1	all	installed	Firmware for Linux kernel drivers (metapackage)	8
+linux-firmware-amd-graphics	20240318.git3b128b60-0ubuntu3.4	all	installed	Firmware for AMD/ATI graphics	29017
+linux-firmware-amd-misc	20240318.git3b128b60-0ubuntu3.1	all	installed	Firmware for AMD NPU accelerators	257
+linux-firmware-broadcom-wireless	20240318.git3b128b60-0ubuntu3.1	all	installed	Firmware for Broadcom and Cypress Wi-Fi and Bluetooth adapters	10986
+linux-firmware-intel-graphics	20240318.git3b128b60-0ubuntu3.1	all	installed	Firmware for Intel graphics and IPU and VSC processors	21385
+linux-firmware-intel-misc	20240318.git3b128b60-0ubuntu3.1	all	installed	Firmware for miscellaneous Intel devices and adapters	9959
+linux-firmware-intel-wireless	20240318.git3b128b60-0ubuntu3.1	all	installed	Firmware for Intel Wi-Fi and Bluetooth adapters	109344
+linux-firmware-marvell-prestera	20240318.git3b128b60-0ubuntu3.1	all	installed	Firmware for Marvell Prestera ASIC devices	73028
+linux-firmware-marvell-wireless	20240318.git3b128b60-0ubuntu3.1	all	installed	Firmware for Marvell and NXP Wi-Fi adapters	7369
+linux-firmware-mediatek	20240318.git3b128b60-0ubuntu3.1	all	installed	Firmware for Mediatek Wi-Fi, Bluetooth, and Ethernet adapters and SoCs	24061
+linux-firmware-mellanox-spectrum	20240318.git3b128b60-0ubuntu3.1	all	installed	Firmware for Mellanox Spectrum switches	78846
+linux-firmware-misc	20240318.git3b128b60-0ubuntu3.1	all	installed	Firmware for miscellaneous devices and adapters	32721
+linux-firmware-netronome	20240318.git3b128b60-0ubuntu3.1	all	installed	Firmware for Netronome Ethernet adapters	5684
+linux-firmware-nvidia-graphics	20240318.git3b128b60-0ubuntu3.1	all	installed	Firmware for Nvidia graphics	106220
+linux-firmware-qlogic	20240318.git3b128b60-0ubuntu3.1	all	installed	Firmware for QLogic SCSI, FC, and IB host bus and Ethernet adapters	12960
+linux-firmware-qualcomm-graphics	20240318.git3b128b60-0ubuntu3.1	all	installed	Firmware for Qualcomm graphics and video processors	6567
+linux-firmware-qualcomm-misc	20240318.git3b128b60-0ubuntu3.1	all	installed	Firmware for miscellaneous Qualcomm devices	58757
+linux-firmware-qualcomm-wireless	20240318.git3b128b60-0ubuntu3.1	all	installed	Firmware for Qualcomm and Atheros Wi-Fi and Bluetooth adapters	46639
+linux-firmware-realtek	20240318.git3b128b60-0ubuntu3.1	all	installed	Firmware for Realtek Wi-Fi, Bluetooth, Ethernet and audio adapters	5994
+linux-generic-hwe-24.04	7.0.0-42.42~24.04.1	arm64	installed	Complete Generic Linux kernel and headers	9
+linux-headers-6.8.0-147	6.8.0-147.147	all	installed	Header files related to Linux kernel version 6.8.0	84344
+linux-headers-6.8.0-147-generic	6.8.0-147.147	arm64	installed	Linux kernel headers for version 6.8.0 on ARMv8 SMP	23613
+linux-headers-7.0.0-42-generic	7.0.0-42.42~24.04.1	arm64	installed	Linux kernel headers for version 7.0.0	26014
+linux-headers-generic	6.8.0-147.147	arm64	installed	Generic Linux kernel headers	18
+linux-headers-generic-hwe-24.04	7.0.0-42.42~24.04.1	arm64	installed	Generic Linux kernel headers	9
+linux-headers-virtual	6.8.0-147.147	arm64	installed	Virtual Linux kernel headers	18
+linux-hwe-7.0-headers-7.0.0-42	7.0.0-42.42~24.04.1	all	installed	Header files related to Linux kernel version 7.0.0	92675
+linux-hwe-7.0-tools-7.0.0-42	7.0.0-42.42~24.04.1	arm64	installed	Linux kernel version specific tools for version 7.0.0-42	28197
+linux-image-6.8.0-147-generic	6.8.0-147.147	arm64	installed	Signed kernel image generic	18192
+linux-image-7.0.0-42-generic	7.0.0-42.42~24.04.1	arm64	installed	Signed kernel image generic	17301
+linux-image-generic-hwe-24.04	7.0.0-42.42~24.04.1	arm64	installed	Generic Linux kernel image	9
+linux-image-virtual	6.8.0-147.147	arm64	installed	Virtual Linux kernel image	18
+linux-libc-dev	6.8.0-147.147	arm64	installed	Linux Kernel Headers for development	7528
+linux-main-modules-zfs-7.0.0-42-generic	7.0.0-42.42~24.04.1	arm64	installed	Signed zfs module for 7.0.0-42	2042
+linux-modules-6.8.0-147-generic	6.8.0-147.147	arm64	installed	Linux kernel extra modules for version 6.8.0 on ARMv8 SMP	85002
+linux-modules-7.0.0-42-generic	7.0.0-42.42~24.04.1	arm64	installed	Linux kernel modules for version 7.0.0	274858
+linux-tools-6.8.0-147	6.8.0-147.147	arm64	installed	Linux kernel version specific tools for version 6.8.0-147	12607
+linux-tools-6.8.0-147-generic	6.8.0-147.147	arm64	installed	Linux kernel version specific tools for version 6.8.0-147	698
+linux-tools-7.0.0-42-generic	7.0.0-42.42~24.04.1	arm64	installed	Linux kernel version specific tools for version 7.0.0-42	335
+linux-tools-common	6.8.0-147.147	all	installed	Linux kernel version specific tools for version 6.8.0	1016
+linux-virtual	6.8.0-147.147	arm64	installed	Minimal Generic Linux kernel and headers	18
+locales	2.39-0ubuntu8.9	all	installed	GNU C Library: National Language (locale) data [support]	16716
+login	1:4.13+dfsg1-4ubuntu3.2	arm64	installed	system login tools	1064
+logrotate	3.21.0-2build1	arm64	installed	Log rotation utility	181
+logsave	1.47.0-2.4~exp1ubuntu4.1	arm64	installed	save the output of a command in a log file	102
+lsb-release	12.0-2	all	installed	Linux Standard Base version reporting utility (minimal implementation)	17
+lshw	02.19.git.2021.06.19.996aaad9c7-2ubuntu0.24.04.1	arm64	installed	information about hardware configuration	896
+lsof	4.95.0-1build3	arm64	installed	utility to list open files	499
+lvm2	2.03.16-3ubuntu3.2	arm64	installed	Linux Logical Volume Manager	4076
+lxd-agent-loader	0.7ubuntu0.1	all	installed	LXD - VM agent loader	25
+lxd-installer	4ubuntu0.1	all	installed	Wrapper to install lxd snap on demand	22
+man-db	2.12.0-4build2	arm64	installed	tools for reading manual pages	3332
+manpages	6.7-2	all	installed	Manual pages about using a GNU/Linux system	1672
+manpages-dev	6.7-2	all	installed	Manual pages about using GNU/Linux for development	3724
+mawk	1.3.4.20240123-1build1	arm64	installed	Pattern scanning and text processing language	301
+mdadm	4.3-1ubuntu2.1	arm64	installed	tool for managing Linux MD devices (software RAID)	1117
+media-types	10.1.0	all	installed	List of standard media types and their usual file extension	93
+modemmanager	1.23.4-0ubuntu2	arm64	installed	D-Bus service for managing modems	6776
+mokutil	0.6.0-2build3	arm64	installed	tools for manipulating machine owner keys	86
+motd-news-config	13ubuntu10.5	all	installed	Configuration for motd-news shipped in base-files	49
+mount	2.39.3-9ubuntu6.6	arm64	installed	tools for mounting and manipulating filesystems	517
+mtd-utils	1:2.2.0-1ubuntu2	arm64	installed	Memory Technology Device Utilities	3244
+mtr-tiny	0.95-1.1ubuntu0.1	arm64	installed	Full screen ncurses traceroute tool	241
+multipath-tools	0.9.4-5ubuntu8.2	arm64	installed	maintain multipath block device access	2499
+nano	7.2-2ubuntu0.2	arm64	installed	small, friendly text editor inspired by Pico	888
+ncurses-base	6.4+20240113-1ubuntu2.2	all	installed	basic terminal type definitions	384
+ncurses-bin	6.4+20240113-1ubuntu2.2	arm64	installed	terminal-related programs and man pages	911
+ncurses-term	6.4+20240113-1ubuntu2.2	all	installed	additional terminal type definitions	4341
+needrestart	3.6-7ubuntu4.5	all	installed	check which daemons need to be restarted after library upgrades	508
+netbase	6.4	all	installed	Basic TCP/IP networking system	36
+netcat-openbsd	1.226-1ubuntu2	arm64	installed	TCP/IP swiss army knife	134
+netplan-generator	1.1.2-8ubuntu1~24.04.3	arm64	installed	Declarative network configuration for various backends at boot	335
+netplan.io	1.1.2-8ubuntu1~24.04.3	arm64	installed	Declarative network configuration for various backends at runtime	374
+networkd-dispatcher	2.2.4-1	all	installed	Dispatcher service for systemd-networkd connection status changes	68
+nftables	1.0.9-1ubuntu0.1	arm64	installed	Program to control packet filtering rules by Netfilter project	221
+ntfs-3g	1:2022.10.3-1.2ubuntu3.2	arm64	installed	read/write NTFS driver for FUSE	1979
+numactl	2.0.18-1ubuntu0.24.04.1	arm64	installed	NUMA scheduling and memory placement tool	362
+open-iscsi	2.1.9-3ubuntu5.5	arm64	installed	iSCSI initiator tools	1265
+open-vm-tools	2:13.0.10-0ubuntu0.24.04.2	arm64	installed	Open VMware Tools for virtual machines hosted on VMware (CLI)	4092
+openssh-client	1:9.6p1-3ubuntu13.20	arm64	installed	secure shell (SSH) client, for secure access to remote machines	3626
+openssh-server	1:9.6p1-3ubuntu13.20	arm64	installed	secure shell (SSH) server, for secure access from remote machines	2076
+openssh-sftp-server	1:9.6p1-3ubuntu13.20	arm64	installed	secure shell (SSH) sftp server module, for SFTP access from remote machines	145
+openssl	3.0.13-0ubuntu3.16	arm64	installed	Secure Sockets Layer toolkit - cryptographic utility	1897
+os-prober	1.81ubuntu4	arm64	installed	utility to detect other OSes on a set of drives	68
+overlayroot	0.49~24.04.1	all	installed	use an overlayfs on top of a read-only root filesystem	63
+packagekit	1.2.8-2ubuntu1.5	arm64	installed	Provides a package management service	1964
+packagekit-tools	1.2.8-2ubuntu1.5	arm64	installed	Provides PackageKit command-line tools	163
+parted	3.6-4build1	arm64	installed	disk partition manipulator	218
+passwd	1:4.13+dfsg1-4ubuntu3.2	arm64	installed	change and administer password and group data	2806
+pastebinit	1.6.2-1	all	installed	command-line pastebin client	140
+patch	2.7.6-7build3	arm64	installed	Apply a diff file to an original	230
+pci.ids	0.0~2024.03.31-1ubuntu0.1	all	installed	PCI ID Repository	1424
+pciutils	1:3.10.0-2build1	arm64	installed	PCI utilities	249
+perl	5.38.2-3.2ubuntu0.6	arm64	installed	Larry Wall's Practical Extraction and Report Language	674
+perl-base	5.38.2-3.2ubuntu0.6	arm64	installed	minimal Perl system	8128
+perl-modules-5.38	5.38.2-3.2ubuntu0.6	all	installed	Core Perl modules	19165
+pigz	2.8-1	arm64	installed	Parallel Implementation of GZip	153
+pinentry-curses	1.2.1-3ubuntu5	arm64	installed	curses-based PIN or pass-phrase entry dialog for GnuPG	97
+plymouth	24.004.60-1ubuntu7.2	arm64	installed	boot animation, logger and I/O multiplexer	1232
+plymouth-theme-ubuntu-text	24.004.60-1ubuntu7.2	arm64	installed	boot animation, logger and I/O multiplexer - ubuntu text theme	97
+polkitd	124-2ubuntu1.24.04.4	arm64	installed	framework for managing administrative policies and privileges	720
+pollinate	4.33-3.1ubuntu1.3	all	installed	seed the pseudo random number generator	43
+powermgmt-base	1.37ubuntu0.1	all	installed	common utils for power management	25
+procps	2:4.0.4-4ubuntu3.3	arm64	installed	/proc file system utilities	2408
+psmisc	23.7-1build1	arm64	installed	utilities that use the proc file system	844
+publicsuffix	20231001.0357-0.1	all	installed	accurate, machine-readable list of domain name suffixes	375
+python-apt-common	2.7.7ubuntu5.3	all	installed	Python interface to libapt-pkg (locales)	152
+python-babel-localedata	2.10.3-3build1	all	installed	tools for internationalizing Python applications - locale data files	29201
+python3	3.12.3-0ubuntu2.1	arm64	installed	interactive high-level object-oriented language (default python3 version)	81
+python3-apport	2.28.3-0ubuntu0.1	all	installed	Python 3 library for Apport crash report handling	488
+python3-apt	2.7.7ubuntu5.3	arm64	installed	Python 3 interface to libapt-pkg	721
+python3-attr	23.2.0-2	all	installed	Attributes without boilerplate (Python 3)	236
+python3-automat	22.10.0-2	all	installed	Self-service finite-state machines for the programmer on the go	124
+python3-babel	2.10.3-3build1	all	installed	tools for internationalizing Python applications - Python 3.x	419
+python3-bcrypt	3.2.2-1build1	arm64	installed	password hashing library for Python 3	114
+python3-blinker	1.7.0-1	all	installed	Fast, simple object-to-object and broadcast signaling (Python3)	57
+python3-boto3	1.34.46+dfsg-1ubuntu1	all	installed	Python interface to Amazon's Web Services - Python 3.x	1037
+python3-botocore	1.34.46+repack-1ubuntu1	all	installed	Low-level, data-driven core of boto 3 (Python 3)	91883
+python3-bpfcc	0.29.1+ds-1ubuntu7	all	installed	Python 3 wrappers for BPF Compiler Collection (BCC)	220
+python3-certifi	2023.11.17-1	all	installed	root certificates for validating SSL certs and verifying TLS hosts (python3)	325
+python3-cffi-backend	1.16.0-2build1	arm64	installed	Foreign Function Interface for Python 3 calling C code - runtime	232
+python3-chardet	5.2.0+dfsg-1	all	installed	Universal Character Encoding Detector (Python3)	1141
+python3-click	8.1.6-2	all	installed	Wrapper around optparse for command line utilities - Python 3.x	371
+python3-colorama	0.4.6-4	all	installed	Cross-platform colored terminal text in Python - Python 3.x	127
+python3-commandnotfound	23.04.0	all	installed	Python 3 bindings for command-not-found.	51
+python3-configobj	5.0.8-3	all	installed	simple but powerful config file reader and writer for Python 3	162
+python3-constantly	23.10.4-1	all	installed	Symbolic constants in Python	78
+python3-cryptography	41.0.7-4ubuntu0.4	arm64	installed	Python library exposing cryptographic recipes and primitives (Python 3)	3188
+python3-dateutil	2.8.2-3ubuntu1	all	installed	powerful extensions to the standard Python 3 datetime module	320
+python3-dbus	1.3.2-5build3	arm64	installed	simple interprocess messaging system (Python 3 interface)	499
+python3-debconf	1.5.86ubuntu1	all	installed	interact with debconf from Python 3	19
+python3-debian	0.1.49ubuntu2	all	installed	Python 3 modules to work with Debian-related data formats	591
+python3-distro	1.9.0-1	all	installed	Linux OS platform information API	79
+python3-distro-info	1.7build1	all	installed	information about distributions' releases (Python 3 module)	35
+python3-distupgrade	1:24.04.29	all	installed	manage release upgrades	611
+python3-gdbm	3.12.3-0ubuntu1	arm64	installed	GNU dbm database support for Python 3.x	95
+python3-gi	3.48.2-1	arm64	installed	Python 3 bindings for gobject-introspection libraries	805
+python3-hamcrest	2.1.0-1	all	installed	Hamcrest framework for matcher objects (Python 3)	174
+python3-httplib2	0.20.4-3ubuntu0.1	all	installed	comprehensive HTTP client library written for Python3	135
+python3-hyperlink	21.0.0-5	all	installed	Immutable, Pythonic, correct URLs.	229
+python3-idna	3.6-2ubuntu0.2	all	installed	Python IDNA2008 (RFC 5891) handling (Python 3)	336
+python3-incremental	22.10.0-1	all	installed	Library for versioning Python projects	103
+python3-jinja2	3.1.2-1ubuntu1.3	all	installed	small but fast and easy to use stand-alone template engine	539
+python3-jmespath	1.0.1-1	all	installed	JSON Matching Expressions (Python 3)	95
+python3-json-pointer	2.0-0ubuntu1	all	installed	resolve JSON pointers - Python 3.x	44
+python3-jsonpatch	1.32-3	all	installed	library to apply JSON patches - Python 3.x	58
+python3-jsonschema	4.10.3-2ubuntu1	all	installed	An(other) implementation of JSON Schema (Draft 3, 4, 6, 7)	483
+python3-jwt	2.7.0-1ubuntu0.3	all	installed	Python 3 implementation of JSON Web Token	114
+python3-launchpadlib	1.11.0-6	all	installed	Launchpad web services client library (Python 3)	1770
+python3-lazr.restfulclient	0.14.6-1	all	installed	client for lazr.restful-based web services (Python 3)	177
+python3-lazr.uri	1.0.6-3	all	installed	library for parsing, manipulating, and generating URIs	73
+python3-magic	2:0.4.27-3	all	installed	python3 interface to the libmagic file type identification library	54
+python3-markdown-it	3.0.0-2	all	installed	Python port of markdown-it and some its associated plugins	287
+python3-markupsafe	2.1.5-1build2	arm64	installed	HTML/XHTML/XML string library	102
+python3-mdurl	0.1.2-1	all	installed	Python port of the JavaScript mdurl package	42
+python3-minimal	3.12.3-0ubuntu2.1	arm64	installed	minimal subset of the Python language (default python3 version)	112
+python3-netaddr	0.8.0-2ubuntu1	all	installed	manipulation of various common network address notations (Python 3)	1208
+python3-netifaces	0.11.0-2build3	arm64	installed	portable network interface information - Python 3.x	97
+python3-netplan	1.1.2-8ubuntu1~24.04.3	arm64	installed	Declarative network configuration Python bindings	193
+python3-newt	0.52.24-2ubuntu2	arm64	installed	NEWT module for Python3	119
+python3-oauthlib	3.2.2-1	all	installed	generic, spec-compliant implementation of OAuth for Python3	555
+python3-openssl	23.2.0-1ubuntu0.1	all	installed	Python 3 wrapper around the OpenSSL library	253
+python3-packaging	24.0-1	all	installed	core utilities for python3 packages	185
+python3-pexpect	4.9-2	all	installed	Python 3 module for automating interactive applications	212
+python3-pkg-resources	68.1.2-2ubuntu1.2	all	installed	Package Discovery and Resource Access using pkg_resources	742
+python3-problem-report	2.28.3-0ubuntu0.1	all	installed	Python 3 library to handle problem reports	62
+python3-ptyprocess	0.7.0-5	all	installed	Run a subprocess in a pseudo terminal from Python 3	58
+python3-pyasn1	0.4.8-4ubuntu0.3	all	installed	ASN.1 library for Python (Python 3 module)	390
+python3-pyasn1-modules	0.2.8-1	all	installed	Collection of protocols modules written in ASN.1 language (Python 3)	693
+python3-pygments	2.17.2+dfsg-1	all	installed	syntax highlighting package written in Python 3	4418
+python3-pyparsing	3.1.1-1	all	installed	alternative to creating and executing simple grammars - Python 3.x	415
+python3-pyrsistent	0.20.0-1build2	arm64	installed	persistent/functional/immutable data structures for Python	288
+python3-requests	2.31.0+dfsg-1ubuntu1.2	all	installed	elegant and simple HTTP library for Python3, built for human beings	233
+python3-rich	13.7.1-1	all	installed	render rich text, tables, progress bars, syntax highlighting, markdown and more	1044
+python3-s3transfer	0.10.1-1ubuntu2	all	installed	Amazon S3 Transfer Manager for Python3	313
+python3-serial	3.5-2	all	installed	pyserial - module encapsulating access for the serial port	458
+python3-service-identity	24.1.0-1	all	installed	Service identity verification for pyOpenSSL (Python 3 module)	52
+python3-setuptools	68.1.2-2ubuntu1.2	all	installed	Python3 Distutils Enhancements	2232
+python3-six	1.16.0-4	all	installed	Python 2 and 3 compatibility library	59
+python3-software-properties	192.0.2.8	all	installed	manage the repositories that you install software from	130
+python3-systemd	235-1build4	arm64	installed	Python 3 bindings for systemd	409
+python3-twisted	24.3.0-1ubuntu0.2	all	installed	Event-based framework for internet applications	12959
+python3-typing-extensions	4.10.0-1	all	installed	Backported and Experimental Type Hints for Python	361
+python3-tz	2024.1-2	all	installed	Python3 version of the Olson timezone database	103
+python3-update-manager	1:24.04.12	all	installed	Python 3.x module for update-manager	189
+python3-urllib3	2.0.7-1ubuntu0.8	all	installed	HTTP library with thread-safe connection pooling for Python3	461
+python3-wadllib	1.3.6-5	all	installed	Python 3 library for navigating WADL files	331
+python3-yaml	6.0.1-2build2	arm64	installed	YAML parser and emitter for Python3	492
+python3-zope.interface	6.1-1build1	arm64	installed	Interfaces for Python3	951
+python3.12	3.12.3-1ubuntu0.17	arm64	installed	Interactive high-level object-oriented language (version 3.12)	739
+python3.12-minimal	3.12.3-1ubuntu0.17	arm64	installed	Minimal subset of the Python language (version 3.12)	7757
+readline-common	8.2-4build1	all	installed	GNU readline and history libraries, common files	77
+rpcsvc-proto	1.4.2-0ubuntu7	arm64	installed	RPC protocol compiler and definitions	281
+rsync	3.2.7-1ubuntu1.5	arm64	installed	fast, versatile, remote (and local) file-copying tool	808
+rsyslog	8.2312.0-3ubuntu9.4	arm64	installed	reliable system and kernel logging daemon	3394
+run-one	1.17-0ubuntu2	all	installed	run just one instance of a command and its args at a time	29
+runc	1.3.4-0ubuntu1~24.04.1	arm64	installed	Open Container Project - runtime	34734
+sbsigntool	0.9.4-3.1ubuntu7	arm64	installed	Tools to manipulate signatures on UEFI binaries and drivers	503
+screen	4.9.1-1ubuntu1	arm64	installed	terminal multiplexer with VT100/ANSI terminal emulation	979
+secureboot-db	1.9build1	arm64	installed	Secure Boot updates for DB and DBX	26
+sed	4.9-2ubuntu0.24.04.1	arm64	installed	GNU stream editor for filtering/transforming text	360
+sensible-utils	0.0.22	all	installed	Utilities for sensible alternative selection	63
+sg3-utils	1.46-3ubuntu4.1	arm64	installed	utilities for devices using the SCSI command set	5739
+sg3-utils-udev	1.46-3ubuntu4.1	all	installed	utilities for devices using the SCSI command set (udev rules)	31
+sgml-base	1.31	all	installed	SGML infrastructure and SGML catalog file support	66
+shared-mime-info	2.4-4	arm64	installed	FreeDesktop.org shared MIME database and spec	2908
+shim-signed	1.58+15.8-0ubuntu1	arm64	installed	Secure Boot chain-loading bootloader (Microsoft-signed binary)	4741
+snapd	2.77.1+ubuntu24.04	arm64	installed	Daemon and tooling that enable snap packages	111100
+software-properties-common	192.0.2.8	all	installed	manage the repositories that you install software from (common)	192
+sosreport	4.11.2-0ubuntu0~24.04.1	arm64	installed	Set of tools to gather troubleshooting data from a system	2386
+squashfs-tools	1:4.6.1-1build1	arm64	installed	Tool to create and append to squashfs filesystems	561
+ssh-import-id	5.11-0ubuntu2.24.04.1	all	installed	securely retrieve an SSH public key and install it locally	50
+strace	6.8-0ubuntu2	arm64	installed	System call tracer	1795
+sudo	1.9.15p5-3ubuntu5.24.04.4	arm64	installed	Provide limited super user privileges to specific users	3856
+sysstat	12.6.1-2	arm64	installed	system performance tools for Linux	1596
+systemd	255.4-1ubuntu8.18	arm64	installed	system and service manager	15436
+systemd-dev	255.4-1ubuntu8.18	all	installed	systemd development files	723
+systemd-hwe-hwdb	255.1.7	all	installed	udev rules for hardware enablement (HWE)	19
+systemd-resolved	255.4-1ubuntu8.18	arm64	installed	systemd DNS resolver	979
+systemd-sysv	255.4-1ubuntu8.18	arm64	installed	system and service manager - SysV compatibility symlinks	127
+systemd-timesyncd	255.4-1ubuntu8.18	arm64	config-files	minimalistic service to synchronize local time with NTP servers	212
+sysvinit-utils	3.08-6ubuntu3	arm64	installed	System-V-like utilities	199
+tar	1.35+dfsg-3ubuntu0.4	arm64	installed	GNU version of the tar archiving utility	760
+tart-guest-agent	0.15.0	arm64	installed	Guest agent for Tart VMs	11584
+tcl	8.6.14build1	arm64	installed	Tool Command Language (default version) - shell	20
+tcl8.6	8.6.14+dfsg-1build1	arm64	installed	Tcl (the Tool Command Language) v8.6 - shell	93
+tcpdump	4.99.4-3ubuntu4.24.04.1	arm64	installed	command-line network traffic analyzer	1364
+telnet	0.17+2.5-3ubuntu4.2	all	installed	transitional dummy package for inetutils-telnet default switch	47
+thin-provisioning-tools	0.9.0-2ubuntu5.1	arm64	installed	Tools for handling thinly provisioned device-mapper meta-data	1478
+time	1.9-0.2build1	arm64	installed	GNU time program for measuring CPU resource usage	166
+tmux	3.4-1ubuntu0.1	arm64	installed	terminal multiplexer	1180
+tnftp	20230507-2build3	arm64	installed	enhanced ftp client	249
+trace-cmd	3.2-1ubuntu2	arm64	installed	Utility for retrieving and analyzing function tracing in the kernel	1439
+tzdata	2026f-0ubuntu0.24.04.1	all	installed	time zone and daylight-saving time data	1391
+tzdata-legacy	2026f-0ubuntu0.24.04.1	all	installed	time zone data for TAI minus ten seconds	1154
+u-boot-tools	2025.10-0ubuntu0.24.04.4	arm64	installed	companion tools for Das U-Boot bootloader	1805
+ubuntu-fan	0.12.16+24.04.1	all	installed	Ubuntu FAN network support enablement	143
+ubuntu-kernel-accessories	1.539.2	arm64	installed	packages useful to install by default on systems with kernels	17
+ubuntu-keyring	2023.11.28.1	all	installed	GnuPG keys of the Ubuntu archive	29
+ubuntu-minimal	1.539.2	arm64	installed	Minimal core of Ubuntu	17
+ubuntu-pro-client	37.2ubuntu~24.04.1	arm64	installed	Management tools for Ubuntu Pro	1388
+ubuntu-pro-client-l10n	37.2ubuntu~24.04.1	arm64	installed	Translations for Ubuntu Pro Client	97
+ubuntu-release-upgrader-core	1:24.04.29	all	installed	manage release upgrades	268
+ubuntu-server	1.539.2	arm64	installed	Ubuntu Server system	17
+ubuntu-standard	1.539.2	arm64	installed	Ubuntu standard system	17
+ucf	3.0043+nmu1	all	installed	Update Configuration File(s): preserve user changes to config files	214
+udev	255.4-1ubuntu8.18	arm64	installed	/dev/ and hotplug management daemon	11236
+udisks2	2.10.1-6ubuntu1.5	arm64	installed	D-Bus service to access and manipulate storage devices	1364
+ufw	0.36.2-6	all	installed	program for managing a Netfilter firewall	849
+update-manager-core	1:24.04.12	all	installed	manage release upgrades	124
+update-notifier-common	192.0.2.9	all	installed	Files shared between update-notifier and other packages	1515
+usb-modeswitch	2.6.1-3ubuntu3	arm64	installed	mode switching tool for controlling "flip flop" USB devices	138
+usb-modeswitch-data	20191128-6	all	installed	mode switching data for usb-modeswitch	84
+usb.ids	2024.03.18-1	all	installed	USB ID Repository	724
+usbutils	1:017-3build1	arm64	installed	Linux USB utilities	457
+util-linux	2.39.3-9ubuntu6.6	arm64	installed	miscellaneous system utilities	5955
+uuid-runtime	2.39.3-9ubuntu6.6	arm64	installed	runtime components for the Universally Unique ID library	280
+vim	2:9.1.0016-1ubuntu7.20	arm64	installed	Vi IMproved - enhanced vi editor	4131
+vim-common	2:9.1.0016-1ubuntu7.20	all	installed	Vi IMproved - Common files	1855
+vim-runtime	2:9.1.0016-1ubuntu7.20	all	installed	Vi IMproved - Runtime files	36541
+vim-tiny	2:9.1.0016-1ubuntu7.20	arm64	installed	Vi IMproved - enhanced vi editor - compact version	1810
+wget	1.21.4-1ubuntu4.5	arm64	installed	retrieves files from the web	924
+whiptail	0.52.24-2ubuntu2	arm64	installed	Displays user-friendly dialog boxes from shell scripts	91
+wireless-regdb	2026.05.30-0ubuntu1~24.04.1	all	installed	wireless regulatory database	25
+xauth	1:1.1.2-1build1	arm64	installed	X authentication utility	84
+xdg-user-dirs	0.18-1build1	arm64	installed	tool to manage well known user directories	192
+xfsprogs	6.6.0-1ubuntu2.1	arm64	installed	Utilities for managing the XFS filesystem	3460
+xkb-data	2.41-2ubuntu1.1	all	installed	X Keyboard Extension (XKB) configuration data	4156
+xml-core	0.19	all	installed	XML infrastructure and XML catalog file support	114
+xxd	2:9.1.0016-1ubuntu7.20	arm64	installed	tool to make (or reverse) a hex dump	199
+xz-utils	5.6.1+really5.4.5-1ubuntu0.3	arm64	installed	XZ-format compression utilities	828
+zerofree	1.1.1-1build5	arm64	installed	zero free blocks from ext2, ext3 and ext4 file-systems	80
+zlib1g	1:1.3.dfsg-3.1ubuntu2.2	arm64	installed	compression library - runtime	183
+zstd	1.5.5+dfsg2-2build1.1	arm64	installed	fast lossless compression algorithm -- CLI tool	1590

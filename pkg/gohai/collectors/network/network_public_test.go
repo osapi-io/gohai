@@ -435,6 +435,7 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 		links        map[string]string
 		runner       *sourcetest.Commands
 		nilExec      bool
+		host         string // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
 		{
@@ -2454,9 +2455,170 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 				s.Equal("", i.Interfaces[0].Kind)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real sysfs, /proc/net and ip output",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*network.Info)
+				names := make([]string, 0, len(info.Interfaces))
+				for _, i := range info.Interfaces {
+					names = append(names, i.Name)
+				}
+				// In ifindex order.
+				s.Equal([]string{"lo", "enp0s1", "docker0", "osapi0"}, names)
+				s.Equal("enp0s1", info.DefaultInterface)
+				s.Equal("192.0.2.5", info.DefaultGateway)
+				lo, nic, bridge := info.Interfaces[0], info.Interfaces[1], info.Interfaces[2]
+				s.Equal("loopback", lo.Kind)
+				// lo's all-zero address is no MAC.
+				s.Empty(lo.MAC)
+				s.Equal("bridge", bridge.Kind)
+				s.Equal(2, nic.Number)
+				s.Equal(1500, nic.MTU)
+				s.Equal("02:00:00:00:00:03", nic.MAC)
+				s.Equal("ethernet", nic.Kind)
+				// From the device's driver link.
+				s.Equal("virtio_net", nic.Driver)
+				s.Equal("192.0.2.1", nic.Addresses[0].Addr)
+				s.Equal(24, nic.Addresses[0].Prefixlen)
+				s.Equal(&network.Counters{
+					BytesRecv:   978868141,
+					PacketsRecv: 1218509,
+					BytesSent:   325928280,
+					PacketsSent: 891308,
+				}, nic.Counters)
+				// Only this host has ethtool; the others leave it nil.
+				s.Require().NotNil(nic.Ethtool)
+				s.Equal("virtio_net", nic.Ethtool.DriverInfo["driver"])
+			},
+		},
+		{
+			name:    "debian-13: the real sysfs, /proc/net and ip output",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*network.Info)
+				names := make([]string, 0, len(info.Interfaces))
+				for _, i := range info.Interfaces {
+					names = append(names, i.Name)
+				}
+				// In ifindex order.
+				s.Equal([]string{"lo", "enp0s1", "docker0"}, names)
+				s.Equal("enp0s1", info.DefaultInterface)
+				s.Equal("192.0.2.6", info.DefaultGateway)
+				lo, nic, bridge := info.Interfaces[0], info.Interfaces[1], info.Interfaces[2]
+				s.Equal("loopback", lo.Kind)
+				// lo's all-zero address is no MAC.
+				s.Empty(lo.MAC)
+				s.Equal("bridge", bridge.Kind)
+				s.Equal(2, nic.Number)
+				s.Equal(1500, nic.MTU)
+				s.Equal("02:00:00:00:00:02", nic.MAC)
+				s.Equal("ethernet", nic.Kind)
+				// From the device's driver link.
+				s.Equal("virtio_net", nic.Driver)
+				s.Equal("192.0.2.1", nic.Addresses[0].Addr)
+				s.Equal(24, nic.Addresses[0].Prefixlen)
+				s.Equal(&network.Counters{
+					BytesRecv:   1446394602,
+					PacketsRecv: 1632371,
+					BytesSent:   382819039,
+					PacketsSent: 1240003,
+				}, nic.Counters)
+				// This host has no ethtool.
+				s.Nil(nic.Ethtool)
+			},
+		},
+		{
+			name:    "fedora-42: the real sysfs, /proc/net and ip output",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*network.Info)
+				names := make([]string, 0, len(info.Interfaces))
+				for _, i := range info.Interfaces {
+					names = append(names, i.Name)
+				}
+				// In ifindex order.
+				s.Equal([]string{"lo", "enp0s1", "docker0"}, names)
+				s.Equal("enp0s1", info.DefaultInterface)
+				s.Equal("192.0.2.5", info.DefaultGateway)
+				lo, nic, bridge := info.Interfaces[0], info.Interfaces[1], info.Interfaces[2]
+				s.Equal("loopback", lo.Kind)
+				// lo's all-zero address is no MAC.
+				s.Empty(lo.MAC)
+				s.Equal("bridge", bridge.Kind)
+				s.Equal(2, nic.Number)
+				s.Equal(1500, nic.MTU)
+				s.Equal("02:00:00:00:00:02", nic.MAC)
+				s.Equal("ethernet", nic.Kind)
+				// From the device's driver link.
+				s.Equal("virtio_net", nic.Driver)
+				s.Equal("192.0.2.1", nic.Addresses[0].Addr)
+				s.Equal(24, nic.Addresses[0].Prefixlen)
+				s.Equal(&network.Counters{
+					BytesRecv:   1523734500,
+					PacketsRecv: 1579262,
+					BytesSent:   394584414,
+					PacketsSent: 1170016,
+				}, nic.Counters)
+				// This host has no ethtool.
+				s.Nil(nic.Ethtool)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real sysfs, /proc/net and ip output",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*network.Info)
+				names := make([]string, 0, len(info.Interfaces))
+				for _, i := range info.Interfaces {
+					names = append(names, i.Name)
+				}
+				// In ifindex order.
+				s.Equal([]string{"lo", "eth0", "docker0"}, names)
+				s.Equal("eth0", info.DefaultInterface)
+				s.Equal("192.0.2.5", info.DefaultGateway)
+				lo, nic, bridge := info.Interfaces[0], info.Interfaces[1], info.Interfaces[2]
+				s.Equal("loopback", lo.Kind)
+				// lo's all-zero address is no MAC.
+				s.Empty(lo.MAC)
+				s.Equal("bridge", bridge.Kind)
+				s.Equal(2, nic.Number)
+				s.Equal(1500, nic.MTU)
+				s.Equal("02:00:00:00:00:02", nic.MAC)
+				s.Equal("ethernet", nic.Kind)
+				// From the device's driver link.
+				s.Equal("virtio_net", nic.Driver)
+				s.Equal("192.0.2.1", nic.Addresses[0].Addr)
+				s.Equal(24, nic.Addresses[0].Prefixlen)
+				s.Equal(&network.Counters{
+					BytesRecv:   1480245654,
+					PacketsRecv: 1689119,
+					BytesSent:   392316131,
+					PacketsSent: 1315995,
+				}, nic.Counters)
+				// This host has no ethtool.
+				s.Nil(nic.Ethtool)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
+			if tt.host != "" {
+				tt.validateFunc(
+					network.NewWith(sourcetest.Host(s.T(), tt.host)).
+						Collect(context.Background(), nil),
+				)
+
+				return
+			}
 			if tt.runner != nil {
 				var c network.Collector = &network.Darwin{Exec: tt.runner.Mock(s.T())}
 				if tt.variant == "linux" {

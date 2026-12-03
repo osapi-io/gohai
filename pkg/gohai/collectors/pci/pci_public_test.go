@@ -111,6 +111,7 @@ func (s *PCIPublicTestSuite) TestCollect() {
 		variant      string
 		files        map[string]string
 		links        map[string]string
+		host         string // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
 		{
@@ -197,6 +198,110 @@ func (s *PCIPublicTestSuite) TestCollect() {
 			},
 		},
 		{
+			name:    "ubuntu-24.04: the real modalias, revision and driver of each device",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*pci.Info)
+				s.Len(info.Devices, 10)
+				// No pci.ids is captured, so each name is "unknown".
+				s.Equal(pci.Device{
+					VendorID:          "1af4",
+					VendorName:        "unknown",
+					DeviceID:          "1042",
+					DeviceName:        "unknown",
+					ClassID:           "01",
+					ClassName:         "unknown",
+					SubclassID:        "80",
+					SubclassName:      "unknown",
+					SubsystemVendorID: "1af4",
+					SubsystemID:       "0042",
+					SubsystemName:     "unknown",
+					Revision:          "0x01",
+					Driver:            "virtio-pci",
+				}, info.Devices["0000:00:05.0"])
+			},
+		},
+		{
+			name:    "debian-13: the real modalias, revision and driver of each device",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*pci.Info)
+				s.Len(info.Devices, 10)
+				// No pci.ids is captured, so each name is "unknown".
+				s.Equal(pci.Device{
+					VendorID:          "1af4",
+					VendorName:        "unknown",
+					DeviceID:          "1042",
+					DeviceName:        "unknown",
+					ClassID:           "01",
+					ClassName:         "unknown",
+					SubclassID:        "80",
+					SubclassName:      "unknown",
+					SubsystemVendorID: "1af4",
+					SubsystemID:       "0042",
+					SubsystemName:     "unknown",
+					Revision:          "0x01",
+					Driver:            "virtio-pci",
+				}, info.Devices["0000:00:05.0"])
+			},
+		},
+		{
+			name:    "fedora-42: the real modalias, revision and driver of each device",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*pci.Info)
+				s.Len(info.Devices, 10)
+				// No pci.ids is captured, so each name is "unknown".
+				s.Equal(pci.Device{
+					VendorID:          "1af4",
+					VendorName:        "unknown",
+					DeviceID:          "1042",
+					DeviceName:        "unknown",
+					ClassID:           "01",
+					ClassName:         "unknown",
+					SubclassID:        "80",
+					SubclassName:      "unknown",
+					SubsystemVendorID: "1af4",
+					SubsystemID:       "0042",
+					SubsystemName:     "unknown",
+					Revision:          "0x01",
+					Driver:            "virtio-pci",
+				}, info.Devices["0000:00:05.0"])
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real modalias, revision and driver of each device",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*pci.Info)
+				s.Len(info.Devices, 10)
+				// No pci.ids is captured, so each name is "unknown".
+				s.Equal(pci.Device{
+					VendorID:          "1af4",
+					VendorName:        "unknown",
+					DeviceID:          "1042",
+					DeviceName:        "unknown",
+					ClassID:           "01",
+					ClassName:         "unknown",
+					SubclassID:        "80",
+					SubclassName:      "unknown",
+					SubsystemVendorID: "1af4",
+					SubsystemID:       "0042",
+					SubsystemName:     "unknown",
+					Revision:          "0x01",
+					Driver:            "virtio-pci",
+				}, info.Devices["0000:00:05.0"])
+			},
+		},
+		{
 			name:    "darwin: unsupported",
 			variant: "darwin",
 			validateFunc: func(got any, err error) {
@@ -208,10 +313,13 @@ func (s *PCIPublicTestSuite) TestCollect() {
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c pci.Collector = &pci.Darwin{}
-			if tt.variant == "linux" {
+			switch tt.variant {
+			case "linux":
 				c = &pci.Linux{
 					FS: sourcetest.Links(s.T(), sourcetest.FS(s.T(), tt.files), tt.links),
 				}
+			case "host":
+				c = pci.NewWith(sourcetest.Host(s.T(), tt.host))
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

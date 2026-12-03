@@ -4,10 +4,13 @@
 
 raw is the directory that remote.sh's tar unpacks to: fs/ holds each file
 at its host path, exec/ holds N.line, N.out and N.exit for each command
-line, and secrets holds the host's private values. The output for a
-collector is <collectors-dir>/<collector>/testdata/<distro>-<version>/, with
-fs/ and exec/, where a command's output is named for its line, escaped as
-Go's url.PathUnescape reads it, and a failed line has a .exit file too.
+line (and N.err for a line that failed), link/ holds each symbolic link as
+a file that holds its target, and secrets holds the host's private values.
+The output for a collector is
+<collectors-dir>/<collector>/testdata/<distro>-<version>/, with fs/, exec/
+and link/, where a command's output is named for its line, escaped as Go's
+url.PathUnescape reads it, and a failed line has a .exit file too, and a
+.stderr file when it wrote to stderr.
 
 Each private value, and each address that looks like a real one, becomes a
 stable placeholder. Then every written file is searched for each private
@@ -58,6 +61,12 @@ APPLE_VOLUME_PREFIXES = ("/System", "/Library/Developer/CoreSimulator")
 # What can come before a path: the start of a line, a space, a quote, an
 # = or ( of an option, or a file:// URL.
 PATH_START = re.compile(r'(?:^|[\s"\'=(]|file://)$')
+# A bridge id as `ip -d link` writes it: a priority, a dot, and the
+# bridge's MAC with no leading zeros, such as 8000.a:bc:de:1:34:56. MAC
+# does not match that form.
+BRIDGE_ID = re.compile(
+    r"(?<![0-9A-Fa-f])([0-9A-Fa-f]{4}\.)((?:[0-9A-Fa-f]{1,2}:){5}[0-9A-Fa-f]{1,2})(?![0-9A-Fa-f:])"
+)
 # An IPv6 address with colons, with an optional zone, such as
 # 2001:db8::1%eth0. ipaddress decides what is one.
 IPV6 = re.compile(r"(?<![\w:.])((?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4})(?![\w:])")
@@ -145,7 +154,7 @@ class Scrubber:
             (
                 s
                 for s in secrets
-                if len(s) >= 3 and s.lower() not in COMMON and not shared_address(s)
+                if len(s) >= 3 and s.lower() not in COMMON and not public_address(s)
             ),
             key=len,
             reverse=True,
@@ -195,6 +204,9 @@ class Scrubber:
         for s in self.secrets:
             if classify(s) == "word":
                 pattern = r"(?<![\w-])" + re.escape(s) + r"(?![\w-])"
+            elif classify(s) in ("ipv4", "ipv6", "mac"):
+                # An address only on its own: ::1 is not a part of fe80::1a.
+                pattern = r"(?<![0-9A-Fa-f:.])" + re.escape(s) + r"(?![0-9A-Fa-f:.])"
             else:
                 pattern = re.escape(s)
             text = re.sub(
@@ -213,6 +225,7 @@ class Scrubber:
         )
         text = IPV4.sub(lambda m: self.ipv4(m.group(1)), text)
         text = MAC.sub(lambda m: self.mac(m.group(1)), text)
+        text = BRIDGE_ID.sub(lambda m: m.group(1) + self.bridge_mac(m.group(2)), text)
         text = IPV6.sub(lambda m: self.ipv6(m.group(1)), text)
         text = IPV6_HEX.sub(lambda m: self.ipv6_hex(m.group(1)), text)
         text = UUID.sub(lambda m: self.uuid(m.group(1)), text)
@@ -379,6 +392,11 @@ class Scrubber:
             return value
         return self.placeholder(value.lower())
 
+    def bridge_mac(self, value):
+        """mac for a MAC with no leading zeros, in the same form."""
+        padded = ":".join(g.zfill(2) for g in value.split(":"))
+        return ":".join(g.lstrip("0") or "0" for g in self.mac(padded).split(":"))
+
     def uuid(self, value):
         """The placeholder of a UUID, in the separator form it came in."""
         sep = re.search(UUID_SEP, value).group(0)
@@ -463,10 +481,12 @@ def apple_volume(text, start):
     return False
 
 
-def shared_address(value):
-    """Whether value is an address that every host has, such as ::1 or
-    127.0.0.1. It names no host, and replacing it would break the
-    addresses that hold it."""
+def public_address(value):
+    """Whether value is an address that names no host, such as ::1,
+    127.0.0.1 or the all-zero MAC of lo, which a host lists as its own
+    but is the same on each."""
+    if value.lower() in ("00:00:00:00:00:00", "ff:ff:ff:ff:ff:ff"):
+        return True
     try:
         ip = ipaddress.ip_address(value)
     except ValueError:
@@ -552,6 +572,7 @@ def main(raw, sources, collectors_dir):
     host_os = "darwin" if name.startswith("macos-") else "linux"
     scrubber = Scrubber(secrets, darwin=host_os == "darwin")
     files = [p for p in (raw / "fs").rglob("*") if p.is_file() or p.is_dir()]
+    links = [p for p in (raw / "link").rglob("*") if p.is_file()]
     commands = {}
     for p in (raw / "exec").glob("*.line"):
         commands[p.read_text()] = p.with_suffix("")
@@ -591,6 +612,12 @@ def main(raw, sources, collectors_dir):
                     elif p.is_file():
                         data = p.read_bytes().decode(errors="surrogateescape")
                         write(c, "fs" + host_path, data)
+            elif kind == "link":
+                # Each link is a file under link/ that holds its target.
+                for p in links:
+                    host_path = "/" + str(p.relative_to(raw / "link"))
+                    if fnmatch.fnmatchcase(host_path, arg):
+                        write(c, "link" + host_path, p.read_text().strip())
             elif kind in ("exec", "execgrep", "execv"):
                 line = {
                     "exec": lambda: arg,
@@ -606,6 +633,9 @@ def main(raw, sources, collectors_dir):
                 write(c, "exec/" + escaped, data.decode(errors="surrogateescape"))
                 if base.with_suffix(".exit").is_file():
                     write(c, "exec/" + escaped + ".exit", base.with_suffix(".exit").read_text())
+                    stderr = base.with_suffix(".err")
+                    if stderr.is_file() and stderr.read_text().strip():
+                        write(c, "exec/" + escaped + ".stderr", stderr.read_text())
 
     leaks = []
     for d in out_dirs.values():
@@ -625,6 +655,10 @@ def main(raw, sources, collectors_dir):
                 v = m.group(1)
                 if real_ipv6(":".join(v[i : i + 4] for i in range(0, 32, 4))):
                     leaks.append((f, "ipv6", len(v)))
+            for m in BRIDGE_ID.finditer(text):
+                padded = ":".join(g.zfill(2) for g in m.group(2).lower().split(":"))
+                if not (padded.startswith("02:00:00:00:") or public_address(padded)):
+                    leaks.append((f, "mac", len(m.group(2))))
             for m in UUID.finditer(text):
                 canonical = re.sub(UUID_SEP, "-", m.group(1))
                 if not canonical.startswith("00000000-0000-4000-8000-"):

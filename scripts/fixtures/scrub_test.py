@@ -260,7 +260,7 @@ class HashTest(unittest.TestCase):
 
 
 class AddressTest(unittest.TestCase):
-    """The address, DNS name, label and volume rules."""
+    """The address, bridge id, DNS name, label and volume rules."""
 
     def test_scrub(self):
         tests = [
@@ -343,6 +343,36 @@ class AddressTest(unittest.TestCase):
                 [],
                 '{"uuid": "ABCD-1234", "label": "EFI"}',
                 '{"uuid": "0000-0001", "label": "label1"}',
+            ),
+            (
+                "a host's ::1 is not a part of a neighbour's link-local",
+                ["::1", "fe80::5a"],
+                "fe80::1abc:12ff:fe34:5678 dev eth0 router\n",
+                "2001:db8::1 dev eth0 router\n",
+            ),
+            (
+                "the host's own link-local is still scrubbed",
+                ["::1", "fe80::abcd:12ff:fe34:5678"],
+                "inet6 fe80::abcd:12ff:fe34:5678/64 scope link\n",
+                "inet6 2001:db8::1/64 scope link\n",
+            ),
+            (
+                "lo's all-zero MAC stays, so lo has no MAC",
+                ["00:00:00:00:00:00", "0a:bc:de:12:34:56"],
+                "lo 00:00:00:00:00:00\neth0 0a:bc:de:12:34:56\n",
+                "lo 00:00:00:00:00:00\neth0 02:00:00:00:00:01\n",
+            ),
+            (
+                "a bridge id's MAC with no leading zeros is scrubbed",
+                [],
+                "bridge_id 8000.a:bc:de:1:34:56 designated_root 8000.a:bc:de:1:34:56\n",
+                "bridge_id 8000.2:0:0:0:0:1 designated_root 8000.2:0:0:0:0:1\n",
+            ),
+            (
+                "a bridge id names the same placeholder as its padded MAC",
+                [],
+                "address 0a:bc:de:01:34:56 bridge_id 8000.a:bc:de:1:34:56\n",
+                "address 02:00:00:00:00:01 bridge_id 8000.2:0:0:0:0:1\n",
             ),
         ]
         for name, secrets, text, want in tests:

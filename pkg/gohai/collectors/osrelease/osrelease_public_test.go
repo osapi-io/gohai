@@ -141,7 +141,8 @@ UBUNTU_CODENAME=noble
 		content      string
 		missing      bool
 		readErr      bool
-		usrLib       bool // content is in /usr/lib/os-release, and /etc has none
+		usrLib       bool   // content is in /usr/lib/os-release, and /etc has none
+		host         string // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
 		{
@@ -245,6 +246,62 @@ VARIANT_ID=workstation
 			},
 		},
 		{
+			name:    "ubuntu-24.04: the real /etc/os-release",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*osrelease.Info)
+				s.Equal("ubuntu", info.ID)
+				s.Equal([]string{"debian"}, info.IDLike)
+				s.Equal("24.04", info.VersionID)
+				s.Equal("noble", info.VersionCodename)
+				s.Equal("Ubuntu 24.04.5 LTS", info.PrettyName)
+			},
+		},
+		{
+			name:    "debian-13: the real /etc/os-release",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*osrelease.Info)
+				s.Equal("debian", info.ID)
+				s.Empty(info.IDLike)
+				s.Equal("13", info.VersionID)
+				s.Equal("trixie", info.VersionCodename)
+				s.Equal("Debian GNU/Linux 13 (trixie)", info.PrettyName)
+			},
+		},
+		{
+			name:    "fedora-42: the real /etc/os-release",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*osrelease.Info)
+				s.Equal("fedora", info.ID)
+				s.Empty(info.IDLike)
+				s.Equal("42", info.VersionID)
+				s.Equal("", info.VersionCodename)
+				s.Equal("Fedora Linux 42 (Cloud Edition)", info.PrettyName)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real /etc/os-release",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*osrelease.Info)
+				s.Equal("opensuse-leap", info.ID)
+				s.Equal([]string{"suse", "opensuse"}, info.IDLike)
+				s.Equal("16.0", info.VersionID)
+				s.Equal("", info.VersionCodename)
+				s.Equal("openSUSE Leap 16.0", info.PrettyName)
+			},
+		},
+		{
 			name:    "darwin: unsupported",
 			variant: "darwin",
 			validateFunc: func(got any, err error) {
@@ -280,6 +337,8 @@ VARIANT_ID=workstation
 				c = &osrelease.Linux{FS: vfs}
 			case "darwin":
 				c = osrelease.NewDarwin()
+			case "host":
+				c = osrelease.NewWith(sourcetest.Host(s.T(), tt.host))
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

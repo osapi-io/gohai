@@ -1,0 +1,7 @@
+1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
+1: lo    inet6 ::1/128 scope host noprefixroute \       valid_lft forever preferred_lft forever
+2: enp0s1    inet 192.0.2.1/24 brd 192.0.2.3 scope global dynamic noprefixroute enp0s1\       valid_lft 423sec preferred_lft 423sec
+2: enp0s1    inet6 2001:db8::1/64 scope global dynamic noprefixroute \       valid_lft 2591985sec preferred_lft 604785sec
+2: enp0s1    inet6 2001:db8::3/64 scope link noprefixroute \       valid_lft forever preferred_lft forever
+3: docker0    inet 192.0.2.2/16 brd 192.0.2.4 scope global docker0\       valid_lft forever preferred_lft forever
+3: docker0    inet6 2001:db8::2/64 scope link proto kernel_ll \       valid_lft forever preferred_lft forever

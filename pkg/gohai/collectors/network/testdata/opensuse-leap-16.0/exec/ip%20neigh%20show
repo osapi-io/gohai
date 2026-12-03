@@ -1,0 +1,3 @@
+192.0.2.5 dev eth0 lladdr 02:00:00:00:00:03 REACHABLE 
+2001:db8::a dev eth0 lladdr 02:00:00:00:00:03 router STALE 
+2001:db8::b dev eth0 lladdr 02:00:00:00:00:03 router REACHABLE 

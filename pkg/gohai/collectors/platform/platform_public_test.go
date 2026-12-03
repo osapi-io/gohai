@@ -145,6 +145,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 		osRelease    string
 		fs           avfs.VFS
 		exec         func(*testing.T) source.Runner
+		host         string // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
 		{
@@ -883,6 +884,77 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 				}, *info)
 			},
 		},
+		{
+			name:    "ubuntu-24.04: the real os-release and uname -m",
+			variant: "host",
+			host:    "testdata/ubuntu-24.04",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*platform.Info)
+				s.Equal("linux", info.OS)
+				s.Equal("ubuntu", info.Name)
+				s.Equal("24.04", info.Version)
+				s.Equal("debian", info.Family)
+				s.Equal("arm64", info.CPUArchitecture)
+			},
+		},
+		{
+			name:    "debian-13: the real os-release and uname -m: VERSION_ID wins over debian_version",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*platform.Info)
+				s.Equal("linux", info.OS)
+				s.Equal("debian", info.Name)
+				s.Equal("13", info.Version)
+				s.Equal("debian", info.Family)
+				s.Equal("arm64", info.CPUArchitecture)
+			},
+		},
+		{
+			name:    "fedora-42: the real os-release and uname -m",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*platform.Info)
+				s.Equal("linux", info.OS)
+				s.Equal("fedora", info.Name)
+				s.Equal("42", info.Version)
+				s.Equal("fedora", info.Family)
+				s.Equal("arm64", info.CPUArchitecture)
+			},
+		},
+		{
+			name:    "opensuse-leap-16.0: the real os-release and uname -m",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*platform.Info)
+				s.Equal("linux", info.OS)
+				s.Equal("opensuseleap", info.Name)
+				s.Equal("16.0", info.Version)
+				s.Equal("suse", info.Family)
+				s.Equal("arm64", info.CPUArchitecture)
+			},
+		},
+		{
+			name:    "macos-26.5: the real sw_vers and hw.optional.arm64",
+			variant: "host",
+			host:    "testdata/macos-26.5",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info := got.(*platform.Info)
+				s.Equal("darwin", info.OS)
+				s.Equal("darwin", info.Name)
+				s.Equal("26.5.2", info.Version)
+				s.Equal("darwin", info.Family)
+				s.Equal("arm64", info.CPUArchitecture)
+				s.Equal("25F84", info.Build)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
@@ -900,6 +972,8 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 				c = l
 			case "darwin":
 				c = &platform.Darwin{Exec: tt.exec(s.T())}
+			case "host":
+				c = platform.NewWith(sourcetest.Host(s.T(), tt.host))
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

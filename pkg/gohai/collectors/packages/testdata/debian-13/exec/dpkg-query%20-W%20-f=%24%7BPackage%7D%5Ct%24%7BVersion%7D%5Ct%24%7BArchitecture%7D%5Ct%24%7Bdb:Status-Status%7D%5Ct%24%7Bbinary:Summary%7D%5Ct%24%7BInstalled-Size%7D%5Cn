@@ -1,0 +1,356 @@
+adduser	3.152	all	installed	add and remove users and groups	428
+apparmor	4.1.0-1	arm64	installed	user-space parser utility for AppArmor	3328
+apt	3.0.3	arm64	installed	commandline package manager	4912
+apt-listchanges	4.8	all	installed	package change history notification tool	553
+apt-utils	3.0.3	arm64	installed	package management related utility programs	1154
+base-files	13.8+deb13u7	arm64	installed	Debian base system miscellaneous files	498
+base-passwd	3.6.7	arm64	installed	Debian base system master password and group files	300
+bash	5.2.37-2+b10	arm64	installed	GNU Bourne Again SHell	7359
+bash-completion	1:2.16.0-7	all	installed	programmable completion for the bash shell	1952
+bind9-host	1:9.20.30-1~deb13u1	arm64	installed	DNS Lookup Utility	161
+bind9-libs	1:9.20.30-1~deb13u1	arm64	installed	Shared Libraries used by BIND 9	3804
+bsdextrautils	2.41.5-0+deb13u1	arm64	installed	extra utilities from 4.4BSD-Lite	555
+bsdutils	1:2.41.5-0+deb13u1	arm64	installed	basic utilities from 4.4BSD-Lite	553
+ca-certificates	20250419+deb13u1	all	installed	Common CA certificates	387
+chrony	4.6.1-3+deb13u2	arm64	installed	Versatile implementation of the Network Time Protocol	760
+cloud-guest-utils	0.33-1	all	installed	cloud guest utilities	71
+cloud-image-utils	0.33-1	all	installed	cloud image management utilities	66
+cloud-init	25.1.4-1+deb13u1	all	installed	initialization system for infrastructure cloud instances	3141
+cloud-initramfs-growroot	0.18.debian14	all	installed	automatically resize the root partition on first boot	21
+cloud-utils	0.33-1	all	installed	metapackage for installation of upstream cloud-utils source	20
+containerd	1.7.24~ds1-6+deb13u1	arm64	installed	open and reliable container runtime	82678
+coreutils	9.7-3	arm64	installed	GNU core utilities	21046
+cpio	2.15+dfsg-2	arm64	installed	GNU cpio -- a program to manage archives of files	1281
+criu	4.1.1-1	arm64	installed	checkpoint and restore in userspace	1827
+curl	8.14.1-2+deb13u7	arm64	installed	command line tool for transferring data with URL syntax	503
+dash	0.5.12-12	arm64	installed	POSIX-compliant shell	275
+dbus	1.16.2-2	arm64	installed	simple interprocess messaging system (system message bus)	169
+dbus-bin	1.16.2-2	arm64	installed	simple interprocess messaging system (command line utilities)	418
+dbus-daemon	1.16.2-2	arm64	installed	simple interprocess messaging system (reference message bus)	420
+dbus-session-bus-common	1.16.2-2	all	installed	simple interprocess messaging system (session bus configuration)	80
+dbus-system-bus-common	1.16.2-2	all	installed	simple interprocess messaging system (system bus configuration)	91
+dbus-user-session	1.16.2-2	arm64	installed	simple interprocess messaging system (systemd --user integration)	84
+debconf	1.5.91	all	installed	Debian configuration management system	497
+debian-archive-keyring	2025.1	all	installed	OpenPGP archive certificates of the Debian archive	302
+debianutils	5.23.2	arm64	installed	Miscellaneous utilities specific to Debian	369
+dhcpcd-base	1:10.1.0-11+deb13u4	arm64	installed	DHCPv4 and DHCPv6 dual-stack client (binaries and exit hooks)	563
+diffutils	1:3.10-4	arm64	installed	File comparison utilities	1876
+distro-info-data	0.66+deb13u2	all	installed	information about the distributions' releases (data files)	19
+dmsetup	2:1.02.205-2	arm64	installed	Linux Kernel Device Mapper userspace library	275
+docker-buildx	0.13.1+ds1-3	arm64	installed	Docker CLI plugin for extended build capabilities with BuildKit (program)	61682
+docker-cli	26.1.5+dfsg1-9+deb13u1+b1	arm64	installed	Linux container runtime -- client	29038
+docker.io	26.1.5+dfsg1-9+deb13u1+b1	arm64	installed	Linux container runtime	70233
+dosfstools	4.2-1.2	arm64	installed	utilities for making and checking MS-DOS FAT filesystems	374
+dpkg	1.22.22	arm64	installed	Debian package management system	6906
+dracut-install	106-6	arm64	installed	dracut is an event driven initramfs infrastructure (dracut-install)	152
+e2fsprogs	1.47.2-3+b12	arm64	installed	ext2/ext3/ext4 file system utilities	2125
+eject	2.41.5-0+deb13u1	arm64	installed	ejects CDs and operates CD-Changers under Linux	194
+ethtool	1:6.14.2-1	arm64	installed	display or change Ethernet device settings	795
+fdisk	2.41.5-0+deb13u1	arm64	installed	collection of partitioning utilities	605
+file	1:5.46-5	arm64	installed	Recognize the type of data in a file using "magic" numbers	119
+findutils	4.10.0-3	arm64	installed	utilities for finding files--find, xargs	2248
+gcc-14-base	14.2.0-19	arm64	installed	GCC, the GNU Compiler Collection (base package)	112
+gdisk	1.0.10-2+b1	arm64	installed	GPT fdisk text-mode partitioning tool	1089
+genisoimage	9:1.1.11-4	arm64	installed	Creates ISO-9660 CD-ROM filesystem images	1825
+gettext-base	0.23.1-2	arm64	installed	GNU Internationalization utilities for the base system	812
+git	1:2.47.3-0+deb13u1	arm64	installed	fast, scalable, distributed revision control system	49556
+git-man	1:2.47.3-0+deb13u1	all	installed	fast, scalable, distributed revision control system (manual pages)	2251
+grep	3.11-4+b1	arm64	installed	GNU grep, egrep and fgrep	1263
+groff-base	1.23.0-9	arm64	installed	GNU troff text-formatting system (base system components)	4500
+grub-cloud-arm64	0.1.1	arm64	installed	GRand Unified Bootloader (cloud setup)	14
+grub-common	2.12-9+deb13u2	arm64	installed	GRand Unified Bootloader (common files)	18202
+grub-efi-arm64-bin	2.12-9+deb13u2	arm64	installed	GRand Unified Bootloader, version 2 (ARM64 UEFI modules)	3248
+grub-efi-arm64-signed	1+2.12+9+deb13u2	arm64	installed	GRand Unified Bootloader, version 2 (arm64 UEFI signed by Debian)	10072
+grub-efi-arm64-unsigned	2.12-9+deb13u2	arm64	installed	GRand Unified Bootloader, version 2 (ARM64 UEFI images)	10067
+grub2-common	2.12-9+deb13u2	arm64	installed	GRand Unified Bootloader (common files for version 2)	1441
+gzip	1.13-1+deb13u1	arm64	installed	GNU compression utilities	288
+hostname	3.25	arm64	installed	utility to set/show the host name or domain name	90
+init	1.69~deb13u1	arm64	installed	metapackage ensuring an init system is installed	17
+init-system-helpers	1.69~deb13u1	all	installed	helper tools for all init systems	133
+initramfs-tools	0.148.4	all	installed	generic modular initramfs generator (automation)	52
+initramfs-tools-bin	0.148.4	arm64	installed	generic modular initramfs generator (binary tools)	88
+initramfs-tools-core	0.148.4	all	installed	generic modular initramfs generator (core tools)	166
+iproute2	6.15.0-1	arm64	installed	networking and traffic control tools	4208
+iptables	1.8.11-2	arm64	installed	administration tools for packet filtering and NAT	8438
+iputils-ping	3:20240905-3	arm64	installed	Tools to test the reachability of network hosts	243
+klibc-utils	2.0.14-1	arm64	installed	small utilities built with klibc for early boot	2304
+kmod	34.2-2	arm64	installed	tools for managing Linux kernel modules	279
+less	668-1	arm64	installed	pager program similar to more	500
+libacl1	2.3.2-2+b1	arm64	installed	access control list - shared library	102
+libaio1t64	0.3.113-8+b1	arm64	installed	Linux kernel AIO access library - shared library	91
+libapparmor1	4.1.0-1	arm64	installed	changehat AppArmor library	163
+libapt-pkg7.0	3.0.3	arm64	installed	package management runtime library	3643
+libatomic1	14.2.0-19	arm64	installed	support library providing __atomic built-in functions	81
+libattr1	1:2.5.2-3	arm64	installed	extended attribute handling - shared library	100
+libaudit-common	1:4.0.2-2+deb13u1	all	installed	Dynamic library for security auditing - common files	25
+libaudit1	1:4.0.2-2+deb13u1	arm64	installed	Dynamic library for security auditing	222
+libblkid1	2.41.5-0+deb13u1	arm64	installed	block device ID library	518
+libbpf1	1:1.5.0-3	arm64	installed	eBPF helper library (shared library)	488
+libbrotli1	1.1.0-2+deb13u1	arm64	installed	library implementing brotli encoder and decoder (shared libraries)	929
+libbsd0	0.12.2-2	arm64	installed	utility functions from BSD systems - shared library	262
+libbz2-1.0	1.0.8-6	arm64	installed	high-quality block-sorting file compressor library - runtime	92
+libc-bin	2.41-12+deb13u4	arm64	installed	GNU C Library: Binaries	2249
+libc-l10n	2.41-12+deb13u4	all	installed	GNU C Library: localization files	4739
+libc6	2.41-12+deb13u4	arm64	installed	GNU C Library: Shared libraries	23769
+libcap-ng0	0.8.5-4+b1	arm64	installed	alternate POSIX capabilities library	154
+libcap2	1:2.75-10+deb13u1+b3	arm64	installed	POSIX 1003.1e capabilities (library)	160
+libcap2-bin	1:2.75-10+deb13u1+b3	arm64	installed	POSIX 1003.1e capabilities (utilities)	303
+libcbor0.10	0.10.2-2	arm64	installed	library for parsing and generating CBOR (RFC 7049)	98
+libcom-err2	1.47.2-3+b12	arm64	installed	common error description library	112
+libcompel1	4.1.1-1	arm64	installed	execute arbitrary code in the context of a foreign process (library)	237
+libcrypt1	1:4.4.38-1	arm64	installed	libcrypt shared library	227
+libcurl3t64-gnutls	8.14.1-2+deb13u7	arm64	installed	easy-to-use client-side URL transfer library (GnuTLS flavour)	1022
+libcurl4t64	8.14.1-2+deb13u7	arm64	installed	easy-to-use client-side URL transfer library (OpenSSL flavour)	1017
+libdb5.3t64	5.3.28+dfsg2-9	arm64	installed	Berkeley v5.3 Database Libraries [runtime]	1775
+libdbus-1-3	1.16.2-2	arm64	installed	simple interprocess messaging system (library)	489
+libdebconfclient0	0.280	arm64	installed	Debian Configuration Management System (C-implementation library)	90
+libdevmapper1.02.1	2:1.02.205-2	arm64	installed	Linux Kernel Device Mapper userspace library	565
+libduktape207	2.7.0-2+b2	arm64	installed	embeddable Javascript engine, library	347
+libedit2	3.1-20250104-1	arm64	installed	BSD editline and history libraries	306
+libefiboot1t64	38-3.1+b1	arm64	installed	Library to manage UEFI variables	150
+libefivar1t64	38-3.1+b1	arm64	installed	Library to manage UEFI variables	215
+libelf1t64	0.192-4	arm64	installed	library to read and write ELF files	1244
+liberror-perl	0.17030-1	all	installed	Perl module for error/exception handling in an OO-ish way	71
+libexpat1	2.9.0-1~deb13u1	arm64	installed	XML parsing C library - runtime library	451
+libext2fs2t64	1.47.2-3+b12	arm64	installed	ext2/ext3/ext4 file system libraries	597
+libfdisk1	2.41.5-0+deb13u1	arm64	installed	fdisk partitioning library	652
+libffi8	3.4.8-2	arm64	installed	Foreign Function Interface library runtime	92
+libfido2-1	1.15.0-1+b1	arm64	installed	library for generating and verifying FIDO 2.0 objects	287
+libfreetype6	2.13.3+dfsg-1+deb13u1	arm64	installed	FreeType 2 font engine, shared library files	972
+libfstrm0	0.6.1-1+b3	arm64	installed	Frame Streams (fstrm) library	92
+libfuse3-4	3.17.2-3	arm64	installed	Filesystem in Userspace (library) (3.x version)	377
+libgcc-s1	14.2.0-19	arm64	installed	GCC support library	148
+libgdbm-compat4t64	1.24-2	arm64	installed	GNU dbm database routines (legacy support runtime version) 	127
+libgdbm6t64	1.24-2	arm64	installed	GNU dbm database routines (runtime version) 	194
+libglib2.0-0t64	2.84.4-3~deb13u5	arm64	installed	GLib library of C routines	4987
+libgmp10	2:6.3.0+dfsg-3	arm64	installed	Multiprecision arithmetic library	846
+libgnutls30t64	3.8.9-3+deb13u4	arm64	installed	GNU TLS library - main runtime library	3623
+libgpm2	1.20.7-11+b2	arm64	installed	General Purpose Mouse - shared library	85
+libgssapi-krb5-2	1.21.3-5+deb13u1	arm64	installed	MIT Kerberos runtime libraries - krb5 GSS-API Mechanism	487
+libhogweed6t64	3.10.1-1	arm64	installed	low level cryptographic library (public-key cryptos)	507
+libidn2-0	2.3.8-2	arm64	installed	Internationalized domain names (IDNA2008/TR46) library	442
+libintl-perl	1.35-1	all	installed	Uniforum message translations system compatible i18n library	4292
+libintl-xs-perl	1.35-1	arm64	installed	XS Uniforum message translations system compatible i18n library	100
+libip4tc2	1.8.11-2	arm64	installed	netfilter libip4tc library	98
+libip6tc2	1.8.11-2	arm64	installed	netfilter libip6tc library	98
+libjansson4	2.14-2+b3	arm64	installed	C library for encoding, decoding and manipulating JSON data	108
+libjemalloc2	5.3.0-3	arm64	installed	general-purpose scalable concurrent malloc(3) implementation	632
+libjson-c5	0.18+ds-1	arm64	installed	JSON manipulation library - shared library	168
+libk5crypto3	1.21.3-5+deb13u1	arm64	installed	MIT Kerberos runtime libraries - Crypto Library	278
+libkeyutils1	1.6.3-6	arm64	installed	Linux Key Management Utilities (library)	85
+libklibc	2.0.14-1	arm64	installed	minimal libc subset for use with initramfs	154
+libkmod2	34.2-2	arm64	installed	libkmod shared library	168
+libkrb5-3	1.21.3-5+deb13u1	arm64	installed	MIT Kerberos runtime libraries	1166
+libkrb5support0	1.21.3-5+deb13u1	arm64	installed	MIT Kerberos runtime libraries - Support library	154
+liblastlog2-2	2.41.5-0+deb13u1	arm64	installed	lastlog2 database shared library	124
+libldap2	2.6.10+dfsg-1	arm64	installed	OpenLDAP libraries	576
+liblmdb0	0.9.31-1+b2	arm64	installed	Lightning Memory-Mapped Database shared library	148
+liblz4-1	1.10.0-4	arm64	installed	Fast LZ compression algorithm library - runtime	217
+liblzma5	5.8.1-1+deb13u2	arm64	installed	XZ-format compression library	435
+libmagic-mgc	1:5.46-5	arm64	installed	File type determination library using "magic" numbers (compiled magic file)	10154
+libmagic1t64	1:5.46-5	arm64	installed	Recognize the type of data in a file using "magic" numbers - library	260
+libmaxminddb0	1.12.2-1	arm64	installed	IP geolocation database library	101
+libmd0	1.1.0-2+b1	arm64	installed	message digest functions from BSD systems - shared library	102
+libmnl0	1.0.5-3	arm64	installed	minimalistic Netlink communication library	86
+libmodule-find-perl	0.17-1	all	installed	module to find and use installed Perl modules	30
+libmount1	2.41.5-0+deb13u1	arm64	installed	device mounting library	653
+libncursesw6	6.5+20250216-2	arm64	installed	shared libraries for terminal handling (wide character support)	568
+libnet1	1.3+dfsg-2	arm64	installed	library for the construction and handling of network packets	167
+libnetfilter-conntrack3	1.1.0-1	arm64	installed	Netfilter netlink-conntrack library	152
+libnetplan1	1.1.2-7	arm64	installed	Declarative network configuration runtime library	417
+libnettle8t64	3.10.1-1	arm64	installed	low level cryptographic library (symmetric and one-way cryptos)	543
+libnewt0.52	0.52.25-1	arm64	installed	Not Erik's Windowing Toolkit - text mode windowing with slang	393
+libnfnetlink0	1.0.2-3	arm64	installed	Netfilter netlink library	83
+libnftables1	1.1.3-1	arm64	installed	Netfilter nftables high level userspace API library	1104
+libnftnl11	1.2.9-1	arm64	installed	Netfilter nftables userspace API library	295
+libnghttp2-14	1.64.0-1.1+deb13u1	arm64	installed	library implementing HTTP/2 protocol (shared library)	229
+libnghttp3-9	1.8.0-1	arm64	installed	HTTP/3 library with QUIC and QPACK (library)	233
+libngtcp2-16	1.11.0-1+deb13u1	arm64	installed	implementation of QUIC protocol (library)	363
+libngtcp2-crypto-gnutls8	1.11.0-1+deb13u1	arm64	installed	implementation of QUIC protocol (library)	104
+libnl-3-200	3.7.0-2	arm64	installed	library for dealing with netlink sockets	236
+libnss-myhostname	257.13-1~deb13u1	arm64	installed	nss module providing fallback resolution for the current hostname	282
+libnss-resolve	257.13-1~deb13u1	arm64	installed	nss module to resolve names via systemd-resolved	282
+libnuma1	2.0.19-1	arm64	installed	Libraries for controlling NUMA policy	87
+libp11-kit0	0.25.5-3	arm64	installed	library for loading and coordinating access to PKCS#11 modules - runtime	2062
+libpam-modules	1.7.0-5	arm64	installed	Pluggable Authentication Modules for PAM	3055
+libpam-modules-bin	1.7.0-5	arm64	installed	Pluggable Authentication Modules for PAM - helper binaries	446
+libpam-runtime	1.7.0-5	all	installed	Runtime support for the PAM library	1028
+libpam-systemd	257.13-1~deb13u1	arm64	installed	system and service manager - PAM module	741
+libpam0g	1.7.0-5	arm64	installed	Pluggable Authentication Modules library	295
+libpcap0.8t64	1.10.5-2	arm64	installed	system interface for user-level packet capture	402
+libpci3	1:3.13.0-2	arm64	installed	PCI utilities (shared library)	191
+libpcre2-8-0	10.46-1~deb13u3	arm64	installed	New Perl Compatible Regular Expression Library- 8 bit runtime files	722
+libperl5.40	5.40.1-6+deb13u1	arm64	installed	shared Perl library	31049
+libpipeline1	1.5.8-1	arm64	installed	Unix process pipeline manipulation library	97
+libpng16-16t64	1.6.48-1+deb13u6	arm64	installed	PNG library - runtime (version 1.6)	477
+libpolkit-agent-1-0	126-2	arm64	installed	polkit Authentication Agent API	92
+libpolkit-gobject-1-0	126-2	arm64	installed	polkit Authorization API	227
+libpopt0	1.19+dfsg-2	arm64	installed	lib for parsing cmdline parameters	257
+libproc-processtable-perl	0.636-1+b3	arm64	installed	Perl library for accessing process table information	146
+libproc2-0	2:4.0.4-9	arm64	installed	library for accessing process information from /proc	229
+libprotobuf-c1	1.5.1-1	arm64	installed	Protocol Buffers C shared library (protobuf-c)	86
+libprotobuf32t64	3.21.12-11+deb13u1	arm64	installed	protocol buffers C++ library	3496
+libpsl5t64	0.21.2-1.1+b1	arm64	installed	Library for Public Suffix List (shared libraries)	156
+libpython3-stdlib	3.13.5-1	arm64	installed	interactive high-level object-oriented language (default python3 version)	28
+libpython3.13-minimal	3.13.5-2+deb13u5	arm64	installed	Minimal subset of the Python language (version 3.13)	5468
+libpython3.13-stdlib	3.13.5-2+deb13u5	arm64	installed	Interactive high-level object-oriented language (standard library, version 3.13)	10511
+libreadline8t64	8.2-6	arm64	installed	GNU readline and history libraries, run-time libraries	557
+librtmp1	2.4+20151223.gitfa8646d.1-2+b5	arm64	installed	toolkit for RTMP streams (shared library)	156
+libsasl2-2	2.1.28+dfsg1-9	arm64	installed	Cyrus SASL - authentication abstraction library	180
+libsasl2-modules-db	2.1.28+dfsg1-9	arm64	installed	Cyrus SASL - pluggable authentication modules (DB)	106
+libseccomp2	2.6.0-2	arm64	installed	high level interface to Linux seccomp filter	217
+libselinux1	3.8.1-1	arm64	installed	SELinux runtime shared libraries	289
+libsemanage-common	3.8.1-1	all	installed	Common files for SELinux policy management libraries	21
+libsemanage2	3.8.1-1	arm64	installed	SELinux policy management library	354
+libsepol2	3.8.1-1	arm64	installed	SELinux library for manipulating binary security policies	863
+libslang2	2.3.3-5+b2	arm64	installed	S-Lang programming library - runtime version	2559
+libsmartcols1	2.41.5-0+deb13u1	arm64	installed	smart column output alignment library	457
+libsodium23	1.0.18-1+deb13u1	arm64	installed	Network communication, cryptography and signaturing library	323
+libsort-naturally-perl	1.03-4	all	installed	Sort naturally - sort lexically except for numerical parts	41
+libsqlite3-0	3.46.1-7+deb13u2	arm64	installed	SQLite 3 shared library	1854
+libss2	1.47.2-3+b12	arm64	installed	command-line interface parsing library	112
+libssh2-1t64	1.11.1-1+deb13u2	arm64	installed	SSH2 client-side library	473
+libssl3t64	3.5.7-1~deb13u3	arm64	installed	Secure Sockets Layer toolkit - shared libraries	8019
+libstdc++6	14.2.0-19	arm64	installed	GNU Standard C++ Library v3	3022
+libsystemd-shared	257.13-1~deb13u1	arm64	installed	systemd shared private library	6946
+libsystemd0	257.13-1~deb13u1	arm64	installed	systemd utility library	1276
+libtasn1-6	4.20.0-2+deb13u1	arm64	installed	Manage ASN.1 structures (runtime)	167
+libterm-readkey-perl	2.38-2+b4	arm64	installed	perl module for simple terminal control	118
+libtext-charwidth-perl	0.04-11+b4	arm64	installed	get display widths of characters on the terminal	94
+libtext-wrapi18n-perl	0.06-10	all	installed	internationalized substitute of Text::Wrap	26
+libtinfo6	6.5+20250216-2	arm64	installed	shared low-level terminfo library for terminal handling	673
+libtirpc-common	1.3.6+ds-1	all	installed	transport-independent RPC library - common files	32
+libtirpc3t64	1.3.6+ds-1	arm64	installed	transport-independent RPC library	304
+libuchardet0	0.0.8-1+b2	arm64	installed	universal charset detection library - shared library	276
+libudev1	257.13-1~deb13u1	arm64	installed	libudev shared library	405
+libunistring5	1.3-2	arm64	installed	Unicode string library for C	2128
+liburcu8t64	0.15.2-2	arm64	installed	userspace RCU (read-copy-update) library	556
+liburing2	2.9-1	arm64	installed	Linux kernel io_uring access library - shared library	169
+libuuid1	2.41.5-0+deb13u1	arm64	installed	Universally Unique ID library	126
+libuv1t64	1.50.0-2	arm64	installed	asynchronous event notification library - runtime library	373
+libwrap0	7.6.q-36	arm64	installed	Wietse Venema's TCP wrappers library	130
+libwtmpdb0	0.73.0-3+deb13u1	arm64	installed	wtmp database shared library	91
+libxml2	2.12.7+dfsg+really2.9.14-2.1+deb13u3	arm64	installed	GNOME XML library	1891
+libxtables12	1.8.11-2	arm64	installed	netfilter xtables library	101
+libxxhash0	0.8.3-2	arm64	installed	shared library for xxhash	88
+libyaml-0-2	0.2.5-2	arm64	installed	Fast YAML 1.1 parser and emitter library	151
+libzstd1	1.5.7+dfsg-1	arm64	installed	fast lossless compression algorithm	748
+linux-base	4.12.1	all	installed	Linux image base package	76
+linux-image-6.12.115+deb13.1-arm64	6.12.115-2	arm64	installed	Linux 6.12 for 64-bit ARMv8 machines (signed)	174144
+linux-image-arm64	6.12.115-2	arm64	installed	Linux for 64-bit ARMv8 machines (meta-package)	13
+linux-sysctl-defaults	4.12.1	all	installed	default sysctl configuration for Linux	19
+locales	2.41-12+deb13u4	all	installed	GNU C Library: National Language (locale) data [support]	15775
+login	1:4.16.0-2+really2.41.5-0+deb13u1	arm64	installed	system login tools	419
+login.defs	1:4.17.4-2	all	installed	system user management configuration	214
+logsave	1.47.2-3+b12	arm64	installed	save the output of a command in a log file	111
+lsb-release	12.1-1	all	installed	Linux Standard Base version reporting utility (minimal implementation)	17
+man-db	2.13.1-1	arm64	installed	tools for reading manual pages	3562
+manpages	6.9.1-1	all	installed	Manual pages about using a GNU/Linux system	1668
+mawk	1.3.4.20250131-1	arm64	installed	Pattern scanning and text processing language	320
+media-types	13.0.0	all	installed	List of standard media types and their usual file extension	98
+mokutil	0.7.2-1	arm64	installed	tools for manipulating machine owner keys	87
+mount	2.41.5-0+deb13u1	arm64	installed	tools for mounting and manipulating filesystems	657
+nano	8.4-1+deb13u1	arm64	installed	small, friendly text editor inspired by Pico	2867
+ncurses-base	6.5+20250216-2	all	installed	basic terminal type definitions	389
+ncurses-bin	6.5+20250216-2	arm64	installed	terminal-related programs and man pages	917
+needrestart	3.11-1.1~deb13u2	all	installed	check which daemons need to be restarted after library upgrades	330
+netbase	6.5	all	installed	Basic TCP/IP networking system	35
+netcat-openbsd	1.229-1	arm64	installed	TCP/IP swiss army knife	133
+netplan-generator	1.1.2-7	arm64	installed	Declarative network configuration for various backends at boot	335
+netplan.io	1.1.2-7	arm64	installed	Declarative network configuration for various backends at runtime	372
+openssh-client	1:10.0p1-7+deb13u4	arm64	installed	secure shell (SSH) client, for secure access to remote machines	5323
+openssh-server	1:10.0p1-7+deb13u4	arm64	installed	secure shell (SSH) server, for secure access from remote machines	3488
+openssh-sftp-server	1:10.0p1-7+deb13u4	arm64	installed	secure shell (SSH) sftp server module, for SFTP access from remote machines	209
+openssl	3.5.7-1~deb13u3	arm64	installed	Secure Sockets Layer toolkit - cryptographic utility	2554
+openssl-provider-legacy	3.5.7-1~deb13u3	arm64	installed	Secure Sockets Layer toolkit - cryptographic utility	416
+passwd	1:4.17.4-2	arm64	installed	change and administer password and group data	5317
+patch	2.8-2+deb13u1	arm64	installed	Apply a diff file to an original	270
+pci.ids	0.0~2025.06.09-1	all	installed	PCI ID Repository	1509
+pciutils	1:3.13.0-2	arm64	installed	PCI utilities	350
+perl	5.40.1-6+deb13u1	arm64	installed	Larry Wall's Practical Extraction and Report Language	841
+perl-base	5.40.1-6+deb13u1	arm64	installed	minimal Perl system	8006
+perl-modules-5.40	5.40.1-6+deb13u1	all	installed	Core Perl modules	19993
+polkitd	126-2	arm64	installed	framework for managing administrative policies and privileges	701
+procps	2:4.0.4-9	arm64	installed	/proc file system utilities	2975
+psmisc	23.7-2	arm64	installed	utilities that use the proc file system	1198
+python-apt-common	3.0.0	all	installed	Python interface to libapt-pkg (locales)	532
+python3	3.13.5-1	arm64	installed	interactive high-level object-oriented language (default python3 version)	83
+python3-apt	3.0.0	arm64	installed	Python 3 interface to libapt-pkg	774
+python3-attr	25.3.0-1	all	installed	Attributes without boilerplate (Python 3)	268
+python3-bcrypt	4.2.0-2.1+b1	arm64	installed	password hashing library for Python 3	555
+python3-blinker	1.9.0-1	all	installed	Fast, simple object-to-object and broadcast signaling (Python3)	45
+python3-certifi	2025.1.31+ds-1	all	installed	root certificates for validating SSL certs and verifying TLS hosts (python3)	41
+python3-cffi-backend	1.17.1-3	arm64	installed	Foreign Function Interface for Python 3 calling C code - runtime	298
+python3-chardet	5.2.0+dfsg-2	all	installed	Universal Character Encoding Detector (Python3)	1141
+python3-charset-normalizer	3.4.2-1	arm64	installed	charset, encoding and language detection (Python 3)	570
+python3-configobj	5.0.9-1	all	installed	simple but powerful config file reader and writer for Python 3	162
+python3-cryptography	43.0.0-3+deb13u1	arm64	installed	Python library exposing cryptographic recipes and primitives	3574
+python3-dbus	1.4.0-1	arm64	installed	simple interprocess messaging system (Python 3 interface)	506
+python3-debconf	1.5.91	all	installed	interact with debconf from Python 3	19
+python3-debian	1.0.1	all	installed	Python 3 modules to work with Debian-related data formats	608
+python3-debianbts	4.1.1	all	installed	Python interface to Debian's Bug Tracking System	54
+python3-distro	1.9.0-1	all	installed	Linux OS platform information API	83
+python3-distro-info	1.13	all	installed	information about distributions' releases (Python 3 module)	42
+python3-idna	3.10-1+deb13u1	all	installed	Python IDNA2008 (RFC 5891) handling (Python 3)	373
+python3-jinja2	3.1.6-1	all	installed	small but fast and easy to use stand-alone template engine	532
+python3-json-pointer	2.4-3	all	installed	resolve JSON pointers - Python 3.x	45
+python3-jsonpatch	1.32-5	all	installed	library to apply JSON patches - Python 3.x	58
+python3-jsonschema	4.19.2-6	all	installed	An(other) implementation of JSON Schema	485
+python3-jsonschema-specifications	2023.12.1-2	all	installed	JSON Schema meta-schemas and vocabularies, exposed as a Registry	81
+python3-jwt	2.10.1-2+deb13u1	all	installed	Python 3 implementation of JSON Web Token	118
+python3-markupsafe	2.1.5-1+b4	arm64	installed	HTML/XHTML/XML string library	105
+python3-minimal	3.13.5-1	arm64	installed	minimal subset of the Python language (default python3 version)	112
+python3-netplan	1.1.2-7	arm64	installed	Declarative network configuration Python bindings	193
+python3-oauthlib	3.2.2-3	all	installed	generic, spec-compliant implementation of OAuth for Python3	562
+python3-protobuf	3.21.12-11+deb13u1	arm64	installed	Python 3 bindings for protocol buffers	1230
+python3-pycriu	4.1.1-1	all	installed	checkpoint and restore in userspace (Python bindings)	306
+python3-referencing	0.36.2-1	all	installed	Implementation-agnostic implementation of JSON reference resolution	139
+python3-reportbug	13.2.0	all	installed	Python modules for interacting with bug tracking systems	374
+python3-requests	2.32.3+dfsg-5+deb13u1	all	installed	elegant and simple HTTP library for Python3, built for human beings	241
+python3-rpds-py	0.21.0-2+b1	arm64	installed	Python bindings to Rust's persistent data structures (rpds)	736
+python3-urllib3	2.3.0-3+deb13u2	all	installed	HTTP library with thread-safe connection pooling for Python3	471
+python3-yaml	6.0.2-1+b2	arm64	installed	YAML parser and emitter for Python3	552
+python3.13	3.13.5-2+deb13u5	arm64	installed	Interactive high-level object-oriented language (version 3.13)	830
+python3.13-minimal	3.13.5-2+deb13u5	arm64	installed	Minimal subset of the Python language (version 3.13)	6613
+qemu-utils	1:10.0.13+ds-0+deb13u1	arm64	installed	QEMU utilities	13080
+readline-common	8.2-6	all	installed	GNU readline and history libraries, common files	89
+reportbug	13.2.0	all	installed	reports bugs in the Debian distribution	191
+runc	1.1.15+ds1-2+deb13u1	arm64	installed	Open Container Project - runtime	9977
+runit-helper	2.16.4	all	installed	dh-runit implementation detail	21
+screen	4.9.1-3	arm64	installed	terminal multiplexer with VT100/ANSI terminal emulation	1057
+sed	4.9-2+deb13u1	arm64	installed	GNU stream editor for filtering/transforming text	995
+sensible-utils	0.0.25	all	installed	Utilities for sensible alternative selection	63
+sgml-base	1.31+nmu1	all	installed	SGML infrastructure and SGML catalog file support	65
+shim-helpers-arm64-signed	1+16.1+2~deb13u1	arm64	installed	boot loader to chain-load signed boot loaders (signed by Debian)	1021
+shim-signed	1.51~1+deb13u1+16.1-2~deb13u1	arm64	installed	Secure Boot chain-loading bootloader (Microsoft-signed binary)	1066
+shim-signed-common	1.51~1+deb13u1+16.1-2~deb13u1	all	installed	Secure Boot chain-loading bootloader (common helper scripts)	56
+shim-unsigned	16.1-2~deb13u1	arm64	installed	boot loader to chain-load signed boot loaders under Secure Boot	2050
+socat	192.0.2.9-1+deb13u1	arm64	installed	multipurpose relay for bidirectional data transfer	1917
+sqv	1.3.0-3+b2	arm64	installed	OpenPGP signature verification program from Sequoia	1631
+ssh-import-id	5.10-3	all	installed	securely retrieve an SSH public key and install it locally	48
+sudo	1.9.16p2-3+deb13u2	arm64	installed	Provide limited super user privileges to specific users	7062
+systemd	257.13-1~deb13u1	arm64	installed	system and service manager	13327
+systemd-resolved	257.13-1~deb13u1	arm64	installed	systemd DNS resolver	960
+systemd-sysv	257.13-1~deb13u1	arm64	installed	system and service manager - SysV compatibility symlinks	97
+systemd-timesyncd	257.13-1~deb13u1	arm64	config-files	minimalistic service to synchronize local time with NTP servers	255
+sysvinit-utils	3.14-4	arm64	installed	System-V-like utilities	196
+tar	1.35+dfsg-3.1	arm64	installed	GNU version of the tar archiving utility	3105
+tart-guest-agent	0.15.0	arm64	installed	Guest agent for Tart VMs	11584
+tcpdump	4.99.5-2	arm64	installed	command-line network traffic analyzer	1394
+tini	0.19.0-3+b8	arm64	installed	tiny but valid init for containers	728
+traceroute	1:2.1.6-1	arm64	installed	Traces the route taken by packets over an IPv4/IPv6 network	220
+tzdata	2026f-0+deb13u1	all	installed	time zone and daylight-saving time data	1360
+ucf	3.0052	all	installed	Update Configuration File(s): preserve user changes to config files	148
+udev	257.13-1~deb13u1	arm64	installed	/dev/ and hotplug management daemon	10669
+util-linux	2.41.5-0+deb13u1	arm64	installed	miscellaneous system utilities	7402
+uuid-runtime	2.41.5-0+deb13u1	arm64	installed	runtime components for the Universally Unique ID library	290
+vim	2:9.1.1230-2+deb13u1	arm64	installed	Vi IMproved - enhanced vi editor	4075
+vim-common	2:9.1.1230-2+deb13u1	all	installed	Vi IMproved - Common files	1864
+vim-runtime	2:9.1.1230-2+deb13u1	all	installed	Vi IMproved - Runtime files	38426
+vim-tiny	2:9.1.1230-2+deb13u1	arm64	installed	Vi IMproved - enhanced vi editor - compact version	1948
+wget	1.25.0-2	arm64	installed	retrieves files from the web	3780
+whiptail	0.52.25-1	arm64	installed	Displays user-friendly dialog boxes from shell scripts	97
+xml-core	0.19	all	installed	XML infrastructure and XML catalog file support	114
+xz-utils	5.8.1-1+deb13u2	arm64	installed	XZ-format compression utilities	1500
+zlib1g	1:1.3.dfsg+really1.3.1-1+b1	arm64	installed	compression library - runtime	181
+zstd	1.5.7+dfsg-1	arm64	installed	fast lossless compression algorithm -- CLI tool	2112

@@ -1,0 +1,439 @@
+libgcc	15.0.1-0.11.fc42	aarch64	GCC version 15 shared support library	227516
+whois-nls	5.5.20-5.fc42	noarch	Gettext catalogs for whois tools	135417
+xkeyboard-config	2.44-1.fc42	noarch	X Keyboard Extension configuration data	6938775
+tzdata	2025b-1.fc42	noarch	Timezone data	1698382
+libssh-config	0.11.1-4.fc42	noarch	Configuration files for libssh	277
+publicsuffix-list-dafsa	20250116-1.fc42	noarch	Cross-vendor public domain suffix database in DAFSA form	70165
+coreutils-common	9.6-2.fc42	aarch64	coreutils common optional components	11657773
+fedora-release-identity-cloud	42-25	noarch	Package providing the identity for Fedora Cloud Edition	1465
+fedora-gpg-keys	42-1	noarch	Fedora RPM keys	131254
+fedora-repos	42-1	noarch	Fedora package repositories	4971
+fedora-release-common	42-25	noarch	Fedora release files	20540
+fedora-release-cloud	42-25	noarch	Base package for Fedora Cloud-specific default configurations	0
+setup	2.15.0-13.fc42	noarch	A set of system configuration and setup files	738161
+filesystem	3.18-36.fc42	aarch64	The basic directory layout for a Linux system	112
+basesystem	11-22.fc42	noarch	The skeleton package which defines a simple Fedora system	0
+kbd-misc	2.7.1-3.fc42	noarch	Data for kbd package	2622960
+kbd-legacy	2.7.1-3.fc42	noarch	Legacy data for kbd package	587413
+pkgconf-m4	2.3.0-2.fc42	noarch	m4 macros for pkgconf	14747
+pcre2-syntax	10.45-1.fc42	noarch	Documentation for PCRE2 regular expressions	280488
+ncurses-base	6.5-5.20250125.fc42	noarch	Descriptions of common terminals	334656
+bash	5.2.37-1.fc42	aarch64	The GNU Bourne Again shell	8610926
+ncurses-libs	6.5-5.20250125.fc42	aarch64	Ncurses libraries	1301367
+glibc-common	2.41-1.fc42	aarch64	Common binaries and locale data for glibc	1381301
+glibc-minimal-langpack	2.41-1.fc42	aarch64	Minimal language packs for glibc.	0
+glibc-gconv-extra	2.41-1.fc42	aarch64	All iconv converter modules for glibc.	19470462
+glibc	2.41-1.fc42	aarch64	The GNU libc libraries	6548644
+zlib-ng-compat	2.2.4-3.fc42	aarch64	Zlib implementation provided by zlib-ng	136624
+xz-libs	1:5.6.3-3.fc42	aarch64	Libraries for decoding LZMA compression	207115
+libuuid	2.40.4-7.fc42	aarch64	Universally unique ID library	71069
+libblkid	2.40.4-7.fc42	aarch64	Block device ID library	297458
+libzstd	1.5.7-1.fc42	aarch64	Zstd shared library	683758
+libxml2	2.12.10-1.fc42	aarch64	Library providing XML and HTML support	1980868
+libstdc++	15.0.1-0.11.fc42	aarch64	GNU Standard C++ Library	2894232
+json-c	0.18-2.fc42	aarch64	JSON implementation in C	142002
+bzip2-libs	1.0.8-20.fc42	aarch64	Libraries for applications using bzip2	74372
+libxcrypt	4.4.38-6.fc42	aarch64	Extended crypt library for descrypt, md5crypt, bcrypt, and others	279017
+libffi	3.4.6-5.fc42	aarch64	A portable foreign function interface library	158115
+libunistring	1.1-9.fc42	aarch64	GNU Unicode string library	1829037
+libidn2	2.3.8-1.fc42	aarch64	Library to support IDNA2008 internationalized domain names	574036
+gdbm-libs	1:1.23-9.fc42	aarch64	Libraries files for gdbm	239578
+crypto-policies	20250214-1.gitff7551b.fc42	noarch	System-wide crypto policies	140485
+fmt	11.1.4-1.fc42	aarch64	Small, safe and fast formatting library for C++	265677
+elfutils-libelf	0.192-9.fc42	aarch64	Library to read and write ELF files	1244968
+libfdisk	2.40.4-7.fc42	aarch64	Partitioning library for fdisk-like programs	428842
+sqlite-libs	3.47.2-2.fc42	aarch64	Shared library for the sqlite3 embeddable SQL database engine.	1548206
+libsmartcols	2.40.4-7.fc42	aarch64	Formatting library for ls-like programs	229834
+popt	1.19-8.fc42	aarch64	C library for parsing command line parameters	148274
+libcap-ng	0.8.5-4.fc42	aarch64	Alternate posix capabilities library	164803
+audit-libs	4.0.3-2.fc42	aarch64	Dynamic library for libaudit	425169
+readline	8.2-13.fc42	aarch64	A library for editing typed command lines	574509
+pcre2	10.45-1.fc42	aarch64	Perl-compatible regular expression library	730698
+grep	3.11-10.fc42	aarch64	Pattern matching utilities	1074666
+libattr	2.5.2-5.fc42	aarch64	Dynamic library for extended attribute support	68701
+libacl	2.3.2-3.fc42	aarch64	Dynamic library for access control list support	67882
+libeconf	0.7.6-1.fc42	aarch64	Enhanced config file parser library	82582
+pam-libs	1.7.0-4.fc42	aarch64	Shared libraries of the PAM package	228223
+libcap	2.73-2.fc42	aarch64	Library for getting and setting POSIX.1e capabilities	518948
+systemd-libs	257.3-7.fc42	aarch64	systemd libraries	2445658
+gmp	1:6.3.0-4.fc42	aarch64	GNU arbitrary precision library	673688
+libtasn1	4.20.0-1.fc42	aarch64	The ASN.1 library used in GNUTLS	225635
+p11-kit	0.25.5-5.fc42	aarch64	Library for loading and sharing PKCS#11 modules	2496168
+libsepol	3.8-1.fc42	aarch64	SELinux binary policy manipulation library	829363
+libselinux	3.8-1.fc42	aarch64	SELinux library and simple utilities	205925
+sed	4.9-4.fc42	aarch64	A GNU stream text editor	894195
+libmount	2.40.4-7.fc42	aarch64	Device mounting library	364314
+util-linux-core	2.40.4-7.fc42	aarch64	The most essential utilities from the util-linux suite	2478308
+findutils	1:4.10.0-5.fc42	aarch64	The GNU versions of find utilities (find and xargs)	2003919
+libseccomp	2.5.5-2.fc41	aarch64	Enhanced seccomp library	247233
+libcom_err	1.47.2-3.fc42	aarch64	Common error description library	113833
+expat	2.7.1-1.fc42	aarch64	An XML parser library	362620
+grub2-common	1:2.12-28.fc42	noarch	grub2 common layout	6442236
+libsemanage	3.8-1.fc42	aarch64	SELinux binary policy manipulation library	368675
+shadow-utils	2:4.17.4-1.fc42	aarch64	Utilities for managing accounts and shadow password files	4741454
+nettle	3.10.1-1.fc42	aarch64	A low-level cryptographic library	783696
+sdbus-cpp	1.5.0-4.fc42	aarch64	High-level C++ D-Bus library	308918
+procps-ng	4.0.4-6.fc42	aarch64	System and process monitoring utilities	1759637
+libusb1	1.0.28-2.fc42	aarch64	Library for accessing USB devices	182941
+kbd	2.7.1-3.fc42	aarch64	Tools for configuring the console (keyboard, virtual terminals, etc.)	2481949
+xz	1:5.6.3-3.fc42	aarch64	LZMA compression utilities	1368625
+gdbm	1:1.23-9.fc42	aarch64	A GNU set of database routines which use extensible hashing	556967
+cyrus-sasl-lib	2.1.28-30.fc42	aarch64	Shared libraries needed by applications which use Cyrus SASL	2528272
+libpsl	0.21.5-5.fc42	aarch64	C library for the Publix Suffix List	135656
+libtextstyle	0.23.1-2.fc42	aarch64	Text styling library	203936
+gettext-libs	0.23.1-2.fc42	aarch64	Libraries for gettext	2129658
+file-libs	5.46-1.fc42	aarch64	Libraries for applications using libmagic	12455619
+file	5.46-1.fc42	aarch64	Utility for determining file types	143564
+lua-libs	5.4.7-3.fc42	aarch64	Libraries for lua	336755
+fuse3-libs	3.16.2-5.fc42	aarch64	File System in Userspace (FUSE) v3 libraries	296428
+libyaml	0.2.5-16.fc42	aarch64	YAML 1.1 parser and emitter written in C	137691
+cpio	2.15-4.fc42	aarch64	A GNU archiving program	1142096
+gettext-envsubst	0.23.1-2.fc42	aarch64	Substitutes the values of environment variables	109271
+gettext-runtime	0.23.1-2.fc42	aarch64	GNU runtime libraries and programs for producing multi-lingual messages	520235
+lz4-libs	1.10.0-2.fc42	aarch64	Libaries for lz4	202165
+alternatives	1.32-1.fc42	aarch64	A tool to maintain symbolic links determining default commands	92368
+p11-kit-trust	0.25.5-5.fc42	aarch64	System trust module from p11-kit	474420
+openssl-libs	1:3.2.4-3.fc42	aarch64	A general purpose cryptography library with TLS implementation	6636370
+coreutils	9.6-2.fc42	aarch64	A set of basic GNU tools commonly used in shell scripts	8582065
+ca-certificates	2024.2.69_v8.0.401-5.fc42	noarch	The Mozilla CA root certificate bundle	2713500
+systemd-shared	257.3-7.fc42	aarch64	Internal systemd shared library	4768703
+systemd-sysusers	257.3-7.fc42	aarch64	systemd-sysusers program	143113
+gzip	1.13-3.fc42	aarch64	GNU data compression program	434890
+cracklib	2.9.11-7.fc42	aarch64	A password-checking library	432456
+authselect-libs	1.5.1-1.fc42	aarch64	Utility library used by the authselect tool	895582
+zchunk-libs	1.5.1-2.fc42	aarch64	Zchunk library	140397
+kmod-libs	33-3.fc42	aarch64	Libraries to handle kernel module loading and unloading	162926
+tpm2-tss	4.1.3-6.fc42	aarch64	TPM2.0 Software Stack	2252230
+libpwquality	1.4.5-12.fc42	aarch64	A library for password generation and password quality checking	623938
+python-pip-wheel	24.3.1-2.fc42	noarch	The pip wheel	1303821
+rpm-sequoia	1.7.0-5.fc42	aarch64	Implementation of the RPM PGP interface using Sequoia	2407694
+rpm-libs	4.20.1-1.fc42	aarch64	Libraries for manipulating RPM packages	751152
+libsolv	0.7.31-5.fc42	aarch64	Package dependency solver	946282
+libarchive	3.7.7-4.fc42	aarch64	A library for handling streaming archive formats	932458
+libevent	2.1.12-15.fc42	aarch64	Abstract asynchronous event notification library	1133986
+gnutls	3.8.9-3.fc42	aarch64	A TLS protocol implementation	3591411
+glib2	2.84.0-1.fc42	aarch64	A library of handy utility functions	16081532
+libmodulemd	2.15.0-16.fc42	aarch64	Module metadata manipulation library	740944
+libpkgconf	2.3.0-2.fc42	aarch64	Backend library for pkgconf	137209
+pkgconf	2.3.0-2.fc42	aarch64	Package compiler and linker metadata toolkit	115145
+pkgconf-pkg-config	2.3.0-2.fc42	aarch64	pkgconf shim to provide /usr/bin/pkg-config	990
+kmod	33-3.fc42	aarch64	Linux kernel module management utilities	261315
+keyutils-libs	1.6.3-5.fc42	aarch64	Key utilities library	100683
+libverto	0.3.2-10.fc42	aarch64	Main loop abstraction library	71077
+krb5-libs	1.21.3-5.fc42	aarch64	The non-admin shared libraries used by Kerberos 5	2645987
+libtirpc	1.3.6-1.rc3.fc42.2	aarch64	Transport Independent RPC Library	215730
+libnsl2	2.0.1-3.fc42	aarch64	Public client interface library for NIS(YP) and NIS+	96150
+pam	1.7.0-4.fc42	aarch64	An extensible library which provides authentication for applications	4450165
+util-linux	2.40.4-7.fc42	aarch64	Collection of basic system utilities	6883030
+libssh	0.11.1-4.fc42	aarch64	A library implementing the SSH protocol	599419
+libbrotli	1.1.0-6.fc42	aarch64	Library for brotli lossless compression algorithm	931282
+libnghttp2	1.64.0-3.fc42	aarch64	A library implementing the HTTP/2 protocol	202844
+libtool-ltdl	2.5.4-4.fc42	aarch64	Runtime libraries for GNU Libtool Dynamic Module Loader	96265
+openldap	2.6.9-3.fc42	aarch64	LDAP support libraries	714006
+libcurl	8.11.1-4.fc42	aarch64	A library for getting files from web servers	813062
+librepo	1.19.0-3.fc42	aarch64	Repodata downloading library	299193
+libdnf5	192.0.2.8-1.fc42	aarch64	Package management library	3463112
+libdnf5-cli	192.0.2.8-1.fc42	aarch64	Library for working with a terminal in a command-line package manager	885607
+curl	8.11.1-4.fc42	aarch64	A utility for getting files from remote servers (FTP, HTTP, and others)	465633
+tpm2-tss-fapi	4.1.3-6.fc42	aarch64	High-level TPM2.0 Software Stack	931608
+libcbor	0.11.0-3.fc42	aarch64	A CBOR parsing library	141175
+mpdecimal	4.0.0-2.fc42	aarch64	Library for general decimal arithmetic	287537
+libgomp	15.0.1-0.11.fc42	aarch64	GCC OpenMP v4.5 shared support library	525366
+libb2	0.98.1-13.fc42	aarch64	C library providing BLAKE2b, BLAKE2s, BLAKE2bp, BLAKE2sp	75886
+python3-libs	3.13.2-2.fc42	aarch64	Python runtime libraries	44034953
+python3	3.13.2-2.fc42	aarch64	Python 3.13 interpreter	85612
+dbus-common	1:1.16.0-3.fc42	noarch	D-BUS message bus configuration	11503
+dbus-broker	36-5.fc42	aarch64	Linux D-Bus Message Broker	432064
+dbus	1:1.16.0-3.fc42	aarch64	D-BUS message bus	0
+systemd-pam	257.3-7.fc42	aarch64	systemd PAM module	1226202
+systemd	257.3-7.fc42	aarch64	System and Service Manager	15388900
+device-mapper-libs	1.02.204-3.fc42	aarch64	Device-mapper shared library	457009
+device-mapper	1.02.204-3.fc42	aarch64	Device mapper utility	447200
+grub2-tools-minimal	1:2.12-28.fc42	aarch64	Support tools for GRUB.	3400498
+cryptsetup-libs	2.7.5-2.fc42	aarch64	Cryptsetup shared library	2465070
+libkcapi	1.5.0-5.fc42	aarch64	User space interface to the Linux Kernel Crypto API	101261
+libkcapi-hasher	1.5.0-5.fc42	aarch64	Common libkcapi hashing application	71154
+libkcapi-hmaccalc	1.5.0-5.fc42	aarch64	Drop-in replacements for hmaccalc provided by the libkcapi package	175
+grubby	8.40-82.fc42	aarch64	Command line tool for updating bootloader configs	46491
+systemd-udev	257.3-7.fc42	aarch64	Rule-based device node and kernel event manager	14575873
+dracut	105-2.fc42	aarch64	Initramfs generator using udev	2151084
+os-prober	1.81-9.fc42	aarch64	Probes disks on the system for installed operating systems	204827
+grub2-tools	1:2.12-28.fc42	aarch64	Support tools for GRUB.	7015256
+elfutils-default-yama-scope	0.192-9.fc42	noarch	Default yama attach scope sysctl setting	1810
+elfutils-libs	0.192-9.fc42	aarch64	Libraries to handle compiled objects	764221
+elfutils-debuginfod-client	0.192-9.fc42	aarch64	Library and command line client for build-id HTTP ELF/DWARF server	147352
+kpartx	0.10.0-5.fc42	aarch64	Partition device manager for device-mapper devices	108893
+systemd-networkd	257.3-7.fc42	aarch64	System daemon that manages network configurations	2400984
+systemd-resolved	257.3-7.fc42	aarch64	Network Name Resolution manager	725989
+crypto-policies-scripts	20250214-1.gitff7551b.fc42	noarch	Tool to switch between crypto policies	389298
+python-unversioned-command	3.13.2-2.fc42	noarch	The "python" command that runs Python 3	23
+libfido2	1.15.0-3.fc42	aarch64	FIDO2 library	284976
+tpm2-tools	5.7-3.fc42	aarch64	A bunch of TPM testing toolS build upon tpm2-tss	1630952
+rpm	4.20.1-1.fc42	aarch64	The RPM package management system	3456281
+dnf5	192.0.2.8-1.fc42	aarch64	Command-line package manager	2263679
+rpm-plugin-audit	4.20.1-1.fc42	aarch64	Rpm plugin for logging audit events on package operations	69662
+authselect	1.5.1-1.fc42	aarch64	Configures authentication and identity sources from supported profiles	186176
+cracklib-dicts	2.9.11-7.fc42	aarch64	The standard CrackLib dictionaries	9725179
+pkcs11-provider	1.0-1.fc42	aarch64	A PKCS#11 provider for OpenSSL 3.0+	348253
+libbpf	2:1.5.0-2.fc42	aarch64	Libbpf library	469668
+mkpasswd	5.5.20-5.fc42	aarch64	Encrypt a password with crypt(3) function using a salt	89396
+libxkbcommon	1.8.1-1.fc42	aarch64	X.Org X11 XKB parsing library	416712
+pigz	2.8-6.fc42	aarch64	Parallel implementation of gzip	166646
+memstrack	0.2.5-6.fc42	aarch64	A memory allocation tracer, like a hot spot analyzer for memory allocation	130940
+diffutils	3.10-9.fc42	aarch64	GNU collection of diff utilities	1677692
+qrencode-libs	4.1.1-10.fc42	aarch64	QR Code encoding library - Shared libraries	176996
+bash-completion	1:2.16-1.fc42	noarch	Programmable completion for Bash	1429669
+libtalloc	2.4.3-2.fc42	aarch64	The talloc library	77605
+libgpg-error	1.51-2.fc42	aarch64	Library for error values used by GnuPG components	976939
+libedit	3.1-55.20250104cvs.fc42	aarch64	The NetBSD Editline library	286862
+libassuan	2.5.7-3.fc42	aarch64	GnuPG IPC library	221004
+libtevent	0.16.2-2.fc42	aarch64	The tevent library	144799
+protobuf-c	1.5.0-4.fc41	aarch64	C bindings for Google's Protocol Buffers	210984
+libtdb	1.4.13-2.fc42	aarch64	The tdb library	143921
+dbus-libs	1:1.16.0-3.fc42	aarch64	Libraries for accessing D-BUS	407058
+libmnl	1.0.5-7.fc42	aarch64	Minimalistic Netlink user-space library	97435
+libgcrypt	1.11.0-5.fc42	aarch64	A general-purpose cryptography library	1183034
+polkit-libs	126-2.fc42	aarch64	Libraries for polkit	229356
+device-mapper-event-libs	1.02.204-3.fc42	aarch64	Device-mapper event daemon shared library	95860
+jansson	2.14-2.fc42	aarch64	C library for encoding, decoding and manipulating JSON data	95389
+console-login-helper-messages	0.21.3-10.fc42	noarch	Combines motd, issue, profile features to show system information to the user before/on login	14692
+python3-libselinux	3.8-1.fc42	aarch64	SELinux python 3 bindings for libselinux	657984
+efi-filesystem	6-2.fc42	noarch	The basic directory layout for EFI machines	0
+libksba	1.6.7-3.fc42	aarch64	CMS and X.509 library	408004
+hiredis	1.2.0-6.fc42	aarch64	Minimalistic C client library for Redis	206692
+unbound-libs	1.22.0-14.fc42	aarch64	Libraries used by the unbound server and client applications	1452995
+qemu-user-static-x86	2:9.2.2-2.fc42	aarch64	QEMU user mode emulation of x86 qemu targets static build	9473814
+qemu-user-static-arm	2:9.2.2-2.fc42	aarch64	QEMU user mode emulation of arm qemu targets static build	10666646
+qemu-user-static-aarch64	2:9.2.2-2.fc42	aarch64	QEMU user mode emulation of aarch64 qemu targets static build	14331145
+libaio	0.3.111-21.fc42	aarch64	Linux-native asynchronous I/O access library	164477
+libdnf	0.74.0-1.fc42	aarch64	Library providing simplified C and Python API to libsolv	2197830
+python3-libdnf	0.74.0-1.fc42	aarch64	Python 3 bindings for the libdnf library.	4092779
+npth	1.8-2.fc42	aarch64	The New GNU Portable Threads library	95707
+gnupg2	2.4.7-2.fc42	aarch64	Utility for secure communication and data storage	10883216
+samba-common	2:4.22.0-20.fc42	noarch	Files used by both Samba servers and clients	197602
+python3-idna	3.10-2.fc42	noarch	Internationalized Domain Names in Applications (IDNA)	643044
+python3-urllib3	2.3.0-2.fc42	noarch	HTTP library with thread-safe connection pooling, file post, and more	1042850
+python3-rpds-py	0.23.1-1.fc42	aarch64	Python bindings to the Rust rpds crate	768571
+python3-attrs	25.1.0-1.fc42	noarch	Python attributes without boilerplate	405828
+python3-referencing	0.36.2-1.fc42	noarch	An implementation-agnostic implementation of JSON reference resolution	328639
+python3-six	1.17.0-2.fc42	noarch	Python 2 and 3 compatibility utilities	119727
+python3-distro	1.9.0-6.fc42	noarch	Linux Distribution - a Linux OS platform information API	201117
+efivar-libs	39-8.fc42	aarch64	Library to manage UEFI variables	501136
+rpm-build-libs	4.20.1-1.fc42	aarch64	Libraries for building RPM packages	203344
+libsss_idmap	2.10.2-3.fc42	aarch64	FreeIPA Idmap library	112374
+libref_array	0.1.5-58.fc42	aarch64	A refcounted array for C	111886
+libnl3	3.11.0-3.fc42	aarch64	Convenience library for kernel netlink sockets	1282679
+libdhash	0.5.0-58.fc42	aarch64	Dynamic hash table	112006
+libcollection	0.7.0-58.fc42	aarch64	Collection data-type for C	113264
+libbasicobjects	0.1.1-58.fc42	aarch64	Basic object types for C	111764
+libselinux-utils	3.8-1.fc42	aarch64	SELinux libselinux utilities	1409820
+openssh	9.9p1-10.fc42	aarch64	An open source implementation of SSH protocol version 2	1444147
+e2fsprogs-libs	1.47.2-3.fc42	aarch64	Ext2/3/4 file system specific shared libraries	584687
+mokutil	2:0.7.1-5.fc42	aarch64	Tool to manage UEFI Secure Boot MoK Keys	109377
+python3-configobj	5.0.9-2.fc42	noarch	Config file reading, writing, and validation	402506
+python3-jsonschema-specifications	2024.10.1-2.fc42	noarch	JSON Schema meta-schemas and vocabularies, exposed as a Registry	47282
+python3-jsonschema	4.23.0-2.fc42	noarch	Implementation of JSON Schema validation for Python	907444
+gpgme	1.24.2-1.fc42	aarch64	GnuPG Made Easy - high level crypto API	707310
+python3-hawkey	0.74.0-1.fc42	aarch64	Python 3 bindings for the hawkey library	389804
+grub2-efi-aa64	1:2.12-28.fc42	aarch64	GRUB for EFI systems.	6605351
+python3-libsemanage	3.8-1.fc42	aarch64	semanage python 3 bindings for libsemanage	456072
+device-mapper-event	1.02.204-3.fc42	aarch64	Device-mapper event daemon	72315
+lvm2-libs	2.03.30-3.fc42	aarch64	Shared libraries for lvm2	2841289
+libnftnl	1.2.8-4.fc42	aarch64	Library for low-level interaction with nftables Netlink's API over libmnl	295050
+python3-dbus	1.3.2-9.fc42	aarch64	D-Bus bindings for python3	633698
+avahi-libs	0.9~rc2-2.fc42	aarch64	Libraries for avahi run-time use	235922
+libsss_certmap	2.10.2-3.fc42	aarch64	SSSD Certificate Mapping Library	147700
+kernel-modules-core	6.14.0-63.fc42	aarch64	Core kernel modules to match the core kernel	38779738
+kernel-core	6.14.0-63.fc42	aarch64	The Linux kernel	194862794
+iptables-legacy-libs	1.8.11-4.fc42	aarch64	iptables legacy libraries	158044
+libmd	1.1.0-7.fc42	aarch64	Library that provides message digest functions from BSD systems	113549
+libbsd	0.12.2-5.fc42	aarch64	Library providing BSD-compatible functions for portability	482644
+libnet	1.3-5.fc42	aarch64	C library for portable packet creation and injection	168433
+python3-pysocks	1.7.1-26.fc42	noarch	A Python SOCKS client module	103292
+duktape	2.7.0-9.fc42	aarch64	Embeddable Javascript engine	688104
+polkit	126-2.fc42	aarch64	An authorization framework	716977
+pcsc-lite-libs	2.3.1-2.fc42	aarch64	PC/SC Lite libraries	143389
+pcsc-lite	2.3.1-2.fc42	aarch64	PC/SC Lite smart card framework and applications	234862
+pcsc-lite-ccid	1.6.1-3.fc42	aarch64	Generic USB CCID smart card reader driver	427417
+libsecret	0.21.7-1.fc42	aarch64	Library for storing and retrieving passwords and other secrets	640291
+fuse-common	3.16.2-5.fc42	aarch64	Common files for File System in Userspace (FUSE) v2 and v3	38
+fuse3	3.16.2-5.fc42	aarch64	File System in Userspace (FUSE) v3 utilities	206525
+fuse-overlayfs	1.13-3.fc42	aarch64	FUSE overlay+shiftfs implementation for rootless containers	158303
+qemu-user-static-xtensa	2:9.2.2-2.fc42	aarch64	QEMU user mode emulation of xtensa qemu targets static build	15733536
+qemu-user-static-sparc	2:9.2.2-2.fc42	aarch64	QEMU user mode emulation of sparc qemu targets static build	12745542
+qemu-user-static-sh4	2:9.2.2-2.fc42	aarch64	QEMU user mode emulation of sh4 qemu targets static build	8111734
+qemu-user-static-s390x	2:9.2.2-2.fc42	aarch64	QEMU user mode emulation of s390x qemu targets static build	4496834
+qemu-user-static-riscv	2:9.2.2-2.fc42	aarch64	QEMU user mode emulation of riscv qemu targets static build	10989536
+qemu-user-static-ppc	2:9.2.2-2.fc42	aarch64	QEMU user mode emulation of ppc qemu targets static build	15210030
+qemu-user-static-or1k	2:9.2.2-2.fc42	aarch64	QEMU user mode emulation of or1k qemu targets static build	3990103
+qemu-user-static-mips	2:9.2.2-2.fc42	aarch64	QEMU user mode emulation of mips qemu targets static build	30430658
+qemu-user-static-microblaze	2:9.2.2-2.fc42	aarch64	QEMU user mode emulation of microblaze qemu targets static build	8078408
+qemu-user-static-m68k	2:9.2.2-2.fc42	aarch64	QEMU user mode emulation of m68k qemu targets static build	4262239
+qemu-user-static-loongarch64	2:9.2.2-2.fc42	aarch64	QEMU user mode emulation of loongarch64 qemu targets static build	4654980
+qemu-user-static-hppa	2:9.2.2-2.fc42	aarch64	QEMU user mode emulation of hppa qemu targets static build	4059224
+qemu-user-static-hexagon	2:9.2.2-2.fc42	aarch64	QEMU user mode emulation of hexagon qemu targets static build	5972296
+qemu-user-static-alpha	2:9.2.2-2.fc42	aarch64	QEMU user mode emulation of alpha qemu targets static build	3995898
+composefs-libs	1.0.8-2.fc42	aarch64	Libraries for composefs	145528
+device-mapper-persistent-data	1.1.0-3.fc42	aarch64	Device-mapper Persistent Data Tools	2902867
+nano	8.3-3.fc42	aarch64	A small text editor	2955827
+yajl	2.1.0-25.fc42	aarch64	Yet Another JSON Library (YAJL)	219296
+crun	1.20-2.fc42	aarch64	OCI runtime written in C	567974
+libnfnetlink	1.0.1-30.fc42	aarch64	Netfilter netlink userspace library	87867
+libnetfilter_conntrack	1.0.9-8.fc42	aarch64	Netfilter conntrack userspace library	155178
+iptables-libs	1.8.11-4.fc42	aarch64	libxtables and iptables extensions userspace support	7002352
+nftables	1:1.1.1-3.fc42	aarch64	Netfilter Tables userspace utilites	1112813
+criu	4.0-4.fc42	aarch64	Tool for Checkpoint/Restore in User-space	1623597
+libfsverity	1.6-2.fc42	aarch64	Development package for fsverity-utils	70096
+ima-evm-utils-libs	1.6.2-4.fc42	aarch64	Libraries for ima-evm-utils	94955
+rpm-sign-libs	4.20.1-1.fc42	aarch64	Libraries for signing RPM packages	68990
+python3-rpm	4.20.1-1.fc42	aarch64	Python 3 bindings for apps which will manipulate RPM packages	183218
+libcomps	0.1.21-5.fc42	aarch64	Comps XML file manipulation library	226639
+python3-libcomps	0.1.21-5.fc42	aarch64	Python 3 bindings for libcomps library	155226
+python3-setuptools	74.1.3-5.fc42	noarch	Easily build and distribute Python 3 packages	8763971
+python3-setools	4.5.1-5.fc42	aarch64	Policy analysis tools for SELinux	2950746
+graphite2	1.3.14-18.fc42	aarch64	Font rendering capabilities for complex non-Roman writing systems	245335
+aardvark-dns	2:1.14.0-1.fc42	aarch64	Authoritative DNS server for A/AAAA container records	2329330
+netavark	2:1.14.1-1.fc42	aarch64	OCI network stack	10951280
+libicu	76.1-4.fc42	aarch64	International Components for Unicode - libraries	38302861
+dnf-data	4.23.0-1.fc42	noarch	Common data and configuration files for DNF	40313
+python3-dnf	4.23.0-1.fc42	noarch	Python 3 interface to DNF	2785722
+python3-dnf-plugins-extras-common	4.1.2-4.fc42	noarch	Common files for Extras Plugins for DNF	99144
+userspace-rcu	0.15.0-1.fc42	aarch64	RCU (read-copy-update) implementation in user-space	556778
+inih	58-3.fc42	aarch64	Simple INI file parser library	80298
+xfsprogs	6.12.0-3.fc42	aarch64	Utilities for managing the XFS filesystem	4403426
+python3-charset-normalizer	3.4.1-3.fc42	noarch	The Real First Universal Charset Detector	327276
+python3-requests	2.32.3-4.fc42	noarch	HTTP library, written in Python, for human beings	494729
+python3-audit	4.0.3-2.fc42	aarch64	Python3 bindings for libaudit	313876
+checkpolicy	3.8-1.fc42	aarch64	SELinux policy compiler	1765997
+python3-jsonpointer	2.4-4.fc42	noarch	Resolve JSON Pointers in Python	46356
+python3-jsonpatch	1.33-7.fc42	noarch	Applying JSON Patches in Python 3	74601
+python3-markupsafe	3.0.2-2.fc42	aarch64	Implements a XML/HTML/XHTML Markup safe string for Python	114542
+python3-jinja2	3.1.6-1.fc42	noarch	General purpose template engine	3029187
+libpng	2:1.6.44-2.fc42	aarch64	A library of functions for manipulating PNG image format files	276288
+harfbuzz	10.4.0-1.fc42	aarch64	Text shaping library	2765603
+freetype	2.13.3-2.fc42	aarch64	A free and portable font rendering engine	834031
+cyrus-sasl-gssapi	2.1.28-30.fc42	aarch64	GSSAPI authentication support for Cyrus SASL	69832
+libsss_nss_idmap	2.10.2-3.fc42	aarch64	Library for SID and certificate based lookups	112878
+sssd-client	2.10.2-3.fc42	aarch64	SSSD Client libraries for NSS and PAM	645833
+lmdb-libs	0.9.33-3.fc42	aarch64	Shared libraries for lmdb	148916
+libldb	2:4.22.0-20.fc42	aarch64	A schema-less, ldap like, API and database	494645
+libwbclient	2:4.22.0-20.fc42	aarch64	The winbind client library	75620
+samba-common-libs	2:4.22.0-20.fc42	aarch64	Libraries used by both Samba servers and clients	272766
+samba-client-libs	2:4.22.0-20.fc42	aarch64	Samba client libraries	21286122
+libpath_utils	0.2.1-58.fc42	aarch64	Filesystem Path Utilities	111992
+libini_config	1.3.1-58.fc42	aarch64	INI file parser for C	179736
+mpfr	4.2.2-1.fc42	aarch64	C library for multiple-precision floating-point computations	773691
+gawk	5.3.1-1.fc42	aarch64	The GNU version of the AWK text processing utility	2555872
+policycoreutils	3.8-1.fc42	aarch64	SELinux policy core utilities	1367653
+selinux-policy	41.34-1.fc42	noarch	SELinux policy configuration	32151
+selinux-policy-targeted	41.34-1.fc42	noarch	SELinux targeted policy	19370181
+container-selinux	4:2.236.0-1.fc42	noarch	SELinux policies for container runtimes	74064
+containers-common	5:0.62.2-1.fc42	noarch	Common configuration and documentation for containers	129458
+passt	0^20250320.g32f6212-2.fc42	aarch64	User-mode networking daemons for virtual machines and namespaces	749699
+passt-selinux	0^20250320.g32f6212-2.fc42	noarch	SELinux support for passt and pasta	294175
+containers-common-extra	5:0.62.2-1.fc42	noarch	Extra dependencies for Podman and Buildah	0
+python3-policycoreutils	3.8-1.fc42	noarch	SELinux policy core python3 interfaces	6089466
+libatomic	15.0.1-0.11.fc42	aarch64	The GNU Atomic library	70426
+numactl-libs	2.0.19-2.fc42	aarch64	libnuma libraries	70734
+tracer-common	1.2-2.fc42	noarch	Common files for tracer	34272
+python3-psutil	6.1.1-2.fc42	aarch64	A process and system utilities module for Python	1587661
+python3-libdnf5	192.0.2.8-1.fc42	aarch64	Python 3 bindings for the libdnf5 library	8504756
+python3-tracer	1.2-2.fc42	noarch	Common files for tracer	411777
+python3-pyyaml	6.0.2-2.fc42	aarch64	YAML parser and emitter for Python	807811
+python3-pyserial	3.5-11.fc42	noarch	Python serial port access library	885154
+python3-oauthlib	3.2.2-6.fc42	noarch	An implementation of the OAuth request-signing logic	1010962
+openssl	1:3.2.4-3.fc42	aarch64	Utilities from the general purpose cryptography library with TLS implementation	1722302
+gdisk	1.0.10-3.fc42	aarch64	An fdisk-like partitioning tool for GPT disks	808742
+dhcpcd	10.1.0-2.fc42	aarch64	A minimalistic network configuration daemon with DHCPv4, rdisc and DHCPv6 support	602173
+xxhash-libs	0.8.3-2.fc42	aarch64	Extremely fast hash algorithm - library	88010
+mtools	4.0.48-1.fc42	aarch64	Programs for accessing MS-DOS disks without mounting the disks	419945
+shadow-utils-subid	2:4.17.4-1.fc42	aarch64	A library to manage subordinate uid and gid ranges	141710
+conmon	2:2.1.13-1.fc42	aarch64	OCI container runtime monitor	219421
+catatonit	0.2.1-1.fc42	aarch64	A signal-forwarding process manager for containers	707045
+zram-generator	1.2.1-2.fc42	aarch64	Systemd unit generator for zram swap devices	897467
+libndp	1.9-3.fc42	aarch64	Library for Neighbor Discovery Protocol	165889
+NetworkManager-libnm	1:1.52.0-1.fc42	aarch64	Libraries for adding NetworkManager support to applications.	10504427
+NetworkManager	1:1.52.0-1.fc42	aarch64	Network connection manager and user applications	6206898
+vim-data	2:9.1.1227-1.fc42	noarch	Shared data for Vi and Vim	10514
+c-ares	1.34.4-3.fc42	aarch64	A library that performs asynchronous DNS operations	280175
+libsss_sudo	2.10.2-3.fc42	aarch64	A library to allow communication between SUDO and SSSD	104255
+sssd-common	2.10.2-3.fc42	aarch64	Common files for the SSSD	6431065
+sssd-krb5-common	2.10.2-3.fc42	aarch64	SSSD helpers needed for Kerberos and GSSAPI authentication	240601
+libpipeline	1.5.8-2.fc42	aarch64	A pipeline manipulation library	148490
+groff-base	1.23.0-8.fc42	aarch64	Parts of the groff formatting system required to display manual pages	4366665
+psmisc	23.7-5.fc42	aarch64	Utilities for managing processes on your system	1111821
+iproute	6.12.0-3.fc42	aarch64	Advanced IP routing and network device configuration tools	2578808
+audit-rules	4.0.3-2.fc42	aarch64	audit rules and utilities	131981
+libss	1.47.2-3.fc42	aarch64	Command line interface parsing library	113879
+e2fsprogs	1.47.2-3.fc42	aarch64	Utilities for managing ext2, ext3, and ext4 file systems	5456512
+ipcalc	1.0.3-11.fc42	aarch64	IP network address calculator	96080
+dhcp-common	12:4.4.3-16.P1.fc42	noarch	Common files used by ISC dhcp client, server and relay agent	333357
+liburing	2.9-1.fc42	aarch64	Linux-native io_uring I/O access library	167385
+lzo	2.10-14.fc42	aarch64	Data compression library with very fast (de)compression	166859
+iputils	20240905-3.fc42	aarch64	Network monitoring tools including ping	996187
+hostname	3.25-2.fc42	aarch64	Utility to set/show the host name or domain name	91519
+less	668-2.fc42	aarch64	A text file browser similar to more, but better	562852
+sudo	1.9.15-7.p5.fc42	aarch64	Allows restricted root access for specified users	5535108
+sudo-python-plugin	1.9.15-7.p5.fc42	aarch64	Python plugin for sudo	151035
+man-db	2.13.0-2.fc42	aarch64	Tools for searching and reading man pages	3349863
+cloud-init	24.2-4.fc42	noarch	Cloud instance init scripts	6350849
+dhcp-client	12:4.4.3-16.P1.fc42	aarch64	Provides the ISC DHCP client daemon and dhclient-script	2146749
+btrfs-progs	6.14-1.fc42	aarch64	Userspace programs for btrfs	6510192
+qemu-guest-agent	2:9.2.2-2.fc42	aarch64	QEMU guest agent	1077297
+audit	4.0.3-2.fc42	aarch64	User space tools for kernel auditing	681547
+sssd-kcm	2.10.2-3.fc42	aarch64	An implementation of a Kerberos KCM server	289807
+vim-minimal	2:9.1.1227-1.fc42	aarch64	A minimal version of the VIM editor	1712245
+console-login-helper-messages-issuegen	0.21.3-10.fc42	noarch	Issue generator scripts showing SSH keys and IP address	6606
+zram-generator-defaults	1.2.1-2.fc42	noarch	Default configuration for zram-generator	321
+podman	5:5.4.1-1.fc42	aarch64	Manage Pods, Containers and Container Images	49723955
+grub2-tools-extra	1:2.12-28.fc42	aarch64	Support tools for GRUB.	5673684
+rsync	3.4.1-3.fc42	aarch64	A program for synchronizing files over a network	774572
+python3-dnf-plugin-tracer	4.1.2-4.fc42	noarch	Tracer Plugin for DNF	9026
+console-login-helper-messages-motdgen	0.21.3-10.fc42	noarch	Message of the day generator script showing system information	1472
+cloud-utils-growpart	0.33-10.fc42	noarch	A script for growing a partition	76718
+initscripts-service	10.26-3.fc42	noarch	Support for service command	5832
+criu-libs	4.0-4.fc42	aarch64	Libraries for criu	135922
+iptables-legacy	1.8.11-4.fc42	aarch64	Legacy tools for managing Linux kernel packet filtering capabilities	147357
+nano-default-editor	8.3-3.fc42	noarch	Sets GNU nano as the default editor	514
+lvm2	2.03.30-3.fc42	aarch64	Userland logical volume management tools	3861121
+composefs	1.0.8-2.fc42	aarch64	Tools to handle creating and mounting composefs images	298984
+qemu-user-static	2:9.2.2-2.fc42	aarch64	QEMU user mode emulation of qemu targets static build	45699
+pinentry	1.3.1-3.fc42	aarch64	Collection of simple PIN or passphrase entry dialogs	255848
+polkit-pkla-compat	0.1-30.fc42	aarch64	Rules for polkit to add compatibility with pklocalauthority	173509
+python3-urllib3+socks	2.3.0-2.fc42	noarch	Metapackage for python3-urllib3: socks extras	7672
+shim-aa64	15.8-3	aarch64	First-stage UEFI bootloader	3892504
+openssh-clients	9.9p1-10.fc42	aarch64	An open source SSH client applications	2949814
+openssh-server	9.9p1-10.fc42	aarch64	An open source SSH server daemon	1513901
+dnf5-plugins	192.0.2.8-1.fc42	aarch64	Plugins for dnf5	1335648
+efibootmgr	18-9.fc42	aarch64	EFI Boot Manager	166621
+gnupg2-smime	2.4.7-2.fc42	aarch64	CMS encryption and signing tool and smart card support for GnuPG	624595
+python3-unbound	1.22.0-14.fc42	aarch64	Python 3 modules and extensions for unbound	545669
+unbound-anchor	1.22.0-14.fc42	aarch64	DNSSEC trust anchor maintaining tool	75069
+console-login-helper-messages-profile	0.21.3-10.fc42	noarch	Profile script showing systemd failed units	728
+rpm-plugin-systemd-inhibit	4.20.1-1.fc42	aarch64	Rpm plugin for systemd inhibit functionality	69791
+chrony	4.6.1-2.fc42	aarch64	An NTP client/server	741987
+logrotate	3.22.0-3.fc42	aarch64	Rotates, compresses, removes and mails system log files	193456
+libmaxminddb	1.12.2-3.fc42	aarch64	C library for reading MaxMind DB files	177119
+gawk-all-langpacks	5.3.1-1.fc42	aarch64	Additional localisation files for gawk utility	1691642
+rpm-plugin-selinux	4.20.1-1.fc42	aarch64	Rpm plugin for SELinux functionality	69554
+dracut-config-generic	105-2.fc42	aarch64	dracut configuration to turn off hostonly image generation	14
+tar	2:1.35-5.fc42	aarch64	GNU file archiving program	3141660
+prefixdevname	0.2.0-6.fc42	aarch64	Udev helper utility that provides network interface naming using user defined prefix	1961665
+rootfiles	8.1-38.fc42	noarch	The basic required files for the root user's directory	817
+parted	3.6-11.fc42	aarch64	The GNU disk partition manipulation program	2813855
+ncurses	6.5-5.20250125.fc42	aarch64	Ncurses support utilities	913256
+systemd-oomd-defaults	257.3-7.fc42	noarch	Configuration files for systemd-oomd	187
+grub2-efi-aa64-modules	1:2.12-28.fc42	noarch	Modules used to build custom grub.efi images	6015216
+glibc-langpack-en	2.41-1.fc42	aarch64	Locale data for English	5992542
+tart-guest-agent	0.15.0-1	aarch64	Guest agent for Tart VMs	11862331
+gpg-pubkey	105ef944-65ca83d1	(none)	Fedora (42) <fedora-42-primary@fedoraproject.org> public key	0
+moby-filesystem	29.4.2-1.fc42	noarch	Filesystem package for the Moby/Docker stack	0
+docker-cli	29.4.2-1.fc42	aarch64	The Docker CLI	28015860
+rootlesskit	3.0.0-1.fc42	aarch64	Linux-native "fake root" for implementing rootless containers	29663750
+runc	2:1.4.2-1.fc42	aarch64	CLI tool for spawning and running containers according to the OCI specification	10185716
+containerd	2.0.8-3.fc42	aarch64	An open and reliable container runtime	99208582
+tini-static	0.19.0-10.fc42	aarch64	Standalone static build of tini	695884
+moby-engine	29.4.2-1.fc42	aarch64	The open-source application container engine	98126902
+moby-engine-rootless-extras	29.4.2-1.fc42	noarch	Rootless extras for Moby	25831
+docker-buildx	0.34.0-1.fc42	aarch64	Docker CLI plugin for extended build capabilities with BuildKit	63304712
+moby-engine-nano	29.4.2-1.fc42	noarch	GNU nano syntax highlighting files for Moby	107982

@@ -22,6 +22,8 @@
 #                   that a path, or each path of a shell glob, is there,
 #                   for a socket or a device that a collector only
 #                   stats: an empty file, or a directory
+#             link  each symbolic link that a shell glob matches, such as
+#                   a sysfs device's driver link, with its target
 #
 # Each collector reads its family from the os-release or the
 # SystemVersion.plist that * gives it. Add the sources of a collector
@@ -251,3 +253,83 @@ hostname darwin exec hostname -s
 hostname darwin exec hostname
 
 hostnamectl linux exec hostnamectl
+
+# collectors n-p
+network linux glob /sys/class/net/*/ifindex
+network linux glob /sys/class/net/*/mtu
+network linux glob /sys/class/net/*/address
+network linux glob /sys/class/net/*/flags
+network linux glob /sys/class/net/*/type
+network linux glob /sys/class/net/*/uevent
+network linux exists /sys/class/net/*/bridge
+network linux exists /sys/class/net/*/bonding
+network linux exists /sys/class/net/*/wireless
+network linux exists /sys/class/net/*/phy80211
+network linux link /sys/class/net/*/device/driver
+network linux file /proc/net/dev
+network linux file /proc/net/if_inet6
+network linux exists /proc/vz
+network linux exists /proc/bc/0
+network linux exec ip -o addr show
+network linux exec ip neigh show
+network linux exec ip -d link
+network linux exec ip -o -4 route show table main
+network linux exec ip -o -6 route show table main
+network linux exec ethtool -i enp0s1
+network linux exec ethtool -g enp0s1
+network linux exec ethtool -l enp0s1
+network linux exec ethtool -c enp0s1
+network linux exec ethtool -k enp0s1
+network linux exec ethtool -a enp0s1
+network linux exec ethtool -i eth0
+network linux exec ethtool -g eth0
+network linux exec ethtool -l eth0
+network linux exec ethtool -c eth0
+network linux exec ethtool -k eth0
+network linux exec ethtool -a eth0
+# No macOS network capture: ifconfig -v names each VPN by the app that
+# made it, such as "VPN: <app>", which tells what the owner installed.
+
+osrelease linux file /etc/os-release
+
+packagemgr linux execv |sh|-c|command -v apt
+packagemgr linux execv |sh|-c|command -v apt-get
+packagemgr linux execv |sh|-c|command -v dnf
+packagemgr linux execv |sh|-c|command -v yum
+packagemgr linux execv |sh|-c|command -v zypper
+packagemgr linux execv |sh|-c|command -v pacman
+packagemgr linux execv |sh|-c|command -v apk
+packagemgr linux execv |sh|-c|command -v xbps-install
+packagemgr linux execv |sh|-c|command -v emerge
+packagemgr darwin execv |sh|-c|command -v brew
+packagemgr darwin execv |sh|-c|command -v port
+
+packages linux exec dpkg-query -W -f=${Package}\t${Version}\t${Architecture}\t${db:Status-Status}\t${binary:Summary}\t${Installed-Size}\n
+packages linux exec rpm -qa --qf %{NAME}\t%|EPOCH?{%{EPOCH}:}:{}|%{VERSION}-%{RELEASE}\t%{ARCH}\t%{SUMMARY}\t%{SIZE}\n
+
+pci linux glob /sys/bus/pci/devices/*/modalias
+pci linux glob /sys/bus/pci/devices/*/revision
+pci linux link /sys/bus/pci/devices/*/driver
+pci linux link /sys/bus/pci/devices/*/iommu_group
+
+platform linux file /etc/redhat-release
+platform linux file /etc/SuSE-release
+platform linux file /etc/f5-release
+platform linux file /etc/system-release
+platform linux file /etc/debian_version
+platform linux file /etc/arch-release
+platform linux file /etc/gentoo-release
+platform linux file /etc/slackware-version
+platform linux file /etc/enterprise-release
+platform linux file /etc/exherbo-release
+platform linux exec uname -m
+platform darwin exec sw_vers
+platform darwin exec uname -m
+platform darwin exec sysctl -n hw.optional.arm64
+
+process linux file /proc/stat
+process linux file /proc/meminfo
+process linux file /etc/passwd
+process linux file /proc/1/stat
+process linux file /proc/1/status
+process linux file /proc/1/cmdline

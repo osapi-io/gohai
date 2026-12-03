@@ -427,7 +427,11 @@ gave:
   `/proc/meminfo`. A `.keep` file holds a directory that is empty.
 - `exec/` holds the output of each command line, in a file named for the line,
   escaped as `url.PathEscape` escapes it. A line that failed also has a file
-  with the same name and `.exit`, which holds its exit status.
+  with the same name and `.exit`, which holds its exit status, and one with
+  `.stderr` when it wrote to stderr.
+- `link/` holds each symbolic link that `sources.txt` names, such as the
+  `driver` link of a sysfs device, as a file at the link's path that holds its
+  target.
 
 `sourcetest.Host(t, dir)` gives these sources to a collector. Give the result to
 the collector's `NewWith`. Then the collector selects its variant from the
@@ -438,9 +442,11 @@ collector.
 
 `Host` leaves `Now`, `Resolver` and `HTTP` at zero. Thus `Wire` gives the
 collector the real clock and resolver, and the shared transport of the cloud
-collectors. Set them on the result when a row needs them. The capture keeps no
-stderr and no symbolic links. Thus a collector that reads stderr, or follows a
-link in `/sys`, needs a capture that keeps them first.
+collectors. Set them on the result when a row needs them. The capture keeps the
+stderr of a line that failed, and `Host` puts it in the line's error, as the
+runner does. Thus a collector that tells a failure by its message, such as
+ethtool's `Operation not supported`, sees it. It keeps only the links that
+`sources.txt` names.
 
 To capture the output again, for example when a distro updates, run this on a
 machine that reaches the lab:
