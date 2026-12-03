@@ -22,6 +22,7 @@ package dmi_test
 
 import (
 	"context"
+	"io/fs"
 	"testing"
 
 	"github.com/stretchr/testify/suite"
@@ -112,12 +113,14 @@ func (s *DMIPublicTestSuite) TestCollect() {
 		variant      string
 		files        map[string]string
 		fail         []string // paths whose read fails, as for a file the host cannot read
+		denied       []string // paths whose read is refused, as for a root-only file
 		validateFunc func(any, error)
 	}{
 		{
-			name:    "linux: each DMI string; an unreadable one is unknown",
+			name:    "linux: each DMI string; a root-only one is unknown",
 			variant: "linux",
 			files:   dmiFiles,
+			denied:  []string{"/sys/class/dmi/id/product_serial"},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				s.Equal(&dmi.Info{
@@ -230,8 +233,8 @@ func (s *DMIPublicTestSuite) TestCollect() {
 		s.Run(tt.name, func() {
 			var c dmi.Collector = &dmi.Darwin{}
 			if tt.variant == "linux" {
-				fs := sourcetest.FailRead(s.T(), sourcetest.FS(s.T(), tt.files), tt.fail...)
-				c = &dmi.Linux{FS: fs}
+				vfs := sourcetest.FailRead(s.T(), sourcetest.FS(s.T(), tt.files), tt.fail...)
+				c = &dmi.Linux{FS: sourcetest.ReadError(vfs, fs.ErrPermission, tt.denied...)}
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

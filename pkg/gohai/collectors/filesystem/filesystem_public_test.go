@@ -459,8 +459,9 @@ func (s *FilesystemPublicTestSuite) TestCollect() {
 			variant: "linux",
 			out:     baseDF,
 			exec:    func(t *testing.T) source.Runner { return noLsblkExec(t) },
-			validateFunc: func(_ any, err error) {
-				s.Error(err)
+			validateFunc: func(got any, err error) {
+				s.EqualError(err, "read /proc/mounts: open /proc/mounts: no such file or directory")
+				s.Exactly(nil, got)
 			},
 		},
 		{
@@ -906,8 +907,9 @@ func (s *FilesystemPublicTestSuite) TestCollect() {
 			name:    "darwin: mount fails",
 			variant: "darwin",
 			errs:    map[string]error{"mount": errors.New("mount failed")},
-			validateFunc: func(_ any, err error) {
-				s.Error(err)
+			validateFunc: func(got any, err error) {
+				s.EqualError(err, "mount: mount failed")
+				s.Exactly(nil, got)
 			},
 		},
 	}

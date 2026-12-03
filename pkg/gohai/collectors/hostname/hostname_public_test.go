@@ -407,7 +407,7 @@ func (s *HostnamePublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:       "darwin: short hostname error propagated",
+			name:       "darwin: no hostname command and no kernel name is an error",
 			variant:    "darwin",
 			files:      nil,
 			lookupHost: emptyLookupHost,
@@ -415,8 +415,12 @@ func (s *HostnamePublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return hostnameExec(t, nil, errNotOnPath, nil, errNotOnPath)
 			},
-			validateFunc: func(_ any, err error) {
-				s.Error(err)
+			validateFunc: func(got any, err error) {
+				s.EqualError(
+					err,
+					"no hostname: hostname -s failed, and open /proc/sys/kernel/hostname: no such file or directory",
+				)
+				s.Exactly(nil, got)
 			},
 		},
 		{
@@ -550,8 +554,8 @@ func (s *HostnamePublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			// With an hour between retries, a retry that sleeps through the
-			// cancel would hang the test.
+			// A retry after the cancel would call lookupHost again, so one
+			// call shows that the cancel stopped the retries.
 			name:    "darwin: a cancelled ctx stops the resolver retries",
 			variant: "darwin",
 			files:   map[string]string{"/proc/sys/kernel/hostname": "kernel-short\n"},

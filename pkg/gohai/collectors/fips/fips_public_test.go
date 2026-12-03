@@ -266,8 +266,9 @@ func (s *FIPSPublicTestSuite) TestCollect() {
 					"/proc/sys/crypto/fips_enabled",
 				)
 			},
-			validateFunc: func(_ any, err error) {
-				s.Error(err)
+			validateFunc: func(got any, err error) {
+				s.EqualError(err, "read /proc/sys/crypto/fips_enabled: permission denied")
+				s.Exactly(nil, got)
 			},
 		},
 		{

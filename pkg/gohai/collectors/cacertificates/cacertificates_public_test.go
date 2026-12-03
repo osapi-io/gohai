@@ -331,7 +331,7 @@ func (s *CACertificatesPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "when the host has no CA directories, no conf, and an unreadable file",
+			name:    "when the host has no CA directories, no conf, and a link to a file that is not there",
 			variant: "linux",
 			layout:  "debian",
 			files:   map[string]string{"/usr/local/share/ca-certificates/README": "x"},

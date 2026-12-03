@@ -253,11 +253,10 @@ func (s *CPUPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: a speed that is not a number, and no /proc/stat",
+			name:    "linux: no processor lines and no /proc/stat give no CPUs and count 0",
 			variant: "linux",
 			fs: sourcetest.FS(s.T(), map[string]string{
 				"/proc/cpuinfo": "model name\t: before any processor\n",
-				"/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq": "soon\n",
 			}),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -469,7 +468,7 @@ func (s *CPUPublicTestSuite) TestCollect() {
 				return lscpuExec(
 					t,
 					"Architecture:        aarch64\nModel name:          Neoverse-N1\n"+
-						"Socket(s):           1\nCore(s) per socket:  2\nThread(s) per core:  1\n",
+						"Socket(s):           1\nCore(s) per socket:  1\nThread(s) per core:  2\n",
 				)
 			},
 			validateFunc: func(got any, err error) {
@@ -477,7 +476,8 @@ func (s *CPUPublicTestSuite) TestCollect() {
 				i, ok := got.(*cpu.Info)
 				s.Require().True(ok)
 				s.Equal("Neoverse-N1", i.ModelName)
-				s.Equal(2, i.Cores)
+				// Two cpuinfo entries would sum to 2 cores; lscpu gives 1.
+				s.Equal(1, i.Cores)
 				s.Equal(2, i.Count)
 			},
 		},
@@ -940,8 +940,12 @@ Book(s) per drawer:  1
 			variant: "linux",
 			fs:      newVulnFS(s, nil),
 			exec:    noLscpuExec,
-			validateFunc: func(_ any, err error) {
-				s.Error(err)
+			validateFunc: func(got any, err error) {
+				s.EqualError(
+					err,
+					"read /proc/cpuinfo: open /proc/cpuinfo: no such file or directory",
+				)
+				s.Exactly(nil, got)
 			},
 		},
 		{
