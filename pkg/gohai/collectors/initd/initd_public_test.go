@@ -224,8 +224,9 @@ func (s *InitdPublicTestSuite) TestCollect() {
 					vfs = sourcetest.FailRead(s.T(), memfs.New(), "/proc/1/comm")
 				case tt.comm != "":
 					f := memfs.New()
-					_ = f.MkdirAll("/proc/1", 0o755)
-					_ = f.WriteFile("/proc/1/comm", []byte(tt.comm), fs.FileMode(0o644))
+					s.Require().NoError(f.MkdirAll("/proc/1", 0o755))
+					s.Require().
+						NoError(f.WriteFile("/proc/1/comm", []byte(tt.comm), fs.FileMode(0o644)))
 					vfs = f
 				default:
 					vfs = memfs.New()

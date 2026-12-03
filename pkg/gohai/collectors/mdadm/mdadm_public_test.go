@@ -205,8 +205,8 @@ func (s *MdadmPublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc", 0o755)
-				_ = f.WriteFile("/proc/mdstat", mdstatRaid1, fs.FileMode(0o444))
+				s.Require().NoError(f.MkdirAll("/proc", 0o755))
+				s.Require().NoError(f.WriteFile("/proc/mdstat", mdstatRaid1, fs.FileMode(0o444)))
 				return f
 			},
 			setupEx: func(t *testing.T) *mocks.MockRunner {
@@ -244,9 +244,9 @@ func (s *MdadmPublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc", 0o755)
+				s.Require().NoError(f.MkdirAll("/proc", 0o755))
 				content := append([]byte("junk "+strings.Repeat("x", 70000)+"\n"), mdstatRaid1...)
-				_ = f.WriteFile("/proc/mdstat", content, fs.FileMode(0o444))
+				s.Require().NoError(f.WriteFile("/proc/mdstat", content, fs.FileMode(0o444)))
 				return f
 			},
 			setupEx: func(t *testing.T) *mocks.MockRunner {
@@ -272,8 +272,8 @@ func (s *MdadmPublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc", 0o755)
-				_ = f.WriteFile("/proc/mdstat", mdstatRaid1, fs.FileMode(0o444))
+				s.Require().NoError(f.MkdirAll("/proc", 0o755))
+				s.Require().NoError(f.WriteFile("/proc/mdstat", mdstatRaid1, fs.FileMode(0o444)))
 				return f
 			},
 			setupEx: func(t *testing.T) *mocks.MockRunner {
@@ -311,8 +311,9 @@ func (s *MdadmPublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc", 0o755)
-				_ = f.WriteFile("/proc/mdstat", mdstatWithSpare, fs.FileMode(0o444))
+				s.Require().NoError(f.MkdirAll("/proc", 0o755))
+				s.Require().
+					NoError(f.WriteFile("/proc/mdstat", mdstatWithSpare, fs.FileMode(0o444)))
 				return f
 			},
 			setupEx: func(t *testing.T) *mocks.MockRunner {
@@ -343,10 +344,10 @@ func (s *MdadmPublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc", 0o755)
-				_ = f.WriteFile("/proc/mdstat", []byte(
+				s.Require().NoError(f.MkdirAll("/proc", 0o755))
+				s.Require().NoError(f.WriteFile("/proc/mdstat", []byte(
 					"md2 : active raid5 sda1[0] sdb1[1](F) sdc1[2] nvme0n1p1[3](J)\n",
-				), fs.FileMode(0o444))
+				), fs.FileMode(0o444)))
 				return f
 			},
 			setupEx: func(t *testing.T) *mocks.MockRunner {
@@ -377,8 +378,8 @@ func (s *MdadmPublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc", 0o755)
-				_ = f.WriteFile("/proc/mdstat", mdstatInactive, fs.FileMode(0o444))
+				s.Require().NoError(f.MkdirAll("/proc", 0o755))
+				s.Require().NoError(f.WriteFile("/proc/mdstat", mdstatInactive, fs.FileMode(0o444)))
 				return f
 			},
 			setupEx: func(t *testing.T) *mocks.MockRunner {
@@ -417,8 +418,8 @@ func (s *MdadmPublicTestSuite) TestCollect() {
 			cancel:  true,
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc", 0o755)
-				_ = f.WriteFile("/proc/mdstat", mdstatRaid1, fs.FileMode(0o444))
+				s.Require().NoError(f.MkdirAll("/proc", 0o755))
+				s.Require().NoError(f.WriteFile("/proc/mdstat", mdstatRaid1, fs.FileMode(0o444)))
 				return f
 			},
 			setupEx: func(t *testing.T) *mocks.MockRunner {
@@ -439,8 +440,8 @@ func (s *MdadmPublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc", 0o755)
-				_ = f.WriteFile("/proc/mdstat", mdstatTwo, fs.FileMode(0o444))
+				s.Require().NoError(f.MkdirAll("/proc", 0o755))
+				s.Require().NoError(f.WriteFile("/proc/mdstat", mdstatTwo, fs.FileMode(0o444)))
 				return f
 			},
 			setupEx: func(t *testing.T) *mocks.MockRunner {
@@ -471,10 +472,10 @@ func (s *MdadmPublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc", 0o755)
-				_ = f.WriteFile("/proc/mdstat",
+				s.Require().NoError(f.MkdirAll("/proc", 0o755))
+				s.Require().NoError(f.WriteFile("/proc/mdstat",
 					[]byte("Personalities : []\nunused devices: <none>\n"),
-					fs.FileMode(0o444))
+					fs.FileMode(0o444)))
 				return f
 			},
 			setupEx: func(_ *testing.T) *mocks.MockRunner { return nil },
@@ -502,8 +503,8 @@ func (s *MdadmPublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
-				_ = f.MkdirAll("/proc", 0o755)
-				_ = f.WriteFile("/proc/mdstat", mdstatRaid1, fs.FileMode(0o444))
+				s.Require().NoError(f.MkdirAll("/proc", 0o755))
+				s.Require().NoError(f.WriteFile("/proc/mdstat", mdstatRaid1, fs.FileMode(0o444)))
 				return f
 			},
 			setupEx: func(_ *testing.T) *mocks.MockRunner { return nil },
