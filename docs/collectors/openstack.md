@@ -47,11 +47,11 @@ which can hold secrets.
 
 ## Platform support
 
-| Platform | Supported                               |
-| -------- | --------------------------------------- |
-| Linux    | ✅                                      |
-| macOS    | ✅ (data only on an OpenStack VM)       |
-| Other    | ✅ (only meaningful on an OpenStack VM) |
+| Platform | Supported                                                                |
+| -------- | ------------------------------------------------------------------------ |
+| Linux    | ✅                                                                       |
+| macOS    | no fact: OpenStack has no macOS hosts, so the collector sends no request |
+| Other    | ✅ (only meaningful on an OpenStack VM)                                  |
 
 ## Example output
 
@@ -90,9 +90,10 @@ gohai collect --category=cloud           # pulls this + all cloud collectors
 ## Dependencies
 
 `dmi`. OpenStack writes `"OpenStack Nova"` or a similar value as `product_name`.
-If `dmi` did not run, the collector fails open and continues. A host whose DMI
-has no product table, such as a container, is not OpenStack, and the collector
-does not probe it.
+If `dmi` has no fact, as when it did not run, the collector fails open and
+continues. On macOS, where `dmi` has no fact, the collector sends no request,
+because OpenStack has no macOS hosts. A host whose DMI has no product table,
+such as a container, is not OpenStack, and the collector does not probe it.
 
 ## Data sources
 

@@ -137,9 +137,10 @@ type Metadata struct {
 	// HTTP is the transport of the metadata reads. A nil HTTP is the
 	// shared transport.
 	HTTP http.RoundTripper
-	// darwin is true on macOS. DigitalOcean has no macOS instances, so the
-	// collector does not probe the metadata service there.
-	darwin bool
+	// Family is the host's family, which NewWith sets. DigitalOcean has no
+	// macOS instances, so with no dmi fact on macOS the collector does not
+	// ask the metadata service.
+	Family string
 }
 
 // Collector is the public interface of the digitalocean collector.
@@ -158,7 +159,7 @@ func New() Collector {
 func NewWith(
 	src source.Sources,
 ) Collector {
-	return collector.Wire(&Metadata{darwin: collector.IsDarwin(src)}, src)
+	return collector.Wire(&Metadata{}, src)
 }
 
 // client is the metadata client of c, which reads through c.HTTP.
@@ -190,7 +191,7 @@ func (c *Metadata) Collect(
 	ctx context.Context,
 	prior collector.PriorResults,
 ) (any, error) {
-	if c.darwin || !onDigitalOcean(prior) {
+	if !onDigitalOcean(prior, c.Family) {
 		return nil, ctx.Err()
 	}
 	var r raw
@@ -204,18 +205,20 @@ func (c *Metadata) Collect(
 }
 
 // onDigitalOcean checks the dmi collector's bios.vendor field for
-// "DigitalOcean". Fails open (tries the HTTP call) when dmi wasn't
-// run, because the endpoint probe itself is a valid detection fallback.
+// "DigitalOcean". With no dmi fact it tries the HTTP call, because the
+// endpoint probe itself is a valid detection fallback, except on macOS.
 func onDigitalOcean(
 	prior collector.PriorResults,
+	fam string,
 ) bool {
 	info, ok := collector.GetDep[*dmi.Info](prior, "dmi")
-	// When dmi did not run, as when a caller asked for this collector
-	// alone, only the metadata service can tell. A host whose DMI has no
+	// With no dmi fact, as when a caller asked for this collector alone,
+	// only the metadata service can tell, except on macOS, which has no
+	// DigitalOcean instances (ProbeWithoutDMI). A host whose DMI has no
 	// BIOS table, such as a container or a host with no
 	// /sys/class/dmi, is not this cloud, so it is not probed.
 	if !ok {
-		return true
+		return cloudmetadata.ProbeWithoutDMI(fam)
 	}
 	if info == nil || info.BIOS == nil {
 		return false

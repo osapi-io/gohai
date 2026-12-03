@@ -187,6 +187,10 @@ type Metadata struct {
 	// HTTP is the transport of the metadata reads. A nil HTTP is the
 	// shared transport.
 	HTTP http.RoundTripper
+	// Family is the host's family, which NewWith sets. Scaleway has no
+	// macOS instances, so with no dmi fact on macOS the collector does not
+	// ask the metadata service.
+	Family string
 	// FS is the filesystem that /proc/cmdline is read from.
 	FS avfs.VFS
 }
@@ -243,7 +247,7 @@ func (c *Metadata) Collect(
 	ctx context.Context,
 	prior collector.PriorResults,
 ) (any, error) {
-	if !onScaleway(c.FS, prior) {
+	if !onScaleway(c.FS, prior, c.Family) {
 		return nil, ctx.Err()
 	}
 	body, err := c.client().Get(ctx, metadataPath)
@@ -267,15 +271,20 @@ func (c *Metadata) Collect(
 // onScaleway reports whether the host is a Scaleway instance: its DMI
 // sys_vendor is Scaleway, as on instances that boot through UEFI or GRUB,
 // or /proc/cmdline has Scaleway's signature, as Ohai's has_scaleway_cmdline?
-// checks, from the old bootscript boot.
+// checks, from the old bootscript boot. With no dmi fact on macOS, which
+// has no Scaleway instances, it is not (ProbeWithoutDMI).
 func onScaleway(
 	fs avfs.VFS,
 	prior collector.PriorResults,
+	fam string,
 ) bool {
-	if info, ok := collector.GetDep[*dmi.Info](prior, "dmi"); ok && info != nil &&
-		info.Product != nil &&
+	info, ok := collector.GetDep[*dmi.Info](prior, "dmi")
+	if ok && info != nil && info.Product != nil &&
 		strings.Contains(strings.ToLower(info.Product.VendorName), cmdlineSignature) {
 		return true
+	}
+	if !ok && !cloudmetadata.ProbeWithoutDMI(fam) {
+		return false
 	}
 	b, err := fs.ReadFile(procCmdlinePath)
 	if err != nil {

@@ -288,6 +288,10 @@ type Metadata struct {
 	// HTTP is the transport of the metadata reads. A nil HTTP is the
 	// shared transport.
 	HTTP http.RoundTripper
+	// Family is the host's family, which NewWith sets. Oracle Cloud has no
+	// macOS instances, so with no dmi fact on macOS the collector does not
+	// ask the metadata service.
+	Family string
 }
 
 // Collector is the public interface of the oci collector.
@@ -346,7 +350,7 @@ func (c *Metadata) Collect(
 	ctx context.Context,
 	prior collector.PriorResults,
 ) (any, error) {
-	if !onOCI(prior) {
+	if !onOCI(prior, c.Family) {
 		return nil, ctx.Err()
 	}
 
@@ -411,17 +415,19 @@ func (c *Metadata) document(
 }
 
 // onOCI checks the dmi collector's chassis.asset_tag for the
-// "OracleCloud.com" signature. Fails open when dmi wasn't run.
+// "OracleCloud.com" signature. Fails open when dmi has no fact, except on macOS.
 func onOCI(
 	prior collector.PriorResults,
+	fam string,
 ) bool {
 	info, ok := collector.GetDep[*dmi.Info](prior, "dmi")
-	// When dmi did not run, as when a caller asked for this collector
-	// alone, only the metadata service can tell. A host whose DMI has no
+	// With no dmi fact, as when a caller asked for this collector alone,
+	// only the metadata service can tell, except on macOS, which has no
+	// OCI instances (ProbeWithoutDMI). A host whose DMI has no
 	// such table, such as a container or a host with no
 	// /sys/class/dmi, is not this cloud, so it is not probed.
 	if !ok {
-		return true
+		return cloudmetadata.ProbeWithoutDMI(fam)
 	}
 	if info == nil || info.Chassis == nil {
 		return false

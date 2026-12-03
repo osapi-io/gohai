@@ -21,6 +21,7 @@
 package openstack_test
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -145,6 +146,7 @@ func canned(
 func (s *OpenStackPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name        string
+		family      string // the host's family; zero is debian
 		prior       collector.PriorResults
 		tree        map[string]string
 		novaBody    string
@@ -158,6 +160,18 @@ func (s *OpenStackPublicTestSuite) TestCollect() {
 		noFS         bool
 		validateFunc func(any, bool, error)
 	}{
+		{
+			name:     "macOS with no dmi fact is not OpenStack: no request",
+			family:   family.Darwin,
+			prior:    collector.PriorResults{},
+			tree:     metadataTree,
+			novaBody: novaDoc,
+			validateFunc: func(out any, httpCalled bool, err error) {
+				s.Require().NoError(err)
+				s.False(httpCalled)
+				s.Exactly(nil, out)
+			},
+		},
 		{
 			name:     "happy path combines EC2-mirror walk + Nova doc + openstack provider",
 			tree:     metadataTree,
@@ -541,8 +555,9 @@ func (s *OpenStackPublicTestSuite) TestCollect() {
 			}
 
 			c := openstack.NewWith(source.Sources{
-				FS:   sourcetest.FS(s.T(), files),
-				HTTP: sourcetest.Server(srv.URL),
+				FS:     sourcetest.FS(s.T(), files),
+				HTTP:   sourcetest.Server(srv.URL),
+				Family: cmp.Or(tt.family, family.Debian),
 			})
 			if tt.noFS {
 				c = &openstack.Metadata{HTTP: sourcetest.Server(srv.URL)}

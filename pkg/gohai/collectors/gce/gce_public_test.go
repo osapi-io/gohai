@@ -309,9 +309,10 @@ func (s *GCEPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:   "macOS is not GCE: no request",
+			name:   "macOS with no dmi fact is not GCE: no request",
 			meta:   &metadata{status: http.StatusOK, body: cannedResponse},
 			family: "darwin",
+			prior:  collector.PriorResults{},
 			validateFunc: func(out any, err error, m *metadata) {
 				s.Require().NoError(err)
 				s.Exactly(nil, out)

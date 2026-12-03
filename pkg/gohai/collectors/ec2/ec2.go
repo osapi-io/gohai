@@ -299,8 +299,6 @@ type Metadata struct {
 	// Timeout is the longest that one collection runs, over all of its
 	// requests. Zero is WalkTimeout.
 	Timeout time.Duration
-	// darwin is true on macOS, where dmi has no tables.
-	darwin bool
 }
 
 // Collector is the public interface of the ec2 collector.
@@ -319,7 +317,7 @@ func New() Collector {
 func NewWith(
 	src source.Sources,
 ) Collector {
-	return collector.Wire(&Metadata{darwin: collector.IsDarwin(src)}, src)
+	return collector.Wire(&Metadata{}, src)
 }
 
 // client is the metadata client of c, which reads through c.HTTP.
@@ -358,7 +356,7 @@ func (c *Metadata) Collect(
 	ctx context.Context,
 	prior collector.PriorResults,
 ) (any, error) {
-	if !onEC2(c.FS, prior, c.darwin) {
+	if !onEC2(c.FS, prior) {
 		return nil, ctx.Err()
 	}
 	parent := ctx
@@ -522,20 +520,17 @@ func fetchPublicKeys(
 //   - dmi.BIOS.Ver contains "amazon" (has_ec2_xen_dmi?)
 //   - /sys/hypervisor/uuid starts with "ec2" (has_ec2_xen_uuid?)
 //
-// Any match → detected. Falls open when dmi isn't in prior, because the
-// HTTP probe will still error-out on non-EC2 hosts. On macOS, dmi has
-// no tables, so only the metadata service can tell an EC2 Mac
-// instance, and the collector probes it.
+// Any match → detected. With no dmi fact it falls open, because the
+// HTTP probe will still error-out on non-EC2 hosts. That holds on
+// macOS too, where dmi has no fact: only the metadata service can tell
+// an EC2 Mac instance, so the collector probes it. It does not use
+// ProbeWithoutDMI, which is for clouds with no macOS instances.
 func onEC2(
 	fs avfs.VFS,
 	prior collector.PriorResults,
-	darwin bool,
 ) bool {
 	info, ok := collector.GetDep[*dmi.Info](prior, "dmi")
 	if !ok || info == nil {
-		return true
-	}
-	if darwin && info.BIOS == nil {
 		return true
 	}
 	if info.BIOS != nil {

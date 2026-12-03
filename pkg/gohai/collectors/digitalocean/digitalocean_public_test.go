@@ -156,8 +156,9 @@ func (s *DigitalOceanPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "macOS is not DO: no request",
+			name:    "macOS with no dmi fact is not DO: no request",
 			family:  "darwin",
+			prior:   collector.PriorResults{},
 			handler: func(http.ResponseWriter, *http.Request) {},
 			validateFunc: func(out any, httpCalled bool, err error) {
 				s.Require().NoError(err)

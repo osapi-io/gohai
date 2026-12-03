@@ -602,8 +602,8 @@ func (s *EC2PublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:   "macOS, where dmi has no tables, probes the metadata service",
-			prior:  collector.PriorResults{"dmi": &dmi.Info{}},
+			name:   "macOS, where dmi has no fact, probes the metadata service",
+			prior:  collector.PriorResults{},
 			family: family.Darwin,
 			opts:   (&serverOpts{}).withDefaults(),
 			validateFunc: func(out any, httpCalled bool) {

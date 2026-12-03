@@ -21,6 +21,7 @@
 package linode_test
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"os/exec"
@@ -99,6 +100,7 @@ func (s *LinodePublicTestSuite) TestNew() {
 func (s *LinodePublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
+		family       string // the host's family; zero is debian
 		files        map[string]string
 		prior        collector.PriorResults
 		ip           string // the output of ip -o -4 addr show
@@ -107,6 +109,18 @@ func (s *LinodePublicTestSuite) TestCollect() {
 		nilFS        bool
 		validateFunc func(any, error)
 	}{
+		{
+			name:   "macOS with no dmi fact is not a Linode",
+			family: family.Darwin,
+			files:  linodeApt,
+			prior: collector.PriorResults{
+				"hostname": &hostname.Info{FQDN: "myhost.members.linode.com"},
+			},
+			validateFunc: func(out any, err error) {
+				s.Require().NoError(err)
+				s.Exactly(nil, out)
+			},
+		},
 		{
 			name:  "with no Exec, a Linode has no addresses",
 			files: map[string]string{"/etc/apt/sources.list": ubuntuApt},
@@ -420,7 +434,7 @@ func (s *LinodePublicTestSuite) TestCollect() {
 			var c collector.Collector = linode.NewWith(source.Sources{
 				FS:     sourcetest.FS(s.T(), tt.files),
 				Exec:   m,
-				Family: family.Debian,
+				Family: cmp.Or(tt.family, family.Debian),
 			})
 			if tt.nilExec {
 				c = &linode.Host{FS: sourcetest.FS(s.T(), tt.files)}

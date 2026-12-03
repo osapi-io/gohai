@@ -64,6 +64,7 @@ var (
 	nowType      = reflect.TypeFor[func() time.Time]()
 	resolverType = reflect.TypeFor[source.Resolver]()
 	httpType     = reflect.TypeFor[http.RoundTripper]()
+	familyType   = reflect.TypeFor[string]()
 )
 
 // sourceFields are the exported fields of a collector variant that hold a
@@ -77,13 +78,15 @@ var sourceFields = []struct {
 	{"Now", nowType},
 	{"Resolver", resolverType},
 	{"HTTP", httpType},
+	{"Family", familyType},
 }
 
 // Wire gives the collector variant c the sources of src, and returns c. It
 // sets the exported fields of the variant that hold a source: FS (an
 // avfs.VFS), Exec (a source.Runner), Now (a func() time.Time), Resolver
-// (a source.Resolver) and HTTP (an http.RoundTripper). A field the variant
-// does not have is not set. A zero source in src is the real host's, except
+// (a source.Resolver), HTTP (an http.RoundTripper) and Family (a string,
+// the family that Family gives for src). A field the variant does not have
+// is not set. A zero source in src is the real host's, except
 // a zero HTTP, which stays nil: the cloud collectors' shared transport. A field with one of those names and a
 // different type is not set: CheckSources reports it, and Registry.Register
 // refuses the collector, so the collector cannot read the real host with
@@ -101,7 +104,7 @@ func Wire[C any](
 	s := v.Elem()
 	values := map[string]any{
 		"FS": src.FS, "Exec": src.Exec, "Now": src.Now, "Resolver": src.Resolver,
-		"HTTP": src.HTTP,
+		"HTTP": src.HTTP, "Family": src.Family,
 	}
 	for _, sf := range sourceFields {
 		f := s.FieldByName(sf.name)

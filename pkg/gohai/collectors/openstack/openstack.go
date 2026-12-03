@@ -160,6 +160,10 @@ type Metadata struct {
 	// HTTP is the transport of the metadata reads. A nil HTTP is the
 	// shared transport.
 	HTTP http.RoundTripper
+	// Family is the host's family, which NewWith sets. OpenStack has no
+	// macOS instances, so with no dmi fact on macOS the collector does not
+	// ask the metadata service.
+	Family string
 	// FS is the filesystem that /etc/passwd is read from.
 	FS avfs.VFS
 }
@@ -219,7 +223,7 @@ func (c *Metadata) Collect(
 	ctx context.Context,
 	prior collector.PriorResults,
 ) (any, error) {
-	if !onOpenStack(prior) {
+	if !onOpenStack(prior, c.Family) {
 		return nil, ctx.Err()
 	}
 
@@ -426,17 +430,19 @@ func strVal(
 }
 
 // onOpenStack checks the dmi collector's product.name for the
-// "OpenStack" substring. Fails open when dmi wasn't run.
+// "OpenStack" substring. Fails open when dmi has no fact, except on macOS.
 func onOpenStack(
 	prior collector.PriorResults,
+	fam string,
 ) bool {
 	info, ok := collector.GetDep[*dmi.Info](prior, "dmi")
-	// When dmi did not run, as when a caller asked for this collector
-	// alone, only the metadata service can tell. A host whose DMI has no
+	// With no dmi fact, as when a caller asked for this collector alone,
+	// only the metadata service can tell, except on macOS, which has no
+	// OpenStack instances (ProbeWithoutDMI). A host whose DMI has no
 	// such table, such as a container or a host with no
 	// /sys/class/dmi, is not this cloud, so it is not probed.
 	if !ok {
-		return true
+		return cloudmetadata.ProbeWithoutDMI(fam)
 	}
 	if info == nil || info.Product == nil {
 		return false

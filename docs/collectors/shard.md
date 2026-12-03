@@ -68,7 +68,7 @@ gohai collect --no-collector.shard   # disable
 
 `hostname`, `dmi`. The collector calculates the shard seed from
 `hostname.Info.MachineName` and from the DMI serial number and UUID in
-`dmi.Info`. On macOS, DMI is empty. There, the serial comes from
+`dmi.Info`. On macOS, `dmi` has no fact. There, the serial comes from
 `system_profiler SPHardwareDataType`, and the UUID is the IOPlatformUUID from
 `ioreg`.
 
