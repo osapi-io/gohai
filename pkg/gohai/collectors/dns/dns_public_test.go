@@ -48,22 +48,33 @@ func TestDNSPublicTestSuite(t *testing.T) {
 
 func (s *DNSPublicTestSuite) TestNew() {
 	tests := []struct {
-		name   string
-		family string
-		darwin bool
+		name         string
+		family       string
+		validateFunc func(dns.Collector)
 	}{
-		{name: "darwin dispatches to Darwin", family: "darwin", darwin: true},
-		{name: "debian dispatches to Linux", family: "debian"},
+		{
+			name:   "darwin dispatches to Darwin",
+			family: "darwin",
+			validateFunc: func(c dns.Collector) {
+				s.IsType(&dns.Darwin{}, c)
+			},
+		},
+		{
+			name:   "debian dispatches to Linux",
+			family: "debian",
+			validateFunc: func(c dns.Collector) {
+				s.IsType(&dns.Linux{}, c)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			c := dns.NewWith(source.Sources{Family: tt.family})
-			_, isDarwin := c.(*dns.Darwin)
-			s.Equal(tt.darwin, isDarwin)
 			s.Equal("dns", c.Name())
 			s.Equal(collector.CategoryNetwork, c.Category())
 			s.False(c.DefaultEnabled())
 			s.Nil(c.Dependencies())
+			tt.validateFunc(c)
 		})
 	}
 	s.NotNil(dns.New())

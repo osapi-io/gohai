@@ -144,8 +144,6 @@ type Collector interface {
 	collector.Collector
 }
 
-var _ Collector = (*Metadata)(nil)
-
 // New returns the digitalocean collector on the real host.
 func New() Collector {
 	return NewWith(source.Sources{})

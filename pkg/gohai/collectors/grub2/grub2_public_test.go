@@ -22,18 +22,15 @@ package grub2_test
 
 import (
 	"context"
-	"io/fs"
-	"path"
 	"strings"
 	"testing"
 
 	"github.com/avfs/avfs"
-	"github.com/avfs/avfs/vfs/memfs"
-	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/internal/collector"
 	"github.com/osapi-io/gohai/internal/platform"
+	"github.com/osapi-io/gohai/internal/sourcetest"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/grub2"
 )
 
@@ -41,20 +38,6 @@ var (
 	_ collector.Collector = (*grub2.Linux)(nil)
 	_ collector.Collector = (*grub2.Darwin)(nil)
 )
-
-// fsWith builds a memfs with the given path→content entries.
-func fsWith(
-	t require.TestingT,
-	files map[string]string,
-) avfs.VFS {
-	f := memfs.New()
-	for p, content := range files {
-		dir := path.Dir(p)
-		require.NoError(t, f.MkdirAll(dir, 0o755))
-		require.NoError(t, f.WriteFile(p, []byte(content), fs.FileMode(0o644)))
-	}
-	return f
-}
 
 // grubenv is a representative GRUB2 environment block.
 const grubenv = `# GRUB Environment Block
@@ -145,7 +128,7 @@ func (s *Grub2PublicTestSuite) TestCollect() {
 		{
 			name:    "darwin: unsupported",
 			variant: "darwin",
-			setupFS: func() avfs.VFS { return memfs.New() },
+			setupFS: func() avfs.VFS { return sourcetest.FS(s.T(), nil) },
 			validateFunc: func(got any, err error) {
 				s.Require().ErrorIs(err, collector.ErrUnsupported)
 				s.Exactly(nil, got)
@@ -154,7 +137,7 @@ func (s *Grub2PublicTestSuite) TestCollect() {
 		{
 			name:    "linux: no grubenv on any path gives no fact",
 			variant: "linux",
-			setupFS: func() avfs.VFS { return memfs.New() },
+			setupFS: func() avfs.VFS { return sourcetest.FS(s.T(), nil) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 
@@ -165,7 +148,7 @@ func (s *Grub2PublicTestSuite) TestCollect() {
 			name:    "linux: a grubenv that cannot be read is an error",
 			variant: "linux",
 			setupFS: func() avfs.VFS {
-				return fsWith(s.T(), map[string]string{
+				return sourcetest.FS(s.T(), map[string]string{
 					"/boot/grub2/grubenv/x": "",
 					"/boot/grub/grubenv":    "from=grub\n",
 				})
@@ -179,7 +162,7 @@ func (s *Grub2PublicTestSuite) TestCollect() {
 			name:    "linux: grubenv at /boot/grub2/grubenv",
 			variant: "linux",
 			setupFS: func() avfs.VFS {
-				return fsWith(s.T(), map[string]string{
+				return sourcetest.FS(s.T(), map[string]string{
 					"/boot/grub2/grubenv": grubenv,
 				})
 			},
@@ -200,7 +183,7 @@ func (s *Grub2PublicTestSuite) TestCollect() {
 			name:    "linux: grubenv at /boot/grub/grubenv (Debian path)",
 			variant: "linux",
 			setupFS: func() avfs.VFS {
-				return fsWith(s.T(), map[string]string{
+				return sourcetest.FS(s.T(), map[string]string{
 					"/boot/grub/grubenv": "# GRUB Environment Block\nsaved_entry=ubuntu\n",
 				})
 			},
@@ -218,7 +201,7 @@ func (s *Grub2PublicTestSuite) TestCollect() {
 			name:    "linux: grub2 path takes priority over grub path",
 			variant: "linux",
 			setupFS: func() avfs.VFS {
-				return fsWith(s.T(), map[string]string{
+				return sourcetest.FS(s.T(), map[string]string{
 					"/boot/grub2/grubenv": "from=grub2\n",
 					"/boot/grub/grubenv":  "from=grub\n",
 				})
@@ -235,7 +218,7 @@ func (s *Grub2PublicTestSuite) TestCollect() {
 			name:    "linux: empty grubenv file",
 			variant: "linux",
 			setupFS: func() avfs.VFS {
-				return fsWith(s.T(), map[string]string{
+				return sourcetest.FS(s.T(), map[string]string{
 					"/boot/grub2/grubenv": "",
 				})
 			},
@@ -251,7 +234,7 @@ func (s *Grub2PublicTestSuite) TestCollect() {
 			name:    "linux: lines without equals sign are skipped",
 			variant: "linux",
 			setupFS: func() avfs.VFS {
-				return fsWith(s.T(), map[string]string{
+				return sourcetest.FS(s.T(), map[string]string{
 					"/boot/grub2/grubenv": "# comment\nno_equals_here\nkey=value\n",
 				})
 			},
@@ -267,7 +250,7 @@ func (s *Grub2PublicTestSuite) TestCollect() {
 			name:    "linux: a line with an empty key is skipped",
 			variant: "linux",
 			setupFS: func() avfs.VFS {
-				return fsWith(s.T(), map[string]string{
+				return sourcetest.FS(s.T(), map[string]string{
 					"/boot/grub2/grubenv": "=orphan\nkey=value\n",
 				})
 			},
@@ -283,7 +266,7 @@ func (s *Grub2PublicTestSuite) TestCollect() {
 			name:    "linux: a line after one over 64 KiB is still read",
 			variant: "linux",
 			setupFS: func() avfs.VFS {
-				return fsWith(s.T(), map[string]string{
+				return sourcetest.FS(s.T(), map[string]string{
 					"/boot/grub2/grubenv": "long=" + strings.Repeat("x", 70_000) + "\nkey=value\n",
 				})
 			},

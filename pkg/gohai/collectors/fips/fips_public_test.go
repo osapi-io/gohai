@@ -23,12 +23,9 @@ package fips_test
 import (
 	"context"
 	"errors"
-	"io/fs"
-	"path/filepath"
 	"testing"
 
 	"github.com/avfs/avfs"
-	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/internal/collector"
@@ -48,18 +45,6 @@ type FIPSPublicTestSuite struct {
 
 func TestFIPSPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(FIPSPublicTestSuite))
-}
-
-// newFipsFS builds a memfs with the given path→contents mapping.
-func newFipsFS(
-	contents map[string]string,
-) avfs.VFS {
-	f := memfs.New()
-	for path, body := range contents {
-		_ = f.MkdirAll(filepath.Dir(path), 0o755)
-		_ = f.WriteFile(path, []byte(body), fs.FileMode(0o644))
-	}
-	return f
 }
 
 func (s *FIPSPublicTestSuite) TestNew() {
@@ -136,7 +121,10 @@ func (s *FIPSPublicTestSuite) TestCollect() {
 			name:    "linux: kernel enabled, no crypto-policies",
 			variant: "linux",
 			setupFS: func() avfs.VFS {
-				return newFipsFS(map[string]string{"/proc/sys/crypto/fips_enabled": "1\n"})
+				return sourcetest.FS(
+					s.T(),
+					map[string]string{"/proc/sys/crypto/fips_enabled": "1\n"},
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -150,7 +138,7 @@ func (s *FIPSPublicTestSuite) TestCollect() {
 			name:    "linux: kernel enabled + FIPS policy effective",
 			variant: "linux",
 			setupFS: func() avfs.VFS {
-				return newFipsFS(map[string]string{
+				return sourcetest.FS(s.T(), map[string]string{
 					"/proc/sys/crypto/fips_enabled": "1\n",
 					"/etc/crypto-policies/config":   "FIPS\n",
 				})
@@ -169,7 +157,7 @@ func (s *FIPSPublicTestSuite) TestCollect() {
 			name:    "linux: kernel enabled + FIPS subpolicy",
 			variant: "linux",
 			setupFS: func() avfs.VFS {
-				return newFipsFS(map[string]string{
+				return sourcetest.FS(s.T(), map[string]string{
 					"/proc/sys/crypto/fips_enabled": "1\n",
 					"/etc/crypto-policies/config":   "FIPS:OSPP\n",
 				})
@@ -188,7 +176,7 @@ func (s *FIPSPublicTestSuite) TestCollect() {
 			name:    "linux: kernel enabled, policy toggled to DEFAULT (drift)",
 			variant: "linux",
 			setupFS: func() avfs.VFS {
-				return newFipsFS(map[string]string{
+				return sourcetest.FS(s.T(), map[string]string{
 					"/proc/sys/crypto/fips_enabled": "1\n",
 					"/etc/crypto-policies/config":   "DEFAULT\n",
 				})
@@ -207,7 +195,7 @@ func (s *FIPSPublicTestSuite) TestCollect() {
 			name:    "linux: policy with comments and blanks",
 			variant: "linux",
 			setupFS: func() avfs.VFS {
-				return newFipsFS(map[string]string{
+				return sourcetest.FS(s.T(), map[string]string{
 					"/proc/sys/crypto/fips_enabled": "1\n",
 					"/etc/crypto-policies/config":   "# set by update-crypto-policies\n\nFIPS\n",
 				})
@@ -226,7 +214,7 @@ func (s *FIPSPublicTestSuite) TestCollect() {
 			name:    "linux: policy file comments only → no policy",
 			variant: "linux",
 			setupFS: func() avfs.VFS {
-				return newFipsFS(map[string]string{
+				return sourcetest.FS(s.T(), map[string]string{
 					"/proc/sys/crypto/fips_enabled": "1\n",
 					"/etc/crypto-policies/config":   "# comment\n",
 				})
@@ -243,7 +231,10 @@ func (s *FIPSPublicTestSuite) TestCollect() {
 			name:    "linux: kernel disabled",
 			variant: "linux",
 			setupFS: func() avfs.VFS {
-				return newFipsFS(map[string]string{"/proc/sys/crypto/fips_enabled": "0\n"})
+				return sourcetest.FS(
+					s.T(),
+					map[string]string{"/proc/sys/crypto/fips_enabled": "0\n"},
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -256,7 +247,7 @@ func (s *FIPSPublicTestSuite) TestCollect() {
 		{
 			name:    "linux: kernel file missing → disabled",
 			variant: "linux",
-			setupFS: func() avfs.VFS { return memfs.New() },
+			setupFS: func() avfs.VFS { return sourcetest.FS(s.T(), nil) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*fips.Info)
@@ -270,7 +261,7 @@ func (s *FIPSPublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupFS: func() avfs.VFS {
 				return sourcetest.ReadError(
-					memfs.New(),
+					sourcetest.FS(s.T(), nil),
 					errors.New("permission denied"),
 					"/proc/sys/crypto/fips_enabled",
 				)
@@ -283,7 +274,10 @@ func (s *FIPSPublicTestSuite) TestCollect() {
 			name:    "linux: a policy file that cannot be read is an error",
 			variant: "linux",
 			setupFS: func() avfs.VFS {
-				base := newFipsFS(map[string]string{"/proc/sys/crypto/fips_enabled": "1\n"})
+				base := sourcetest.FS(
+					s.T(),
+					map[string]string{"/proc/sys/crypto/fips_enabled": "1\n"},
+				)
 				return sourcetest.ReadError(
 					base,
 					errors.New("permission denied"),

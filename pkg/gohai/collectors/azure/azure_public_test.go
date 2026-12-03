@@ -39,6 +39,8 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
+var _ collector.Collector = (*azure.Metadata)(nil)
+
 const cannedResponse = `{
   "compute": {
     "vmId": "abcd-1234",

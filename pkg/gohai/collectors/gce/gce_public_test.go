@@ -38,6 +38,8 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
+var _ collector.Collector = (*gce.Metadata)(nil)
+
 // gcePrior builds a PriorResults containing a dmi.Info whose product
 // name matches GCE. That is the gate the collector's Collect runs before
 // hitting the metadata endpoint.

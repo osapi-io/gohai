@@ -32,8 +32,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/avfs/avfs"
-	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/internal/cloudmetadata"
@@ -44,6 +42,8 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
+
+var _ collector.Collector = (*ec2.Metadata)(nil)
 
 func ec2Prior() collector.PriorResults {
 	return collector.PriorResults{
@@ -138,19 +138,6 @@ type EC2PublicTestSuite struct {
 
 func TestEC2PublicTestSuite(t *testing.T) {
 	suite.Run(t, new(EC2PublicTestSuite))
-}
-
-// hostFS is a fake host's filesystem, with /sys/hypervisor/uuid holding
-// content, or no such file when content is "".
-func (s *EC2PublicTestSuite) hostFS(
-	content string,
-) avfs.VFS {
-	fs := memfs.New()
-	if content != "" {
-		s.Require().NoError(fs.MkdirAll("/sys/hypervisor", 0o755))
-		s.Require().NoError(fs.WriteFile("/sys/hypervisor/uuid", []byte(content), 0o644))
-	}
-	return fs
 }
 
 // server wires a handler that implements EC2's IMDS behavior:
@@ -313,8 +300,8 @@ func (s *EC2PublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
 		prior        collector.PriorResults
-		hypervisor   string // content for /sys/hypervisor/uuid; "" = don't write
-		family       string // the host's family; "" is Linux
+		files        map[string]string // the host's files, such as /sys/hypervisor/uuid
+		family       string            // the host's family; "" is Linux
 		opts         *serverOpts
 		handler      http.HandlerFunc // overrides opts-based handler when set
 		closed       bool
@@ -557,8 +544,8 @@ func (s *EC2PublicTestSuite) TestCollect() {
 			prior: collector.PriorResults{
 				"dmi": &dmi.Info{BIOS: &dmi.BIOS{Manufacturer: "Xen"}},
 			},
-			hypervisor: "ec2-abc-def",
-			opts:       (&serverOpts{}).withDefaults(),
+			files: map[string]string{"/sys/hypervisor/uuid": "ec2-abc-def"},
+			opts:  (&serverOpts{}).withDefaults(),
 			validateFunc: func(out any, _ bool) {
 				info, ok := out.(*ec2.Info)
 				s.Require().True(ok)
@@ -571,8 +558,8 @@ func (s *EC2PublicTestSuite) TestCollect() {
 			prior: collector.PriorResults{
 				"dmi": &dmi.Info{BIOS: &dmi.BIOS{Manufacturer: "Xen"}},
 			},
-			hypervisor: "kvm-12345",
-			opts:       (&serverOpts{}).withDefaults(),
+			files: map[string]string{"/sys/hypervisor/uuid": "kvm-12345"},
+			opts:  (&serverOpts{}).withDefaults(),
 			validateFunc: func(out any, httpCalled bool) {
 				s.False(httpCalled)
 				s.Exactly(nil, out)
@@ -604,8 +591,8 @@ func (s *EC2PublicTestSuite) TestCollect() {
 			prior: collector.PriorResults{
 				"dmi": &dmi.Info{},
 			},
-			hypervisor: "ec2-abc",
-			opts:       (&serverOpts{}).withDefaults(),
+			files: map[string]string{"/sys/hypervisor/uuid": "ec2-abc"},
+			opts:  (&serverOpts{}).withDefaults(),
 			validateFunc: func(out any, _ bool) {
 				info, ok := out.(*ec2.Info)
 				s.Require().True(ok)
@@ -893,7 +880,7 @@ func (s *EC2PublicTestSuite) TestCollect() {
 
 			c := ec2.NewWith(source.Sources{
 				HTTP:   sourcetest.Server(srv.URL),
-				FS:     s.hostFS(tt.hypervisor),
+				FS:     sourcetest.FS(s.T(), tt.files),
 				Family: tt.family,
 			})
 
