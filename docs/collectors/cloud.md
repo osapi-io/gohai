@@ -90,7 +90,7 @@ func main() {
         // facts.EC2 is guaranteed non-nil here
         fmt.Println("AWS account", facts.EC2.AccountID,
             "region", facts.EC2.Region,
-            "profile", facts.EC2.IAMInfo.InstanceProfileArn)
+            "profile", facts.EC2.IAMInfo.InstanceProfileARN)
     case gohai.CloudGCE:
         fmt.Println("GCE project", facts.GCE.ProjectID,
             "zone", facts.GCE.Zone)

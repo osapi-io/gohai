@@ -89,7 +89,7 @@ func (l *Linux) Collect(
 			WriteCount: n(7),
 			WriteBytes: n(9) * sectorSize,
 			WriteTime:  n(10),
-			IoTime:     n(12),
+			IOTime:     n(12),
 		})
 	}
 

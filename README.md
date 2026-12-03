@@ -229,7 +229,7 @@ if cloud == nil { return } // not on a supported cloud
 
 switch cloud.Name {
 case gohai.CloudAWS:
-    fmt.Println(facts.EC2.Region, facts.EC2.IAMInfo.InstanceProfileArn)
+    fmt.Println(facts.EC2.Region, facts.EC2.IAMInfo.InstanceProfileARN)
 case gohai.CloudGCE:
     fmt.Println(facts.GCE.ProjectID, facts.GCE.Zone)
 }

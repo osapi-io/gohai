@@ -29,6 +29,66 @@ linters:
           msg: use pattern.New or handle the error; a Must helper panics
         - pattern: ^Must[A-Z].*$
           msg: return an error; a Must helper panics
+    staticcheck:
+      # The default set, and ST1003, which checks the case of an initialism
+      # in a name. The initialisms are staticcheck's default list, which
+      # golangci-lint can not inherit, and ARN, IO, LUN, NUMA and TPM, which
+      # the facts of gohai have.
+      checks:
+        - all
+        - -ST1000
+        - -ST1016
+        - -ST1020
+        - -ST1021
+        - -ST1022
+      initialisms:
+        - ACL
+        - AMQP
+        - API
+        - ARN
+        - ASCII
+        - CPU
+        - CSS
+        - DB
+        - DNS
+        - EOF
+        - GID
+        - GUID
+        - HTML
+        - HTTP
+        - HTTPS
+        - ID
+        - IO
+        - IP
+        - JSON
+        - LUN
+        - NUMA
+        - QPS
+        - RAM
+        - RPC
+        - RTP
+        - SIP
+        - SLA
+        - SMTP
+        - SQL
+        - SSH
+        - TCP
+        - TLS
+        - TPM
+        - TS
+        - TTL
+        - UDP
+        - UI
+        - UID
+        - URI
+        - URL
+        - UTF8
+        - UUID
+        - VM
+        - XML
+        - XMPP
+        - XSRF
+        - XSS
     revive:
       # Named rules, not the whole set: these are conventions Go itself
       # has an opinion about. Rules that report a threshold are left out.

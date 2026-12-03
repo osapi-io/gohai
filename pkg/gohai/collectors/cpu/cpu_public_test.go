@@ -416,7 +416,7 @@ func (s *CPUPublicTestSuite) TestCollect() {
 				s.Require().True(ok)
 				s.Nil(i.Vulnerabilities)
 				s.Nil(i.Caches)
-				s.Nil(i.NumaNodes)
+				s.Nil(i.NUMANodes)
 				s.Equal(16, i.Count)
 				s.Equal(8, i.Cores)
 				s.Equal(1, i.Sockets)
@@ -562,9 +562,9 @@ NUMA node0 CPU(s):   0-15
 				s.Equal("128 KiB", i.Caches.L2i)
 				s.Equal("25 MiB", i.Caches.L3)
 				s.Equal("128 MiB", i.Caches.L4)
-				s.Require().NotNil(i.NumaNodes)
-				s.Equal([]int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}, i.NumaNodes[0])
-				s.Equal(2, i.NumaNodesCount)
+				s.Require().NotNil(i.NUMANodes)
+				s.Equal([]int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}, i.NUMANodes[0])
+				s.Equal(2, i.NUMANodesCount)
 				s.Equal(16, i.Online)
 				s.Equal(16, i.Offline)
 				s.Equal("Dell Inc.", i.BIOSVendorID)
@@ -681,7 +681,7 @@ Socket(s):           2
 				i, ok := got.(*cpu.Info)
 				s.Require().True(ok)
 				s.Nil(i.Caches)
-				s.Nil(i.NumaNodes)
+				s.Nil(i.NUMANodes)
 				s.Equal(16, i.Count)
 			},
 		},
@@ -699,7 +699,7 @@ NUMA node0 CPU(s):   0-3,8,10-11
 				s.Require().NoError(err)
 				i, ok := got.(*cpu.Info)
 				s.Require().True(ok)
-				s.Equal([]int{0, 1, 2, 3, 8, 10, 11}, i.NumaNodes[0])
+				s.Equal([]int{0, 1, 2, 3, 8, 10, 11}, i.NUMANodes[0])
 			},
 		},
 		{
@@ -716,7 +716,7 @@ NUMA node0 CPU(s):   bad-data,x-y
 				s.Require().NoError(err)
 				i, ok := got.(*cpu.Info)
 				s.Require().True(ok)
-				s.Nil(i.NumaNodes)
+				s.Nil(i.NUMANodes)
 			},
 		},
 		{
@@ -733,7 +733,7 @@ NUMA node0 CPU(s):   5-2
 				s.Require().NoError(err)
 				i, ok := got.(*cpu.Info)
 				s.Require().True(ok)
-				s.Nil(i.NumaNodes)
+				s.Nil(i.NUMANodes)
 			},
 		},
 		{
@@ -876,7 +876,7 @@ NUMA node0 CPU(s):   0,,3
 				s.Require().NoError(err)
 				i, ok := got.(*cpu.Info)
 				s.Require().True(ok)
-				s.Equal([]int{0, 3}, i.NumaNodes[0])
+				s.Equal([]int{0, 3}, i.NUMANodes[0])
 			},
 		},
 		{
@@ -893,7 +893,7 @@ NUMA node0 CPU(s):   abc
 				s.Require().NoError(err)
 				i, ok := got.(*cpu.Info)
 				s.Require().True(ok)
-				s.Nil(i.NumaNodes)
+				s.Nil(i.NUMANodes)
 			},
 		},
 		{
@@ -910,7 +910,7 @@ NUMA node0 CPU(s):   ,,,
 				s.Require().NoError(err)
 				i, ok := got.(*cpu.Info)
 				s.Require().True(ok)
-				s.Nil(i.NumaNodes)
+				s.Nil(i.NUMANodes)
 			},
 		},
 		{

@@ -31,15 +31,15 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 )
 
-type DmiPublicTestSuite struct {
+type DMIPublicTestSuite struct {
 	suite.Suite
 }
 
-func TestDmiPublicTestSuite(t *testing.T) {
-	suite.Run(t, new(DmiPublicTestSuite))
+func TestDMIPublicTestSuite(t *testing.T) {
+	suite.Run(t, new(DMIPublicTestSuite))
 }
 
-func (s *DmiPublicTestSuite) TestNew() {
+func (s *DMIPublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
 		detect       string
@@ -79,7 +79,7 @@ func (s *DmiPublicTestSuite) TestNew() {
 	}
 }
 
-func (s *DmiPublicTestSuite) TestCollect() {
+func (s *DMIPublicTestSuite) TestCollect() {
 	dmiFiles := map[string]string{
 		"/sys/class/dmi/id/bios_vendor":       "LENOVO\n",
 		"/sys/class/dmi/id/bios_version":      "N2VET36W\n",

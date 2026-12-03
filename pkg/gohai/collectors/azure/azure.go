@@ -189,7 +189,7 @@ type Disk struct {
 	CreateOption      string       `json:"create_option,omitempty"`
 	WriteAccelEnabled string       `json:"write_accelerator_enabled,omitempty"`
 	ManagedDisk       *ManagedDisk `json:"managed_disk,omitempty"`
-	Lun               int          `json:"lun,omitempty"` // data disks only
+	LUN               int          `json:"lun,omitempty"` // data disks only
 }
 
 // ManagedDisk is the storage tier for a managed disk.
@@ -207,7 +207,7 @@ type Tag struct {
 // SecurityProfile carries the VM's security posture flags.
 type SecurityProfile struct {
 	SecureBootEnabled string `json:"secure_boot_enabled,omitempty"`
-	VirtualTpmEnabled string `json:"virtual_tpm_enabled,omitempty"`
+	VirtualTPMEnabled string `json:"virtual_tpm_enabled,omitempty"`
 	EncryptionAtHost  string `json:"encryption_at_host,omitempty"`
 }
 
@@ -344,7 +344,7 @@ type rawExtendedLocation struct {
 
 type rawSecurityProfile struct {
 	SecureBootEnabled string `json:"secureBootEnabled"`
-	VirtualTpmEnabled string `json:"virtualTpmEnabled"`
+	VirtualTPMEnabled string `json:"virtualTpmEnabled"`
 	EncryptionAtHost  string `json:"encryptionAtHost"`
 }
 
@@ -360,7 +360,7 @@ type rawDisk struct {
 	CreateOption      string          `json:"createOption"`
 	WriteAccelEnabled string          `json:"writeAcceleratorEnabled"`
 	ManagedDisk       *rawManagedDisk `json:"managedDisk"`
-	Lun               int             `json:"lun"`
+	LUN               int             `json:"lun"`
 }
 
 type rawManagedDisk struct {
@@ -669,7 +669,7 @@ func convertDisk(
 		Caching:           r.Caching,
 		CreateOption:      r.CreateOption,
 		WriteAccelEnabled: r.WriteAccelEnabled,
-		Lun:               r.Lun,
+		LUN:               r.LUN,
 	}
 	if r.ManagedDisk != nil {
 		md := ManagedDisk(*r.ManagedDisk)

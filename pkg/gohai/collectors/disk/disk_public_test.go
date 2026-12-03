@@ -140,11 +140,11 @@ func (s *DiskPublicTestSuite) TestCollect() {
 			want: &disk.Info{Devices: []disk.Device{
 				{
 					Name: "sda", ReadCount: 100, ReadBytes: 2000 * 512, ReadTime: 30,
-					WriteCount: 50, WriteBytes: 4000 * 512, WriteTime: 70, IoTime: 90,
+					WriteCount: 50, WriteBytes: 4000 * 512, WriteTime: 70, IOTime: 90,
 				},
 				{
 					Name: "sda1", ReadCount: 1, ReadBytes: 8 * 512, ReadTime: 1,
-					WriteCount: 2, WriteBytes: 16 * 512, WriteTime: 2, IoTime: 3,
+					WriteCount: 2, WriteBytes: 16 * 512, WriteTime: 2, IOTime: 3,
 				},
 			}},
 		},
@@ -165,7 +165,7 @@ func (s *DiskPublicTestSuite) TestCollect() {
 			runner:  sourcetest.Commands{Out: map[string]string{ioregLine: ioreg}},
 			want: &disk.Info{Devices: []disk.Device{{
 				Name: "disk0", ReadCount: 10, WriteCount: 20, ReadBytes: 4096, WriteBytes: 8192,
-				ReadTime: 3, WriteTime: 5, IoTime: 8,
+				ReadTime: 3, WriteTime: 5, IOTime: 8,
 			}}},
 		},
 		{

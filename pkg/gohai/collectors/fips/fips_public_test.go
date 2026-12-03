@@ -42,12 +42,12 @@ var (
 	_ collector.Collector = (*fips.Darwin)(nil)
 )
 
-type FipsPublicTestSuite struct {
+type FIPSPublicTestSuite struct {
 	suite.Suite
 }
 
-func TestFipsPublicTestSuite(t *testing.T) {
-	suite.Run(t, new(FipsPublicTestSuite))
+func TestFIPSPublicTestSuite(t *testing.T) {
+	suite.Run(t, new(FIPSPublicTestSuite))
 }
 
 // newFipsFS builds a memfs with the given path→contents mapping.
@@ -62,7 +62,7 @@ func newFipsFS(
 	return f
 }
 
-func (s *FipsPublicTestSuite) TestNew() {
+func (s *FIPSPublicTestSuite) TestNew() {
 	orig := platform.Detect
 	defer func() { platform.Detect = orig }()
 
@@ -125,7 +125,7 @@ func (s *FipsPublicTestSuite) TestNew() {
 	}
 }
 
-func (s *FipsPublicTestSuite) TestCollect() {
+func (s *FIPSPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
 		variant      string
