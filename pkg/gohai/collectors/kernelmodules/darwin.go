@@ -46,24 +46,23 @@ func NewDarwin() *Darwin {
 }
 
 // Collect returns the loaded kext map. With no Exec, or a host with no
-// kextstat, the map is empty. A kextstat that runs and fails is an error.
+// kextstat, it gives no fact. A kextstat that runs and fails is an error.
 func (d *Darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	info := &Info{}
 	if d.Exec == nil {
-		return info, nil
+		return nil, nil
 	}
 	out, err := d.Exec.Execute(ctx, "kextstat", "-k", "-l")
 	if collector.Absent(err) {
-		return info, nil
+		return nil, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("read kexts: %w", err)
 	}
-	info.Modules = parseKextstat(out)
-	return info, nil
+
+	return &Info{Modules: parseKextstat(out)}, nil
 }
 
 // kextstatLine matches `kextstat -k -l` fixed-width rows. Captures:

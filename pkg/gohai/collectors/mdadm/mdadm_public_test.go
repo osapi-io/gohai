@@ -487,15 +487,13 @@ func (s *MdadmPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: /proc/mdstat absent returns empty list",
+			name:    "linux: a missing /proc/mdstat gives no fact",
 			variant: "linux",
 			setupFS: func() avfs.VFS { return memfs.New() },
 			setupEx: func(_ *testing.T) *mocks.MockRunner { return nil },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
-				info, ok := got.(*mdadm.Info)
-				s.Require().True(ok)
-				s.Equal([]mdadm.Array{}, info.Arrays)
+				s.Exactly(nil, got)
 			},
 		},
 		{

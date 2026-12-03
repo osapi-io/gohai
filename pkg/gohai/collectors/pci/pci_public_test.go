@@ -170,8 +170,27 @@ func (s *PCIPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: no /sys/bus/pci",
+			name:    "linux: no /sys/bus/pci gives no fact",
 			variant: "linux",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Exactly(nil, got)
+			},
+		},
+		{
+			name:    "linux: a /sys/bus/pci/devices that can't be read is an error",
+			variant: "linux",
+			// A file at /sys/bus/pci makes the devices path unreadable.
+			files: map[string]string{"/sys/bus/pci": "x"},
+			validateFunc: func(got any, err error) {
+				s.ErrorContains(err, "read /sys/bus/pci/devices: ")
+				s.Exactly(nil, got)
+			},
+		},
+		{
+			name:    "linux: an empty /sys/bus/pci/devices gives no devices",
+			variant: "linux",
+			files:   map[string]string{"/sys/bus/pci/devices/.keep": ""},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				s.Equal(&pci.Info{Devices: map[string]pci.Device{}}, got)

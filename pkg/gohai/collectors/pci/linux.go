@@ -22,6 +22,7 @@ package pci
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	"github.com/avfs/avfs"
@@ -30,6 +31,9 @@ import (
 	"github.com/osapi-io/gohai/internal/collector"
 	"github.com/osapi-io/gohai/internal/pcidev"
 )
+
+// devicesDir is where Linux lists the PCI devices.
+const devicesDir = "/sys/bus/pci/devices"
 
 // Linux lists the PCI devices of /sys/bus/pci/devices through FS, and
 // names them from the host's pci.ids, which it also reads through FS.
@@ -44,11 +48,20 @@ func NewLinux() *Linux {
 	return &Linux{FS: osfs.NewWithNoIdm()}
 }
 
-// Collect returns the PCI Info, keyed by address.
+// Collect returns the PCI Info, keyed by address. A host with no
+// /sys/bus/pci/devices, such as a container or a machine with no PCI
+// bus, gives no fact.
 func (l *Linux) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
+	if _, err := l.FS.Stat(devicesDir); err != nil {
+		if collector.Absent(err) {
+			return nil, nil
+		}
+
+		return nil, fmt.Errorf("read %s: %w", devicesDir, err)
+	}
 	info := &Info{Devices: map[string]Device{}}
 	for _, d := range pcidev.List(l.FS, pcidev.LoadDB(l.FS)) {
 		entry := Device{
