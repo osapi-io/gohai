@@ -41,8 +41,10 @@ func NewDarwin() *Darwin {
 	return &Darwin{Exec: source.Commands()}
 }
 
-// Collect runs `sysctl -a` and returns parsed sysctl parameters.
-// Exec errors yield an empty Info, not an error.
+// Collect runs `sysctl -a` and returns parsed sysctl parameters. A host
+// with no sysctl gives an empty Info. A run that fails and prints part of
+// the table gives that part, and a run that fails and prints nothing is an
+// error.
 func (d *Darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,

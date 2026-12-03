@@ -35,9 +35,8 @@ import (
 )
 
 // Linux runs the full Ohai-parity detection cascade on Linux. Every
-// positive hit contributes to Info.Systems; the last positive hit
-// also sets Info.System / Info.Role for backward compat with
-// single-layer consumers.
+// positive hit contributes to Info.Systems. Info.System and Info.Role
+// are the last positive hit, the primary layer of the host.
 type Linux struct {
 	base
 

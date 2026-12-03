@@ -26,8 +26,8 @@ import (
 	"github.com/osapi-io/gohai/internal/collector"
 )
 
-// Darwin returns nil, because systemd-path is a Linux-only binary. Ohai's
-// plugin is linux-only.
+// Darwin is the macOS stub for the systemdpaths collector. systemd-path is a
+// Linux-only binary, and Ohai's plugin is linux-only.
 type Darwin struct {
 	base
 }
@@ -37,7 +37,7 @@ func NewDarwin() *Darwin {
 	return &Darwin{}
 }
 
-// Collect returns nil on Darwin.
+// Collect returns collector.ErrUnsupported.
 func (d *Darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,

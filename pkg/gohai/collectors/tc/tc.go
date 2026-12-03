@@ -19,7 +19,8 @@
 // DEALINGS IN THE SOFTWARE.
 
 // Package tc reports Linux traffic control (qdisc) configuration via
-// `tc -s qdisc show`. macOS does not have tc; Darwin returns nil.
+// `tc -s qdisc show`. macOS does not have tc, so on Darwin the
+// collector is unsupported.
 // Mirrors Ohai's linux/tc.rb methodology: parse per-interface qdisc
 // entries from the tc command output.
 package tc

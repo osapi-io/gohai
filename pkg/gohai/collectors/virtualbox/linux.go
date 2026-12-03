@@ -30,9 +30,7 @@ import (
 
 // Linux collects VirtualBox guest additions data on Linux hosts via
 // `VBoxControl guestproperty enumerate`. The command is only available when
-// VirtualBox Guest Additions are installed. If the command fails (not a
-// VirtualBox guest or Guest Additions not installed) Collect returns nil
-// with no error, as Ohai's rescue-based approach does.
+// VirtualBox Guest Additions are installed.
 type Linux struct {
 	base
 
@@ -45,8 +43,9 @@ func NewLinux() *Linux {
 }
 
 // Collect runs `VBoxControl guestproperty enumerate` and parses the output.
-// Returns nil (no error) when not running on a VirtualBox guest or when
-// Guest Additions are not installed.
+// A host with no VBoxControl, which is a host that is not a VirtualBox
+// guest or has no Guest Additions, gives no fact. Any other failure of the
+// command is an error.
 func (l *Linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,

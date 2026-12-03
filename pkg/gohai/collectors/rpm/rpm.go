@@ -19,7 +19,7 @@
 // DEALINGS IN THE SOFTWARE.
 
 // Package rpm reports RPM macro definitions from `rpm --showrc`. On
-// Darwin the collector returns nil gracefully. On Linux the collector
+// Darwin the collector is unsupported. On Linux the collector
 // shells out to `rpm --showrc`, locates the macro section between the
 // two `===...===` marker lines, and parses each macro definition, a
 // "-13: name<TAB>body" line with its continuation lines. The collector is

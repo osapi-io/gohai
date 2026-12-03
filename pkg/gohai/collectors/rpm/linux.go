@@ -42,9 +42,9 @@ func NewLinux() *Linux {
 }
 
 // Collect runs `rpm --showrc` and returns the parsed macro map. When
-// rpm is not installed or the command fails, an empty macro map is
-// returned with no error. This matches Ohai's rpm.rb "skip if rpm not
-// found" behaviour and avoids erroring on non-RPM systems.
+// rpm is not installed, an empty macro map is returned with no error, as
+// Ohai's rpm.rb skips a host with no rpm. Any other failure of rpm is an
+// error.
 func (l *Linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,

@@ -19,7 +19,7 @@
 // DEALINGS IN THE SOFTWARE.
 
 // Package selinux reports SELinux status, mode, and policy information.
-// On Darwin the collector returns nil gracefully, because SELinux is a
+// On Darwin the collector is unsupported, because SELinux is a
 // Linux-only security framework. On Linux the collector reads
 // /etc/selinux/config for the configured policy and mode, and runs
 // `sestatus` for the runtime mode, policy version, and kernel policy
