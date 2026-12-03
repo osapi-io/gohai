@@ -785,6 +785,27 @@ func (s *SSHPublicTestSuite) TestCollect() {
 			},
 		},
 		{
+			name:    "linux: a key has no MD5 fingerprint, which FIPS 140-3 does not approve",
+			variant: "linux",
+			setupFS: func() avfs.VFS {
+				return sourcetest.FS(s.T(), map[string]string{
+					"/etc/ssh/ssh_host_ed25519_key.pub": string(generateEd25519Key(s.T())),
+				})
+			},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info, ok := got.(*gohaisssh.Info)
+				s.Require().True(ok)
+				s.Require().Len(info.Keys, 1)
+				b, err := json.Marshal(info.Keys[0])
+				s.Require().NoError(err)
+				var fields map[string]any
+				s.Require().NoError(json.Unmarshal(b, &fields))
+				s.NotContains(fields, "fingerprint_md5")
+				s.Equal(info.Keys[0].FingerprintSHA256, fields["fingerprint_sha256"])
+			},
+		},
+		{
 			name:    "linux: all three key types",
 			variant: "linux",
 			setupFS: func() avfs.VFS {
@@ -1031,37 +1052,6 @@ func (s *SSHPublicTestSuite) TestCollect() {
 				cancel()
 			}
 			tt.validateFunc(c.Collect(ctx, nil))
-		})
-	}
-}
-
-func (s *SSHPublicTestSuite) TestHostKeyJSON() {
-	tests := []struct {
-		name         string
-		key          gohaisssh.HostKey
-		validateFunc func(fields map[string]any)
-	}{
-		{
-			name: "has no MD5 fingerprint, which FIPS 140-3 does not approve",
-			key: gohaisssh.HostKey{
-				Type:              "ssh-ed25519",
-				FingerprintSHA256: "SHA256:abc",
-				KeyLength:         256,
-			},
-			validateFunc: func(fields map[string]any) {
-				s.NotContains(fields, "fingerprint_md5")
-				s.Equal("SHA256:abc", fields["fingerprint_sha256"])
-			},
-		},
-	}
-
-	for _, tc := range tests {
-		s.Run(tc.name, func() {
-			b, err := json.Marshal(tc.key)
-			s.Require().NoError(err)
-			var fields map[string]any
-			s.Require().NoError(json.Unmarshal(b, &fields))
-			tc.validateFunc(fields)
 		})
 	}
 }
