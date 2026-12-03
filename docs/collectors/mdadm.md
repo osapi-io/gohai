@@ -10,8 +10,8 @@ each array, it runs `mdadm --detail /dev/<device>` to get the RAID level, the
 health state, the UUID and the device counts.
 
 If `mdadm` is not installed, the collector returns the arrays with only the
-devices from `/proc/mdstat`. If `/proc/mdstat` is missing, the collector returns
-an empty array list and no error. If `mdadm --detail` fails for an array, such
+devices from `/proc/mdstat`. If `/proc/mdstat` is missing, the collector gives
+no fact, with the status `absent`. If `mdadm --detail` fails for an array, such
 as an inactive array, that array keeps its `/proc/mdstat` devices and reports
 the failure in `detail_error`. The other arrays keep their details. The
 collector returns the arrays and the joined error of each failed detail, so its
@@ -120,8 +120,9 @@ and the disk counts. Ohai does the same (`mdadm --detail /dev/<device>`). If
 On Linux:
 
 1. The collector reads `/proc/mdstat` through the injected `avfs.VFS`. If the
-   file is missing, the collector returns an empty array list and no error. The
-   file is missing if the kernel has no MD support, or on a host in a container.
+   file is missing, the collector gives no fact, with the status `absent`. A
+   file with no arrays gives an empty array list. The file is missing if the
+   kernel has no MD support, or on a host in a container.
 2. The collector parses `/proc/mdstat` line by line. An array line agrees with
    `<name> : active|inactive ...` and has a device name that starts with `md`.
    On each array line, a regex finds the member tokens. The form `<dev>[N]` is

@@ -121,9 +121,9 @@ On Linux:
 
 1. The collector reads `/proc/modules` through the injected `avfs.VFS`. It
    parses the file one line at a time to get the `name`, `size` and `refcount`
-   of each module. If the file is missing, the collector returns an empty `Info`
-   and no error. This occurs on systems that do not mount `procfs`. A file that
-   is there and can't be read is an error.
+   of each module. If the file is missing, the collector gives no fact, with the
+   status `absent`. This occurs on systems that do not mount `procfs`. A file
+   that is there and can't be read is an error.
 2. For each module, the collector reads `/sys/module/<name>/version`, if it is
    there. It removes the whitespace and puts the value in `modules[].version`.
    If the file is missing, the field stays empty. Many built-in modules do not
@@ -136,8 +136,9 @@ On macOS:
    row has fixed columns: `Index Refs Address Size Wired Name (Version)`. The
    collector parses each row into a `Module` with `name`, `version`, `size` and
    `refcount`. It removes the parentheses from `version`. `size` is in hex. If
-   `kextstat` is missing, the modules map stays empty. A run of `kextstat` that
-   fails is an error. macOS has no equivalent of `/proc/modules`.
+   `kextstat` is missing, the collector gives no fact, with the status `absent`.
+   A run of `kextstat` that fails is an error. macOS has no equivalent of
+   `/proc/modules`.
 2. The collector does not read System Extensions (macOS 11 and later). A future
    change can use `systemextensionsctl list`.
 

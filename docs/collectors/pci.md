@@ -112,9 +112,9 @@ On Linux:
    It does no network lookup. A name that the file does not have, or every name
    on a host with no file, is `"unknown"`.
 3. If no kernel driver is bound to the device, `driver` is empty.
-4. If `/sys/bus/pci` is missing (a container), the collector returns an empty
-   `devices` map and no error. The other hardware collectors also fail quietly
-   in this way.
+4. If `/sys/bus/pci/devices` is missing (a container), the collector gives no
+   fact, with the status `absent`. A `/sys/bus/pci/devices` that is there and
+   can't be read is an error. One with no devices gives an empty `devices` map.
 
 On macOS, the collector gives no fact, with the status `unsupported`, as each
 collector does on a platform that it does not support. macOS gives the PCI

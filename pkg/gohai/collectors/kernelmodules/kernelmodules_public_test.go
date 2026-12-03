@@ -184,14 +184,21 @@ func (s *KernelModulesPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: missing /proc/modules yields empty Info",
+			name:    "linux: an empty /proc/modules gives an empty map, not absent",
+			variant: "linux",
+			fs:      linuxFS(s, map[string]string{"/proc/modules": ""}),
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&kernelmodules.Info{Modules: map[string]kernelmodules.Module{}}, got)
+			},
+		},
+		{
+			name:    "linux: a missing /proc/modules gives no fact",
 			variant: "linux",
 			fs:      linuxFS(s, nil),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
-				i, ok := got.(*kernelmodules.Info)
-				s.Require().True(ok)
-				s.Nil(i.Modules)
+				s.Exactly(nil, got)
 			},
 		},
 		{
@@ -306,16 +313,14 @@ func (s *KernelModulesPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "darwin: no kextstat yields empty modules",
+			name:    "darwin: no kextstat gives no fact",
 			variant: "darwin",
 			exec: func(t *testing.T) source.Runner {
 				return kextstatExec(t, nil, fmt.Errorf("exec %s: %w", "x", exec.ErrNotFound))
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
-				i, ok := got.(*kernelmodules.Info)
-				s.Require().True(ok)
-				s.Empty(i.Modules)
+				s.Exactly(nil, got)
 			},
 		},
 		{
@@ -332,14 +337,12 @@ func (s *KernelModulesPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "darwin: nil Exec yields empty modules",
+			name:    "darwin: nil Exec gives no fact",
 			variant: "darwin",
 			exec:    func(*testing.T) source.Runner { return nil },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
-				i, ok := got.(*kernelmodules.Info)
-				s.Require().True(ok)
-				s.Empty(i.Modules)
+				s.Exactly(nil, got)
 			},
 		},
 	}

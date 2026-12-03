@@ -48,23 +48,22 @@ func NewLinux() *Linux {
 	return &Linux{FS: osfs.NewWithNoIdm()}
 }
 
-// Collect returns the loaded module map. A missing /proc/modules yields
-// an empty Info with no error, as an absent source does across gohai
-// collectors. A /proc/modules, or a module version file, that is there
-// and can't be read is an error.
+// Collect returns the loaded module map. A missing /proc/modules gives
+// no fact, as an absent source does across gohai collectors. A
+// /proc/modules, or a module version file, that is there and can't be
+// read is an error.
 func (l *Linux) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	info := &Info{}
 	b, err := l.FS.ReadFile(procModulesPath)
 	if collector.Absent(err) {
-		return info, nil
+		return nil, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", procModulesPath, err)
 	}
-	info.Modules = parseProcModules(b)
+	info := &Info{Modules: parseProcModules(b)}
 	if err := enrichModuleVersions(l.FS, info.Modules); err != nil {
 		return nil, err
 	}

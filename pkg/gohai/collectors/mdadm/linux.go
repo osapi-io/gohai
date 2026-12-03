@@ -51,8 +51,8 @@ func NewLinux() *Linux {
 
 // Collect reads /proc/mdstat and enriches each array with `mdadm --detail`
 // output. When mdadm is not installed, arrays are returned with only the
-// fields extracted from /proc/mdstat. A missing /proc/mdstat returns an
-// empty list without error.
+// fields extracted from /proc/mdstat. A missing /proc/mdstat gives no
+// fact. A /proc/mdstat with no arrays gives an empty list.
 func (l *Linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,

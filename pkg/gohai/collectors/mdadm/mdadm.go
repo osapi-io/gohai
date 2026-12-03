@@ -264,7 +264,8 @@ func collectArrays(
 	b, err := fs.ReadFile("/proc/mdstat")
 	if err != nil {
 		if collector.Absent(err) {
-			return []Array{}, nil
+			// No md driver: no fact, not an empty list.
+			return nil, nil
 		}
 		return nil, fmt.Errorf("read /proc/mdstat: %w", err)
 	}
