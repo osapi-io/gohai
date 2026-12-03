@@ -20,8 +20,8 @@
 
 // Package systemdpaths reports standard systemd directory paths by
 // running `systemd-path` and parsing its "name: /path" output. Matches
-// Ohai's linux/systemd_paths plugin. Darwin returns nil, because systemd is
-// Linux-only. DefaultEnabled is false.
+// Ohai's linux/systemd_paths plugin. On Darwin the collector is
+// unsupported, because systemd is Linux-only. DefaultEnabled is false.
 package systemdpaths
 
 import (

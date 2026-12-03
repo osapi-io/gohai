@@ -44,7 +44,7 @@ import (
 // sshDir is the standard directory containing SSH host public keys.
 const sshDir = "/etc/ssh"
 
-// hostKeyGlob lists the well-known host public key file names in the
+// hostKeyFiles lists the well-known host public key file names in the
 // order Ohai checks them: rsa, ecdsa, ed25519. DSA keys are left out, because
 // OpenSSH deprecated DSA keys in 7.0 (2015) and removed them in 9.8.
 var hostKeyFiles = []string{

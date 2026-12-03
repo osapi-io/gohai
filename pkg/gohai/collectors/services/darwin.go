@@ -47,8 +47,8 @@ func NewDarwin() *Darwin {
 	return &Darwin{Exec: source.Commands()}
 }
 
-// Collect runs launchctl and parses its output. It returns an empty list,
-// not an error, when launchctl cannot run.
+// Collect runs launchctl and parses its output. A host with no launchctl
+// gives an empty list. Any other failure of launchctl is an error.
 func (d *Darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,

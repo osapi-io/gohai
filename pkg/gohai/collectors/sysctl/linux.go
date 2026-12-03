@@ -28,9 +28,8 @@ import (
 )
 
 // Linux collects kernel sysctl parameters on Linux by running
-// `sysctl -a`. Matches Ohai's linux/sysctl plugin: collects only when
-// the binary is present; exec errors or empty output yield an empty
-// Params map without error.
+// `sysctl -a`. Matches Ohai's linux/sysctl plugin: a host with no sysctl
+// gives an empty Params map.
 type Linux struct {
 	base
 
@@ -42,8 +41,9 @@ func NewLinux() *Linux {
 	return &Linux{Exec: source.Commands()}
 }
 
-// Collect runs `sysctl -a` and parses its output. Exec errors yield
-// an empty Info, not an error (as Ohai's no-panic stance does).
+// Collect runs `sysctl -a` and parses its output. A host with no sysctl
+// gives an empty Info. A run that fails and prints part of the table gives
+// that part, and a run that fails and prints nothing is an error.
 func (l *Linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,

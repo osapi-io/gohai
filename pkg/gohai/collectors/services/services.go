@@ -18,9 +18,8 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-// Package services reports systemd service states on Linux. macOS uses
-// launchd, which has a substantially different model, so Darwin returns
-// nil gracefully.
+// Package services reports the services of the host: the systemd units on
+// Linux, and on macOS the launchd daemons of the system domain.
 package services
 
 import (

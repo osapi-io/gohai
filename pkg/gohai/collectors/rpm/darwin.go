@@ -28,7 +28,7 @@ import (
 
 // Darwin is the macOS stub for the rpm collector. RPM is a Linux
 // package manager and is not natively present on macOS. Collect returns
-// nil, nil.
+// collector.ErrUnsupported.
 type Darwin struct {
 	base
 }
@@ -38,7 +38,8 @@ func NewDarwin() *Darwin {
 	return &Darwin{}
 }
 
-// Collect returns nil on Darwin, because RPM is not available on macOS.
+// Collect returns collector.ErrUnsupported, because RPM is not available
+// on macOS.
 func (d *Darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,

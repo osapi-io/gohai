@@ -26,8 +26,8 @@ import (
 	"github.com/osapi-io/gohai/internal/collector"
 )
 
-// Darwin returns nil, because macOS does not ship the Linux tc tool or the
-// qdisc traffic-control subsystem.
+// Darwin is the macOS stub for the tc collector. macOS does not ship the
+// Linux tc tool or the qdisc traffic-control subsystem.
 type Darwin struct {
 	base
 }
@@ -37,7 +37,7 @@ func NewDarwin() *Darwin {
 	return &Darwin{}
 }
 
-// Collect returns nil on macOS.
+// Collect returns collector.ErrUnsupported.
 func (d *Darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
