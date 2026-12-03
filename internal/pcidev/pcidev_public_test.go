@@ -23,6 +23,7 @@ package pcidev_test
 import (
 	"bytes"
 	"compress/gzip"
+	"io/fs"
 	"strings"
 	"testing"
 
@@ -185,7 +186,7 @@ func (s *PCIDevPublicTestSuite) TestList() {
 		name         string
 		files        map[string]string
 		links        map[string]string
-		validateFunc func([]pcidev.Device)
+		validateFunc func([]pcidev.Device, error)
 	}{
 		{
 			name: "a named device with its driver, IOMMU group and parent",
@@ -199,7 +200,8 @@ func (s *PCIDevPublicTestSuite) TestList() {
 				dev + "0000:01:00.0/driver":      "../../../bus/pci/drivers/nvidia",
 				dev + "0000:01:00.0/iommu_group": "../../../kernel/iommu_groups/14",
 			},
-			validateFunc: func(d []pcidev.Device) {
+			validateFunc: func(d []pcidev.Device, err error) {
+				s.Require().NoError(err)
 				s.Require().Len(d, 1)
 				s.Equal(pcidev.Device{
 					Address: "0000:01:00.0", VendorID: "10de", VendorName: "NVIDIA Corporation",
@@ -222,7 +224,8 @@ func (s *PCIDevPublicTestSuite) TestList() {
 				dev + "0000:00:04.0/.keep":      "",
 				dev + "not-an-address/modalias": gpuModalias,
 			},
-			validateFunc: func(d []pcidev.Device) {
+			validateFunc: func(d []pcidev.Device, err error) {
+				s.Require().NoError(err)
 				s.Require().Len(d, 2)
 				s.Equal("0000:00:00.0", d[0].Address)
 				s.Equal("NVIDIA Corporation", d[0].VendorName)
@@ -236,14 +239,29 @@ func (s *PCIDevPublicTestSuite) TestList() {
 			},
 		},
 		{
-			name:         "no /sys/bus/pci",
-			validateFunc: func(d []pcidev.Device) { s.Empty(d) },
+			name: "no /sys/bus/pci is an error that wraps not-exist",
+			validateFunc: func(d []pcidev.Device, err error) {
+				s.ErrorIs(err, fs.ErrNotExist)
+				s.ErrorContains(err, "read /sys/bus/pci/devices")
+				s.Nil(d)
+			},
+		},
+		{
+			// A file where the directory should be cannot be read as one,
+			// and the error is not that it does not exist.
+			name:  "a devices directory that cannot be read is an error",
+			files: map[string]string{"/sys/bus/pci/devices": "not a directory"},
+			validateFunc: func(d []pcidev.Device, err error) {
+				s.ErrorContains(err, "read /sys/bus/pci/devices")
+				s.NotErrorIs(err, fs.ErrNotExist)
+				s.Nil(d)
+			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			fs := sourcetest.Links(s.T(), sourcetest.FS(s.T(), tt.files), tt.links)
-			tt.validateFunc(pcidev.List(fs, pcidev.LoadDB(fs)))
+			vfs := sourcetest.Links(s.T(), sourcetest.FS(s.T(), tt.files), tt.links)
+			tt.validateFunc(pcidev.List(vfs, pcidev.LoadDB(vfs)))
 		})
 	}
 }
