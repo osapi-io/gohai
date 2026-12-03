@@ -141,6 +141,14 @@ func (s *PatternPublicTestSuite) TestFindStringSubmatch() {
 			},
 		},
 		{
+			name: "a good expression with no match finds nothing",
+			expr: `a(\d)`,
+			in:   "xyz",
+			validateFunc: func(got []string) {
+				s.Nil(got)
+			},
+		},
+		{
 			name: "a bad expression finds nothing",
 			expr: `(`,
 			in:   "(",
@@ -173,6 +181,14 @@ func (s *PatternPublicTestSuite) TestFindSubmatch() {
 			},
 		},
 		{
+			name: "a good expression with no match finds nothing",
+			expr: `a(\d)`,
+			in:   "xyz",
+			validateFunc: func(got [][]byte) {
+				s.Nil(got)
+			},
+		},
+		{
 			name: "a bad expression finds nothing",
 			expr: `(`,
 			in:   "(",
@@ -194,20 +210,41 @@ func (s *PatternPublicTestSuite) TestFindAllString() {
 		name         string
 		expr         string
 		in           string
+		n            int
 		validateFunc func(got []string)
 	}{
 		{
 			name: "each match",
 			expr: `\d`,
 			in:   "a1b2",
+			n:    -1,
 			validateFunc: func(got []string) {
 				s.Equal([]string{"1", "2"}, got)
+			},
+		},
+		{
+			name: "n stops at n matches",
+			expr: `(\d)`,
+			in:   "a1b2",
+			n:    1,
+			validateFunc: func(got []string) {
+				s.Equal([]string{"1"}, got)
+			},
+		},
+		{
+			name: "a good expression with no match finds nothing",
+			expr: `a(\d)`,
+			in:   "xyz",
+			n:    -1,
+			validateFunc: func(got []string) {
+				s.Nil(got)
 			},
 		},
 		{
 			name: "a bad expression finds nothing",
 			expr: `(`,
 			in:   "(",
+			n:    -1,
 			validateFunc: func(got []string) {
 				s.Nil(got)
 			},
@@ -216,7 +253,7 @@ func (s *PatternPublicTestSuite) TestFindAllString() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			tt.validateFunc(pattern.New(tt.expr).FindAllString(tt.in, -1))
+			tt.validateFunc(pattern.New(tt.expr).FindAllString(tt.in, tt.n))
 		})
 	}
 }
@@ -226,20 +263,41 @@ func (s *PatternPublicTestSuite) TestFindAllStringSubmatch() {
 		name         string
 		expr         string
 		in           string
+		n            int
 		validateFunc func(got [][]string)
 	}{
 		{
 			name: "each match and its group",
 			expr: `(\d)`,
 			in:   "a1b2",
+			n:    -1,
 			validateFunc: func(got [][]string) {
 				s.Equal([][]string{{"1", "1"}, {"2", "2"}}, got)
+			},
+		},
+		{
+			name: "n stops at n matches",
+			expr: `(\d)`,
+			in:   "a1b2",
+			n:    1,
+			validateFunc: func(got [][]string) {
+				s.Equal([][]string{{"1", "1"}}, got)
+			},
+		},
+		{
+			name: "a good expression with no match finds nothing",
+			expr: `a(\d)`,
+			in:   "xyz",
+			n:    -1,
+			validateFunc: func(got [][]string) {
+				s.Nil(got)
 			},
 		},
 		{
 			name: "a bad expression finds nothing",
 			expr: `(`,
 			in:   "(",
+			n:    -1,
 			validateFunc: func(got [][]string) {
 				s.Nil(got)
 			},
@@ -248,7 +306,7 @@ func (s *PatternPublicTestSuite) TestFindAllStringSubmatch() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			tt.validateFunc(pattern.New(tt.expr).FindAllStringSubmatch(tt.in, -1))
+			tt.validateFunc(pattern.New(tt.expr).FindAllStringSubmatch(tt.in, tt.n))
 		})
 	}
 }
@@ -258,20 +316,32 @@ func (s *PatternPublicTestSuite) TestReplaceAllString() {
 		name         string
 		expr         string
 		in           string
+		repl         string
 		validateFunc func(got string)
 	}{
 		{
 			name: "each match is replaced",
 			expr: `\d`,
 			in:   "a1b2",
+			repl: "_",
 			validateFunc: func(got string) {
 				s.Equal("a_b_", got)
+			},
+		},
+		{
+			name: "a submatch is expanded",
+			expr: `(\w)(\d)`,
+			in:   "a1b2",
+			repl: "$2$1",
+			validateFunc: func(got string) {
+				s.Equal("1a2b", got)
 			},
 		},
 		{
 			name: "a bad expression leaves the text as it is",
 			expr: `(`,
 			in:   "a1b2",
+			repl: "_",
 			validateFunc: func(got string) {
 				s.Equal("a1b2", got)
 			},
@@ -280,7 +350,7 @@ func (s *PatternPublicTestSuite) TestReplaceAllString() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			tt.validateFunc(pattern.New(tt.expr).ReplaceAllString(tt.in, "_"))
+			tt.validateFunc(pattern.New(tt.expr).ReplaceAllString(tt.in, tt.repl))
 		})
 	}
 }

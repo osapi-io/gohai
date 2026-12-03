@@ -66,9 +66,31 @@ func (s *SourcetestPublicTestSuite) TestFS() {
 func (s *SourcetestPublicTestSuite) TestLinks() {
 	tests := []struct {
 		name         string
+		files        map[string]string
 		links        map[string]string
 		validateFunc func(avfs.VFS)
 	}{
+		{
+			name: "a link inside a linked directory comes after the link of the directory",
+			files: map[string]string{
+				"/sys/devices/virtual/net/eth0/address": "00:11:22:33:44:55\n",
+			},
+			links: map[string]string{
+				"/sys/class/net/eth0/device": "/sys/devices/pci0000:00",
+				"/sys/class/net/eth0":        "/sys/devices/virtual/net/eth0",
+			},
+			validateFunc: func(fs avfs.VFS) {
+				target, err := fs.Readlink("/sys/class/net/eth0")
+				s.Require().NoError(err)
+				s.Equal("/sys/devices/virtual/net/eth0", target)
+				target, err = fs.Readlink("/sys/devices/virtual/net/eth0/device")
+				s.Require().NoError(err)
+				s.Equal("/sys/devices/pci0000:00", target)
+				address, err := fs.ReadFile("/sys/class/net/eth0/address")
+				s.Require().NoError(err)
+				s.Equal("00:11:22:33:44:55\n", string(address))
+			},
+		},
 		{
 			name: "makes each link it is given, to its target",
 			links: map[string]string{
@@ -84,7 +106,7 @@ func (s *SourcetestPublicTestSuite) TestLinks() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			tt.validateFunc(sourcetest.Links(s.T(), sourcetest.FS(s.T(), nil), tt.links))
+			tt.validateFunc(sourcetest.Links(s.T(), sourcetest.FS(s.T(), tt.files), tt.links))
 		})
 	}
 }

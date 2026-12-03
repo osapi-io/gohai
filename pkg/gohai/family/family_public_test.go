@@ -567,7 +567,7 @@ func (s *FamilyPublicTestSuite) TestFromFS() {
 		},
 		{
 			name:  "when the ID is not quoted",
-			files: map[string]string{"/etc/os-release": "ID=ubuntu\nID_LIKE=debian\n"},
+			files: map[string]string{"/etc/os-release": "ID=ubuntu\n"},
 			validateFunc: func(got string) {
 				s.Equal(family.Debian, got)
 			},

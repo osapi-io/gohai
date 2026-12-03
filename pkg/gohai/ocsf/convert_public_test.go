@@ -163,6 +163,9 @@ func (s *ConvertPublicTestSuite) TestFromFacts() {
 					ModelID:   "85",
 					Stepping:  7,
 					Flags:     []string{"aes", "avx2"},
+					Vulnerabilities: map[string]string{
+						"spectre_v2": "Mitigation: Retpolines",
+					},
 				},
 				Memory: &memory.Info{
 					Total: 16384000000,
@@ -181,6 +184,10 @@ func (s *ConvertPublicTestSuite) TestFromFacts() {
 				s.Equal("85", hw.CPUModelID)
 				s.Equal(int32(7), hw.CPUStepping)
 				s.Equal([]string{"aes", "avx2"}, hw.CPUFlags)
+				s.Equal(
+					map[string]string{"spectre_v2": "Mitigation: Retpolines"},
+					hw.CPUVulnerabilities,
+				)
 				s.Equal(uint64(15625), hw.RAMSize) // 16384000000 bytes in MB
 			},
 		},
@@ -209,10 +216,12 @@ func (s *ConvertPublicTestSuite) TestFromFacts() {
 					DefaultInterface: "eth0",
 					Interfaces: []network.Interface{
 						{
-							Name:  "eth0",
-							MAC:   "00:11:22:33:44:55",
-							MTU:   1500,
-							Flags: []string{"up", "broadcast"},
+							Name:   "eth0",
+							MAC:    "00:11:22:33:44:55",
+							MTU:    1500,
+							Speed:  "1000Mb/s",
+							Driver: "virtio_net",
+							Flags:  []string{"up", "broadcast"},
 							Addresses: []network.Address{
 								{Addr: "10.0.0.5", Family: "inet"},
 							},
@@ -226,6 +235,9 @@ func (s *ConvertPublicTestSuite) TestFromFacts() {
 				s.Equal("eth0", ni.Name)
 				s.Equal("00:11:22:33:44:55", ni.MAC)
 				s.Equal(1500, ni.MTU)
+				s.Equal("1000Mb/s", ni.Speed)
+				s.Equal("virtio_net", ni.Driver)
+				s.Equal([]string{"up", "broadcast"}, ni.Flags)
 				s.Equal("10.0.0.5", ni.IP)
 				s.Equal("10.0.0.5", event.Device.IP)
 			},
@@ -256,12 +268,16 @@ func (s *ConvertPublicTestSuite) TestFromFacts() {
 			},
 		},
 		{
-			name: "no cloud when no provider detected",
+			name: "when two clouds are set, ec2 wins, in the order of buildCloud",
 			facts: &gohai.Facts{
 				CollectTime: collected,
+				EC2:         &ec2.Info{Region: "us-east-1"},
+				GCE:         &gce.Info{Region: "us-central1"},
 			},
 			validateFunc: func(event *ocsf.InventoryInfo) {
-				s.Nil(event.Cloud)
+				s.Require().NotNil(event.Cloud)
+				s.Equal("AWS", event.Cloud.Provider)
+				s.Equal("us-east-1", event.Cloud.Region)
 			},
 		},
 		{

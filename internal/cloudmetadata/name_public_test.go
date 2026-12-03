@@ -113,6 +113,20 @@ func (s *NamePublicTestSuite) TestSafeName() {
 			},
 		},
 		{
+			name: "a current-directory name with a slash is not safe",
+			in:   "./",
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
+		},
+		{
+			name: "only one trailing slash is a subdirectory, so two are not safe",
+			in:   "a//",
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
+		},
+		{
 			name: "an empty name is not safe",
 			in:   "",
 			validateFunc: func(got bool) {

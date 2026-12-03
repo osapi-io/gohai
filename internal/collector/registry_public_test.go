@@ -151,8 +151,9 @@ func (s *RegistryPublicTestSuite) TestRegister() {
 		{
 			name:      "rejects empty name",
 			collector: newCollector(s.ctrl, "", "", true),
-			validateFunc: func(_ *collector.Registry, _ collector.Collector, err error) {
-				s.Error(err)
+			validateFunc: func(reg *collector.Registry, _ collector.Collector, err error) {
+				s.EqualError(err, "collector name must not be empty")
+				s.Empty(reg.Names())
 			},
 		},
 		{
@@ -169,8 +170,9 @@ func (s *RegistryPublicTestSuite) TestRegister() {
 			name:          "rejects duplicate registration",
 			collector:     newCollector(s.ctrl, "dup", "", true),
 			registerTwice: true,
-			validateFunc: func(_ *collector.Registry, _ collector.Collector, err error) {
-				s.Error(err)
+			validateFunc: func(reg *collector.Registry, _ collector.Collector, err error) {
+				s.EqualError(err, `collector "dup" already registered`)
+				s.Equal([]string{"dup"}, reg.Names())
 			},
 		},
 	}
@@ -388,6 +390,14 @@ func (s *RegistryPublicTestSuite) TestSelected() {
 			},
 		},
 		{
+			name:    "a disable list with no defaults and no enable list runs nothing",
+			disable: []string{"core1"},
+			validateFunc: func(got []collector.Collector, err error) {
+				s.Require().NoError(err)
+				s.Empty(got)
+			},
+		},
+		{
 			name: "no defaults and no enable list runs nothing",
 			validateFunc: func(got []collector.Collector, err error) {
 				s.Require().NoError(err)
@@ -578,8 +588,9 @@ func (s *RegistryPublicTestSuite) TestRun() {
 					NoError(reg.Register(newCollector(s.ctrl, "a", "", true, "missing")))
 			},
 			names: []string{"a"},
-			validateFunc: func(_ map[string]any, _, _ []string, err error) {
-				s.Error(err)
+			validateFunc: func(results map[string]any, _, _ []string, err error) {
+				s.EqualError(err, `unknown collector "missing"`)
+				s.Nil(results)
 			},
 		},
 		{
@@ -719,32 +730,130 @@ func (s *RegistryPublicTestSuite) TestRun() {
 				},
 			}
 		}(),
-		{
-			name: "a collector can register while the run goes on",
-			setup: func(reg *collector.Registry) {
-				a := newCollectorWith(s.ctrl, "a")
-				a.EXPECT().
-					Collect(gomock.Any(), gomock.Any()).
-					DoAndReturn(func(context.Context, collector.PriorResults) (any, error) {
-						return "a-result", reg.Register(newCollector(s.ctrl, "late", "", true))
-					})
-				s.Require().NoError(reg.Register(a))
-			},
-			names: []string{"a"},
-			validateFunc: func(results map[string]any, _, _ []string, err error) {
-				s.Require().NoError(err)
-				s.Equal("a-result", results["a"])
-			},
-		},
+		func() runCase {
+			// running is the registry of the row, which its check reads.
+			var running *collector.Registry
+
+			return runCase{
+				name: "a collector can register while the run goes on",
+				setup: func(reg *collector.Registry) {
+					running = reg
+					a := newCollectorWith(s.ctrl, "a")
+					a.EXPECT().
+						Collect(gomock.Any(), gomock.Any()).
+						DoAndReturn(func(context.Context, collector.PriorResults) (any, error) {
+							return "a-result", reg.Register(newCollector(s.ctrl, "late", "", true))
+						})
+					s.Require().NoError(reg.Register(a))
+				},
+				names: []string{"a"},
+				validateFunc: func(results map[string]any, errNames, _ []string, err error) {
+					s.Require().NoError(err)
+					s.Equal(map[string]any{"a": "a-result"}, results)
+					s.Empty(errNames)
+					_, ok := running.Get("late")
+					s.True(ok)
+				},
+			}
+		}(),
 		{
 			name: "unknown collector errors",
 			setup: func(_ *collector.Registry) {
 			},
 			names: []string{"missing"},
-			validateFunc: func(_ map[string]any, _, _ []string, err error) {
-				s.Error(err)
+			validateFunc: func(results map[string]any, _, _ []string, err error) {
+				s.EqualError(err, `unknown collector "missing"`)
+				s.Nil(results)
 			},
 		},
+		func() runCase {
+			ctx, cancel := context.WithCancel(context.Background())
+			cancel()
+
+			return runCase{
+				name: "a context cancelled before the run starts no collector",
+				ctx:  ctx,
+				setup: func(reg *collector.Registry) {
+					// a has no Collect expectation: gomock fails the test if
+					// it runs.
+					s.Require().NoError(reg.Register(newCollectorWith(s.ctrl, "a")))
+				},
+				names: []string{"a"},
+				validateFunc: func(results map[string]any, errNames, _ []string, err error) {
+					s.ErrorIs(err, context.Canceled)
+					s.Empty(results)
+					s.Empty(errNames)
+				},
+			}
+		}(),
+		{
+			name: "no names runs nothing",
+			setup: func(reg *collector.Registry) {
+				s.Require().NoError(reg.Register(newCollectorWith(s.ctrl, "a")))
+			},
+			names: []string{},
+			validateFunc: func(results map[string]any, errNames, _ []string, err error) {
+				s.Require().NoError(err)
+				s.Empty(results)
+				s.Empty(errNames)
+			},
+		},
+		{
+			name: "a name given twice runs once",
+			setup: func(reg *collector.Registry) {
+				a := newCollectorWith(s.ctrl, "a")
+				a.EXPECT().Collect(gomock.Any(), gomock.Any()).Return("a-result", nil).Times(1)
+				s.Require().NoError(reg.Register(a))
+			},
+			names: []string{"a", "a"},
+			validateFunc: func(results map[string]any, errNames, _ []string, err error) {
+				s.Require().NoError(err)
+				s.Equal(map[string]any{"a": "a-result"}, results)
+				s.Empty(errNames)
+			},
+		},
+		func() runCase {
+			// statuses is the status that OnStatus gave each collector.
+			statuses := map[string]collector.Status{}
+
+			return runCase{
+				name: "a collector skipped for a failed dependency is failed, and completes",
+				setup: func(reg *collector.Registry) {
+					s.Require().
+						NoError(reg.Register(newFailingCollector(s.ctrl, "a", errors.New("boom"))))
+					// b has no Collect expectation: gomock fails the test if
+					// it runs.
+					s.Require().NoError(reg.Register(newCollectorWith(s.ctrl, "b", "a")))
+				},
+				names: []string{"b"},
+				hooks: func(mu *sync.Mutex, _ *[]string, onComp *[]string) collector.Hooks {
+					return collector.Hooks{
+						OnStatus: func(n string, st collector.Status, _ error) {
+							mu.Lock()
+							defer mu.Unlock()
+							statuses[n] = st
+						},
+						OnComplete: func(n string, _ time.Duration, err error) {
+							mu.Lock()
+							defer mu.Unlock()
+							*onComp = append(*onComp, n+": "+err.Error())
+						},
+					}
+				},
+				validateFunc: func(results map[string]any, _, completeNames []string, err error) {
+					s.Require().NoError(err)
+					s.Empty(results)
+					s.Equal(map[string]collector.Status{
+						"a": collector.StatusFailed,
+						"b": collector.StatusFailed,
+					}, statuses)
+					s.ElementsMatch([]string{
+						"a: boom",
+						"b: dependency failed: a: boom",
+					}, completeNames)
+				},
+			}
+		}(),
 		{
 			name: "zero-value hooks tolerates error without handler",
 			setup: func(reg *collector.Registry) {
