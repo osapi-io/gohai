@@ -24,7 +24,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	osexec "os/exec"
+	"os/exec"
 	"strings"
 	"testing"
 
@@ -431,7 +431,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			variant: "linux",
 			exec: sourcetest.Commands{
 				Out: map[string]string{unitFilesLine: unitFilesOut},
-				Err: map[string]error{unitsLine: fmt.Errorf("systemctl: %w", osexec.ErrNotFound)},
+				Err: map[string]error{unitsLine: fmt.Errorf("systemctl: %w", exec.ErrNotFound)},
 			}.Mock(
 				s.T(),
 			),
@@ -665,7 +665,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			variant: "darwin",
 			exec: sourcetest.Commands{
 				Err: map[string]error{
-					launchctlLine: fmt.Errorf("exec launchctl: %w", osexec.ErrNotFound),
+					launchctlLine: fmt.Errorf("exec launchctl: %w", exec.ErrNotFound),
 				},
 			}.Mock(
 				s.T(),

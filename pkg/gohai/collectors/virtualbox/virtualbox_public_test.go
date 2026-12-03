@@ -24,7 +24,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	osexec "os/exec"
+	"os/exec"
 	"strings"
 	"testing"
 
@@ -180,7 +180,7 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 			variant: "linux",
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
-					Err: map[string]error{vboxLine: fmt.Errorf("exec: %w", osexec.ErrNotFound)},
+					Err: map[string]error{vboxLine: fmt.Errorf("exec: %w", exec.ErrNotFound)},
 				}.Mock(
 					t,
 				)
@@ -277,7 +277,7 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 			variant: "darwin",
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
-					Err: map[string]error{vboxLine: fmt.Errorf("exec: %w", osexec.ErrNotFound)},
+					Err: map[string]error{vboxLine: fmt.Errorf("exec: %w", exec.ErrNotFound)},
 				}.Mock(
 					t,
 				)

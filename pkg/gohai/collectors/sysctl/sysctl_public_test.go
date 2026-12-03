@@ -24,7 +24,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	osexec "os/exec"
+	"os/exec"
 	"strings"
 	"testing"
 
@@ -70,7 +70,7 @@ func (e exitStatusError) ExitCode() int {
 
 // errKilled is the error that source.Commands returns for a command that its
 // timeout killed: an *exec.ExitError with no exit status.
-var errKilled = fmt.Errorf("exec sysctl: stopped after 10s: %w", &osexec.ExitError{})
+var errKilled = fmt.Errorf("exec sysctl: stopped after 10s: %w", &exec.ExitError{})
 
 func (s *SysctlPublicTestSuite) TestNew() {
 	tests := []struct {
@@ -235,7 +235,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 			variant: "linux",
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
-					Err: map[string]error{sysctlLine: fmt.Errorf("sysctl: %w", osexec.ErrNotFound)},
+					Err: map[string]error{sysctlLine: fmt.Errorf("sysctl: %w", exec.ErrNotFound)},
 				}.Mock(
 					t,
 				)
@@ -406,7 +406,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 			variant: "darwin",
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
-					Err: map[string]error{sysctlLine: fmt.Errorf("sysctl: %w", osexec.ErrNotFound)},
+					Err: map[string]error{sysctlLine: fmt.Errorf("sysctl: %w", exec.ErrNotFound)},
 				}.Mock(
 					t,
 				)

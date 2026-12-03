@@ -24,7 +24,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	osexec "os/exec"
+	"os/exec"
 	"strings"
 	"testing"
 
@@ -181,7 +181,7 @@ malformed
 			variant: "linux",
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
-					Err: map[string]error{lsscsiLine: fmt.Errorf("exec: %w", osexec.ErrNotFound)},
+					Err: map[string]error{lsscsiLine: fmt.Errorf("exec: %w", exec.ErrNotFound)},
 				}.Mock(
 					t,
 				)
