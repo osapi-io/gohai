@@ -231,66 +231,16 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 			name:    "linux: /proc/scsi/scsi missing but toolbox-cmd responds",
 			variant: "linux",
 			setupLinux: func() *vmware.Linux {
-				ctrl := gomock.NewController(s.T())
-				m := mocks.NewMockRunner(ctrl)
-				// probe call (no /proc/scsi/scsi present)
-				m.EXPECT().Execute(gomock.Any(), vmwareToolboxPath, "-v").
-					Return([]byte("12.3.0\n"), nil).AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "hosttime").
-					Return([]byte("time\n"), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "speed").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "sessionid").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "balloon").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "swap").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "memlimit").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "memres").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "cpures").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "cpulimit").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "upgrade", "status").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "timesync", "status").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "raw", "json", "session").
-					Return([]byte(""), nil).
-					AnyTimes()
-				return &vmware.Linux{FS: memfs.New(), Exec: m}
+				return &vmware.Linux{
+					FS:   memfs.New(),
+					Exec: toolboxCommands("", "", nil).Mock(s.T()),
+				}
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*vmware.Info)
 				s.Require().True(ok)
-				s.Equal("12.3.0", i.Version)
+				s.Equal("12.3.0 build-21581411", i.Version)
 				s.Equal("vmware_desktop", i.HostType)
 			},
 		},
@@ -298,129 +248,29 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 			name:    "linux: UpdateInfo failed filtered from stat output",
 			variant: "linux",
 			setupLinux: func() *vmware.Linux {
-				ctrl := gomock.NewController(s.T())
-				m := mocks.NewMockRunner(ctrl)
-				m.EXPECT().Execute(gomock.Any(), vmwareToolboxPath, "-v").
-					Return([]byte("12.3.0\n"), nil).AnyTimes()
-				m.EXPECT().Execute(gomock.Any(), vmwareToolboxPath, "stat", "hosttime").
-					Return([]byte("UpdateInfo failed\n"), nil).AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "speed").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "sessionid").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "balloon").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "swap").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "memlimit").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "memres").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "cpures").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "cpulimit").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "upgrade", "status").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "timesync", "status").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "raw", "json", "session").
-					Return([]byte(""), nil).
-					AnyTimes()
-				f := memfs.New()
-				_ = f.MkdirAll("/proc/scsi", 0o755)
-				_ = f.WriteFile("/proc/scsi/scsi", []byte("VMware\n"), fs.FileMode(0o444))
-				return &vmware.Linux{FS: f, Exec: m}
+				c := toolboxCommands("", "", nil)
+				c.Out[vmwareToolboxPath+" stat hosttime"] = "UpdateInfo failed\n"
+				return &vmware.Linux{
+					FS:   sourcetest.FS(s.T(), map[string]string{"/proc/scsi/scsi": "VMware\n"}),
+					Exec: c.Mock(s.T()),
+				}
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*vmware.Info)
 				s.Require().True(ok)
 				s.Empty(i.Hosttime)
+				s.Equal("12.3.0 build-21581411", i.Version)
 			},
 		},
 		{
 			name:    "linux: invalid vSphere session JSON still sets host_type",
 			variant: "linux",
 			setupLinux: func() *vmware.Linux {
-				ctrl := gomock.NewController(s.T())
-				m := mocks.NewMockRunner(ctrl)
-				m.EXPECT().Execute(gomock.Any(), vmwareToolboxPath, "-v").
-					Return([]byte("12.3.0\n"), nil).AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "hosttime").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "speed").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "sessionid").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "balloon").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "swap").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "memlimit").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "memres").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "cpures").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "cpulimit").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "upgrade", "status").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "timesync", "status").
-					Return([]byte(""), nil).
-					AnyTimes()
-				// non-empty but not valid JSON, which triggers the json.Unmarshal error branch
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "raw", "json", "session").
-					Return([]byte("not-json"), nil).
-					AnyTimes()
-				f := memfs.New()
-				_ = f.MkdirAll("/proc/scsi", 0o755)
-				_ = f.WriteFile("/proc/scsi/scsi", []byte("VMware\n"), fs.FileMode(0o444))
-				return &vmware.Linux{FS: f, Exec: m}
+				return &vmware.Linux{
+					FS:   sourcetest.FS(s.T(), map[string]string{"/proc/scsi/scsi": "VMware\n"}),
+					Exec: toolboxCommands("not-json", "", nil).Mock(s.T()),
+				}
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -651,65 +501,18 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 			name:    "darwin: stat command error leaves field empty",
 			variant: "darwin",
 			setupDarwin: func() *vmware.Darwin {
-				ctrl := gomock.NewController(s.T())
-				m := mocks.NewMockRunner(ctrl)
-				m.EXPECT().Execute(gomock.Any(), vmwareToolboxPath, "-v").
-					Return([]byte("12.3.0\n"), nil).AnyTimes()
 				// speed exits with an error, as a stat the guest does not
 				// offer does, so its field is empty.
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "hosttime").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().Execute(gomock.Any(), vmwareToolboxPath, "stat", "speed").
-					Return(nil, exitStatusError(1)).AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "sessionid").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "balloon").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "swap").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "memlimit").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "memres").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "cpures").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "cpulimit").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "upgrade", "status").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "timesync", "status").
-					Return([]byte(""), nil).
-					AnyTimes()
-				m.EXPECT().
-					Execute(gomock.Any(), vmwareToolboxPath, "stat", "raw", "json", "session").
-					Return([]byte(""), nil).
-					AnyTimes()
-				return &vmware.Darwin{Exec: m}
+				return &vmware.Darwin{
+					Exec: toolboxCommands("", "stat speed", exitStatusError(1)).Mock(s.T()),
+				}
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*vmware.Info)
 				s.Require().True(ok)
 				s.Empty(i.Speed)
+				s.Equal("01 Jan 2026 12:00:00", i.Hosttime)
 				s.Equal("vmware_desktop", i.HostType)
 			},
 		},
