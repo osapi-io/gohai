@@ -13,7 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
-	collector "github.com/osapi-io/gohai/internal/collector"
+	collector "github.com/osapi-io/gohai/pkg/gohai/collector"
 	gomock "go.uber.org/mock/gomock"
 )
 

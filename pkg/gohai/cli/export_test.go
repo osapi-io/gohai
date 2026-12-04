@@ -18,7 +18,7 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-package cmd
+package cli
 
 import (
 	"github.com/avfs/avfs"
@@ -53,7 +53,7 @@ func SetNewRegistryFn(
 	fn func() (gohai.Registry, error),
 ) func() {
 	old := newRegistryFn
-	newRegistryFn = fn
+	newRegistryFn = func(...gohai.Option) (gohai.Registry, error) { return fn() }
 
 	return func() { newRegistryFn = old }
 }
@@ -64,7 +64,7 @@ func SetCollectorsFn(
 	fn func() ([]gohai.CollectorSpec, error),
 ) func() {
 	old := collectorsFn
-	collectorsFn = fn
+	collectorsFn = func(...gohai.Option) ([]gohai.CollectorSpec, error) { return fn() }
 
 	return func() { collectorsFn = old }
 }
@@ -93,4 +93,15 @@ func SetHostFS(
 	hostFS = fs
 
 	return func() { hostFS = old }
+}
+
+// SetSchemaFn replaces how the schema and validate commands build the
+// schema, and returns a func that puts it back.
+func SetSchemaFn(
+	fn func(...gohai.Option) ([]byte, error),
+) func() {
+	old := schemaFn
+	schemaFn = fn
+
+	return func() { schemaFn = old }
 }

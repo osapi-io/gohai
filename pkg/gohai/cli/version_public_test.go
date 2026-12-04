@@ -18,7 +18,7 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-package cmd_test
+package cli_test
 
 import (
 	"encoding/json"
@@ -26,7 +26,7 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/cmd"
+	"github.com/osapi-io/gohai/pkg/gohai/cli"
 )
 
 type VersionPublicTestSuite struct {
@@ -64,7 +64,7 @@ func (s *VersionPublicTestSuite) TestBuildVersion() {
 			name: "version prints the build info as JSON",
 			args: []string{"version"},
 			setup: func() func() {
-				return cmd.SetBuildInfo("v1.2.3", "abc123", "clean", "2026-11-26", "goreleaser")
+				return cli.SetBuildInfo("v1.2.3", "abc123", "clean", "2026-11-26", "goreleaser")
 			},
 			validateFunc: func(code int, out, _ string) {
 				s.Require().Zero(code)

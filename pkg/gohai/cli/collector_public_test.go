@@ -18,7 +18,7 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-package cmd_test
+package cli_test
 
 import (
 	"bytes"
@@ -29,9 +29,9 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/cmd"
 	"github.com/osapi-io/gohai/internal/spec"
 	"github.com/osapi-io/gohai/pkg/gohai"
+	"github.com/osapi-io/gohai/pkg/gohai/cli"
 )
 
 type CollectorPublicTestSuite struct {
@@ -71,7 +71,7 @@ func (s *CollectorPublicTestSuite) TestWriteProblems() {
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var out bytes.Buffer
-			err := cmd.WriteProblems(&out, problems, tt.asJSON)
+			err := cli.WriteProblems(&out, problems, tt.asJSON)
 			tt.validateFunc(out.String(), err)
 		})
 	}
@@ -101,7 +101,7 @@ func (s *CollectorPublicTestSuite) TestNewCollectorCommand() {
 			name: "collector validate fails when the collectors cannot be listed",
 			args: []string{"collector", "validate"},
 			setup: func() func() {
-				return cmd.SetCollectorsFn(func() ([]gohai.CollectorSpec, error) {
+				return cli.SetCollectorsFn(func() ([]gohai.CollectorSpec, error) {
 					return nil, errors.New("the empty host cannot be made")
 				})
 			},
@@ -162,7 +162,7 @@ func (s *CollectorPublicTestSuite) TestWriteCollectorList() {
 			name: "collector list fails when the collectors cannot be listed",
 			args: []string{"collector", "list"},
 			setup: func() func() {
-				return cmd.SetCollectorsFn(func() ([]gohai.CollectorSpec, error) {
+				return cli.SetCollectorsFn(func() ([]gohai.CollectorSpec, error) {
 					return nil, errors.New("the empty host cannot be made")
 				})
 			},
@@ -238,7 +238,7 @@ func (s *CollectorPublicTestSuite) TestWriteCollector() {
 			name: "collector get fails when the collectors cannot be listed",
 			args: []string{"collector", "get", "--name", "uptime"},
 			setup: func() func() {
-				return cmd.SetCollectorsFn(func() ([]gohai.CollectorSpec, error) {
+				return cli.SetCollectorsFn(func() ([]gohai.CollectorSpec, error) {
 					return nil, errors.New("the empty host cannot be made")
 				})
 			},

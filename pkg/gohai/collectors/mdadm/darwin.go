@@ -23,7 +23,7 @@ package mdadm
 import (
 	"context"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
 // Darwin is the macOS variant of the mdadm collector. macOS has no

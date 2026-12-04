@@ -24,20 +24,16 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"go/ast"
-	"go/parser"
-	"go/token"
 	"math"
 	"testing"
 	"time"
 
-	"github.com/avfs/avfs/vfs/osfs"
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/collector/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/cpu"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/load"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/memory"
@@ -267,7 +263,10 @@ func (s *FactsPublicTestSuite) TestFlat() {
 			facts: &gohai.Facts{Load: &load.Info{One: math.NaN()}},
 			validateFunc: func(flat map[string]any, err error) {
 				s.Nil(flat)
-				s.EqualError(err, "flatten facts: json: unsupported value: NaN")
+				s.EqualError(
+					err,
+					"flatten facts: json: error calling MarshalJSON for type *gohai.Facts: json: unsupported value: NaN",
+				)
 			},
 		},
 	}
@@ -318,7 +317,10 @@ func (s *FactsPublicTestSuite) TestGet() {
 			path:  "load.one",
 			validateFunc: func(got any, err error) {
 				s.Exactly(nil, got)
-				s.EqualError(err, "flatten facts: json: unsupported value: NaN")
+				s.EqualError(
+					err,
+					"flatten facts: json: error calling MarshalJSON for type *gohai.Facts: json: unsupported value: NaN",
+				)
 			},
 		},
 	}
@@ -346,59 +348,6 @@ func (s *FactsPublicTestSuite) TestString() {
 		s.Run(tt.name, func() {
 			tt.validateFunc(s.facts.String())
 		})
-	}
-}
-
-// TestStatus checks that the statuses of gohai.Status are the statuses of
-// internal/collector, which gohai.Collect converts: a status that one adds
-// and the other does not would reach the facts with no constant for it.
-func (s *FactsPublicTestSuite) TestStatus() {
-	// constants is the name and value of each constant of type Status in the
-	// Go file at path, read through avfs.
-	constants := func(path string) map[string]string {
-		repo := osfs.New()
-		src, err := repo.ReadFile(path)
-		s.Require().NoError(err)
-		file, err := parser.ParseFile(token.NewFileSet(), path, src, 0)
-		s.Require().NoError(err)
-		out := map[string]string{}
-		for _, decl := range file.Decls {
-			gen, ok := decl.(*ast.GenDecl)
-			if !ok || gen.Tok != token.CONST {
-				continue
-			}
-			for _, spec := range gen.Specs {
-				v, ok := spec.(*ast.ValueSpec)
-				if !ok || len(v.Values) != 1 {
-					continue
-				}
-				if t, ok := v.Type.(*ast.Ident); !ok || t.Name != "Status" {
-					continue
-				}
-				lit, ok := v.Values[0].(*ast.BasicLit)
-				s.Require().True(ok)
-				out[v.Names[0].Name] = lit.Value
-			}
-		}
-
-		return out
-	}
-	tests := []struct {
-		name         string
-		validateFunc func()
-	}{
-		{
-			name: "the statuses are those of internal/collector",
-			validateFunc: func() {
-				public := constants("facts.go")
-				internal := constants("../../internal/collector/collector.go")
-				s.Len(public, 5)
-				s.Equal(internal, public)
-			},
-		},
-	}
-	for _, tt := range tests {
-		s.Run(tt.name, tt.validateFunc)
 	}
 }
 
@@ -442,7 +391,7 @@ func (s *FactsPublicTestSuite) TestErr() {
 			},
 			ask: "crasher",
 			validateFunc: func(facts *gohai.Facts, err error) {
-				var p *gohai.PanicError
+				var p *collector.PanicError
 				s.Require().ErrorAs(err, &p)
 				s.Equal("crasher", p.Collector)
 				s.Equal("index out of range", p.Value)
@@ -461,7 +410,7 @@ func (s *FactsPublicTestSuite) TestErr() {
 			},
 			ask: "top",
 			validateFunc: func(_ *gohai.Facts, err error) {
-				var p *gohai.PanicError
+				var p *collector.PanicError
 				s.Require().ErrorAs(err, &p)
 				s.Equal("base", p.Collector)
 				s.Equal("nil map", p.Value)
@@ -475,7 +424,7 @@ func (s *FactsPublicTestSuite) TestErr() {
 			ask: "failer",
 			validateFunc: func(_ *gohai.Facts, err error) {
 				s.ErrorIs(err, errBoom)
-				var p *gohai.PanicError
+				var p *collector.PanicError
 				s.False(errors.As(err, &p))
 			},
 		},
@@ -494,7 +443,7 @@ func (s *FactsPublicTestSuite) TestErr() {
 			ask: "platform",
 			validateFunc: func(facts *gohai.Facts, err error) {
 				s.ErrorIs(err, errBoom)
-				s.Equal(gohai.StatusPartial, facts.Status["platform"])
+				s.Equal(collector.StatusPartial, facts.Status["platform"])
 				s.Require().NotNil(facts.Platform)
 				s.Equal("x", facts.Platform.Name)
 			},
@@ -511,7 +460,7 @@ func (s *FactsPublicTestSuite) TestErr() {
 			validateFunc: func(_ *gohai.Facts, err error) {
 				s.ErrorIs(err, collector.ErrDependencyFailed)
 				s.ErrorIs(err, errBoom)
-				var p *gohai.PanicError
+				var p *collector.PanicError
 				s.False(errors.As(err, &p))
 			},
 		},
@@ -523,7 +472,7 @@ func (s *FactsPublicTestSuite) TestErr() {
 			ask: "fine",
 			validateFunc: func(facts *gohai.Facts, err error) {
 				s.NoError(err)
-				s.Equal(gohai.StatusAbsent, facts.Status["fine"])
+				s.Equal(collector.StatusAbsent, facts.Status["fine"])
 			},
 		},
 		{
@@ -565,12 +514,12 @@ func (s *FactsPublicTestSuite) TestErr() {
 func (s *FactsPublicTestSuite) TestPanicError() {
 	tests := []struct {
 		name         string
-		err          *gohai.PanicError
+		err          *collector.PanicError
 		validateFunc func(text string)
 	}{
 		{
 			name: "the text names the collector and the value, not the stack",
-			err:  &gohai.PanicError{Collector: "cpu", Value: 42, Stack: []byte("goroutine 1")},
+			err:  &collector.PanicError{Collector: "cpu", Value: 42, Stack: []byte("goroutine 1")},
 			validateFunc: func(text string) {
 				s.Equal("collector cpu panicked: 42", text)
 			},
@@ -579,6 +528,52 @@ func (s *FactsPublicTestSuite) TestPanicError() {
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			tt.validateFunc(tt.err.Error())
+		})
+	}
+}
+
+func (s *FactsPublicTestSuite) TestUnmarshalExtensions() {
+	raid := newRaidExtension("acme.raid", giving(nil, nil))
+	tests := []struct {
+		name         string
+		data         string
+		validateFunc func(gohai.Facts, error)
+	}{
+		{
+			name: "a key of an extension's name keeps its fact, and others are dropped",
+			data: `{"collect_time":"2026-04-11T12:00:00Z","collect_duration_ns":1,` +
+				`"acme.raid":{"disks":2},"_raid":{"disks":3}}`,
+			validateFunc: func(f gohai.Facts, err error) {
+				s.Require().NoError(err)
+				info, ok := raid.From(&f)
+				s.Require().True(ok)
+				s.Equal(&raidInfo{Disks: 2}, info)
+				b, err := f.JSON()
+				s.Require().NoError(err)
+				s.Contains(string(b), `"acme.raid":{"disks":2}`)
+				s.NotContains(string(b), "_raid")
+			},
+		},
+		{
+			name: "a document that is not JSON is an error",
+			data: `{not json}`,
+			validateFunc: func(_ gohai.Facts, err error) {
+				s.ErrorContains(err, "invalid character")
+			},
+		},
+		{
+			name: "a built-in of the wrong type is an error",
+			data: `{"collect_time":5}`,
+			validateFunc: func(_ gohai.Facts, err error) {
+				s.ErrorContains(err, "collect_time")
+			},
+		},
+	}
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			var f gohai.Facts
+			err := f.UnmarshalJSON([]byte(tt.data))
+			tt.validateFunc(f, err)
 		})
 	}
 }

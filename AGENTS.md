@@ -39,6 +39,15 @@ collector. These parts of it are mandatory:
 
 A reviewer returns a collector that does not follow them.
 
+## Skills
+
+The skills are in `.claude/skills`. `.agents/skills` is a link to that
+directory, so each coding agent uses the same skills.
+
+| Skill                                                            | Use it to                                                   |
+| ---------------------------------------------------------------- | ----------------------------------------------------------- |
+| [write-an-extension](.claude/skills/write-an-extension/SKILL.md) | Write a collector outside gohai, and a gohai binary with it |
+
 ## Where the rules come from
 
 [CONTRIBUTING.md](CONTRIBUTING.md#before-you-start) names the design pages. If a

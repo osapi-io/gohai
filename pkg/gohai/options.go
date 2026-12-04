@@ -20,7 +20,9 @@
 
 package gohai
 
-import "github.com/osapi-io/gohai/pkg/gohai/source"
+import (
+	"github.com/osapi-io/gohai/pkg/gohai/source"
+)
 
 // Option configures a Gohai instance.
 type Option func(*config)
@@ -33,6 +35,7 @@ type config struct {
 	categories  []string
 	withTimings bool
 	sources     source.Sources
+	extensions  []ExtensionCollector
 }
 
 // WithSources makes each collector read the host through src: its
@@ -48,6 +51,22 @@ func WithSources(
 ) Option {
 	return func(c *config) {
 		c.sources = src
+	}
+}
+
+// WithExtension registers c, a collector of the program that uses gohai,
+// next to the built-in collectors. c embeds Extension, which gives it its
+// name, <vendor>.<name> in lower case such as "acme.raid", and From, which
+// reads its fact back typed. gohai.New refuses another name, and a name that
+// is already registered. gohai gives c the same sources as the built-ins (see
+// collector.Wire), and it runs, is selected and can depend on built-ins as
+// they do. Its fact is in the JSON of Facts under its name, beside the
+// built-ins, and its status is in Facts.Status.
+func WithExtension(
+	c ExtensionCollector,
+) Option {
+	return func(cfg *config) {
+		cfg.extensions = append(cfg.extensions, c)
 	}
 }
 

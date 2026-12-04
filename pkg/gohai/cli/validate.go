@@ -18,7 +18,7 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-package cmd
+package cli
 
 import (
 	"errors"
@@ -30,17 +30,21 @@ import (
 	"github.com/avfs/avfs/vfs/osfs"
 	"github.com/spf13/cobra"
 
-	"github.com/osapi-io/gohai/internal/cli"
+	term "github.com/osapi-io/gohai/internal/cli"
 	"github.com/osapi-io/gohai/internal/validate"
 )
 
-func newValidateCommand() *cobra.Command {
+func newValidateCommand(
+	cfg config,
+) *cobra.Command {
 	var file string
 
 	cmd := &cobra.Command{
 		Use:   "validate",
 		Short: "Validate JSON against the gohai schema",
-		Long: `Validate a gohai JSON document against the embedded JSON Schema.
+		Long: `Validate a gohai JSON document against the JSON Schema that gohai schema
+prints: the built-in collectors, and the fact of each extension of this
+binary.
 
 Reads from --file or stdin. Exits 0 if valid, 1 if invalid.
 
@@ -53,7 +57,7 @@ Examples:
 			c *cobra.Command,
 			_ []string,
 		) error {
-			return runValidate(c.InOrStdin(), c.OutOrStdout(), c.ErrOrStderr(), file)
+			return runValidate(c.InOrStdin(), c.OutOrStdout(), c.ErrOrStderr(), file, cfg)
 		},
 	}
 
@@ -83,22 +87,27 @@ func runValidate(
 	out io.Writer,
 	errOut io.Writer,
 	file string,
+	cfg config,
 ) error {
 	input, err := readInput(in, file)
 	if err != nil {
 		return err
 	}
+	schema, err := schemaFn(cfg.gohai...)
+	if err != nil {
+		return fmt.Errorf("build the schema: %w", err)
+	}
 
-	if err := validate.JSON(input); err != nil {
-		cli.Print(errOut, cli.Failure(errOut, "schema validation failed"))
-		cli.Print(errOut, "")
-		cli.Print(errOut, cli.Mute(errOut, err.Error()))
-		cli.Print(errOut, "")
+	if err := validate.JSONWith(schema, input); err != nil {
+		term.Print(errOut, term.Failure(errOut, "schema validation failed"))
+		term.Print(errOut, "")
+		term.Print(errOut, term.Mute(errOut, err.Error()))
+		term.Print(errOut, "")
 
 		return schemaError{err: err}
 	}
 
-	cli.Print(out, cli.Success(out, "schema valid"))
+	term.Print(out, term.Success(out, "schema valid"))
 
 	return nil
 }

@@ -23,7 +23,7 @@ package interrupts
 import (
 	"context"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
 // Darwin is the macOS variant of the interrupts collector. macOS does not

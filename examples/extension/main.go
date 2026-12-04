@@ -18,35 +18,25 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-package cmd
+// A gohai binary of your own, with your extensions. It has each command of
+// gohai, and each command has the extension: collect runs it and has its
+// --collector.example.motd flag, collector list, get and validate show and
+// check it, schema prints the schema of its fact, and validate checks it.
+//
+//	go run . collect --pretty
+//	go run . collect --no-defaults --collector.example.motd
+//	go run . collector get --name example.motd
+//	go run . collect | go run . validate
+package main
 
 import (
-	"io"
 	"os"
 
-	"golang.org/x/term"
+	"example.com/extension/motd"
+
+	"github.com/osapi-io/gohai/pkg/gohai/cli"
 )
 
-// colorFor is whether w takes color: a terminal, by isTerminal, with NO_COLOR
-// unset and TERM not dumb (https://no-color.org). getenv reads the
-// environment.
-func colorFor(
-	w io.Writer,
-	getenv func(string) string,
-	isTerminal func(io.Writer) bool,
-) bool {
-	if getenv("NO_COLOR") != "" || getenv("TERM") == "dumb" {
-		return false
-	}
-
-	return isTerminal(w)
-}
-
-// terminal is whether w is a file that is a terminal.
-func terminal(
-	w io.Writer,
-) bool {
-	f, ok := w.(*os.File)
-
-	return ok && term.IsTerminal(int(f.Fd()))
+func main() {
+	os.Exit(cli.Run(os.Args, cli.WithExtension(motd.New())))
 }

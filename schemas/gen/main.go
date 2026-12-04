@@ -21,57 +21,24 @@
 package main
 
 import (
-	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
-	"reflect"
-	"strings"
 
 	"github.com/avfs/avfs/vfs/osfs"
-	"github.com/invopop/jsonschema"
 
 	"github.com/osapi-io/gohai/pkg/gohai"
 )
-
-func qualifiedNamer(
-	t reflect.Type,
-) string {
-	pkg := t.PkgPath()
-	name := t.Name()
-
-	if !strings.Contains(pkg, "gohai/pkg/gohai/collectors/") {
-		return name
-	}
-
-	parts := strings.Split(pkg, "/")
-	collector := parts[len(parts)-1]
-	collector = strings.ReplaceAll(collector, "_", "")
-	collector = strings.ToUpper(collector[:1]) + collector[1:]
-
-	return collector + name
-}
 
 func main() {
 	out := flag.String("out", "gohai.schema.json", "output file path")
 	flag.Parse()
 
-	r := &jsonschema.Reflector{
-		Namer: qualifiedNamer,
-	}
-	schema := r.Reflect(&gohai.Facts{})
-
-	schema.ID = "https://gohai.dev/schemas/gohai.schema.json"
-	schema.Title = "gohai Facts"
-	schema.Description = "System facts collected by gohai (https://github.com/osapi-io/gohai)"
-
-	data, err := json.MarshalIndent(schema, "", "  ")
+	data, err := gohai.Schema()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "marshal: %v\n", err)
+		fmt.Fprintf(os.Stderr, "schema: %v\n", err)
 		os.Exit(1)
 	}
-
-	data = append(data, '\n')
 
 	if err := osfs.NewWithNoIdm().WriteFile(*out, data, 0o644); err != nil {
 		fmt.Fprintf(os.Stderr, "write %s: %v\n", *out, err)

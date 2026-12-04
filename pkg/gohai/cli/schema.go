@@ -18,65 +18,46 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-package cmd
+package cli
 
 import (
 	"fmt"
 
-	goversion "github.com/caarlos0/go-version"
 	"github.com/spf13/cobra"
+
+	"github.com/osapi-io/gohai/pkg/gohai"
 )
 
-var (
-	version   = ""
-	commit    = ""
-	treestate = ""
-	date      = ""
-	builtBy   = ""
-)
+// schemaFn is gohai.Schema, which a test replaces.
+var schemaFn = gohai.Schema
 
-func buildVersion() goversion.Info {
-	return goversion.GetVersionInfo(
-		goversion.WithAppDetails(
-			"gohai",
-			"SDK-first Go library for collecting system facts.\n",
-			"https://github.com/osapi-io/gohai",
-		),
-		func(i *goversion.Info) {
-			if commit != "" {
-				i.GitCommit = commit
-			}
-			if treestate != "" {
-				i.GitTreeState = treestate
-			}
-			if date != "" {
-				i.BuildDate = date
-			}
-			if version != "" {
-				i.GitVersion = version
-			}
-			if builtBy != "" {
-				i.BuiltBy = builtBy
-			}
-		},
-	)
-}
-
-func newVersionCommand() *cobra.Command {
+func newSchemaCommand(
+	cfg config,
+) *cobra.Command {
 	return &cobra.Command{
-		Use:           "version",
-		Short:         "Display the version of gohai",
+		Use:   "schema",
+		Short: "Print the JSON Schema of the facts, with each extension of this binary",
+		Long: `Print the JSON Schema that gohai validate checks the facts against.
+It has each built-in collector, and the fact of each extension of this
+binary under its name. Any other key of the form <vendor>.<name> is open.
+
+Examples:
+  gohai schema
+  gohai schema > gohai.schema.json`,
+		Args:          cobra.NoArgs,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		RunE: func(
 			c *cobra.Command,
 			_ []string,
 		) error {
-			if err := writeJSON(c.OutOrStdout(), buildVersion()); err != nil {
-				return fmt.Errorf("write version: %w", err)
+			b, err := schemaFn(cfg.gohai...)
+			if err != nil {
+				return fmt.Errorf("build the schema: %w", err)
 			}
+			_, err = c.OutOrStdout().Write(b)
 
-			return nil
+			return err
 		},
 	}
 }

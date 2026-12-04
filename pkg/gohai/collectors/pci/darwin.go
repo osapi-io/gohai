@@ -23,7 +23,7 @@ package pci
 import (
 	"context"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
 // Darwin returns no fact, as each collector does on a platform it does not

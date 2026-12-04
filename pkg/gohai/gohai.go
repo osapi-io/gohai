@@ -22,13 +22,13 @@ package gohai
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 	"sync"
 	"time"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/internal/pattern"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -37,6 +37,7 @@ type Gohai struct {
 	registry    *collector.Registry
 	selected    []collector.Collector
 	withTimings bool
+	extensions  map[string]ExtensionCollector
 }
 
 // New constructs a Gohai instance with the given options.
@@ -55,6 +56,11 @@ func New(
 	if err := registerBuiltins(g.registry, cfg.sources); err != nil {
 		return nil, err
 	}
+	extensions, err := registerExtensions(g.registry, cfg.extensions, cfg.sources)
+	if err != nil {
+		return nil, err
+	}
+	g.extensions = extensions
 
 	sel, err := selectCollectors(g.registry, cfg)
 	if err != nil {
@@ -90,7 +96,7 @@ func (g *Gohai) Collect(
 		errs      map[string]string
 		errValues map[string]error
 		statusMu  sync.Mutex
-		status    = make(map[string]Status, len(names))
+		status    = make(map[string]collector.Status, len(names))
 		durations = make(map[string]time.Duration, len(names))
 	)
 	hooks := collector.Hooks{
@@ -102,7 +108,7 @@ func (g *Gohai) Collect(
 				errValues = make(map[string]error)
 			}
 			errs[name] = err.Error()
-			errValues[name] = publicError(err)
+			errValues[name] = err
 		},
 		OnComplete: func(name string, dur time.Duration, _ error) {
 			statusMu.Lock()
@@ -112,7 +118,7 @@ func (g *Gohai) Collect(
 		OnStatus: func(name string, s collector.Status, _ error) {
 			statusMu.Lock()
 			defer statusMu.Unlock()
-			status[name] = statusFrom(s)
+			status[name] = s
 		},
 	}
 
@@ -135,9 +141,19 @@ func (g *Gohai) Collect(
 		if result == nil || facts.set(name, result) {
 			continue
 		}
+		mismatch := fmt.Errorf("gave a %T, which its Facts field does not hold", result)
+		if ext, ok := g.extensions[name]; ok {
+			if ext.holds(result) {
+				if facts.ext == nil {
+					facts.ext = make(map[string]any)
+				}
+				facts.ext[name] = result
+				continue
+			}
+			mismatch = fmt.Errorf("gave a %T, which its Extension does not hold", result)
+		}
 		// A collector that gives a type its Facts field doesn't hold would
 		// lose its fact with no word, so the mismatch is its error.
-		mismatch := fmt.Errorf("gave a %T, which its Facts field does not hold", result)
 		if facts.Errors == nil {
 			facts.Errors = make(map[string]string)
 		}
@@ -146,7 +162,7 @@ func (g *Gohai) Collect(
 		}
 		facts.Errors[name] = mismatch.Error()
 		facts.errs[name] = mismatch
-		facts.Status[name] = StatusFailed
+		facts.Status[name] = collector.StatusFailed
 	}
 	if g.withTimings {
 		samples = make(map[string]CollectorTiming, len(durations))
@@ -276,39 +292,55 @@ func registerBuiltins(
 	return nil
 }
 
+// extensionName is the form of an extension's name: <vendor>.<name>, in
+// lower case. A built-in name has no dot, so the two cannot meet.
+var extensionName = pattern.New(extensionPattern)
+
+// extensionPattern is the regular expression of extensionName, which the
+// schema gives for the keys of extension facts.
+const extensionPattern = `^[a-z0-9]+(-[a-z0-9]+)*\.[a-z0-9]+([_-][a-z0-9]+)*$`
+
+// ExtensionName reports whether name has the form of an extension's name:
+// <vendor>.<name>, in lower case, such as "acme.raid".
+func ExtensionName(
+	name string,
+) bool {
+	return extensionName.MatchString(name)
+}
+
+// registerExtensions gives each extension the sources of src and registers it.
+// It returns each extension by its name, or an error for a name that is not
+// <vendor>.<name>, a name already registered, or a source field of the wrong
+// type.
+func registerExtensions(
+	reg *collector.Registry,
+	extensions []ExtensionCollector,
+	src source.Sources,
+) (map[string]ExtensionCollector, error) {
+	names := make(map[string]ExtensionCollector, len(extensions))
+	for _, c := range extensions {
+		name := c.Name()
+		if !extensionName.MatchString(name) {
+			return nil, fmt.Errorf(
+				"extension %q: want a name of the form <vendor>.<name>, in lower case",
+				name,
+			)
+		}
+		if own := c.extensionName(); own != name {
+			return nil, fmt.Errorf(
+				"extension %q: its Extension has the name %q, which From reads: remove its Name method",
+				name,
+				own,
+			)
+		}
+		if err := reg.Register(collector.Wire(c, src)); err != nil {
+			return nil, fmt.Errorf("register extension %q: %w", name, err)
+		}
+		names[name] = c
+	}
+
+	return names, nil
+}
+
 // builtinCollectorsFn is builtinCollectors, which a test replaces.
 var builtinCollectorsFn = builtinCollectors
-
-// statusFrom is the Status of the registry's status s. Each internal status
-// has a Status of the same value. A status that has none, which TestStatus
-// stops, is StatusFailed, so a fact never carries a status with no constant.
-func statusFrom(
-	s collector.Status,
-) Status {
-	switch s {
-	case collector.StatusOK:
-		return StatusOK
-	case collector.StatusAbsent:
-		return StatusAbsent
-	case collector.StatusUnsupported:
-		return StatusUnsupported
-	case collector.StatusPartial:
-		return StatusPartial
-	default:
-		return StatusFailed
-	}
-}
-
-// publicError is err, or a *PanicError, which a caller of the SDK can name,
-// when err holds a panic. The registry's panic error is internal. For a
-// collector whose dependency panicked, the PanicError names the dependency.
-func publicError(
-	err error,
-) error {
-	var p *collector.PanicError
-	if errors.As(err, &p) {
-		return &PanicError{Collector: p.Collector, Value: p.Value, Stack: p.Stack}
-	}
-
-	return err
-}

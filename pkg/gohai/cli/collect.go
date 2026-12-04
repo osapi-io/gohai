@@ -18,7 +18,7 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-package cmd
+package cli
 
 import (
 	"context"
@@ -29,11 +29,13 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/osapi-io/gohai/internal/cli"
+	term "github.com/osapi-io/gohai/internal/cli"
 	"github.com/osapi-io/gohai/pkg/gohai"
 )
 
-func newCollectCommand() *cobra.Command {
+func newCollectCommand(
+	cfg config,
+) *cobra.Command {
 	var (
 		pretty         bool
 		flat           bool
@@ -69,7 +71,7 @@ Examples:
 			_ []string,
 		) error {
 			if listCollectors {
-				return cli.WriteCollectorList(c.OutOrStdout(), reg)
+				return term.WriteCollectorList(c.OutOrStdout(), reg)
 			}
 
 			return runCollect(
@@ -83,6 +85,7 @@ Examples:
 				flat,
 				noDefaults,
 				withTimings,
+				cfg,
 			)
 		},
 	}
@@ -115,7 +118,7 @@ Examples:
 		nil,
 		"enable every collector in a category (repeatable): system, hardware, network, cloud, virtualization, security, software, users, linux, misc",
 	)
-	reg = registerCollectorFlags(cmd, enabled, disabled)
+	reg = registerCollectorFlags(cmd, enabled, disabled, cfg)
 
 	return cmd
 }
@@ -147,8 +150,9 @@ func registerCollectorFlags(
 	cmd *cobra.Command,
 	enabled *flagSet,
 	disabled *flagSet,
+	cfg config,
 ) gohai.Registry {
-	reg, err := newRegistryFn()
+	reg, err := newRegistryFn(cfg.gohai...)
 	if err != nil {
 		// The command is built before it runs, so it reports the error
 		// when it runs.
@@ -213,6 +217,7 @@ func runCollect(
 	flat bool,
 	noDefaults bool,
 	withTimings bool,
+	cfg config,
 ) error {
 	switch format {
 	case "ohai", "ocsf":
@@ -231,7 +236,7 @@ func runCollect(
 		}
 	}
 
-	var opts []gohai.Option
+	opts := append([]gohai.Option{}, cfg.gohai...)
 	if !noDefaults {
 		opts = append(opts, gohai.WithDefaults())
 	}
@@ -263,8 +268,8 @@ func runCollect(
 	}
 
 	if format == "ocsf" {
-		return cli.WriteOCSF(out, facts, pretty)
+		return term.WriteOCSF(out, facts, pretty)
 	}
 
-	return cli.WriteOutput(out, facts, pretty, flat)
+	return term.WriteOutput(out, facts, pretty, flat)
 }

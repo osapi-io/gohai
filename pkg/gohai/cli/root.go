@@ -18,8 +18,9 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-// Package cmd implements the gohai CLI.
-package cmd
+// Package cli is the gohai CLI. main.go runs it, and a program builds its own
+// gohai binary with its extensions through Run and WithExtension.
+package cli
 
 import (
 	"context"
@@ -29,13 +30,13 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/osapi-io/gohai/internal/cli"
+	term "github.com/osapi-io/gohai/internal/cli"
 )
 
 // Execute runs the gohai CLI with args, the words after the binary's name,
 // and returns the exit code: 0, or 1 after it prints the error to errOut.
-// main.go gives it the process's arguments and streams, and a ctx that a
-// signal cancels. A stream takes color when it is a terminal and NO_COLOR is
+// Run gives it the process's arguments and streams, and a ctx that a signal
+// cancels; a test gives it its own. A stream takes color when it is a terminal and NO_COLOR is
 // unset.
 func Execute(
 	ctx context.Context,
@@ -43,10 +44,11 @@ func Execute(
 	in io.Reader,
 	out io.Writer,
 	errOut io.Writer,
+	opts ...Option,
 ) int {
-	out = cli.Colored(out, colorFor(out, os.Getenv, terminal))
-	errOut = cli.Colored(errOut, colorFor(errOut, os.Getenv, terminal))
-	cmd := newRootCommand()
+	out = term.Colored(out, colorFor(out, os.Getenv, terminal))
+	errOut = term.Colored(errOut, colorFor(errOut, os.Getenv, terminal))
+	cmd := newRootCommand(newConfig(opts))
 	cmd.SetArgs(args)
 	cmd.SetIn(in)
 	cmd.SetOut(out)
@@ -60,7 +62,9 @@ func Execute(
 	return 0
 }
 
-func newRootCommand() *cobra.Command {
+func newRootCommand(
+	cfg config,
+) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:           "gohai",
 		Short:         "Collect system facts",
@@ -82,15 +86,16 @@ func newRootCommand() *cobra.Command {
 		if c == cmd {
 			out := c.OutOrStdout()
 			_, _ = fmt.Fprintln(out)
-			_, _ = fmt.Fprint(out, cli.Banner(out))
+			_, _ = fmt.Fprint(out, term.Banner(out))
 			_, _ = fmt.Fprintln(out)
 		}
 		defaultHelp(c, args)
 	})
 
-	cmd.AddCommand(newCollectCommand())
-	cmd.AddCommand(newValidateCommand())
-	cmd.AddCommand(NewCollectorCommand("gohai collector"))
+	cmd.AddCommand(newCollectCommand(cfg))
+	cmd.AddCommand(newValidateCommand(cfg))
+	cmd.AddCommand(newSchemaCommand(cfg))
+	cmd.AddCommand(newCollectorCommand("gohai collector", cfg))
 	cmd.AddCommand(newVersionCommand())
 
 	return cmd

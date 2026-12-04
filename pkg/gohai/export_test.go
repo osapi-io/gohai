@@ -23,8 +23,8 @@ package gohai
 import (
 	"sync"
 
-	"github.com/osapi-io/gohai/internal/collector"
 	"github.com/osapi-io/gohai/internal/readlog"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -60,10 +60,6 @@ func (e UnknownCollectorError) Error() string {
 }
 
 var JSONName = jsonName
-
-// StatusFrom exposes statusFrom, so a test can give it a status that no
-// collector returns.
-var StatusFrom = statusFrom
 
 // BuiltinCollectors exposes the built-in collectors, built from src, so a
 // test can check that each one takes src.

@@ -18,7 +18,7 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-package cmd_test
+package cli_test
 
 import (
 	"bytes"
@@ -33,7 +33,7 @@ import (
 	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/cmd"
+	"github.com/osapi-io/gohai/pkg/gohai/cli"
 )
 
 type ValidatePublicTestSuite struct {
@@ -57,13 +57,13 @@ func factsFiles(
 	valid := fs.Join(dir, "valid.json")
 	invalid := fs.Join(dir, "invalid.json")
 	var facts bytes.Buffer
-	s.Require().Zero(cmd.Execute(context.Background(),
+	s.Require().Zero(cli.Execute(context.Background(),
 		[]string{"collect", "--no-defaults", "--collector.uptime"},
 		strings.NewReader(""), &facts, io.Discard))
 	s.Require().NoError(fs.WriteFile(valid, facts.Bytes(), 0o600))
 	s.Require().NoError(fs.WriteFile(invalid, []byte(`{"cpu": 7}`), 0o600))
 
-	return facts.Bytes(), valid, invalid, fs.Join(dir, "missing.json"), cmd.SetHostFS(fs)
+	return facts.Bytes(), valid, invalid, fs.Join(dir, "missing.json"), cli.SetHostFS(fs)
 }
 
 func (s *ValidatePublicTestSuite) TestReadInput() {
@@ -169,7 +169,7 @@ func (s *ValidatePublicTestSuite) TestSchemaError() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			tt.validateFunc(cmd.NewSchemaError(details))
+			tt.validateFunc(cli.NewSchemaError(details))
 		})
 	}
 }

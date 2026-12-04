@@ -26,8 +26,8 @@ package spec
 import (
 	"slices"
 
-	"github.com/osapi-io/gohai/internal/collector"
 	"github.com/osapi-io/gohai/pkg/gohai"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
 // The rules that Problems checks, by the name a problem reports.
@@ -51,7 +51,7 @@ func Checks() []Check {
 	return []Check{
 		{
 			Rule:     RuleName,
-			Requires: "Each collector has a name of lowercase letters, digits and underscores, and no two collectors have one name.",
+			Requires: "Each built-in collector has a name of lowercase letters, digits and underscores, each extension a name of the form <vendor>.<name> in lower case, and no two collectors have one name.",
 			Fix:      "Name the collector for the facts it returns, such as kernel_modules, in its Name method.",
 		},
 		{
@@ -61,7 +61,7 @@ func Checks() []Check {
 		},
 		{
 			Rule:     RuleFacts,
-			Requires: "Each collector has a field of gohai.Facts whose JSON name is its name, so the schema and the docs have its facts.",
+			Requires: "Each built-in collector has a field of gohai.Facts whose JSON name is its name, and each extension a fact type with fields, so the schema and the docs have its facts.",
 			Fix:      "Add the field to Facts in pkg/gohai/facts.go, then run just generate, which writes the collector list, Facts.set and the schema.",
 		},
 		{
@@ -104,7 +104,10 @@ func Problems(
 		names[c.Name] = true
 	}
 	for _, c := range specs {
-		if !validName(c.Name) {
+		switch {
+		case c.Extension && !gohai.ExtensionName(c.Name):
+			add(c.Name, RuleName, "the name "+c.Name+" is not <vendor>.<name> in lower case.")
+		case !c.Extension && !validName(c.Name):
 			add(
 				c.Name,
 				RuleName,
@@ -114,7 +117,10 @@ func Problems(
 		if !slices.Contains(collector.Categories(), collector.Category(c.Category)) {
 			add(c.Name, RuleCategory, "the category "+c.Category+" is not one of the categories.")
 		}
-		if c.Fields == nil {
+		switch {
+		case c.Extension && c.Fields == nil:
+			add(c.Name, RuleFacts, "the fact type of "+c.Name+" is not a struct with fields.")
+		case !c.Extension && c.Fields == nil:
 			add(c.Name, RuleFacts, "gohai.Facts has no field named "+c.Name+".")
 		}
 		for _, d := range c.Dependencies {

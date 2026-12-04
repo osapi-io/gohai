@@ -15,7 +15,7 @@ Thank you for your contribution to gohai.
 - **Keep the descriptions in sync.** `gohai.Collectors()` describes each
   collector, and `gohai collector list|get|spec get|validate` prints it. osapi
   mounts the same command as `osapi agent collector`
-  (`cmd.NewCollectorCommand(path)`). Thus a change to a collector, to its
+  (`cli.NewCollectorCommand(path)`). Thus a change to a collector, to its
   description or to these commands changes what osapi prints too. Change the
   data, never a copy. Then tag a release, so osapi can take it. The rule is in
   [Keep the descriptions in sync](https://github.com/osapi-io/specs/blob/main/CONTRIBUTING.md#keep-the-descriptions-in-sync).
@@ -60,17 +60,26 @@ just deps
 ## Project structure
 
 - **`main.go`.** The entry point at the repo root. It only calls
-  `cmd.Execute()`.
-- **`cmd/`.** The Cobra CLI subcommands.
-  - `root.go`. The root command, the banner, the context setup and the
-    `AddCommand` calls.
+  `cli.Run(os.Args)`.
+- **`pkg/gohai/cli/`.** The Cobra CLI subcommands. The package is public, so a
+  program builds a gohai binary of its own with its extensions:
+  `cli.Run(os.Args, cli.WithExtension(raid.New()))`.
+  - `options.go`. `Run`, `Option` and `WithExtension`. Each command gives the
+    extensions to gohai.
+  - `root.go`. `Execute`, the root command, the banner and the `AddCommand`
+    calls.
   - `collect.go`. `gohai collect`, the collector flags and the SDK calls. It
     sends the output to `internal/cli/`.
-  - `validate.go`. `gohai validate`. It validates JSON against the embedded
-    schema, from stdin or from `--file`.
+  - `validate.go`. `gohai validate`. It validates JSON against the schema of
+    `gohai.Schema`, with the extensions of the binary, from stdin or from
+    `--file`.
+  - `schema.go`. `gohai schema`. It prints that schema.
+  - `collector.go`. `gohai collector list|get|spec get|validate`, and
+    `NewCollectorCommand`, which osapi mounts.
   - `version.go`. `gohai version`. The build-time identity, through
     `caarlos0/go-version`.
-- **`internal/cli/`.** The CLI output helpers. `pkg/gohai/` never imports them.
+- **`internal/cli/`.** The CLI output helpers. Only `pkg/gohai/cli/` imports
+  them, as `term`. The SDK in `pkg/gohai/` never imports them.
   - `theme.go`. The Maxheadroom palette (`#b4a7d6` lavender accent), `Banner()`,
     and the color helpers for each role (`Mute`, `Accent`, `OK`, `Err`, `Info`,
     `Success`, `Failure`).
@@ -83,7 +92,11 @@ just deps
   - `builtins.gen.go`. Generated from `Facts` by `gen/`: the built-in collector
     list and the setter of each `Facts` field.
   - `options.go`. The functional options (`WithEnabled`, `WithDisabled`,
-    `WithCollectors`, `WithSources`).
+    `WithCollectors`, `WithSources`, `WithExtension`).
+  - `extension.go`. `Extension[T]`, which an extension embeds, and its `From`,
+    which reads the typed fact of the extension from `Facts`.
+  - `schema.go`. `Schema()`, the JSON Schema of `Facts`, with the fact of each
+    extension under its name. `schemas/gen` writes it without extensions.
   - `source/`. `Sources`: the filesystem, the command runner, the clock, the
     platform family and the name resolver that a collector reads. A zero field
     is the real host. `Host()` gives the real host. `Runner` is the interface of
@@ -141,7 +154,8 @@ just deps
   `family.Detect` on a real host. `NewWith` uses it only when `src` has no
   family and no filesystem. With a filesystem, the family is that of its
   `/etc/os-release`.
-- **`internal/collector/`.** The collector interface and the registry code.
+- **`pkg/gohai/collector/`.** The collector interface and the registry code. The
+  package is public, so a program outside gohai can write an extension.
   - `collector.go`. The `Collector` interface.
   - `sources.go`. `IsDarwin(src)` and `Family(src)` select a variant. `Wire`
     sets the `FS`, `Exec`, `Now`, `Resolver`, `HTTP` and `Family` fields of a
@@ -373,9 +387,9 @@ only. `just go-unit-cov-check` is the exact gate at the target.
 
 `.coverignore` leaves out only code that no test is for: the generated mocks and
 `schemas/gen`, the examples, and the root `main.go`. `main.go` gives the
-process's arguments, streams and signals to `cmd.Execute`, which the tests of
-`cmd` run. The `main.go` line is anchored to the root, so that a file named
-`main.go` in a package is counted.
+process's arguments to `cli.Run`, which the tests of `pkg/gohai/cli` run. The
+`main.go` line is anchored to the root, so that a file named `main.go` in a
+package is counted.
 
 ### Test file conventions
 
@@ -596,18 +610,24 @@ the code examples, the file layout, the test setup and the commit template.
 The **reference implementation** is `pkg/gohai/collectors/shells/`. Copy its
 patterns exactly.
 
-### The collector contract is internal
+### The collector contract is public
 
 Each collector package exports a `Collector` interface that embeds
-`collector.Collector` from `internal/collector`. Its methods use
-`collector.Category` and `collector.PriorResults`, which are also internal. This
-is on purpose, and #624 records the decision.
+`collector.Collector` from `pkg/gohai/collector`. Its methods use
+`collector.Category` and `collector.PriorResults`, which are public too.
 
-A program uses a collector. It does not implement one. Call
-`pkg.NewWith(src).Collect(ctx, nil)`, as osapi does, or `pkg.New()` for the real
-host. A program outside gohai cannot write a collector, because it cannot name
-the internal types. The planned `Extension` interface (#566) is for that use.
-Until #566 is built, a new collector goes into gohai.
+A program that uses gohai can write a collector of its own and register it with
+`gohai.WithExtension`. The collector embeds `gohai.Extension[T]`, with `T` the
+type of its fact, and `WithExtension` takes no other collector. The name of an
+extension is `<vendor>.<name>`, in lower case, so it cannot match the name of a
+built-in collector. `gohai.New` refuses another name, and a name that is already
+registered. gohai gives an extension the same sources as a built-in. A caller
+reads its fact with the `From` of the extension, typed, also from facts that
+come back from JSON. The JSON has the fact under the name of the extension, next
+to the built-ins. `cli.WithExtension` puts the extension in each command of a
+gohai binary of the program. [docs/extensions.md](docs/extensions.md) has the
+steps. A collector that reads a fact that each host has goes into gohai, not
+into an extension.
 
 ### Done-definition (every collector, every time)
 
@@ -708,13 +728,14 @@ All CLI output style and format is in `internal/cli/`:
 - **`output.go`.** `WriteOutput`, `WriteJSON`, `WriteFlat` and
   `WriteCollectorList` for the collect subcommand, and `Print` and `Printf`.
 
-`cmd.Execute` decides color for each stream and wraps it with `cli.Colored`. A
+`cli.Execute` decides color for each stream and wraps it with `cli.Colored`. A
 stream takes color when it is a terminal, `NO_COLOR` is not set, and `TERM` is
 not `dumb`. The helpers of `theme.go` paint only for a stream that `cli.Colored`
 turned on.
 
-The `cmd/` files are thin. They parse flags, call the SDK, and send all output
-to `internal/cli/`. Do not use raw `fmt.Fprintf` with color codes in `cmd/`.
+The `pkg/gohai/cli/` files are thin. They parse flags, call the SDK, and send
+all output to `internal/cli/`. Do not use raw `fmt.Fprintf` with color codes in
+`pkg/gohai/cli/`.
 
 ## Before you commit
 

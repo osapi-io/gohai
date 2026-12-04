@@ -18,7 +18,7 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-package cmd_test
+package cli_test
 
 import (
 	"bytes"
@@ -29,7 +29,7 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/cmd"
+	"github.com/osapi-io/gohai/pkg/gohai/cli"
 )
 
 type ColorPublicTestSuite struct {
@@ -78,7 +78,7 @@ func (s *ColorPublicTestSuite) TestColorFor() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			got := cmd.ColorFor(
+			got := cli.ColorFor(
 				&bytes.Buffer{},
 				func(k string) string { return tt.env[k] },
 				func(io.Writer) bool { return tt.terminal },
@@ -112,7 +112,7 @@ func (s *ColorPublicTestSuite) TestTerminal() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			tt.validateFunc(cmd.Terminal(tt.w))
+			tt.validateFunc(cli.Terminal(tt.w))
 		})
 	}
 }

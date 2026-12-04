@@ -18,7 +18,7 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-package cmd_test
+package cli_test
 
 import (
 	"bytes"
@@ -30,8 +30,8 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/cmd"
 	"github.com/osapi-io/gohai/pkg/gohai"
+	"github.com/osapi-io/gohai/pkg/gohai/cli"
 )
 
 type RootPublicTestSuite struct {
@@ -60,12 +60,14 @@ type executeCase struct {
 	in          io.Reader
 	out         io.Writer
 	newRegistry func() (gohai.Registry, error)
+	// opts are the options of the CLI, such as WithExtension.
+	opts []cli.Option
 	// setup, when set, runs before the command and returns its restore.
 	setup        func() func()
 	validateFunc func(code int, out, errOut string)
 }
 
-// runExecute runs each case through cmd.Execute.
+// runExecute runs each case through cli.Execute.
 func runExecute(
 	s *suite.Suite,
 	tests []executeCase,
@@ -73,7 +75,7 @@ func runExecute(
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			if tt.newRegistry != nil {
-				defer cmd.SetNewRegistryFn(tt.newRegistry)()
+				defer cli.SetNewRegistryFn(tt.newRegistry)()
 			}
 			if tt.setup != nil {
 				defer tt.setup()()
@@ -91,7 +93,7 @@ func runExecute(
 			if w == nil {
 				w = &out
 			}
-			code := cmd.Execute(ctx, tt.args, in, w, &errOut)
+			code := cli.Execute(ctx, tt.args, in, w, &errOut, tt.opts...)
 			tt.validateFunc(code, out.String(), errOut.String())
 		})
 	}

@@ -18,8 +18,8 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-// Package cli holds CLI-only output helpers. Only cmd/ imports them, never the
-// SDK under pkg/gohai/. Mirrors jot's theme system
+// Package cli holds CLI-only output helpers. Only pkg/gohai/cli imports them,
+// never the SDK in pkg/gohai. Mirrors jot's theme system
 // (same Theme struct, same role names) so all retr0h CLIs share one
 // shape. Uses raw ANSI to avoid charmbracelet dependency conflicts.
 package cli

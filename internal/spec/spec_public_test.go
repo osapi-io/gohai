@@ -21,6 +21,7 @@
 package spec_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/suite"
@@ -101,6 +102,53 @@ func (s *SpecPublicTestSuite) TestProblems() {
 			},
 			validateFunc: func(rules []string) {
 				s.Equal([]string{spec.RuleDependency, spec.RuleDependency}, rules)
+			},
+		},
+		{
+			name: "when an extension of the form <vendor>.<name> depends on a built-in",
+			specs: append(slices.Clone(builtins), gohai.CollectorSpec{
+				Name:         "acme.raid",
+				Category:     "hardware",
+				Fields:       fields,
+				Dependencies: []string{"platform"},
+				Extension:    true,
+			}),
+			validateFunc: func(rules []string) {
+				s.Empty(rules)
+			},
+		},
+		{
+			name: "when an extension's name is not <vendor>.<name> in lower case",
+			specs: []gohai.CollectorSpec{
+				{Name: "raid", Category: "system", Fields: fields, Extension: true},
+				{Name: "Acme.raid", Category: "system", Fields: fields, Extension: true},
+			},
+			validateFunc: func(rules []string) {
+				s.Equal([]string{spec.RuleName, spec.RuleName}, rules)
+			},
+		},
+		{
+			name: "when an extension's fact type has no fields",
+			specs: []gohai.CollectorSpec{
+				{Name: "acme.raid", Category: "system", Extension: true},
+			},
+			validateFunc: func(rules []string) {
+				s.Equal([]string{spec.RuleFacts}, rules)
+			},
+		},
+		{
+			name: "when an extension's category or dependency is not one",
+			specs: []gohai.CollectorSpec{
+				{
+					Name:         "acme.raid",
+					Category:     "kitchen",
+					Fields:       fields,
+					Dependencies: []string{"missing"},
+					Extension:    true,
+				},
+			},
+			validateFunc: func(rules []string) {
+				s.Equal([]string{spec.RuleCategory, spec.RuleDependency}, rules)
 			},
 		},
 	}

@@ -26,8 +26,8 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
 	"github.com/osapi-io/gohai/pkg/gohai"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/platform"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
@@ -44,6 +44,7 @@ func (s *RegistryPublicTestSuite) TestNewRegistry() {
 	tests := []struct {
 		name         string
 		builtins     func(source.Sources) []collector.Collector
+		opts         []gohai.Option
 		validateFunc func(gohai.Registry, error)
 	}{
 		{
@@ -61,6 +62,41 @@ func (s *RegistryPublicTestSuite) TestNewRegistry() {
 			},
 		},
 		{
+			name: "has each extension, in its category",
+			opts: []gohai.Option{
+				gohai.WithExtension(newRaidExtension("acme.raid", giving(nil, nil))),
+			},
+			validateFunc: func(reg gohai.Registry, err error) {
+				s.Require().NoError(err)
+				s.Contains(reg.Names(), "acme.raid")
+				s.Contains(reg.NamesInCategory("misc"), "acme.raid")
+				s.Equal("misc", reg.CategoryOf("acme.raid"))
+			},
+		},
+		{
+			name: "an extension whose name is not <vendor>.<name> is an error",
+			opts: []gohai.Option{
+				gohai.WithExtension(newRaidExtension("raid", giving(nil, nil))),
+			},
+			validateFunc: func(_ gohai.Registry, err error) {
+				s.ErrorContains(err, `"raid"`)
+			},
+		},
+		{
+			name: "an extension whose Name is not the name of its Extension is an error",
+			opts: []gohai.Option{
+				gohai.WithExtension(&renamedExtension{
+					raidExtension: newRaidExtension("acme.raid", giving(nil, nil)),
+				}),
+			},
+			validateFunc: func(_ gohai.Registry, err error) {
+				s.EqualError(
+					err,
+					`extension "acme.other": its Extension has the name "acme.raid", which From reads: remove its Name method`,
+				)
+			},
+		},
+		{
 			name: "a built-in collector that does not register is an error",
 			builtins: func(src source.Sources) []collector.Collector {
 				return []collector.Collector{platform.NewWith(src), platform.NewWith(src)}
@@ -75,7 +111,7 @@ func (s *RegistryPublicTestSuite) TestNewRegistry() {
 			if tt.builtins != nil {
 				defer gohai.SetBuiltinCollectorsFn(tt.builtins)()
 			}
-			tt.validateFunc(gohai.NewRegistry())
+			tt.validateFunc(gohai.NewRegistry(tt.opts...))
 		})
 	}
 }
@@ -152,4 +188,15 @@ func (s *RegistryPublicTestSuite) TestCategoryOf() {
 			tt.validateFunc(reg.CategoryOf(tt.collector))
 		})
 	}
+}
+
+// renamedExtension writes its own Name, which is not the name of its
+// Extension.
+type renamedExtension struct {
+	*raidExtension
+}
+
+// Name is acme.other.
+func (*renamedExtension) Name() string {
+	return "acme.other"
 }

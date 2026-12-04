@@ -23,16 +23,18 @@ package gohai_test
 import (
 	"context"
 	"errors"
+	"net/http"
 	"reflect"
 	"testing"
 
+	"github.com/avfs/avfs"
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/collector/mocks"
 	"github.com/osapi-io/gohai/internal/readlog"
 	"github.com/osapi-io/gohai/pkg/gohai"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -259,6 +261,182 @@ func (s *SpecPublicTestSuite) TestCollectors() {
 				defer tt.setup()()
 			}
 			tt.validateFunc()
+		})
+	}
+}
+
+// confExtension is an extension that reads a file of the host and has a
+// transport, so its spec has reads and a network.
+type confExtension struct {
+	gohai.Extension[raidInfo]
+	FS   avfs.VFS
+	HTTP http.RoundTripper
+}
+
+// Category is hardware.
+func (c *confExtension) Category() collector.Category {
+	return collector.CategoryHardware
+}
+
+// Collect reads /etc/acme/raid.conf.
+func (c *confExtension) Collect(
+	context.Context,
+	collector.PriorResults,
+) (any, error) {
+	_, _ = c.FS.ReadFile("/etc/acme/raid.conf") //nolint:errcheck // only the read counts.
+
+	return nil, nil
+}
+
+// valueExtension is an extension that is not a pointer.
+type valueExtension struct {
+	gohai.Extension[raidInfo]
+}
+
+// Category is misc.
+func (valueExtension) Category() collector.Category {
+	return collector.CategoryMisc
+}
+
+// Collect gives no fact.
+func (valueExtension) Collect(
+	context.Context,
+	collector.PriorResults,
+) (any, error) {
+	return nil, nil
+}
+
+// countExtension is an extension whose fact is not a struct.
+type countExtension struct {
+	gohai.Extension[int]
+}
+
+// Category is misc.
+func (*countExtension) Category() collector.Category {
+	return collector.CategoryMisc
+}
+
+// Collect gives no fact.
+func (*countExtension) Collect(
+	context.Context,
+	collector.PriorResults,
+) (any, error) {
+	return nil, nil
+}
+
+func (s *SpecPublicTestSuite) TestExtensionSpecs() {
+	builtins, err := gohai.Collectors()
+	s.Require().NoError(err)
+	conf := &confExtension{Extension: gohai.NewExtension[raidInfo]("acme.raid-conf")}
+	tests := []struct {
+		name         string
+		ext          gohai.ExtensionCollector
+		setup        func() func()
+		validateFunc func([]gohai.CollectorSpec, error)
+	}{
+		{
+			name: "an extension's spec follows the built-ins, with its fields and reads",
+			ext:  conf,
+			validateFunc: func(specs []gohai.CollectorSpec, err error) {
+				s.Require().NoError(err)
+				s.Require().Len(specs, len(builtins)+1)
+				got := specs[len(specs)-1]
+				s.Equal("acme.raid-conf", got.Name)
+				s.Equal("hardware", got.Category)
+				s.True(got.DefaultEnabled)
+				s.True(got.Extension)
+				s.Empty(got.Constructor)
+				s.Equal("github.com/osapi-io/gohai/pkg/gohai_test", got.Package)
+				s.Equal([]gohai.Field{
+					{Name: "disks", Type: "int"},
+					{Name: "platform", Type: "string"},
+					{Name: "ratio", Type: "float64"},
+				}, got.Fields)
+				s.Equal("the metadata service of acme.raid-conf, over HTTP", got.Network)
+				s.Len(got.Reads, len(gohai.SpecPlatforms()))
+				for _, r := range got.Reads {
+					s.Contains(r.Files, "/etc/acme/raid.conf", r.Platform)
+				}
+				s.Nil(conf.FS, "the spec reads through a copy, so the extension keeps its sources")
+			},
+		},
+		{
+			name: "an extension that depends on a built-in names it",
+			ext: newRaidExtension(
+				"acme.raid",
+				giving(nil, nil),
+				"platform",
+			),
+			validateFunc: func(specs []gohai.CollectorSpec, err error) {
+				s.Require().NoError(err)
+				got := specs[len(specs)-1]
+				s.Equal([]string{"platform"}, got.Dependencies)
+				s.Empty(got.Network)
+			},
+		},
+		{
+			name: "an extension that is not a pointer has a spec",
+			ext:  valueExtension{Extension: gohai.NewExtension[raidInfo]("acme.value")},
+			validateFunc: func(specs []gohai.CollectorSpec, err error) {
+				s.Require().NoError(err)
+				s.Equal("acme.value", specs[len(specs)-1].Name)
+			},
+		},
+		{
+			name: "an extension whose fact is not a struct has no fields",
+			ext:  &countExtension{Extension: gohai.NewExtension[int]("acme.count")},
+			validateFunc: func(specs []gohai.CollectorSpec, err error) {
+				s.Require().NoError(err)
+				s.Nil(specs[len(specs)-1].Fields)
+			},
+		},
+		{
+			name: "an extension that panics on the empty host is an error",
+			ext: newRaidExtension("acme.raid", func(collector.PriorResults) (any, error) {
+				panic("no controller")
+			}),
+			validateFunc: func(specs []gohai.CollectorSpec, err error) {
+				s.Nil(specs)
+				s.EqualError(
+					err,
+					`build the spec of extension "acme.raid": collector acme.raid panicked: no controller`,
+				)
+			},
+		},
+		{
+			name: "an empty host that cannot be made for an extension is an error",
+			ext:  conf,
+			setup: func() func() {
+				calls := 0
+
+				return gohai.SetReadlogSourcesFn(func(
+					platform string,
+				) (source.Sources, *readlog.Log, error) {
+					calls++
+					// The probe, then each platform of each built-in, come
+					// first.
+					if calls > 1+len(builtins)*len(gohai.SpecPlatforms()) {
+						return source.Sources{}, nil, errors.New("no empty host")
+					}
+
+					return readlog.Sources(platform)
+				})
+			},
+			validateFunc: func(specs []gohai.CollectorSpec, err error) {
+				s.Nil(specs)
+				s.EqualError(
+					err,
+					`build the spec of extension "acme.raid-conf": no empty host`,
+				)
+			},
+		},
+	}
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			if tt.setup != nil {
+				defer tt.setup()()
+			}
+			tt.validateFunc(gohai.Collectors(gohai.WithExtension(tt.ext)))
 		})
 	}
 }

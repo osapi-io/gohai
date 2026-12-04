@@ -23,7 +23,7 @@ package lsb
 import (
 	"context"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
 // Darwin returns no LSB data, because /etc/lsb-release is a Linux-specific

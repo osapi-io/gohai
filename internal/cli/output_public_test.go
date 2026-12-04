@@ -185,7 +185,10 @@ func (s *OutputPublicTestSuite) TestWriteFlat() {
 			facts: &gohai.Facts{Load: &load.Info{One: math.NaN()}},
 			w:     &bytes.Buffer{},
 			validateFunc: func(w io.Writer, err error) {
-				s.EqualError(err, "write flat output: flatten facts: json: unsupported value: NaN")
+				s.EqualError(
+					err,
+					"write flat output: flatten facts: json: error calling MarshalJSON for type *gohai.Facts: json: unsupported value: NaN",
+				)
 				s.Empty(w.(*bytes.Buffer).String())
 			},
 		},

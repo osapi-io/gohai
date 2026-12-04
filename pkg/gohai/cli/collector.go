@@ -18,7 +18,7 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-package cmd
+package cli
 
 import (
 	"encoding/json"
@@ -50,6 +50,15 @@ var collectorsFn = gohai.Collectors
 // same output.
 func NewCollectorCommand(
 	path string,
+	opts ...Option,
+) *cobra.Command {
+	return newCollectorCommand(path, newConfig(opts))
+}
+
+// newCollectorCommand is NewCollectorCommand with the config of its options.
+func newCollectorCommand(
+	path string,
+	cfg config,
 ) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "collector",
@@ -61,10 +70,10 @@ always agrees with the build that you run.`,
 	spec := &cobra.Command{Use: "spec", Short: "Print the parts of a collector"}
 	spec.AddCommand(newCollectorSpecGetCommand(path))
 	cmd.AddCommand(
-		newCollectorListCommand(path),
-		newCollectorGetCommand(path),
+		newCollectorListCommand(path, cfg),
+		newCollectorGetCommand(path, cfg),
 		spec,
-		newCollectorValidateCommand(path),
+		newCollectorValidateCommand(path, cfg),
 	)
 
 	return cmd
@@ -72,6 +81,7 @@ always agrees with the build that you run.`,
 
 func newCollectorListCommand(
 	path string,
+	cfg config,
 ) *cobra.Command {
 	var asJSON bool
 	cmd := &cobra.Command{
@@ -85,7 +95,7 @@ func newCollectorListCommand(
 			c *cobra.Command,
 			_ []string,
 		) error {
-			specs, err := collectorsFn()
+			specs, err := collectorsFn(cfg.gohai...)
 			if err != nil {
 				return fmt.Errorf("list the collectors: %w", err)
 			}
@@ -100,6 +110,7 @@ func newCollectorListCommand(
 
 func newCollectorGetCommand(
 	path string,
+	cfg config,
 ) *cobra.Command {
 	var (
 		name   string
@@ -123,7 +134,7 @@ one, and a fact that no collector reads is a change to gohai first.`,
 			if name == "" {
 				return fmt.Errorf("--name is required: %s list shows the collectors", path)
 			}
-			specs, err := collectorsFn()
+			specs, err := collectorsFn(cfg.gohai...)
 			if err != nil {
 				return fmt.Errorf("get the collector: %w", err)
 			}
@@ -168,6 +179,7 @@ func newCollectorSpecGetCommand(
 
 func newCollectorValidateCommand(
 	path string,
+	cfg config,
 ) *cobra.Command {
 	var asJSON bool
 	var rules strings.Builder
@@ -187,7 +199,7 @@ func newCollectorValidateCommand(
 			c *cobra.Command,
 			_ []string,
 		) error {
-			specs, err := collectorsFn()
+			specs, err := collectorsFn(cfg.gohai...)
 			if err != nil {
 				return fmt.Errorf("validate the collectors: %w", err)
 			}
@@ -246,7 +258,11 @@ func writeCollector(
 	fmt.Fprintf(&b, "Default:      %t\n", c.DefaultEnabled)
 	fmt.Fprintf(&b, "Depends on:   %s\n", orNone(c.Dependencies))
 	fmt.Fprintf(&b, "Package:      %s\n", c.Package)
-	fmt.Fprintf(&b, "Constructor:  %s\n", c.Constructor)
+	if c.Extension {
+		b.WriteString("Extension:    true\n")
+	} else {
+		fmt.Fprintf(&b, "Constructor:  %s\n", c.Constructor)
+	}
 	if c.Network != "" {
 		fmt.Fprintf(&b, "Network:      %s\n", c.Network)
 	}

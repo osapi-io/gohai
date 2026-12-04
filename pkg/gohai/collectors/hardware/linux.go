@@ -23,7 +23,7 @@ package hardware
 import (
 	"context"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
 // Linux has nothing to read. The hardware collector is Darwin-only, and

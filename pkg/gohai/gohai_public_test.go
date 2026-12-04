@@ -25,6 +25,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"reflect"
 	"slices"
@@ -39,11 +40,11 @@ import (
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/collector/mocks"
 	"github.com/osapi-io/gohai/internal/pattern"
 	"github.com/osapi-io/gohai/internal/sourcetest"
 	"github.com/osapi-io/gohai/pkg/gohai"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/platform"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
@@ -177,6 +178,65 @@ func newCollectorReturning(
 	m.EXPECT().Collect(gomock.Any(), gomock.Any()).Return(out, err).AnyTimes()
 
 	return m
+}
+
+// raidInfo is the fact of the test extension.
+type raidInfo struct {
+	Disks    int     `json:"disks"`
+	Platform string  `json:"platform,omitempty"`
+	Ratio    float64 `json:"ratio,omitempty"`
+}
+
+// raidExtension is an extension as a program writes one: it embeds
+// gohai.Extension and writes Category and Collect. It is the extension under
+// test, not a double: WithExtension takes only a type that embeds Extension,
+// which a generated mock cannot.
+type raidExtension struct {
+	gohai.Extension[raidInfo]
+	deps    []string
+	collect func(collector.PriorResults) (any, error)
+}
+
+// newRaidExtension is an extension named name whose Collect is collect, and
+// which depends on deps.
+func newRaidExtension(
+	name string,
+	collect func(collector.PriorResults) (any, error),
+	deps ...string,
+) *raidExtension {
+	return &raidExtension{
+		Extension: gohai.NewExtension[raidInfo](name),
+		deps:      deps,
+		collect:   collect,
+	}
+}
+
+// Category is misc.
+func (r *raidExtension) Category() collector.Category {
+	return collector.CategoryMisc
+}
+
+// Dependencies is deps.
+func (r *raidExtension) Dependencies() []string {
+	return r.deps
+}
+
+// Collect is collect.
+func (r *raidExtension) Collect(
+	_ context.Context,
+	prior collector.PriorResults,
+) (any, error) {
+	return r.collect(prior)
+}
+
+// giving is a collect that gives out and err.
+func giving(
+	out any,
+	err error,
+) func(collector.PriorResults) (any, error) {
+	return func(collector.PriorResults) (any, error) {
+		return out, err
+	}
 }
 
 type GohaiPublicTestSuite struct {
@@ -532,6 +592,10 @@ func (s *GohaiPublicTestSuite) TestRegisterBuiltins() {
 }
 
 func (s *GohaiPublicTestSuite) TestCollect() {
+	// raid is the extension whose fact the rows read back with From. A row
+	// that registers another extension of the same name shows that From
+	// reads by the name, not by the value that was registered.
+	raid := newRaidExtension("acme.raid", giving(&raidInfo{Disks: 2}, nil))
 	tests := []struct {
 		name          string
 		opts          []gohai.Option
@@ -542,8 +606,118 @@ func (s *GohaiPublicTestSuite) TestCollect() {
 		preCancel     bool
 		inject        func(*gomock.Controller) []collector.Collector
 		builtins      func(source.Sources) []collector.Collector
+		extensions    []gohai.ExtensionCollector
 		validateFunc  func(*gohai.Facts, error)
 	}{
+		{
+			name:       "an extension's fact is read back typed with From",
+			extensions: []gohai.ExtensionCollector{raid},
+			opts:       []gohai.Option{gohai.WithEnabled("acme.raid")},
+			validateFunc: func(facts *gohai.Facts, err error) {
+				s.Require().NoError(err)
+				info, ok := raid.From(facts)
+				s.Require().True(ok)
+				s.Equal(&raidInfo{Disks: 2}, info)
+				s.Equal(collector.StatusOK, facts.Status["acme.raid"])
+				s.Empty(facts.Errors)
+			},
+		},
+		{
+			name:       "an extension's fact is in the JSON under its name and reads back",
+			extensions: []gohai.ExtensionCollector{raid},
+			opts:       []gohai.Option{gohai.WithEnabled("acme.raid")},
+			validateFunc: func(facts *gohai.Facts, err error) {
+				s.Require().NoError(err)
+				b, err := facts.JSON()
+				s.Require().NoError(err)
+				var top map[string]json.RawMessage
+				s.Require().NoError(json.Unmarshal(b, &top))
+				s.JSONEq(`{"disks":2}`, string(top["acme.raid"]))
+				var back gohai.Facts
+				s.Require().NoError(json.Unmarshal(b, &back))
+				info, ok := raid.From(&back)
+				s.Require().True(ok)
+				s.Equal(&raidInfo{Disks: 2}, info)
+			},
+		},
+		{
+			name: "an extension that fails has its status and error, and no fact",
+			extensions: []gohai.ExtensionCollector{
+				newRaidExtension("acme.raid", giving(nil, errors.New("no controller"))),
+			},
+			opts: []gohai.Option{gohai.WithEnabled("acme.raid")},
+			validateFunc: func(facts *gohai.Facts, err error) {
+				s.Require().NoError(err)
+				_, ok := raid.From(facts)
+				s.False(ok)
+				s.Equal(collector.StatusFailed, facts.Status["acme.raid"])
+				s.Equal("no controller", facts.Errors["acme.raid"])
+			},
+		},
+		{
+			name: "an extension that gives no fact is absent",
+			extensions: []gohai.ExtensionCollector{
+				newRaidExtension("acme.raid", giving(nil, nil)),
+			},
+			opts: []gohai.Option{gohai.WithEnabled("acme.raid")},
+			validateFunc: func(facts *gohai.Facts, err error) {
+				s.Require().NoError(err)
+				_, ok := raid.From(facts)
+				s.False(ok)
+				s.Equal(collector.StatusAbsent, facts.Status["acme.raid"])
+			},
+		},
+		{
+			name: "an extension that gives a type it does not hold fails",
+			extensions: []gohai.ExtensionCollector{
+				newRaidExtension("acme.raid", giving("two disks", nil)),
+			},
+			opts: []gohai.Option{gohai.WithEnabled("acme.raid")},
+			validateFunc: func(facts *gohai.Facts, err error) {
+				s.Require().NoError(err)
+				_, ok := raid.From(facts)
+				s.False(ok)
+				s.Equal(collector.StatusFailed, facts.Status["acme.raid"])
+				s.Equal(
+					"gave a string, which its Extension does not hold",
+					facts.Errors["acme.raid"],
+				)
+			},
+		},
+		{
+			name: "an extension's fact that does not encode makes JSON fail",
+			extensions: []gohai.ExtensionCollector{
+				newRaidExtension("acme.raid", giving(&raidInfo{Ratio: math.NaN()}, nil)),
+			},
+			opts: []gohai.Option{gohai.WithEnabled("acme.raid")},
+			validateFunc: func(facts *gohai.Facts, err error) {
+				s.Require().NoError(err)
+				_, err = facts.JSON()
+				s.ErrorContains(err, `encode extension "acme.raid": json: unsupported value: NaN`)
+			},
+		},
+		{
+			name: "an extension reads a built-in it depends on",
+			extensions: []gohai.ExtensionCollector{
+				newRaidExtension("acme.raid", func(prior collector.PriorResults) (any, error) {
+					p, ok := collector.GetDep[*platform.Info](prior, "platform")
+					if !ok {
+						return nil, errors.New("no platform")
+					}
+
+					return &raidInfo{Platform: p.Name}, nil
+				}, "platform"),
+			},
+			opts: []gohai.Option{gohai.WithEnabled("acme.raid")},
+			validateFunc: func(facts *gohai.Facts, err error) {
+				s.Require().NoError(err)
+				s.Require().NotNil(facts.Platform)
+				info, ok := raid.From(facts)
+				s.Require().True(ok)
+				s.Equal(facts.Platform.Name, info.Platform)
+				s.Equal(collector.StatusOK, facts.Status["platform"])
+			},
+		},
 		{
 			name: "no opts collects nothing",
 			opts: nil,
@@ -614,7 +788,7 @@ func (s *GohaiPublicTestSuite) TestCollect() {
 				s.Require().NotEmpty(facts.Timings.Collectors)
 				entry, ok := facts.Timings.Collectors["platform"]
 				s.Require().True(ok)
-				s.Equal(gohai.StatusOK, entry.Status)
+				s.Equal(collector.StatusOK, entry.Status)
 				s.Empty(entry.Error)
 				s.Greater(entry.DurationNs, int64(0))
 			},
@@ -634,7 +808,7 @@ func (s *GohaiPublicTestSuite) TestCollect() {
 				s.Require().NotEmpty(facts.Timings.Collectors)
 				entry, ok := facts.Timings.Collectors["failtest"]
 				s.Require().True(ok)
-				s.Equal(gohai.StatusFailed, entry.Status)
+				s.Equal(collector.StatusFailed, entry.Status)
 				s.Contains(entry.Error, "simulated collector failure")
 				s.Greater(entry.DurationNs, int64(0))
 				s.Contains(facts.Errors["failtest"], "simulated collector failure")
@@ -652,7 +826,7 @@ func (s *GohaiPublicTestSuite) TestCollect() {
 					},
 					facts.Errors,
 				)
-				s.Equal(gohai.StatusFailed, facts.Status["wrongtype"])
+				s.Equal(collector.StatusFailed, facts.Status["wrongtype"])
 				s.EqualError(
 					facts.Err("wrongtype"),
 					"gave a string, which its Facts field does not hold",
@@ -707,11 +881,11 @@ func (s *GohaiPublicTestSuite) TestCollect() {
 			},
 			validateFunc: func(facts *gohai.Facts, err error) {
 				s.Require().NoError(err)
-				s.Equal(map[string]gohai.Status{
-					"platform":  gohai.StatusOK,
-					"nothing":   gohai.StatusAbsent,
-					"elsewhere": gohai.StatusUnsupported,
-					"broken":    gohai.StatusFailed,
+				s.Equal(map[string]collector.Status{
+					"platform":  collector.StatusOK,
+					"nothing":   collector.StatusAbsent,
+					"elsewhere": collector.StatusUnsupported,
+					"broken":    collector.StatusFailed,
 				}, facts.Status)
 				// Nothing to read on a platform is not an error.
 				s.Equal(map[string]string{"broken": "read failed"}, facts.Errors)
@@ -732,9 +906,12 @@ func (s *GohaiPublicTestSuite) TestCollect() {
 				s.Require().NoError(err)
 				s.Require().NotNil(facts.Platform)
 				s.Equal("arm64", facts.Platform.CPUArchitecture)
-				s.Equal(map[string]gohai.Status{"platform": gohai.StatusPartial}, facts.Status)
+				s.Equal(
+					map[string]collector.Status{"platform": collector.StatusPartial},
+					facts.Status,
+				)
 				s.Equal(map[string]string{"platform": "uname failed"}, facts.Errors)
-				s.Equal(gohai.StatusPartial, facts.Timings.Collectors["platform"].Status)
+				s.Equal(collector.StatusPartial, facts.Timings.Collectors["platform"].Status)
 				s.Equal("uname failed", facts.Timings.Collectors["platform"].Error)
 			},
 		},
@@ -757,7 +934,11 @@ func (s *GohaiPublicTestSuite) TestCollect() {
 			if tt.builtins != nil {
 				defer gohai.SetBuiltinCollectorsFn(tt.builtins)()
 			}
-			g, err := gohai.New(tt.opts...)
+			opts := tt.opts
+			for _, c := range tt.extensions {
+				opts = append([]gohai.Option{gohai.WithExtension(c)}, opts...)
+			}
+			g, err := gohai.New(opts...)
 			s.Require().NoError(err)
 			if tt.inject != nil {
 				for _, c := range tt.inject(gomock.NewController(s.T())) {
@@ -804,58 +985,23 @@ func (s *GohaiPublicTestSuite) TestCollect() {
 	}
 }
 
-func (s *GohaiPublicTestSuite) TestStatusFrom() {
+func (s *GohaiPublicTestSuite) TestExtensionName() {
 	tests := []struct {
-		name         string
-		status       collector.Status
-		validateFunc func(got gohai.Status)
+		name string
+		in   string
+		want bool
 	}{
-		{
-			name:   "ok is StatusOK",
-			status: collector.StatusOK,
-			validateFunc: func(got gohai.Status) {
-				s.Equal(gohai.StatusOK, got)
-			},
-		},
-		{
-			name:   "absent is StatusAbsent",
-			status: collector.StatusAbsent,
-			validateFunc: func(got gohai.Status) {
-				s.Equal(gohai.StatusAbsent, got)
-			},
-		},
-		{
-			name:   "unsupported is StatusUnsupported",
-			status: collector.StatusUnsupported,
-			validateFunc: func(got gohai.Status) {
-				s.Equal(gohai.StatusUnsupported, got)
-			},
-		},
-		{
-			name:   "failed is StatusFailed",
-			status: collector.StatusFailed,
-			validateFunc: func(got gohai.Status) {
-				s.Equal(gohai.StatusFailed, got)
-			},
-		},
-		{
-			name:   "partial is StatusPartial",
-			status: collector.StatusPartial,
-			validateFunc: func(got gohai.Status) {
-				s.Equal(gohai.StatusPartial, got)
-			},
-		},
-		{
-			name:   "a status with no constant is StatusFailed, not a new string",
-			status: collector.Status("stale"),
-			validateFunc: func(got gohai.Status) {
-				s.Equal(gohai.StatusFailed, got)
-			},
-		},
+		{name: "vendor and name", in: "acme.raid", want: true},
+		{name: "hyphens and underscores in the name", in: "acme-corp.raid_ctl-v2", want: true},
+		{name: "no vendor", in: "raid", want: false},
+		{name: "upper case", in: "Acme.raid", want: false},
+		{name: "two dots", in: "acme.raid.disks", want: false},
+		{name: "an underscore in the vendor", in: "acme_corp.raid", want: false},
+		{name: "empty", in: "", want: false},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			tt.validateFunc(gohai.StatusFrom(tt.status))
+			s.Equal(tt.want, gohai.ExtensionName(tt.in))
 		})
 	}
 }
@@ -1043,6 +1189,59 @@ func (s *GohaiPublicTestSuite) TestNew() {
 			validateFunc: func(g any, err error) {
 				s.Require().NoError(err)
 				s.NotNil(g)
+			},
+		},
+		{
+			name: "an extension name with no vendor errors",
+			opts: []gohai.Option{gohai.WithExtension(newRaidExtension("raid", giving(nil, nil)))},
+			validateFunc: func(g any, err error) {
+				s.Nil(g)
+				s.EqualError(
+					err,
+					`extension "raid": want a name of the form <vendor>.<name>, in lower case`,
+				)
+			},
+		},
+		{
+			name: "an extension name in upper case errors",
+			opts: []gohai.Option{
+				gohai.WithExtension(newRaidExtension("Acme.Raid", giving(nil, nil))),
+			},
+			validateFunc: func(g any, err error) {
+				s.Nil(g)
+				s.ErrorContains(err, `extension "Acme.Raid": want a name of the form`)
+			},
+		},
+		{
+			name: "an extension name with two dots errors",
+			opts: []gohai.Option{
+				gohai.WithExtension(newRaidExtension("acme.raid.disk", giving(nil, nil))),
+			},
+			validateFunc: func(g any, err error) {
+				s.Nil(g)
+				s.ErrorContains(err, `extension "acme.raid.disk": want a name of the form`)
+			},
+		},
+		{
+			name: "two extensions with one name errors",
+			opts: []gohai.Option{
+				gohai.WithExtension(newRaidExtension("acme.raid", giving(nil, nil))),
+				gohai.WithExtension(newRaidExtension("acme.raid", giving(nil, nil))),
+			},
+			validateFunc: func(g any, err error) {
+				s.Nil(g)
+				s.ErrorContains(err, `register extension "acme.raid"`)
+			},
+		},
+		{
+			name: "an extension is selected by name like a built-in",
+			opts: []gohai.Option{
+				gohai.WithExtension(newRaidExtension("acme.raid", giving(nil, nil))),
+				gohai.WithCollectors("acme.raid"),
+			},
+			validateFunc: func(g any, err error) {
+				s.Require().NoError(err)
+				s.Equal([]string{"acme.raid"}, ran(g))
 			},
 		},
 		{

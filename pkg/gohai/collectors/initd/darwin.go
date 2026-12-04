@@ -23,7 +23,7 @@ package initd
 import (
 	"context"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
 // Darwin reports the macOS init system. It is always launchd, because macOS
