@@ -21,9 +21,13 @@
 package ocsf_test
 
 import (
+	"regexp"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/avfs/avfs/vfs/osfs"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/pkg/gohai"
@@ -613,6 +617,74 @@ func (s *ConvertPublicTestSuite) TestFromFacts() {
 	for _, tc := range tests {
 		s.Run(tc.name, func() {
 			tc.validateFunc(ocsf.FromFacts(tc.facts))
+		})
+	}
+}
+
+var separatorRE = regexp.MustCompile(`^\|[\s:|-]+\|$`)
+
+// mappingRows is the number of data rows in the tables of md: each row that
+// is not a header or the separator under it.
+func mappingRows(
+	md string,
+) int {
+	lines := strings.Split(md, "\n")
+	rows := 0
+	for i, l := range lines {
+		l = strings.TrimSpace(l)
+		if !strings.HasPrefix(l, "|") || separatorRE.MatchString(l) {
+			continue
+		}
+		if i+1 < len(lines) && separatorRE.MatchString(strings.TrimSpace(lines[i+1])) {
+			continue
+		}
+		rows++
+	}
+
+	return rows
+}
+
+func (s *ConvertPublicTestSuite) TestFieldMappingRows() {
+	repo := osfs.New()
+	// schemas is the directory of field-mapping.md, from this package.
+	schemas := repo.Join("..", "..", "..", "schemas")
+	mapping, err := repo.ReadFile(repo.Join(schemas, "field-mapping.md"))
+	s.Require().NoError(err)
+	rows := strconv.Itoa(mappingRows(string(mapping)))
+
+	tests := []struct {
+		name string
+		page string
+		// stated finds the row count that page states.
+		stated       string
+		validateFunc func(m [][]byte)
+	}{
+		{
+			name:   "schemas/README.md states the row count of field-mapping.md",
+			page:   repo.Join(schemas, "README.md"),
+			stated: `\((\d+) rows\)`,
+			validateFunc: func(m [][]byte) {
+				s.Require().NotNil(m)
+				s.Equal(rows, string(m[1]))
+			},
+		},
+		{
+			name:   "CONTRIBUTING.md states the row count of field-mapping.md",
+			page:   repo.Join(schemas, "..", "CONTRIBUTING.md"),
+			stated: `It has (\d+) rows\.`,
+			validateFunc: func(m [][]byte) {
+				s.Require().NotNil(m)
+				s.Equal(rows, string(m[1]))
+			},
+		},
+	}
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			page, err := repo.ReadFile(tt.page)
+			s.Require().NoError(err)
+			re, err := regexp.Compile(tt.stated)
+			s.Require().NoError(err)
+			tt.validateFunc(re.FindSubmatch(page))
 		})
 	}
 }

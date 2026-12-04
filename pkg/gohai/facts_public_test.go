@@ -503,3 +503,90 @@ func (s *FactsPublicTestSuite) TestErr() {
 		})
 	}
 }
+
+func (s *FactsPublicTestSuite) TestFactsJSON() {
+	raid := newRaid("acme.raid", giving(&raidInfo{Disks: 2}, nil))
+	tests := []struct {
+		name         string
+		run          func() (*raidInfo, error)
+		validateFunc func(*raidInfo, error)
+	}{
+		{
+			name: "JSON that is not an object is an error",
+			run: func() (*raidInfo, error) {
+				var f gohai.Facts
+
+				return nil, json.Unmarshal([]byte(`[1]`), &f)
+			},
+			validateFunc: func(_ *raidInfo, err error) {
+				var typeErr *json.UnmarshalTypeError
+				s.True(errors.As(err, &typeErr))
+			},
+		},
+		{
+			name: "a field of the wrong type is an error",
+			run: func() (*raidInfo, error) {
+				var f gohai.Facts
+
+				return nil, json.Unmarshal([]byte(`{"collect_time":5}`), &f)
+			},
+			validateFunc: func(_ *raidInfo, err error) {
+				s.ErrorContains(err, "collect_time")
+			},
+		},
+		{
+			name: "a key that is not an extension name is not a fact",
+			run: func() (*raidInfo, error) {
+				var f gohai.Facts
+				s.Require().NoError(json.Unmarshal(
+					[]byte(`{"collect_time":"2026-04-11T12:00:00Z","raid":{"disks":1}}`),
+					&f,
+				))
+
+				return raid.From(&f)
+			},
+			validateFunc: func(info *raidInfo, err error) {
+				s.NoError(err)
+				s.Nil(info)
+			},
+		},
+		{
+			name: "a second document in the same Facts has only its own facts",
+			run: func() (*raidInfo, error) {
+				var f gohai.Facts
+				s.Require().NoError(json.Unmarshal(
+					[]byte(`{"collect_time":"2026-04-11T12:00:00Z","acme.raid":{"disks":1}}`),
+					&f,
+				))
+				s.Require().NoError(json.Unmarshal(
+					[]byte(`{"collect_time":"2026-04-11T12:00:00Z"}`),
+					&f,
+				))
+
+				return raid.From(&f)
+			},
+			validateFunc: func(info *raidInfo, err error) {
+				s.NoError(err)
+				s.Nil(info)
+			},
+		},
+		{
+			name: "nil Facts have no fact",
+			run: func() (*raidInfo, error) {
+				var f *gohai.Facts
+
+				return raid.From(f)
+			},
+			validateFunc: func(info *raidInfo, err error) {
+				s.NoError(err)
+				s.Nil(info)
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			tt.validateFunc(tt.run())
+		})
+	}
+}
