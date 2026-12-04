@@ -79,4 +79,21 @@ func main() {
 		log.Fatalf("validating the facts: %v", err)
 	}
 	fmt.Println("the facts pass the schema")
+
+	// The schema of the extension as data, for a program that does not
+	// import it, such as the gohai CLI:
+	//
+	//	gohai validate --file facts.json --extension-schemas ./schemas/
+	//
+	// validate.WriteExtensionSchema writes the same bytes to
+	// ./schemas/example.motd.schema.json.
+	motdSchema, err := validate.ExtensionSchema(m)
+	if err != nil {
+		log.Fatalf("building the schema of the extension: %v", err)
+	}
+	schemas := map[string][]byte{m.Name(): motdSchema}
+	if err := validate.JSON(b, validate.WithExtensionSchemas(schemas)); err != nil {
+		log.Fatalf("validating the facts with the extension schema: %v", err)
+	}
+	fmt.Println("the facts pass the extension schema")
 }

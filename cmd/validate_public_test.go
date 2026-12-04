@@ -152,6 +152,77 @@ func (s *ValidatePublicTestSuite) TestRunValidate() {
 	runExecute(&s.Suite, tests)
 }
 
+func (s *ValidatePublicTestSuite) TestRunValidateExtensionSchemas() {
+	fs := memfs.New()
+	restore := cmd.SetHostFS(fs)
+	defer restore()
+	s.Require().NoError(fs.MkdirAll("/schemas", 0o700))
+	s.Require().NoError(fs.WriteFile("/schemas/acme.raid.schema.json",
+		[]byte(`{"type": "object", "required": ["level"]}`), 0o600))
+	base := `"collect_time": "2026-01-01T00:00:00Z", "collect_duration_ns": 1`
+	s.Require().NoError(fs.WriteFile("/good.json",
+		[]byte(`{`+base+`, "acme.raid": {"level": 5}}`), 0o600))
+	s.Require().NoError(fs.WriteFile("/bad.json",
+		[]byte(`{`+base+`, "acme.raid": {}}`), 0o600))
+	s.Require().NoError(fs.WriteFile("/unknown.json",
+		[]byte(`{`+base+`, "acme.disk": {}}`), 0o600))
+
+	tests := []executeCase{
+		{
+			name: "an extension fact passes with no --extension-schemas",
+			args: []string{"validate", "--file", "/unknown.json"},
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				s.Contains(out, "schema valid")
+			},
+		},
+		{
+			name: "an extension fact passes the schema in a directory",
+			args: []string{"validate", "--file", "/good.json", "--extension-schemas", "/schemas"},
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				s.Contains(out, "schema valid")
+			},
+		},
+		{
+			name: "an extension fact that breaks its schema fails",
+			args: []string{
+				"validate", "--file", "/bad.json",
+				"--extension-schemas", "/schemas/acme.raid.schema.json",
+			},
+			validateFunc: func(code int, _, errOut string) {
+				s.Equal(1, code)
+				s.Contains(errOut, "acme.raid: ")
+				s.Contains(errOut, "missing property 'level'")
+			},
+		},
+		{
+			name: "an extension fact with no schema fails",
+			args: []string{
+				"validate",
+				"--file",
+				"/unknown.json",
+				"--extension-schemas",
+				"/schemas",
+			},
+			validateFunc: func(code int, _, errOut string) {
+				s.Equal(1, code)
+				s.Contains(errOut, "acme.disk: no extension schema")
+			},
+		},
+		{
+			name: "a path of schemas that does not exist fails",
+			args: []string{"validate", "--file", "/good.json", "--extension-schemas", "/missing"},
+			validateFunc: func(code int, _, errOut string) {
+				s.Equal(1, code)
+				s.Contains(errOut, "extension schemas")
+			},
+		},
+	}
+
+	runExecute(&s.Suite, tests)
+}
+
 func (s *ValidatePublicTestSuite) TestSchemaError() {
 	details := errors.New("at '/hostname': got number, want string")
 	tests := []struct {

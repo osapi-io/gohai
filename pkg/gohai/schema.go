@@ -29,6 +29,7 @@ import (
 	"github.com/invopop/jsonschema"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/factschema"
 )
 
 // Schema is the JSON Schema of Facts, indented, with a final newline. It has
@@ -52,8 +53,7 @@ func Schema(
 	facts := s.Definitions["Facts"]
 	facts.PatternProperties = map[string]*jsonschema.Schema{collector.ExtensionPattern: {}}
 	for _, e := range cfg.extensions {
-		er := &jsonschema.Reflector{Namer: extensionNamer(e.Name())}
-		es := er.ReflectFromType(e.FactType())
+		es := factschema.Extension(e.Name(), e.FactType())
 		for name, def := range es.Definitions {
 			if _, taken := s.Definitions[name]; taken {
 				return nil, fmt.Errorf(
@@ -95,30 +95,4 @@ func builtinNamer(
 	c := strings.ReplaceAll(parts[len(parts)-1], "_", "")
 
 	return strings.ToUpper(c[:1]) + c[1:] + name
-}
-
-// title is word with its first letter in upper case. word is not empty: it
-// is a part of an extension's name, or the name of a struct type.
-func title(
-	word string,
-) string {
-	return strings.ToUpper(word[:1]) + word[1:]
-}
-
-// extensionNamer names each schema type of the extension called name with
-// its name in front, such as AcmeRaidInfo for the Info of acme.raid, so they
-// do not meet a built-in type or the type of another extension.
-func extensionNamer(
-	name string,
-) func(reflect.Type) string {
-	var prefix strings.Builder
-	for word := range strings.FieldsFuncSeq(name, func(r rune) bool {
-		return r == '.' || r == '-' || r == '_'
-	}) {
-		prefix.WriteString(title(word))
-	}
-
-	return func(t reflect.Type) string {
-		return prefix.String() + title(t.Name())
-	}
 }

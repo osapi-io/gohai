@@ -135,5 +135,35 @@ extension. It also checks that `T` is a struct with fields.
 The schema that the `validate` package embeds, and that `gohai validate` uses,
 has no extensions. It accepts each value under a key of the form
 `<vendor>.<name>`. Thus the facts of a program with extensions pass
-`gohai validate`, and the program checks the extension facts with its own
-schema.
+`gohai validate` with no extra step.
+
+## Give the schema of an extension as data
+
+The gohai CLI does not import the code of an extension. Thus it can check the
+fact of an extension only from a schema file. The program writes the file, and
+the CLI reads it:
+
+| Function                                       | What it does                                                                    |
+| ---------------------------------------------- | ------------------------------------------------------------------------------- |
+| `validate.ExtensionSchema(raid)`               | Gives the JSON Schema of `T`, the same schema that `gohai.Schema` puts under it |
+| `validate.WriteExtensionSchema(fs, dir, raid)` | Writes that schema to `<dir>/acme.raid.schema.json`                             |
+| `validate.LoadExtensionSchemas(fs, paths...)`  | Reads schema files, or each `*.schema.json` file of a directory                 |
+| `validate.WithExtensionSchemas(schemas)`       | Makes `validate.JSON` and `validate.JSONWith` check each extension fact         |
+
+The name of the file is the name of the extension, then `.schema.json`. Generate
+the file with `go generate`, so that it changes when `T` changes.
+
+Give the files to the CLI with `--extension-schemas`. The flag takes a file or a
+directory, and you can give it more than one time:
+
+```bash
+gohai validate --file facts.json --extension-schemas ./schemas/
+```
+
+With the flag, or with `WithExtensionSchemas`, the check is strict:
+
+- Each extension fact must agree with the schema that has its name.
+- An extension fact that has no schema is an error,
+  `validate.ErrNoExtensionSchema`.
+
+Without the flag, an extension fact passes with each value.

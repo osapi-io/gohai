@@ -50,6 +50,14 @@ func Schema() []byte {
 func CompileSchema(
 	schemaJSON []byte,
 ) (*jsonschema.Schema, error) {
+	return compile(schemaResourceURL, schemaJSON)
+}
+
+// compile compiles the JSON Schema schemaJSON as the resource url.
+func compile(
+	url string,
+	schemaJSON []byte,
+) (*jsonschema.Schema, error) {
 	schemaDoc, err := jsonschema.UnmarshalJSON(bytes.NewReader(schemaJSON))
 	if err != nil {
 		return nil, fmt.Errorf("unmarshal schema: %w", err)
@@ -59,8 +67,8 @@ func CompileSchema(
 	// two times. Compile then cannot find the schema, and its error has
 	// the error of AddResource.
 	c := jsonschema.NewCompiler()
-	addErr := c.AddResource(schemaResourceURL, schemaDoc)
-	sch, err := c.Compile(schemaResourceURL)
+	addErr := c.AddResource(url, schemaDoc)
+	sch, err := c.Compile(url)
 	if err != nil {
 		return nil, fmt.Errorf("compile schema: %w", errors.Join(addErr, err))
 	}
@@ -72,15 +80,19 @@ func CompileSchema(
 // Returns nil if valid, or a structured validation error.
 func JSON(
 	data []byte,
+	opts ...Option,
 ) error {
-	return JSONWith(schemaJSON, data)
+	return JSONWith(schemaJSON, data, opts...)
 }
 
 // JSONWith validates raw JSON bytes against the JSON Schema schemaJSON.
-// Returns nil if valid, or a structured validation error.
+// Returns nil if valid, or a structured validation error. With
+// WithExtensionSchemas, it also validates the fact of each extension against
+// its schema, and joins each error.
 func JSONWith(
 	schemaJSON []byte,
 	data []byte,
+	opts ...Option,
 ) error {
 	sch, err := CompileSchema(schemaJSON)
 	if err != nil {
@@ -92,5 +104,14 @@ func JSONWith(
 		return fmt.Errorf("parse JSON: %w", err)
 	}
 
-	return sch.Validate(instance)
+	var o options
+	for _, opt := range opts {
+		opt(&o)
+	}
+	err = sch.Validate(instance)
+	if o.extensions == nil {
+		return err
+	}
+
+	return errors.Join(append([]error{err}, validateExtensions(instance, o.extensions)...)...)
 }

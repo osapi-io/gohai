@@ -1,6 +1,6 @@
 ---
 name: write-an-extension
-description: Write a gohai extension, a collector of a fact that only one program needs, outside gohai. Covers the typed contract (embed collector.Of[T]), the <vendor>.<name> name, the sources of the host, tests on a fake host with sourcetest, reading the fact typed with From, also after JSON, and the checks of the spec and the schema with gohai.Collectors, spec.Problems, gohai.Schema and validate.JSONWith. Use when asked to add a fact to a program that uses gohai, to write a collector outside gohai, to give a program its own facts, to ship a collector with no source in gohai, or when an extension fails spec.Problems or its schema.
+description: Write a gohai extension, a collector of a fact that only one program needs, outside gohai. Covers the typed contract (embed collector.Of[T]), the <vendor>.<name> name, the sources of the host, tests on a fake host with sourcetest, reading the fact typed with From, also after JSON, and the checks of the spec and the schema with gohai.Collectors, spec.Problems, gohai.Schema and validate.JSONWith, and the schema file that gohai validate --extension-schemas reads. Use when asked to add a fact to a program that uses gohai, to write a collector outside gohai, to give a program its own facts, to ship a collector with no source in gohai, or when an extension fails spec.Problems or its schema.
 license: MIT
 metadata:
   author: osapi-io
@@ -75,5 +75,9 @@ runs for the built-ins:
   the sources.
 - `schema, err := gohai.Schema(gohai.WithExtension(ext))`, then
   `validate.JSONWith(schema, b)` on the JSON of the facts. Expect no error.
+- Write the schema of the extension as a file, for the gohai CLI:
+  `validate.WriteExtensionSchema(fs, dir, ext)`, from `go generate`. Then
+  `gohai validate --file facts.json --extension-schemas <dir>` checks the fact.
+  With the flag, an extension fact with no schema file fails.
 
 Do not copy what these functions return into a page or a skill. Read it.

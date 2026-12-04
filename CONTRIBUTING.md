@@ -166,6 +166,8 @@ of the CLI.
     `//go:generate` directive.
   - `schemagen/`. The generator of `validate/gohai.schema.json`, from
     `gohai.Schema`.
+  - `factschema/`. The JSON Schema of the fact of an extension. `gohai.Schema`
+    and `validate.ExtensionSchema` both use it, so the two give the same schema.
   - `platform/`. `Detect()`, a `var` that tests can replace, which is
     `family.Detect` on a real host. `NewWith` uses it only when `src` has no
     family and no filesystem. With a filesystem, the family is that of its
