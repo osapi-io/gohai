@@ -32,6 +32,7 @@ import (
 	"github.com/osapi-io/gohai/internal/catalog"
 	"github.com/osapi-io/gohai/internal/cli"
 	"github.com/osapi-io/gohai/pkg/gohai"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
 func newCollectCommand() *cobra.Command {
@@ -229,7 +230,11 @@ func runCollect(
 	}
 
 	if len(categories) > 0 {
-		opts = append(opts, gohai.WithCategory(categories...))
+		cats := make([]collector.Category, len(categories))
+		for i, c := range categories {
+			cats[i] = collector.Category(c)
+		}
+		opts = append(opts, gohai.WithCategory(cats...))
 	}
 
 	if withTimings {

@@ -33,7 +33,7 @@ type config struct {
 	enabled     []string
 	disabled    []string
 	only        []string
-	categories  []string
+	categories  []collector.Category
 	withTimings bool
 	sources     source.Sources
 	extensions  []collector.Extension
@@ -108,15 +108,14 @@ func WithCollectors(
 	return func(c *config) { c.only = append(c.only, names...) }
 }
 
-// WithCategory enables every collector whose Category() matches one
-// of the given names ("cloud", "hardware", "system", ...). Stacks
-// with WithEnabled / WithDefaults: categories add collectors, and
-// WithDisabled still subtracts. Unknown category names error at
-// New() time so typos surface immediately.
+// WithCategory enables every collector in one of cats, such as
+// collector.CategoryCloud. Stacks with WithEnabled / WithDefaults:
+// categories add collectors, and WithDisabled still subtracts. A category
+// with no collector is an error of New, so a typo surfaces immediately.
 func WithCategory(
-	names ...string,
+	cats ...collector.Category,
 ) Option {
-	return func(c *config) { c.categories = append(c.categories, names...) }
+	return func(c *config) { c.categories = append(c.categories, cats...) }
 }
 
 // WithTimings embeds per-collector timing data into Facts under a

@@ -209,7 +209,7 @@ func selectCollectors(
 	// immediately rather than silently selecting nothing.
 	enabled := cfg.enabled
 	for _, cat := range cfg.categories {
-		names := reg.NamesInCategory(collector.Category(cat))
+		names := reg.NamesInCategory(cat)
 		if len(names) == 0 {
 			return nil, fmt.Errorf("unknown category %q", cat)
 		}

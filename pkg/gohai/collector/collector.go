@@ -161,12 +161,11 @@ func GetDep[T any](
 	return v, ok
 }
 
-// Category groups related collectors for bulk enable/disable. Values
-// are lowercase free-form strings; the set below is the canonical
-// roster documented in docs/collectors/README.md. New categories can
-// be added without code changes, because the registry and SDK treat them as
-// opaque tags. Keep this list in sync with the docs when the roster
-// changes.
+// The categories of the collectors, which gohai.WithCategory and the CLI's
+// --category flag enable at once. They are the set: gohai.New refuses an
+// extension in another category, and the rules of gohai collector validate
+// refuse a built-in in one. docs/collectors/README.md lists them. A new
+// category is a new constant here, in Categories and in that page.
 const (
 	CategorySystem         Category = "system"
 	CategoryHardware       Category = "hardware"

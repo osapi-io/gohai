@@ -20,7 +20,7 @@
 
 // Package gpu reports graphics / compute cards present on the host.
 // On Linux the collector walks /sys/class/drm and resolves
-// vendor/product names through internal/pcidev and its bundled pci.ids
+// vendor/product names through pkg/gohai/internal/pcidev and its bundled pci.ids
 // database. macOS has no
 // DRM equivalent so the darwin variant parses
 // `system_profiler SPDisplaysDataType -json`, which covers integrated

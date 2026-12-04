@@ -20,7 +20,7 @@
 
 // Package pci enumerates PCI devices attached to the host. On Linux
 // the collector walks /sys/bus/pci/devices and resolves
-// vendor/product/class names through internal/pcidev and its bundled
+// vendor/product/class names through pkg/gohai/internal/pcidev and its bundled
 // pci.ids database, with no
 // shell-out to `lspci` required. macOS has no sysfs PCI tree and
 // returns an empty Info.
