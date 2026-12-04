@@ -23,24 +23,24 @@ package scsi
 import (
 	"context"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// Darwin returns no fact, as each collector does on a platform it does not
+// darwin returns no fact, as each collector does on a platform it does not
 // support. macOS has no `lsscsi` equivalent and surfaces storage topology
 // through IOKit, not a SCSI-abstraction layer. Ohai's scsi plugin is
-// Linux-only and we match that scope.
-type Darwin struct {
+// linux-only and we match that scope.
+type darwin struct {
 	base
 }
 
-// NewDarwin returns a Darwin variant.
-func NewDarwin() *Darwin {
-	return &Darwin{}
+// newDarwin returns a Darwin variant.
+func newDarwin() *darwin {
+	return &darwin{}
 }
 
 // Collect returns no fact on macOS.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

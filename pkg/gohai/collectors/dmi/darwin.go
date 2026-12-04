@@ -23,26 +23,26 @@ package dmi
 import (
 	"context"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// Darwin is the macOS dmi collector. macOS doesn't expose SMBIOS via
+// darwin is the macOS dmi collector. macOS doesn't expose SMBIOS via
 // the same sysfs mechanism Linux uses; hardware identity on macOS
 // comes from IOKit (`ioreg`) and `system_profiler` instead, covered
 // by the `hardware` collector. Collect returns no fact, so the status
 // is absent and Facts has no DMI field on macOS.
-type Darwin struct {
+type darwin struct {
 	base
 }
 
-// NewDarwin returns a new Darwin dmi collector.
-func NewDarwin() *Darwin {
-	return &Darwin{}
+// newDarwin returns a new Darwin dmi collector.
+func newDarwin() *darwin {
+	return &darwin{}
 }
 
 // Collect returns no fact, because macOS has no SMBIOS/DMI source, so
 // the status is absent.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

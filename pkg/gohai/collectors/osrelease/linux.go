@@ -27,26 +27,26 @@ import (
 	"github.com/avfs/avfs"
 	"github.com/avfs/avfs/vfs/osfs"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
 )
 
-// Linux parses /etc/os-release on Linux hosts.
-type Linux struct {
+// linux parses /etc/os-release on Linux hosts.
+type linux struct {
 	base
 
 	FS avfs.VFS
 }
 
-// NewLinux returns a Linux variant wired to the real OS filesystem.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm()}
+// newLinux returns a Linux variant wired to the real OS filesystem.
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm()}
 }
 
 // Collect reads /etc/os-release, or /usr/lib/os-release when the first does
 // not exist, as os-release(5) says. A host with neither, as minimal or
 // scratch containers are, gives no fact.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

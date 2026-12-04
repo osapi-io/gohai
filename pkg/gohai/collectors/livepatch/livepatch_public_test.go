@@ -22,6 +22,7 @@ package livepatch_test
 
 import (
 	"context"
+	"fmt"
 	"io/fs"
 	"testing"
 
@@ -30,15 +31,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/platform"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/livepatch"
-)
-
-var (
-	_ collector.Collector = (*livepatch.Linux)(nil)
-	_ collector.Collector = (*livepatch.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/source"
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 // fsWith builds a memfs with the given path→content entries.
@@ -66,59 +63,51 @@ func TestLivepatchPublicTestSuite(t *testing.T) {
 }
 
 func (s *LivepatchPublicTestSuite) TestNew() {
-	orig := platform.Detect
-	defer func() { platform.Detect = orig }()
-
 	tests := []struct {
 		name         string
 		detect       string
-		validateFunc func(livepatch.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c livepatch.Collector) {
-				_, ok := c.(*livepatch.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*livepatch.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c livepatch.Collector) {
-				_, ok := c.(*livepatch.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*livepatch.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c livepatch.Collector) {
-				_, ok := c.(*livepatch.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*livepatch.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c livepatch.Collector) {
-				_, ok := c.(*livepatch.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*livepatch.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c livepatch.Collector) {
-				_, ok := c.(*livepatch.Linux)
-				s.True(ok)
+			detect: "unknown",
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*livepatch.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
+	s.NotNil(livepatch.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			platform.Detect = func() string { return tt.detect }
-			c := livepatch.New()
+			c := livepatch.NewWith(source.Sources{Family: tt.detect})
 			s.Equal("livepatch", c.Name())
 			s.Equal("linux", string(c.Category()))
 			s.False(c.DefaultEnabled())
@@ -372,14 +361,26 @@ func (s *LivepatchPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c livepatch.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = livepatch.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &livepatch.Linux{FS: tt.setupFS()}
+				c = livepatch.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     tt.setupFS(),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			case "darwin":
-				c = &livepatch.Darwin{}
+				c = livepatch.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     sourcetest.FS(s.T(), nil),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

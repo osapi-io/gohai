@@ -24,35 +24,32 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux collects RPM macro definitions on Linux hosts. Exec runs
+// linux collects RPM macro definitions on Linux hosts. Exec runs
 // `rpm --showrc` (production: real executor; tests: gomock mock).
-type Linux struct {
+type linux struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant wired to the production Executor.
-func NewLinux() *Linux {
-	return &Linux{Exec: source.Commands()}
+// newLinux returns a Linux variant wired to the production Executor.
+func newLinux() *linux {
+	return &linux{Exec: source.Commands()}
 }
 
 // Collect runs `rpm --showrc` and returns the parsed macro map. When
 // rpm is not installed, an empty macro map is returned with no error, as
 // Ohai's rpm.rb skips a host with no rpm. Any other failure of rpm is an
 // error.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
 	info := &Info{Macros: map[string]string{}}
-	if l.Exec == nil {
-		return info, nil
-	}
 	out, err := l.Exec.Execute(ctx, "rpm", "--showrc")
 	if err != nil {
 		// rpm is not installed, so the host is not RPM-based: the source

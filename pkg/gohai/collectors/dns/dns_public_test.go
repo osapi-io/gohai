@@ -23,19 +23,16 @@ package dns_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dns"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-)
-
-var (
-	_ collector.Collector = (*dns.Linux)(nil)
-	_ collector.Collector = (*dns.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 type DNSPublicTestSuite struct {
@@ -50,20 +47,20 @@ func (s *DNSPublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
 		family       string
-		validateFunc func(dns.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			family: "darwin",
-			validateFunc: func(c dns.Collector) {
-				s.IsType(&dns.Darwin{}, c)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*dns.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			family: "debian",
-			validateFunc: func(c dns.Collector) {
-				s.IsType(&dns.Linux{}, c)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*dns.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
@@ -89,7 +86,6 @@ func (s *DNSPublicTestSuite) TestCollect() {
 		host         string // a real host, as sourcetest.Host reads it
 		files        map[string]string
 		runner       sourcetest.Commands
-		nilExec      bool
 		validateFunc func(any, error)
 	}{
 		{
@@ -224,16 +220,6 @@ func (s *DNSPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: nil Exec",
-			variant: "linux",
-			files:   map[string]string{"/etc/resolv.conf": "nameserver 1.1.1.1\n"},
-			nilExec: true,
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				s.Equal(&dns.Info{Nameservers: []string{"1.1.1.1"}}, got)
-			},
-		},
-		{
 			name:    "darwin: scoped resolvers, the first of each interface, and the default resolver as global",
 			variant: "darwin",
 			files:   map[string]string{"/etc/resolv.conf": "nameserver 1.1.1.1\n"},
@@ -338,15 +324,6 @@ func (s *DNSPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "darwin: nil Exec",
-			variant: "darwin",
-			nilExec: true,
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				s.Equal(&dns.Info{}, got)
-			},
-		},
-		{
 			name:    "ubuntu-24.04: resolved stub, resolv.conf and resolvectl links",
 			variant: "host",
 			host:    "testdata/ubuntu-24.04",
@@ -423,22 +400,18 @@ func (s *DNSPublicTestSuite) TestCollect() {
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			fs := sourcetest.FS(s.T(), tt.files)
-			var c dns.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = dns.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				l := &dns.Linux{FS: fs, Exec: tt.runner.Mock(s.T())}
-				if tt.nilExec {
-					l.Exec = nil
-				}
-				c = l
+				c = dns.NewWith(
+					source.Sources{Family: family.Debian, FS: fs, Exec: tt.runner.Runner(s.T())},
+				)
 			case "darwin":
-				d := &dns.Darwin{FS: fs, Exec: tt.runner.Mock(s.T())}
-				if tt.nilExec {
-					d.Exec = nil
-				}
-				c = d
+				c = dns.NewWith(
+					source.Sources{Family: family.Darwin, FS: fs, Exec: tt.runner.Runner(s.T())},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

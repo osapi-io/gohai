@@ -31,9 +31,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/osapi-io/gohai/internal/cloudmetadata"
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/cloudmetadata"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -132,8 +133,8 @@ type rawIfaceIPv6 struct {
 	Gateway   string `json:"gateway"`
 }
 
-// Metadata fetches DO's single-JSON metadata response.
-type Metadata struct {
+// metadata fetches DO's single-JSON metadata response.
+type metadata struct {
 	// HTTP is the transport of the metadata reads. A nil HTTP is the
 	// shared transport.
 	HTTP http.RoundTripper
@@ -143,13 +144,8 @@ type Metadata struct {
 	Family string
 }
 
-// Collector is the public interface of the digitalocean collector.
-type Collector interface {
-	collector.Collector
-}
-
 // New returns the digitalocean collector on the real host.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -158,12 +154,12 @@ func New() Collector {
 // zero src.HTTP is the shared transport.
 func NewWith(
 	src source.Sources,
-) Collector {
-	return collector.Wire(&Metadata{}, src)
+) collector.Collector {
+	return wire.Wire(&metadata{}, src)
 }
 
 // client is the metadata client of c, which reads through c.HTTP.
-func (c *Metadata) client() *cloudmetadata.Client {
+func (c *metadata) client() *cloudmetadata.Client {
 	return cloudmetadata.New(
 		metadataBaseURL,
 		cloudmetadata.WithTimeout(metadataTimeout),
@@ -172,22 +168,22 @@ func (c *Metadata) client() *cloudmetadata.Client {
 }
 
 // Name returns "digital_ocean".
-func (*Metadata) Name() string { return "digital_ocean" }
+func (*metadata) Name() string { return "digital_ocean" }
 
 // Category returns "cloud".
-func (*Metadata) Category() collector.Category { return collector.CategoryCloud }
+func (*metadata) Category() collector.Category { return collector.CategoryCloud }
 
 // DefaultEnabled returns false, because cloud collectors are opt-in.
-func (*Metadata) DefaultEnabled() bool { return false }
+func (*metadata) DefaultEnabled() bool { return false }
 
 // Dependencies declares dmi for the bios_vendor pre-check. Matches
 // Ohai's has_do_dmi? gate.
-func (*Metadata) Dependencies() []string { return []string{"dmi"} }
+func (*metadata) Dependencies() []string { return []string{"dmi"} }
 
 // Collect gates the metadata fetch on a DMI bios_vendor match for
 // "DigitalOcean". Returns (nil, nil) when the signature is missing
 // or the endpoint is unreachable.
-func (c *Metadata) Collect(
+func (c *metadata) Collect(
 	ctx context.Context,
 	prior collector.PriorResults,
 ) (any, error) {

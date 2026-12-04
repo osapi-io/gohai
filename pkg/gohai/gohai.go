@@ -24,23 +24,34 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"slices"
 	"sync"
 	"time"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/registry"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
 // Gohai is the SDK entry point for collecting system facts.
 type Gohai struct {
-	registry    *collector.Registry
+	registry    *registry.Registry
 	selected    []collector.Collector
 	withTimings bool
+	extensions  map[string]bool
 }
 
 // New constructs a Gohai instance with the given options.
 func New(
+	opts ...Option,
+) (*Gohai, error) {
+	return newWith(builtinCollectors, opts...)
+}
+
+// newWith is New with builtins as the built-in collectors.
+func newWith(
+	builtins func(source.Sources) []collector.Collector,
 	opts ...Option,
 ) (*Gohai, error) {
 	var cfg config
@@ -51,10 +62,15 @@ func New(
 	// Each of the collectors picks its variant by the family, so find it
 	// once, not once for each collector.
 	cfg.sources.Family = collector.Family(cfg.sources)
-	g := &Gohai{registry: collector.NewRegistry()}
-	if err := registerBuiltins(g.registry, cfg.sources); err != nil {
+	g := &Gohai{registry: registry.NewRegistry()}
+	if err := registerBuiltins(g.registry, builtins(cfg.sources)); err != nil {
 		return nil, err
 	}
+	extensions, err := registerExtensions(g.registry, cfg.extensions, cfg.sources)
+	if err != nil {
+		return nil, err
+	}
+	g.extensions = extensions
 
 	sel, err := selectCollectors(g.registry, cfg)
 	if err != nil {
@@ -93,7 +109,7 @@ func (g *Gohai) Collect(
 		status    = make(map[string]Status, len(names))
 		durations = make(map[string]time.Duration, len(names))
 	)
-	hooks := collector.Hooks{
+	hooks := registry.Hooks{
 		OnError: func(name string, err error) {
 			errorsMu.Lock()
 			defer errorsMu.Unlock()
@@ -102,7 +118,7 @@ func (g *Gohai) Collect(
 				errValues = make(map[string]error)
 			}
 			errs[name] = err.Error()
-			errValues[name] = publicError(err)
+			errValues[name] = err
 		},
 		OnComplete: func(name string, dur time.Duration, _ error) {
 			statusMu.Lock()
@@ -112,7 +128,7 @@ func (g *Gohai) Collect(
 		OnStatus: func(name string, s collector.Status, _ error) {
 			statusMu.Lock()
 			defer statusMu.Unlock()
-			status[name] = statusFrom(s)
+			status[name] = s
 		},
 	}
 
@@ -131,21 +147,20 @@ func (g *Gohai) Collect(
 	if len(status) == 0 {
 		facts.Status = nil
 	}
+	// The registry keeps only the results that are not nil.
 	for name, result := range results {
-		if result == nil || facts.set(name, result) {
+		err := facts.add(name, result, g.extensions[name])
+		if err == nil {
 			continue
 		}
-		// A collector that gives a type its Facts field doesn't hold would
-		// lose its fact with no word, so the mismatch is its error.
-		mismatch := fmt.Errorf("gave a %T, which its Facts field does not hold", result)
 		if facts.Errors == nil {
 			facts.Errors = make(map[string]string)
 		}
 		if facts.errs == nil {
 			facts.errs = make(map[string]error)
 		}
-		facts.Errors[name] = mismatch.Error()
-		facts.errs[name] = mismatch
+		facts.Errors[name] = err.Error()
+		facts.errs[name] = err
 		facts.Status[name] = StatusFailed
 	}
 	if g.withTimings {
@@ -166,7 +181,7 @@ func (g *Gohai) Collect(
 }
 
 func selectCollectors(
-	reg *collector.Registry,
+	reg *registry.Registry,
 	cfg config,
 ) ([]collector.Collector, error) {
 	// WithCollectors wins outright: an explicit roster, no defaults. It
@@ -192,7 +207,7 @@ func selectCollectors(
 	// immediately rather than silently selecting nothing.
 	enabled := cfg.enabled
 	for _, cat := range cfg.categories {
-		names := reg.NamesInCategory(collector.Category(cat))
+		names := reg.NamesInCategory(cat)
 		if len(names) == 0 {
 			return nil, fmt.Errorf("unknown category %q", cat)
 		}
@@ -223,7 +238,7 @@ func selectCollectors(
 // collector would run and fill its Facts field: the caller asked for no read
 // of it. The error names both, so that the caller can change the options.
 func disabledDependency(
-	reg *collector.Registry,
+	reg *registry.Registry,
 	sel []collector.Collector,
 	disabled []string,
 ) error {
@@ -264,10 +279,10 @@ func disabledDependency(
 // builtinCollectors: a bug that would drop a collector with no signal, so the
 // caller returns it.
 func registerBuiltins(
-	reg *collector.Registry,
-	src source.Sources,
+	reg *registry.Registry,
+	builtins []collector.Collector,
 ) error {
-	for _, c := range builtinCollectorsFn(src) {
+	for _, c := range builtins {
 		if err := reg.Register(c); err != nil {
 			return fmt.Errorf("register built-in collector %q: %w", c.Name(), err)
 		}
@@ -276,39 +291,59 @@ func registerBuiltins(
 	return nil
 }
 
-// builtinCollectorsFn is builtinCollectors, which a test replaces.
-var builtinCollectorsFn = builtinCollectors
-
-// statusFrom is the Status of the registry's status s. Each internal status
-// has a Status of the same value. A status that has none, which TestStatus
-// stops, is StatusFailed, so a fact never carries a status with no constant.
-func statusFrom(
-	s collector.Status,
-) Status {
-	switch s {
-	case collector.StatusOK:
-		return StatusOK
-	case collector.StatusAbsent:
-		return StatusAbsent
-	case collector.StatusUnsupported:
-		return StatusUnsupported
-	case collector.StatusPartial:
-		return StatusPartial
-	default:
-		return StatusFailed
+// registerExtensions registers the collector of each extension, on the
+// host of src. It returns the name of each extension, or an error for a
+// nil extension, a name that is not <vendor>.<name>, a category that is not
+// one of the collector.Category constants, no collect function, a name
+// already registered, an
+// extension that depends on itself, or a dependency that is not registered
+// or makes a cycle. Thus Collect does not find these errors later and lose
+// the facts of the other collectors.
+func registerExtensions(
+	reg *registry.Registry,
+	extensions []collector.Extension,
+	src source.Sources,
+) (map[string]bool, error) {
+	names := make(map[string]bool, len(extensions))
+	for _, e := range extensions {
+		if e == nil || reflect.ValueOf(e).IsNil() {
+			return nil, errors.New("extension: nil, not the result of collector.New")
+		}
+		name := e.Name()
+		if !collector.IsExtensionName(name) {
+			return nil, fmt.Errorf(
+				"extension %q: want a name of the form <vendor>.<name>, in lower case",
+				name,
+			)
+		}
+		c := e.NewWith(src)
+		if !slices.Contains(collector.Categories(), c.Category()) {
+			return nil, fmt.Errorf(
+				"extension %q: the category %q is not one of the collector.Category constants",
+				name,
+				c.Category(),
+			)
+		}
+		// collector.New returns an extensionCollector, whose Validate method
+		// reports a nil collect function. The interface stays sealed.
+		if v, ok := c.(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return nil, fmt.Errorf("extension %q: %w", name, err)
+			}
+		}
+		if slices.Contains(c.Dependencies(), name) {
+			return nil, fmt.Errorf("extension %q: depends on itself", name)
+		}
+		if err := reg.Register(c); err != nil {
+			return nil, fmt.Errorf("register extension %q: %w", name, err)
+		}
+		names[name] = true
 	}
-}
-
-// publicError is err, or a *PanicError, which a caller of the SDK can name,
-// when err holds a panic. The registry's panic error is internal. For a
-// collector whose dependency panicked, the PanicError names the dependency.
-func publicError(
-	err error,
-) error {
-	var p *collector.PanicError
-	if errors.As(err, &p) {
-		return &PanicError{Collector: p.Collector, Value: p.Value, Stack: p.Stack}
+	for _, e := range extensions {
+		if err := reg.Check(e.Name()); err != nil {
+			return nil, fmt.Errorf("extension %q: %w", e.Name(), err)
+		}
 	}
 
-	return err
+	return names, nil
 }

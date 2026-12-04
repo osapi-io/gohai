@@ -33,16 +33,12 @@ import (
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/rpm"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-	"github.com/osapi-io/gohai/pkg/gohai/source/mocks"
-)
-
-var (
-	_ collector.Collector = (*rpm.Linux)(nil)
-	_ collector.Collector = (*rpm.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 // showrcNoMarker has no `=====` marker lines, so parseShowrc returns empty.
@@ -64,52 +60,47 @@ func (s *RPMPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(rpm.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c rpm.Collector) {
-				_, ok := c.(*rpm.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*rpm.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c rpm.Collector) {
-				_, ok := c.(*rpm.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*rpm.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c rpm.Collector) {
-				_, ok := c.(*rpm.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*rpm.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c rpm.Collector) {
-				_, ok := c.(*rpm.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*rpm.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c rpm.Collector) {
-				_, ok := c.(*rpm.Linux)
-				s.True(ok)
+			detect: "unknown",
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*rpm.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c rpm.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -260,7 +251,7 @@ func (s *RPMPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:      "linux: with a nil executor the macros are empty",
+			name:      "linux: with no commands the macros are empty",
 			variant:   "linux",
 			setupExec: nil,
 			validateFunc: func(got any, err error) {
@@ -351,18 +342,28 @@ func (s *RPMPublicTestSuite) TestCollect() {
 		s.Run(tt.name, func() {
 			ctrl := gomock.NewController(s.T())
 
-			var c rpm.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = rpm.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				l := &rpm.Linux{}
-				if tt.setupExec != nil {
-					l.Exec = tt.setupExec(ctrl)
+				src := source.Sources{
+					Family: family.Debian,
+					FS:     sourcetest.FS(s.T(), nil),
+					Exec:   sourcetest.Commands{}.Runner(s.T()),
 				}
-				c = l
+				if tt.setupExec != nil {
+					src.Exec = tt.setupExec(ctrl)
+				}
+				c = rpm.NewWith(src)
 			case "darwin":
-				c = &rpm.Darwin{}
+				c = rpm.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     sourcetest.FS(s.T(), nil),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 
 			tt.validateFunc(c.Collect(context.Background(), nil))

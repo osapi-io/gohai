@@ -30,8 +30,8 @@ import (
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/cmd"
+	"github.com/osapi-io/gohai/internal/catalog"
 	"github.com/osapi-io/gohai/internal/spec"
-	"github.com/osapi-io/gohai/pkg/gohai"
 )
 
 type CollectorPublicTestSuite struct {
@@ -101,7 +101,7 @@ func (s *CollectorPublicTestSuite) TestNewCollectorCommand() {
 			name: "collector validate fails when the collectors cannot be listed",
 			args: []string{"collector", "validate"},
 			setup: func() func() {
-				return cmd.SetCollectorsFn(func() ([]gohai.CollectorSpec, error) {
+				return cmd.SetCollectorsFn(func() ([]catalog.Spec, error) {
 					return nil, errors.New("the empty host cannot be made")
 				})
 			},
@@ -144,7 +144,7 @@ func (s *CollectorPublicTestSuite) TestWriteCollectorList() {
 			validateFunc: func(code int, out, errOut string) {
 				s.Zero(code)
 				s.Empty(errOut)
-				var specs []gohai.CollectorSpec
+				var specs []catalog.Spec
 				s.Require().NoError(json.Unmarshal([]byte(out), &specs))
 				s.NotEmpty(specs)
 			},
@@ -162,7 +162,7 @@ func (s *CollectorPublicTestSuite) TestWriteCollectorList() {
 			name: "collector list fails when the collectors cannot be listed",
 			args: []string{"collector", "list"},
 			setup: func() func() {
-				return cmd.SetCollectorsFn(func() ([]gohai.CollectorSpec, error) {
+				return cmd.SetCollectorsFn(func() ([]catalog.Spec, error) {
 					return nil, errors.New("the empty host cannot be made")
 				})
 			},
@@ -238,7 +238,7 @@ func (s *CollectorPublicTestSuite) TestWriteCollector() {
 			name: "collector get fails when the collectors cannot be listed",
 			args: []string{"collector", "get", "--name", "uptime"},
 			setup: func() func() {
-				return cmd.SetCollectorsFn(func() ([]gohai.CollectorSpec, error) {
+				return cmd.SetCollectorsFn(func() ([]catalog.Spec, error) {
 					return nil, errors.New("the empty host cannot be made")
 				})
 			},
@@ -279,7 +279,7 @@ func (s *CollectorPublicTestSuite) TestWriteTerms() {
 			validateFunc: func(code int, out, errOut string) {
 				s.Zero(code)
 				s.Empty(errOut)
-				var terms []gohai.Term
+				var terms []catalog.Term
 				s.Require().NoError(json.Unmarshal([]byte(out), &terms))
 				s.NotEmpty(terms)
 			},

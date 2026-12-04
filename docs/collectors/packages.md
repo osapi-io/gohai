@@ -77,8 +77,8 @@ None.
 
 ## Data sources
 
-The collector selects its method from the platform that `platform.Detect()`
-finds:
+The collector selects its method from the family that `collector.Family(src)`
+gives:
 
 **On Linux (Debian/Ubuntu family):**
 

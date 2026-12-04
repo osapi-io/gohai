@@ -29,38 +29,35 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/pattern"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/pattern"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Darwin collects network facts on macOS: each interface of `ifconfig
+// darwin collects network facts on macOS: each interface of `ifconfig
 // -a -v`, with its index, flags, MTU, MAC and addresses; its counters
 // from the link rows of `netstat -ibdnW`; and the routes, with the
 // default interface and gateway, from `netstat -rn`. Encapsulation and
 // OpenVZ alias merging are Linux only.
-type Darwin struct {
+type darwin struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant that runs the host's ifconfig and
+// newDarwin returns a Darwin variant that runs the host's ifconfig and
 // netstat.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands()}
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands()}
 }
 
-// Collect returns network Info. With no Exec it gives no fact, as every
-// value comes from ifconfig and netstat. A host with no netstat has no
+// Collect returns network Info. Every value comes from ifconfig and
+// netstat. A host with no netstat has no
 // counters and no routes; a netstat that runs and fails is an error.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if d.Exec == nil {
-		return nil, nil
-	}
 	out, err := d.Exec.Execute(ctx, "ifconfig", "-a", "-v")
 	if err != nil {
 		return nil, fmt.Errorf("ifconfig -a -v: %w", err)

@@ -23,22 +23,22 @@ package systemdpaths
 import (
 	"context"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// Darwin is the macOS stub for the systemdpaths collector. systemd-path is a
-// Linux-only binary, and Ohai's plugin is linux-only.
-type Darwin struct {
+// darwin is the macOS stub for the systemdpaths collector. systemd-path is a
+// linux-only binary, and Ohai's plugin is linux-only.
+type darwin struct {
 	base
 }
 
-// NewDarwin returns a Darwin variant.
-func NewDarwin() *Darwin {
-	return &Darwin{}
+// newDarwin returns a Darwin variant.
+func newDarwin() *darwin {
+	return &darwin{}
 }
 
 // Collect returns collector.ErrUnsupported.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

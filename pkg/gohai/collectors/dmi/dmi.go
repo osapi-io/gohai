@@ -29,7 +29,8 @@
 package dmi
 
 import (
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -82,11 +83,6 @@ type Product struct {
 	SKU          string `json:"sku,omitempty"`
 }
 
-// Collector is the public interface every dmi variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 // base holds the shared identity for every OS variant.
 type base struct{}
 
@@ -106,7 +102,7 @@ func (base) DefaultEnabled() bool { return false }
 func (base) Dependencies() []string { return nil }
 
 // New returns the dmi collector variant appropriate to the detected host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -114,10 +110,10 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return collector.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }

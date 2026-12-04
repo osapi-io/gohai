@@ -31,15 +31,11 @@ import (
 	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/scsi"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-)
-
-var (
-	_ collector.Collector = (*scsi.Linux)(nil)
-	_ collector.Collector = (*scsi.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 // The command lines that the rows answer, as sourcetest.Commands keys them.
@@ -60,36 +56,33 @@ func (s *SCSIPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(scsi.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c scsi.Collector) {
-				_, ok := c.(*scsi.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*scsi.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c scsi.Collector) {
-				_, ok := c.(*scsi.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*scsi.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c scsi.Collector) {
-				_, ok := c.(*scsi.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*scsi.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c scsi.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -133,7 +126,7 @@ malformed
 						"x",
 						70000,
 					) + "\n[0:0:0:0]    disk    ATA      ST500DM002-1BD14 KC48  /dev/sda\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -146,7 +139,7 @@ malformed
 			name:    "linux: happy path parses lsscsi output",
 			variant: "linux",
 			exec: func(t *testing.T) source.Runner {
-				return sourcetest.Commands{Out: map[string]string{lsscsiLine: lsscsiOut}}.Mock(t)
+				return sourcetest.Commands{Out: map[string]string{lsscsiLine: lsscsiOut}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -182,7 +175,7 @@ malformed
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{lsscsiLine: fmt.Errorf("exec: %w", exec.ErrNotFound)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -201,7 +194,7 @@ malformed
 					Err: map[string]error{
 						lsscsiLine: errors.New("exit status 1: permission denied"),
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -212,9 +205,9 @@ malformed
 			},
 		},
 		{
-			name:    "linux: nil Exec yields empty info",
+			name:    "linux: no commands yields empty info",
 			variant: "linux",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*scsi.Info)
@@ -226,7 +219,7 @@ malformed
 			name:    "linux: empty output yields empty info",
 			variant: "linux",
 			exec: func(t *testing.T) source.Runner {
-				return sourcetest.Commands{Out: map[string]string{lsscsiLine: ""}}.Mock(t)
+				return sourcetest.Commands{Out: map[string]string{lsscsiLine: ""}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -241,7 +234,7 @@ malformed
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{lsscsiLine: "[0:0:0:0] disk ATA KC48 /dev/sda\n"},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -264,7 +257,7 @@ malformed
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{lsscsiLine: "[] disk ATA KC48 /dev/sda\n"},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -286,12 +279,24 @@ malformed
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c scsi.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "linux":
-				c = &scsi.Linux{Exec: tt.exec(s.T())}
+				c = scsi.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						Exec:   tt.exec(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			case "darwin":
-				c = &scsi.Darwin{}
+				c = scsi.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     sourcetest.FS(s.T(), nil),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

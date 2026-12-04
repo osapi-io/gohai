@@ -31,17 +31,12 @@ import (
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/platform"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/libvirt"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-	"github.com/osapi-io/gohai/pkg/gohai/source/mocks"
-)
-
-var (
-	_ collector.Collector = (*libvirt.Linux)(nil)
-	_ collector.Collector = (*libvirt.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 // Sample virsh output fixtures.
@@ -131,51 +126,44 @@ func fullVirshMock(
 }
 
 func (s *LibvirtPublicTestSuite) TestNew() {
-	orig := platform.Detect
-	defer func() { platform.Detect = orig }()
-
 	tests := []struct {
 		name         string
 		detect       string
-		validateFunc func(libvirt.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c libvirt.Collector) {
-				_, ok := c.(*libvirt.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*libvirt.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c libvirt.Collector) {
-				_, ok := c.(*libvirt.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*libvirt.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c libvirt.Collector) {
-				_, ok := c.(*libvirt.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*libvirt.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c libvirt.Collector) {
-				_, ok := c.(*libvirt.Linux)
-				s.True(ok)
+			detect: "unknown",
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*libvirt.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
+	s.NotNil(libvirt.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			platform.Detect = func() string { return tt.detect }
-			c := libvirt.New()
+			c := libvirt.NewWith(source.Sources{Family: tt.detect})
 			s.Equal("libvirt", c.Name())
 			s.Equal("virtualization", string(c.Category()))
 			s.False(c.DefaultEnabled())
@@ -440,6 +428,7 @@ func (s *LibvirtPublicTestSuite) TestCollect() {
 		{
 			name:    "linux: no permission on the daemon's socket is an error",
 			variant: "linux",
+			files:   map[string]string{"/var/run/libvirt/libvirt-sock": ""},
 			exec: func(t *testing.T) source.Runner {
 				ctrl := gomock.NewController(t)
 				m := mocks.NewMockRunner(ctrl)
@@ -452,15 +441,6 @@ func (s *LibvirtPublicTestSuite) TestCollect() {
 				s.Exactly(nil, got)
 				s.ErrorContains(err, "read virsh version:")
 				s.ErrorContains(err, "Permission denied")
-			},
-		},
-		{
-			name:    "linux: nil Exec returns nil",
-			variant: "linux",
-			exec:    func(*testing.T) source.Runner { return nil },
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				s.Exactly(nil, got)
 			},
 		},
 		{
@@ -581,7 +561,7 @@ func (s *LibvirtPublicTestSuite) TestCollect() {
 		{
 			name:    "darwin: unsupported",
 			variant: "darwin",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().ErrorIs(err, collector.ErrUnsupported)
 				s.Exactly(nil, got)
@@ -590,16 +570,26 @@ func (s *LibvirtPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c libvirt.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "linux":
-				l := &libvirt.Linux{Exec: tt.exec(s.T())}
-				if tt.files != nil {
-					l.FS = sourcetest.FS(s.T(), tt.files)
+				src := source.Sources{
+					Family: family.Debian,
+					Exec:   tt.exec(s.T()),
+					FS:     sourcetest.FS(s.T(), nil),
 				}
-				c = l
+				if tt.files != nil {
+					src.FS = sourcetest.FS(s.T(), tt.files)
+				}
+				c = libvirt.NewWith(src)
 			case "darwin":
-				c = libvirt.NewDarwin()
+				c = libvirt.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     sourcetest.FS(s.T(), nil),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			ctx := context.Background()
 			if tt.cancel {

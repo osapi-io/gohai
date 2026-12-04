@@ -18,16 +18,16 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-// Package spec checks the descriptions of collectors that gohai.Collectors
-// returns against the rules of a collector. gohai collector validate prints
+// Package spec checks the descriptions of the built-in collectors that
+// catalog.Specs returns against the rules of a collector. gohai collector validate prints
 // the rules and the problems.
 package spec
 
 import (
 	"slices"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/pkg/gohai"
+	"github.com/osapi-io/gohai/internal/catalog"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
 // The rules that Problems checks, by the name a problem reports.
@@ -56,7 +56,7 @@ func Checks() []Check {
 		},
 		{
 			Rule:     RuleCategory,
-			Requires: "Each collector's category is one of the categories of internal/collector.",
+			Requires: "Each collector's category is one of the categories of pkg/gohai/collector.",
 			Fix:      "Return one of the collector.Category constants from Category, or add the category there and to docs/collectors/README.md.",
 		},
 		{
@@ -82,7 +82,7 @@ type Problem struct {
 
 // Problems are the rules that the collectors of specs break.
 func Problems(
-	specs []gohai.CollectorSpec,
+	specs []catalog.Spec,
 ) []Problem {
 	fix := map[string]string{}
 	for _, c := range Checks() {

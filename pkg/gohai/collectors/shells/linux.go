@@ -26,28 +26,28 @@ import (
 	"github.com/avfs/avfs"
 	"github.com/avfs/avfs/vfs/osfs"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// Linux collects the shell list on Linux hosts. Embeds base for the
+// linux collects the shell list on Linux hosts. Embeds base for the
 // static Name / DefaultEnabled / Dependencies methods. FS is the
 // virtual filesystem the collector reads from. Production uses the real
 // OS FS via avfs/osfs; tests inject an avfs memfs with canned content.
-type Linux struct {
+type linux struct {
 	base
 
 	FS avfs.VFS
 }
 
-// NewLinux returns a Linux variant wired to the real OS filesystem.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm()}
+// newLinux returns a Linux variant wired to the real OS filesystem.
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm()}
 }
 
 // Collect reads /etc/shells and returns the list of valid login shells.
 // A missing file soft-misses to an empty list, because distroless/scratch
 // containers legitimately lack /etc/shells.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

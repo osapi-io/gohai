@@ -23,24 +23,24 @@ package blockdevice
 import (
 	"context"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// Darwin is the macOS variant of the block_device collector. macOS does
+// darwin is the macOS variant of the block_device collector. macOS does
 // not expose /sys/block, so Collect returns collector.ErrUnsupported, and
 // the status of the collector is unsupported.
-type Darwin struct {
+type darwin struct {
 	base
 }
 
-// NewDarwin returns a Darwin variant.
-func NewDarwin() *Darwin {
-	return &Darwin{}
+// newDarwin returns a Darwin variant.
+func newDarwin() *darwin {
+	return &darwin{}
 }
 
 // Collect returns collector.ErrUnsupported, because /sys/block is
-// Linux-only.
-func (d *Darwin) Collect(
+// linux-only.
+func (d *darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

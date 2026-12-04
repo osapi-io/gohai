@@ -19,14 +19,15 @@
 // DEALINGS IN THE SOFTWARE.
 
 // Package packages reports the list of installed packages on the host.
-// Linux: reads from dpkg-query (Debian/Ubuntu) or rpm (RHEL/Fedora).
+// linux: reads from dpkg-query (Debian/Ubuntu) or rpm (RHEL/Fedora).
 // macOS: reads from Homebrew via `brew list --formula --versions` and
 // `brew list --cask --versions`.
 package packages
 
 import (
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -51,11 +52,6 @@ type Info struct {
 	Packages []Package `json:"packages"`
 }
 
-// Collector is the public interface every packages variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 // base holds fields shared by every OS variant.
 type base struct{}
 
@@ -72,7 +68,7 @@ func (base) DefaultEnabled() bool { return false }
 func (base) Dependencies() []string { return nil }
 
 // New returns the packages collector variant for the detected host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -80,12 +76,12 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	l := NewLinux()
+	l := newLinux()
 	switch collector.Family(src) {
 	case family.Debian:
 	case family.RHEL, family.Fedora, family.Amazon, family.SUSE, family.Mandriva:
@@ -97,5 +93,5 @@ func NewWith(
 		l.Manager = ""
 	}
 
-	return collector.Wire(l, src)
+	return wire.Wire(l, src)
 }

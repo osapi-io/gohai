@@ -23,25 +23,25 @@ package languages
 import (
 	"context"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux detects language runtimes on Linux by shelling out to each
+// linux detects language runtimes on Linux by shelling out to each
 // runtime's version command. Absent runtimes produce nil fields.
-type Linux struct {
+type linux struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant wired to the production Executor.
-func NewLinux() *Linux {
-	return &Linux{Exec: source.Commands()}
+// newLinux returns a Linux variant wired to the production Executor.
+func newLinux() *linux {
+	return &linux{Exec: source.Commands()}
 }
 
 // Collect probes each language runtime and returns detected versions.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

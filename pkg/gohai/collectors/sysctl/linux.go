@@ -23,28 +23,28 @@ package sysctl
 import (
 	"context"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux collects kernel sysctl parameters on Linux by running
+// linux collects kernel sysctl parameters on Linux by running
 // `sysctl -a`. Matches Ohai's linux/sysctl plugin: a host with no sysctl
 // gives an empty Params map.
-type Linux struct {
+type linux struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant wired to the production Executor.
-func NewLinux() *Linux {
-	return &Linux{Exec: source.Commands()}
+// newLinux returns a Linux variant wired to the production Executor.
+func newLinux() *linux {
+	return &linux{Exec: source.Commands()}
 }
 
 // Collect runs `sysctl -a` and parses its output. A host with no sysctl
 // gives an empty Info. A run that fails and prints part of the table gives
 // that part, and a run that fails and prints nothing is an error.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

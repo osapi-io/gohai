@@ -29,7 +29,8 @@ import (
 
 	"github.com/avfs/avfs"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -80,11 +81,6 @@ type Info struct {
 	Shm ShmLimits `json:"shm"`
 }
 
-// Collector is the public interface every ipc variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 // base holds the fields every OS variant has in common.
 type base struct{}
 
@@ -102,7 +98,7 @@ func (base) Dependencies() []string { return nil }
 
 // New returns the ipc collector variant appropriate to the detected
 // host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -110,12 +106,12 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return collector.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // sysctlReader reads sysfs/procfs files from fs and keeps the first

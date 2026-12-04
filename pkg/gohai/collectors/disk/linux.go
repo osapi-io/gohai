@@ -29,7 +29,7 @@ import (
 	"github.com/avfs/avfs"
 	"github.com/avfs/avfs/vfs/osfs"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
 // procDiskstats has one line of I/O counters for each block device.
@@ -39,23 +39,23 @@ const procDiskstats = "/proc/diskstats"
 // whatever the device's own sector size.
 const sectorSize = 512
 
-// Linux collects I/O counters from /proc/diskstats.
-type Linux struct {
+// linux collects I/O counters from /proc/diskstats.
+type linux struct {
 	base
 
 	FS avfs.VFS
 }
 
-// NewLinux returns a Linux variant that reads the host's filesystem.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm()}
+// newLinux returns a Linux variant that reads the host's filesystem.
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm()}
 }
 
 // Collect returns per-device I/O counters, in the order of
 // /proc/diskstats. A host with no /proc/diskstats, such as gVisor or
 // some containers, has no devices. A /proc/diskstats that cannot be read
 // is an error.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

@@ -33,17 +33,12 @@ import (
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/platform"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/kernelmodules"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-	"github.com/osapi-io/gohai/pkg/gohai/source/mocks"
-)
-
-var (
-	_ collector.Collector = (*kernelmodules.Linux)(nil)
-	_ collector.Collector = (*kernelmodules.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 type KernelModulesPublicTestSuite struct {
@@ -98,43 +93,37 @@ func kextstatExec(
 }
 
 func (s *KernelModulesPublicTestSuite) TestNew() {
-	orig := platform.Detect
-	defer func() { platform.Detect = orig }()
-
 	tests := []struct {
 		name         string
 		detect       string
-		validateFunc func(kernelmodules.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c kernelmodules.Collector) {
-				_, ok := c.(*kernelmodules.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*kernelmodules.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c kernelmodules.Collector) {
-				_, ok := c.(*kernelmodules.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*kernelmodules.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c kernelmodules.Collector) {
-				_, ok := c.(*kernelmodules.Linux)
-				s.True(ok)
+			detect: "unknown",
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*kernelmodules.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
+	s.NotNil(kernelmodules.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			platform.Detect = func() string { return tt.detect }
-			c := kernelmodules.New()
+			c := kernelmodules.NewWith(source.Sources{Family: tt.detect})
 			s.Equal("kernel_modules", c.Name())
 			s.Equal("system", string(c.Category()))
 			s.False(c.DefaultEnabled())
@@ -338,9 +327,9 @@ func (s *KernelModulesPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "darwin: nil Exec gives no fact",
+			name:    "darwin: no commands gives no fact",
 			variant: "darwin",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				s.Exactly(nil, got)
@@ -419,18 +408,28 @@ func (s *KernelModulesPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c kernelmodules.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = kernelmodules.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &kernelmodules.Linux{FS: tt.fs}
+				c = kernelmodules.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     tt.fs,
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			case "darwin":
-				d := &kernelmodules.Darwin{}
-				if tt.exec != nil {
-					d.Exec = tt.exec(s.T())
+				src := source.Sources{
+					Family: family.Darwin,
+					FS:     sourcetest.FS(s.T(), nil),
+					Exec:   sourcetest.Commands{}.Runner(s.T()),
 				}
-				c = d
+				if tt.exec != nil {
+					src.Exec = tt.exec(s.T())
+				}
+				c = kernelmodules.NewWith(src)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

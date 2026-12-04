@@ -34,7 +34,8 @@ import (
 
 	"github.com/avfs/avfs"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -49,7 +50,7 @@ const (
 // New returns the users variant for the host OS. Linux reads
 // /etc/passwd and /etc/group. Darwin reads the directory service, and
 // the same files when dscl cannot list the accounts.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -57,16 +58,16 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return collector.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // collectPOSIX is the shared implementation used by both Linux and
-// Darwin: read /etc/passwd + /etc/group from the injected VFS and
+// darwin: read /etc/passwd + /etc/group from the injected VFS and
 // look up the effective current user in the parsed passwd map.
 func collectPOSIX(
 	ctx context.Context,
@@ -116,16 +117,13 @@ func readPOSIX(
 // setCurrentUser sets CurrentUser to the effective user: the name that
 // `id -un` gives when info.Passwd has it, else the first name, in sorted
 // order, of the users whose UID is the one `id -u` gives, so that two names
-// on one UID give the same answer each run. It stays empty when exec is nil,
-// when id fails, or when no user has the UID.
+// on one UID give the same answer each run. It stays empty when id fails,
+// or when no user has the UID.
 func setCurrentUser(
 	ctx context.Context,
 	exec source.Runner,
 	info *Info,
 ) {
-	if exec == nil {
-		return
-	}
 	if out, err := exec.Execute(ctx, "id", "-un"); err == nil {
 		if name := strings.TrimSpace(string(out)); name != "" {
 			if _, ok := info.Passwd[name]; ok {
@@ -183,11 +181,6 @@ type PasswdEntry struct {
 type GroupEntry struct {
 	GID     int      `json:"gid"`
 	Members []string `json:"members,omitempty"`
-}
-
-// Collector is the public interface every users variant satisfies.
-type Collector interface {
-	collector.Collector
 }
 
 type base struct{}

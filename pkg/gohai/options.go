@@ -20,7 +20,10 @@
 
 package gohai
 
-import "github.com/osapi-io/gohai/pkg/gohai/source"
+import (
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/source"
+)
 
 // Option configures a Gohai instance.
 type Option func(*config)
@@ -30,9 +33,10 @@ type config struct {
 	enabled     []string
 	disabled    []string
 	only        []string
-	categories  []string
+	categories  []collector.Category
 	withTimings bool
 	sources     source.Sources
+	extensions  []collector.Extension
 }
 
 // WithSources makes each collector read the host through src: its
@@ -48,6 +52,22 @@ func WithSources(
 ) Option {
 	return func(c *config) {
 		c.sources = src
+	}
+}
+
+// WithExtension registers e, an extension that collector.New made, next to
+// the built-in collectors. gohai.New refuses a nil e, a name that is not
+// <vendor>.<name> in lower case, such as "acme.raid", a category that is
+// not one of the collector.Category constants, and a name that is already
+// registered. e reads the host of WithSources, as the built-ins do, and it
+// runs, is selected and can depend on built-ins as they do. Its fact is in
+// the JSON of Facts under its name, beside the built-ins, its status is in
+// Facts.Status, and its From reads the fact back as its type.
+func WithExtension(
+	e collector.Extension,
+) Option {
+	return func(cfg *config) {
+		cfg.extensions = append(cfg.extensions, e)
 	}
 }
 
@@ -88,15 +108,14 @@ func WithCollectors(
 	return func(c *config) { c.only = append(c.only, names...) }
 }
 
-// WithCategory enables every collector whose Category() matches one
-// of the given names ("cloud", "hardware", "system", ...). Stacks
-// with WithEnabled / WithDefaults: categories add collectors, and
-// WithDisabled still subtracts. Unknown category names error at
-// New() time so typos surface immediately.
+// WithCategory enables every collector in one of cats, such as
+// collector.CategoryCloud. Stacks with WithEnabled / WithDefaults:
+// categories add collectors, and WithDisabled still subtracts. A category
+// with no collector is an error of New, so a typo surfaces immediately.
 func WithCategory(
-	names ...string,
+	cats ...collector.Category,
 ) Option {
-	return func(c *config) { c.categories = append(c.categories, names...) }
+	return func(c *config) { c.categories = append(c.categories, cats...) }
 }
 
 // WithTimings embeds per-collector timing data into Facts under a

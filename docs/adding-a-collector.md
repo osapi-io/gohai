@@ -1,8 +1,10 @@
 # Adding a new collector
 
-The steps to build a new collector. For the rules and the principles (library
-first, OCSF + OpenTelemetry names, no build tags and others), refer to
-[CONTRIBUTING.md](../CONTRIBUTING.md).
+The steps to build a new built-in collector. For the rules and the principles
+(library first, OCSF + OpenTelemetry names, no build tags and others), refer to
+[CONTRIBUTING.md](../CONTRIBUTING.md). A built-in is for a fact that each host
+has. For a fact that only one program needs, write an extension in that program:
+[extensions.md](extensions.md) has the steps.
 
 **Reference implementation:** `pkg/gohai/collectors/shells/`. Copy its file
 layout and its patterns exactly.
@@ -28,7 +30,7 @@ package cpu
 import (
     "context"
 
-    "github.com/osapi-io/gohai/internal/collector"
+    "github.com/osapi-io/gohai/pkg/gohai/collector"
     "github.com/osapi-io/gohai/pkg/gohai/family"
     "github.com/osapi-io/gohai/pkg/gohai/source"
 )
@@ -43,11 +45,6 @@ type Info struct {
     Flags     []string `json:"flags,omitempty"`      // No direct schema
 }
 
-// Collector is the public interface every cpu variant satisfies.
-type Collector interface {
-    collector.Collector
-}
-
 // base holds the identity (Name/DefaultEnabled/Dependencies) common to
 // every per-OS variant.
 type base struct{}
@@ -57,36 +54,43 @@ func (base) DefaultEnabled() bool   { return true }
 func (base) Dependencies() []string { return nil }
 
 // New returns the cpu variant for the real host.
-func New() Collector {
+func New() collector.Collector {
     return NewWith(source.Sources{})
 }
 
 // NewWith returns the cpu variant for the family of src, which reads
 // through the sources of src. A zero field of src is the real host's.
-func NewWith(src source.Sources) Collector {
+func NewWith(src source.Sources) collector.Collector {
     switch collector.Family(src) {
     case family.Darwin:
-        return collector.Wire(NewDarwin(), src)
+        return wire.Wire(newDarwin(), src)
     case family.Debian: // only if debian diverges; else drop this case
-        return collector.Wire(NewDebian(), src)
+        return wire.Wire(newDebian(), src)
     case family.RHEL, family.Fedora, family.Amazon: // only if RPM hosts diverge
-        return collector.Wire(NewRHEL(), src)
+        return wire.Wire(newRHEL(), src)
     default:
-        return collector.Wire(NewLinux(), src)
+        return wire.Wire(newLinux(), src)
     }
 }
 
 // Cross-OS helpers (shared parsers, shared constants) live here too.
 ```
 
+`New` and `NewWith` return `collector.Collector`, not a type of the package. The
+variant is unexported, and the caller selects it with the family of `src`, as
+`sha256.New` returns `hash.Hash`. Do not add a `Collector` interface to the
+package. A read that the collector does not give, such as one process, is a
+function of the package that takes the sources: `process.Read(ctx, src, pid)`.
+
 ## Step 3: per-OS struct implementations (no build tags)
 
-Each file declares a struct for its OS. The struct embeds `base` and implements
-`Collect`. The struct reads the host only through its source fields: `FS` for
-files, `Exec` for commands, and `Now` for the clock. `collector.Wire` sets these
-fields from the caller's sources. Thus a test, or osapi's fake host, gives the
-files and the command output, and the collector reads them as it reads a real
-host.
+Each file declares an unexported struct for its OS. A caller builds the
+collector only with `New` or `NewWith`, so the variants are not part of the SDK.
+The struct embeds `base` and implements `Collect`. The struct reads the host
+only through its source fields: `FS` for files, `Exec` for commands, and `Now`
+for the clock. `wire.Wire` sets these fields from the caller's sources. Thus a
+test, or osapi's fake host, gives the files and the command output, and the
+collector reads them as it reads a real host.
 
 **`linux.go`:**
 
@@ -101,22 +105,22 @@ import (
     "github.com/avfs/avfs"
     "github.com/avfs/avfs/vfs/osfs"
 
-    "github.com/osapi-io/gohai/internal/collector"
+    "github.com/osapi-io/gohai/pkg/gohai/collector"
     "github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-type Linux struct {
+type linux struct {
     base
 
     FS   avfs.VFS      // files: /proc, /sys, /etc
     Exec source.Runner // commands: lscpu, ip, df
 }
 
-func NewLinux() *Linux {
-    return &Linux{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
+func newLinux() *linux {
+    return &linux{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
 }
 
-func (l *Linux) Collect(
+func (l *linux) Collect(
     ctx context.Context,
     _ collector.PriorResults,
 ) (any, error) {
@@ -129,7 +133,7 @@ func (l *Linux) Collect(
 }
 ```
 
-`darwin.go` has the same shape, with `type Darwin struct`, `NewDarwin()` and its
+`darwin.go` has the same shape, with `type darwin struct`, `newDarwin()` and its
 own `Collect`. Darwin reads through `sysctl`, `ioreg` and other commands, run
 through `Exec`. It has no build tag.
 
@@ -151,7 +155,7 @@ status is `partial` and the other facts stay.
 
 Add `debian.go` / `rhel.go` **only** when the distribution is really different
 from generic Linux. For example, `package_mgr` needs apt or dnf. In all other
-cases, the generic `Linux` struct covers all hosts that are not darwin.
+cases, the generic `linux` struct covers all hosts that are not darwin.
 
 Read the source the way Ohai reads it. When a fact has a value today, keep the
 arithmetic that gives that value.
@@ -165,50 +169,61 @@ your collector's `*Info` and a JSON name equal to `Name()`:
 CPU *cpu.Info `json:"cpu,omitempty"`
 ```
 
-Then run `go generate ./pkg/gohai/gen/...` or `just generate`. The generator in
-`pkg/gohai/gen/` reads the `Facts` struct and writes
+Then run `go generate ./pkg/gohai/internal/gen/...` or `just generate`. The
+generator in `pkg/gohai/internal/gen/` reads the `Facts` struct and writes
 `pkg/gohai/builtins.gen.go`: the `builtinCollectors` list, which calls
 `NewWith(src)` for each collector, and the `set()` switch that puts each result
 into its field. Do not edit `builtins.gen.go` by hand.
 
 `registerBuiltins` returns an error when a `Register` call fails, such as on a
-duplicate name or a source field of the wrong type, and `New` and `NewRegistry`
-return it. `TestBuiltinCollectors` in `pkg/gohai` fails when a collector has no
-`Facts` field of its name, no schema property or no docs page.
+duplicate name or a source field of the wrong type, and `gohai.New` returns it.
+`TestBuiltinCollectors` in `pkg/gohai` fails when a collector has no `Facts`
+field of its name, no schema property or no docs page.
 
 ## Step 5: tests (100% coverage, one test file)
 
 **One file only**: `<name>_public_test.go`. Do not split into
-`linux_public_test.go` or `darwin_public_test.go` files.
+`linux_public_test.go` or `darwin_public_test.go` files. The test builds each
+variant with `NewWith`, as a caller does. The family of `src` selects the
+variant, and a fake gives each source that the variant reads. Do not add an
+alias of a variant in `export_test.go`. Use `export_test.go` only for a helper
+that `NewWith` cannot reach, such as a limit or a timeout that a row must make
+short.
+
+A source that a row leaves zero is the real host's, so give each one that the
+variant reads: `sourcetest.FS(s.T(), nil)` is a host with no files, and
+`sourcetest.Commands{}.Runner(s.T())` is a host with no commands. A variant
+always has its sources, so it does not check them for nil.
 
 The file must have these contents, in this order:
 
-1. Compile-time interface asserts at the top:
-   ```go
-   var (
-       _ collector.Collector = (*cpu.Linux)(nil)
-       _ collector.Collector = (*cpu.Darwin)(nil)
-   )
-   ```
-2. `TestNew`. It gives `NewWith` a `source.Sources` with a `Family`, or replaces
-   `platform.Detect` (a `var` that tests can replace) for `New`. It asserts that
-   the factory returns the correct concrete type for each OS. It also asserts
-   `Name()` / `DefaultEnabled()` / `Dependencies()`. It is table-driven.
-3. `TestCollect`. **One** table-driven method, with a
+1. `TestNew`. It gives `NewWith` a `source.Sources` with a `Family`, and calls
+   `New` one time. It asserts the variant that the factory selects for each OS,
+   by its type name: `s.Equal("*cpu.darwin", fmt.Sprintf("%T", c))`. It also
+   asserts `Name()` / `DefaultEnabled()` / `Dependencies()`. It is table-driven.
+2. `TestCollect`. **One** table-driven method, with a
    `variant: "linux" | "darwin"` column. Each row gives its files and its
-   command output. The loop makes the correct struct for each OS:
+   command output. The loop builds the collector for each OS:
    ```go
    switch tt.variant {
    case "linux":
-       c = &cpu.Linux{FS: sourcetest.FS(s.T(), tt.files), Exec: tt.runner.Mock(s.T())}
+       c = cpu.NewWith(source.Sources{
+           Family: family.Debian,
+           FS:     sourcetest.FS(s.T(), tt.files),
+           Exec:   tt.runner.Runner(s.T()),
+       })
    case "darwin":
-       c = &cpu.Darwin{Exec: tt.runner.Mock(s.T())}
+       c = cpu.NewWith(source.Sources{
+           Family: family.Darwin,
+           FS:     sourcetest.FS(s.T(), nil),
+           Exec:   tt.runner.Runner(s.T()),
+       })
    }
    ```
    `tt.runner` is a `sourcetest.Commands`: its `Out` and `Err` maps answer a
-   command line, such as `"sysctl -n hw.logicalcpu"`. `Mock` makes the generated
-   `source/mocks.MockRunner` that answers them. Never write a runner by hand.
-4. Optional: separate test methods for public helper functions that are really
+   command line, such as `"sysctl -n hw.logicalcpu"`. `Runner` makes the
+   `source.Runner` that answers them. Never write a runner by hand.
+3. Optional: separate test methods for public helper functions that are really
    pure and independent (`TestHumanDuration`, `TestBytesToString`,
    `TestNeighFamily`). These are permitted because the helper has its own
    contract. **Do not** make `TestReadX` methods that test bridge code that

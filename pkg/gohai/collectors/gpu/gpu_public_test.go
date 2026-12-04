@@ -31,17 +31,12 @@ import (
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/platform"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/gpu"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-	"github.com/osapi-io/gohai/pkg/gohai/source/mocks"
-)
-
-var (
-	_ collector.Collector = (*gpu.Linux)(nil)
-	_ collector.Collector = (*gpu.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 type GPUPublicTestSuite struct {
@@ -69,43 +64,37 @@ func displayExec(
 }
 
 func (s *GPUPublicTestSuite) TestNew() {
-	orig := platform.Detect
-	defer func() { platform.Detect = orig }()
-
 	tests := []struct {
 		name         string
 		detect       string
-		validateFunc func(gpu.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c gpu.Collector) {
-				_, ok := c.(*gpu.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*gpu.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c gpu.Collector) {
-				_, ok := c.(*gpu.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*gpu.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c gpu.Collector) {
-				_, ok := c.(*gpu.Linux)
-				s.True(ok)
+			detect: "unknown",
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*gpu.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
+	s.NotNil(gpu.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			platform.Detect = func() string { return tt.detect }
-			c := gpu.New()
+			c := gpu.NewWith(source.Sources{Family: tt.detect})
 			s.Equal("gpu", c.Name())
 			s.Equal("hardware", string(c.Category()))
 			s.False(c.DefaultEnabled())
@@ -302,9 +291,9 @@ func (s *GPUPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "darwin: nil Exec yields empty",
+			name:    "darwin: no commands yields empty",
 			variant: "darwin",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*gpu.Info)
@@ -315,20 +304,30 @@ func (s *GPUPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c gpu.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "linux":
 				vfs := sourcetest.Links(s.T(), sourcetest.FS(s.T(), tt.files), tt.links)
 				if tt.fs != nil {
 					vfs = tt.fs(vfs)
 				}
-				c = &gpu.Linux{FS: vfs}
+				c = gpu.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     vfs,
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			case "darwin":
-				d := &gpu.Darwin{}
-				if tt.exec != nil {
-					d.Exec = tt.exec(s.T())
+				src := source.Sources{
+					Family: family.Darwin,
+					FS:     sourcetest.FS(s.T(), nil),
+					Exec:   sourcetest.Commands{}.Runner(s.T()),
 				}
-				c = d
+				if tt.exec != nil {
+					src.Exec = tt.exec(s.T())
+				}
+				c = gpu.NewWith(src)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

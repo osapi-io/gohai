@@ -22,6 +22,7 @@ package shells_test
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -29,15 +30,11 @@ import (
 	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/shells"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-)
-
-var (
-	_ collector.Collector = (*shells.Linux)(nil)
-	_ collector.Collector = (*shells.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 type ShellsPublicTestSuite struct {
@@ -53,54 +50,47 @@ func (s *ShellsPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(shells.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin + wires FS",
 			detect: "darwin",
-			validateFunc: func(c shells.Collector) {
-				_, ok := c.(*shells.Darwin)
-				s.True(ok)
-				s.NotNil(func() avfs.VFS { return shells.NewDarwin().FS }())
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*shells.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux + wires FS",
 			detect: "debian",
-			validateFunc: func(c shells.Collector) {
-				_, ok := c.(*shells.Linux)
-				s.True(ok)
-				s.NotNil(func() avfs.VFS { return shells.NewLinux().FS }())
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*shells.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c shells.Collector) {
-				_, ok := c.(*shells.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*shells.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c shells.Collector) {
-				_, ok := c.(*shells.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*shells.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c shells.Collector) {
-				_, ok := c.(*shells.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*shells.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c shells.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -378,14 +368,26 @@ func (s *ShellsPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c shells.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = shells.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &shells.Linux{FS: tt.setupFS()}
+				c = shells.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     tt.setupFS(),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			case "darwin":
-				c = &shells.Darwin{FS: tt.setupFS()}
+				c = shells.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     tt.setupFS(),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

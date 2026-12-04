@@ -25,8 +25,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/pattern"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/pattern"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -34,28 +34,24 @@ import (
 // sealed, local)". The device and the mountpoint can hold spaces.
 var mountLineRE = pattern.New(`^(.*) on (.*) \(([^,)]+)(?:, ([^)]*))?\)$`)
 
-// Darwin collects mounted filesystems on macOS: the mount table from
+// darwin collects mounted filesystems on macOS: the mount table from
 // mount, and the sizes and inodes from df -ki.
-type Darwin struct {
+type darwin struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant that runs the host's mount and df.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands()}
+// newDarwin returns a Darwin variant that runs the host's mount and df.
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands()}
 }
 
-// Collect returns filesystem Info. With no Exec it gives no fact, as
-// mount and df give every value.
-func (d *Darwin) Collect(
+// Collect returns filesystem Info. mount and df give every value.
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if d.Exec == nil {
-		return nil, nil
-	}
 	out, err := d.Exec.Execute(ctx, "mount")
 	if err != nil {
 		return nil, fmt.Errorf("mount: %w", err)

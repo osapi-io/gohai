@@ -30,7 +30,8 @@ import (
 
 	"github.com/avfs/avfs"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -55,11 +56,6 @@ type Resolver struct {
 	Domains     []string `json:"domains,omitempty"`
 }
 
-// Collector is the interface every dns variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 type base struct{}
 
 // Name is the collector's name.
@@ -75,7 +71,7 @@ func (base) DefaultEnabled() bool { return false }
 func (base) Dependencies() []string { return nil }
 
 // New returns the variant for the real host.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -83,12 +79,12 @@ func New() Collector {
 // src. A zero field of src is the real host's.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return collector.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // resolvConf is the classic resolver file, on Linux and on macOS.

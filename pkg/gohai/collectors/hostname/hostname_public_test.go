@@ -31,17 +31,12 @@ import (
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/platform"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/hostname"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-	"github.com/osapi-io/gohai/pkg/gohai/source/mocks"
-)
-
-var (
-	_ collector.Collector = (*hostname.Linux)(nil)
-	_ collector.Collector = (*hostname.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 type HostnamePublicTestSuite struct {
@@ -76,59 +71,51 @@ func hostnameExec(
 }
 
 func (s *HostnamePublicTestSuite) TestNew() {
-	orig := platform.Detect
-	defer func() { platform.Detect = orig }()
-
 	tests := []struct {
 		name         string
 		detect       string
-		validateFunc func(hostname.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c hostname.Collector) {
-				_, ok := c.(*hostname.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*hostname.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c hostname.Collector) {
-				_, ok := c.(*hostname.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*hostname.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c hostname.Collector) {
-				_, ok := c.(*hostname.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*hostname.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c hostname.Collector) {
-				_, ok := c.(*hostname.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*hostname.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c hostname.Collector) {
-				_, ok := c.(*hostname.Linux)
-				s.True(ok)
+			detect: "unknown",
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*hostname.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
+	s.NotNil(hostname.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			platform.Detect = func() string { return tt.detect }
-			c := hostname.New()
+			c := hostname.NewWith(source.Sources{Family: tt.detect})
 			s.Equal("hostname", c.Name())
 			s.Equal("system", string(c.Category()))
 			s.True(c.DefaultEnabled())
@@ -390,12 +377,12 @@ func (s *HostnamePublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:       "darwin: nil Exec path",
+			name:       "darwin: no commands path",
 			variant:    "darwin",
 			files:      kernelName,
 			lookupHost: failLookupHost,
 			lookupAddr: failLookupAddr,
-			exec:       func(*testing.T) source.Runner { return nil },
+			exec:       func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*hostname.Info)
@@ -684,16 +671,30 @@ func (s *HostnamePublicTestSuite) TestCollect() {
 				DoAndReturn(func(_ context.Context, addr string) ([]string, error) { return tt.lookupAddr(addr) }).
 				AnyTimes()
 
-			var c hostname.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				src := sourcetest.Host(s.T(), tt.host)
 				src.Resolver = resolver
 				c = hostname.NewWith(src)
 			case "linux":
-				c = &hostname.Linux{Exec: tt.exec(s.T()), FS: fs, Resolver: resolver}
+				c = hostname.NewWith(
+					source.Sources{
+						Family:   family.Debian,
+						Exec:     tt.exec(s.T()),
+						FS:       fs,
+						Resolver: resolver,
+					},
+				)
 			case "darwin":
-				c = &hostname.Darwin{Exec: tt.exec(s.T()), FS: fs, Resolver: resolver}
+				c = hostname.NewWith(
+					source.Sources{
+						Family:   family.Darwin,
+						Exec:     tt.exec(s.T()),
+						FS:       fs,
+						Resolver: resolver,
+					},
+				)
 			}
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()

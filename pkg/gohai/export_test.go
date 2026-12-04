@@ -21,11 +21,7 @@
 package gohai
 
 import (
-	"sync"
-
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/readlog"
-	"github.com/osapi-io/gohai/pkg/gohai/source"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
 // Register exposes the private registry to external tests so a test
@@ -59,12 +55,6 @@ func (e UnknownCollectorError) Error() string {
 	return "unknown collector " + e.Name
 }
 
-var JSONName = jsonName
-
-// StatusFrom exposes statusFrom, so a test can give it a status that no
-// collector returns.
-var StatusFrom = statusFrom
-
 // BuiltinCollectors exposes the built-in collectors, built from src, so a
 // test can check that each one takes src.
 var BuiltinCollectors = builtinCollectors
@@ -82,31 +72,6 @@ func (f *Facts) Set(
 	f.set(name, result)
 }
 
-// SetBuiltinCollectorsFn replaces the built-in collectors that New and
-// NewRegistry register, and returns a func that puts them back.
-func SetBuiltinCollectorsFn(
-	fn func(source.Sources) []collector.Collector,
-) func() {
-	old := builtinCollectorsFn
-	builtinCollectorsFn = fn
-
-	return func() { builtinCollectorsFn = old }
-}
-
-// SetReadlogSourcesFn replaces the readlog Sources that Collectors builds
-// its list with, and makes the next call of Collectors build the list
-// again. It returns a func that puts back the Sources and the list.
-func SetReadlogSourcesFn(
-	fn func(string) (source.Sources, *readlog.Log, error),
-) func() {
-	oldSpecs, oldSources := collectorSpecs, readlogSourcesFn
-	collectorSpecs = sync.OnceValues(buildCollectorSpecs)
-	readlogSourcesFn = fn
-
-	return func() { collectorSpecs, readlogSourcesFn = oldSpecs, oldSources }
-}
-
-// SpecBuilds is how many times the list of Collectors has been built.
-func SpecBuilds() int32 {
-	return specBuilds.Load()
-}
+// NewWith exposes newWith, so a test gives gohai its own built-in
+// collectors.
+var NewWith = newWith

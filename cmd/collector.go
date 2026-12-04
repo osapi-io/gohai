@@ -31,15 +31,15 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/osapi-io/gohai/internal/catalog"
 	"github.com/osapi-io/gohai/internal/spec"
-	"github.com/osapi-io/gohai/pkg/gohai"
 )
 
 // errProblems is the error of validate when a collector breaks a rule.
 var errProblems = errors.New("a collector breaks a rule")
 
-// collectorsFn is gohai.Collectors, which a test replaces.
-var collectorsFn = gohai.Collectors
+// collectorsFn is catalog.Specs, which a test replaces.
+var collectorsFn = catalog.Specs
 
 // NewCollectorCommand returns the gohai collector command, with its list,
 // get, spec get and validate subcommands, which describe and check the
@@ -127,7 +127,7 @@ one, and a fact that no collector reads is a change to gohai first.`,
 			if err != nil {
 				return fmt.Errorf("get the collector: %w", err)
 			}
-			i := slices.IndexFunc(specs, func(c gohai.CollectorSpec) bool {
+			i := slices.IndexFunc(specs, func(c catalog.Spec) bool {
 				return c.Name == name
 			})
 			if i < 0 {
@@ -158,7 +158,7 @@ func newCollectorSpecGetCommand(
 			c *cobra.Command,
 			_ []string,
 		) error {
-			return writeTerms(c.OutOrStdout(), gohai.CollectorTerms(), asJSON)
+			return writeTerms(c.OutOrStdout(), catalog.Terms(), asJSON)
 		},
 	}
 	cmd.Flags().BoolVar(&asJSON, "json", false, "Print JSON")
@@ -213,7 +213,7 @@ func writeJSON(
 
 func writeCollectorList(
 	out io.Writer,
-	specs []gohai.CollectorSpec,
+	specs []catalog.Spec,
 	asJSON bool,
 ) error {
 	if asJSON {
@@ -234,7 +234,7 @@ func writeCollectorList(
 
 func writeCollector(
 	out io.Writer,
-	c gohai.CollectorSpec,
+	c catalog.Spec,
 	asJSON bool,
 ) error {
 	if asJSON {
@@ -273,7 +273,7 @@ func writeCollector(
 
 func writeTerms(
 	out io.Writer,
-	terms []gohai.Term,
+	terms []catalog.Term,
 	asJSON bool,
 ) error {
 	if asJSON {

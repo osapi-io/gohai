@@ -27,27 +27,27 @@ import (
 	"github.com/avfs/avfs"
 	"github.com/avfs/avfs/vfs/osfs"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// Darwin collects timezone facts on macOS hosts. Embeds base for
+// darwin collects timezone facts on macOS hosts. Embeds base for
 // Name/DefaultEnabled/Dependencies.
-type Darwin struct {
+type darwin struct {
 	base
 
 	FS  avfs.VFS
 	Now func() time.Time
 }
 
-// NewDarwin returns a Darwin variant wired to the real OS filesystem.
-func NewDarwin() *Darwin {
-	return &Darwin{FS: osfs.NewWithNoIdm(), Now: time.Now}
+// newDarwin returns a Darwin variant wired to the real OS filesystem.
+func newDarwin() *darwin {
+	return &darwin{FS: osfs.NewWithNoIdm(), Now: time.Now}
 }
 
 // Collect returns the timezone Info. macOS has no /etc/timezone
 // equivalent. If /etc/localtime isn't a symlink the Name stays empty
 // (rare on real macs; seen in some CI sandboxes).
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

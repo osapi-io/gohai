@@ -23,33 +23,33 @@ package packagemgr
 import (
 	"context"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux covers generic Linux hosts where we don't know the family:
+// linux covers generic Linux hosts where we don't know the family:
 // arch, alpine, suse, etc. Probes common package managers in order of
 // likelihood.
-type Linux struct {
+type linux struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant.
-func NewLinux() *Linux {
-	return &Linux{Exec: source.Commands()}
+// newLinux returns a Linux variant.
+func newLinux() *linux {
+	return &linux{Exec: source.Commands()}
 }
 
 // Collect identifies the package manager. Checks distros whose
-// platform.Detect return values don't fall into the debian/rhel
+// family.Detect return values don't fall into the debian/rhel
 // families: zypper (SUSE), pacman (Arch), apk (Alpine),
 // xbps-install (Void), emerge (Gentoo). Empty Name + Path if none
 // found (likely a minimal image).
 //
 // apt/dnf/yum are not probed here on purpose, because those hosts dispatch
 // to the Debian or RHEL variant before ever reaching this one.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

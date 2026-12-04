@@ -31,17 +31,12 @@ import (
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/platform"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/hostnamectl"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-	"github.com/osapi-io/gohai/pkg/gohai/source/mocks"
-)
-
-var (
-	_ collector.Collector = (*hostnamectl.Linux)(nil)
-	_ collector.Collector = (*hostnamectl.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 type HostnamectlPublicTestSuite struct {
@@ -69,59 +64,51 @@ func hostnamectlExec(
 }
 
 func (s *HostnamectlPublicTestSuite) TestNew() {
-	orig := platform.Detect
-	defer func() { platform.Detect = orig }()
-
 	tests := []struct {
 		name         string
 		detect       string
-		validateFunc func(hostnamectl.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c hostnamectl.Collector) {
-				_, ok := c.(*hostnamectl.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*hostnamectl.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c hostnamectl.Collector) {
-				_, ok := c.(*hostnamectl.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*hostnamectl.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c hostnamectl.Collector) {
-				_, ok := c.(*hostnamectl.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*hostnamectl.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c hostnamectl.Collector) {
-				_, ok := c.(*hostnamectl.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*hostnamectl.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c hostnamectl.Collector) {
-				_, ok := c.(*hostnamectl.Linux)
-				s.True(ok)
+			detect: "unknown",
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*hostnamectl.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
+	s.NotNil(hostnamectl.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			platform.Detect = func() string { return tt.detect }
-			c := hostnamectl.New()
+			c := hostnamectl.NewWith(source.Sources{Family: tt.detect})
 			s.Equal("hostnamectl", c.Name())
 			s.Equal("linux", string(c.Category()))
 			s.False(c.DefaultEnabled())
@@ -374,9 +361,9 @@ func (s *HostnamectlPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: nil Exec gives no fact",
+			name:    "linux: no commands gives no fact",
 			variant: "linux",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				s.Nil(got)
@@ -483,14 +470,26 @@ func (s *HostnamectlPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c hostnamectl.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = hostnamectl.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &hostnamectl.Linux{Exec: tt.exec(s.T())}
+				c = hostnamectl.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						Exec:   tt.exec(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			case "darwin":
-				c = hostnamectl.NewDarwin()
+				c = hostnamectl.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     sourcetest.FS(s.T(), nil),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

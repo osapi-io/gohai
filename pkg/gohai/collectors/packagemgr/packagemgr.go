@@ -30,8 +30,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -39,11 +40,6 @@ import (
 type Info struct {
 	Name string `json:"name"`           // "apt", "dnf", "yum", "zypper", "pacman", "apk", "xbps-install", "emerge", "brew", "port"
 	Path string `json:"path,omitempty"` // absolute path to the manager binary
-}
-
-// Collector is the public interface every package_mgr variant satisfies.
-type Collector interface {
-	collector.Collector
 }
 
 type base struct{}
@@ -56,7 +52,7 @@ func (base) Dependencies() []string       { return nil }
 // New returns the package_mgr variant for the host OS. The distro
 // family drives the variant: Debian → apt; RHEL, Fedora and Amazon →
 // dnf/yum; macOS → brew. Generic linux tries each manager in order.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -64,22 +60,22 @@ func New() Collector {
 // src.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	switch collector.Family(src) {
 	case family.Darwin:
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	case family.Debian:
-		return collector.Wire(NewDebian(), src)
+		return wire.Wire(newDebian(), src)
 	case family.RHEL, family.Fedora, family.Amazon:
-		return collector.Wire(NewRHEL(), src)
+		return wire.Wire(newRHEL(), src)
 	default:
-		return collector.Wire(NewLinux(), src)
+		return wire.Wire(newLinux(), src)
 	}
 }
 
 // firstFound is the first of names that the host's shell finds on its
 // PATH, and its path: `sh -c "command -v <name>"`, the POSIX form of
-// Ohai's `which`. Both are "" when exec is nil or none is found. A
+// Ohai's `which`. Both are "" when none is found. A
 // `command -v` exits 1 for a name it doesn't find; any other failure,
 // such as a done ctx, is an error.
 func firstFound(
@@ -87,9 +83,6 @@ func firstFound(
 	exec source.Runner,
 	names ...string,
 ) (string, string, error) {
-	if exec == nil {
-		return "", "", nil
-	}
 	for _, n := range names {
 		out, err := exec.Execute(ctx, "sh", "-c", "command -v "+n)
 		if err != nil {

@@ -29,11 +29,11 @@ import (
 	"github.com/avfs/avfs"
 	"github.com/avfs/avfs/vfs/osfs"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux collects filesystem data on Linux. /proc/mounts, read through
+// linux collects filesystem data on Linux. /proc/mounts, read through
 // FS, is the mount table; df gives the capacity and
 // inodes of each mount. When `lsblk` is
 // on PATH we layer UUID / label / partition-UUID / partition-label per
@@ -41,18 +41,18 @@ import (
 // as `Info.Unmounted`. For btrfs mounts we additionally read
 // /sys/fs/btrfs/<uuid>/allocation/* via the injected avfs.VFS for
 // allocation totals + RAID profile per Ohai parity.
-type Linux struct {
+type linux struct {
 	base
 
 	FS   avfs.VFS
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant wired to production dependencies:
+// newLinux returns a Linux variant wired to production dependencies:
 // the real OS filesystem for sysfs reads (btrfs allocation), and a
 // real `os/exec` wrapper for `df`, `lsblk` and `zfs`.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
 }
 
 // Collect returns filesystem Info. The df sizes and the lsblk and zfs
@@ -61,7 +61,7 @@ func NewLinux() *Linux {
 // that refuses a caller who is not root leave those fields empty, and
 // docs/collectors/filesystem.md says which. A cancelled or expired
 // context is an error, so a stopped collection never looks complete.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
@@ -73,10 +73,6 @@ func (l *Linux) Collect(
 		return nil, err
 	}
 	info := &Info{Mounts: mounts}
-	if l.Exec == nil {
-		return info, nil
-	}
-
 	// lsblk enrichment is best-effort, and a failure is not fatal.
 	out, err := l.Exec.Execute(ctx,
 		"lsblk", "-J", "-p", "-o", "NAME,UUID,LABEL,FSTYPE,MOUNTPOINT,PARTUUID,PARTLABEL")
@@ -110,20 +106,18 @@ func (l *Linux) Collect(
 
 	// Btrfs allocation enrichment: only mounts identified as btrfs
 	// AND carrying a UUID (lsblk-derived) are eligible. Pure sysfs
-	// reads via FS; nil FS or missing /sys/fs/btrfs paths skip cleanly.
+	// reads via FS; missing /sys/fs/btrfs paths skip cleanly.
 	// A counter that cannot be read or parsed keeps the facts with the
 	// error, so the status is partial.
 	var errs []error
-	if l.FS != nil {
-		for i := range info.Mounts {
-			m := &info.Mounts[i]
-			if m.Type == "btrfs" && m.UUID != "" {
-				btrfs, err := readBtrfsInfo(l.FS, m.UUID)
-				if err != nil {
-					errs = append(errs, fmt.Errorf("btrfs %s: %w", m.UUID, err))
-				}
-				m.Btrfs = btrfs
+	for i := range info.Mounts {
+		m := &info.Mounts[i]
+		if m.Type == "btrfs" && m.UUID != "" {
+			btrfs, err := readBtrfsInfo(l.FS, m.UUID)
+			if err != nil {
+				errs = append(errs, fmt.Errorf("btrfs %s: %w", m.UUID, err))
 			}
+			m.Btrfs = btrfs
 		}
 	}
 	return info, errors.Join(errs...)
@@ -135,7 +129,7 @@ const procMounts = "/proc/mounts"
 // mounts is each mount of /proc/mounts, with its sizes from df -akP and
 // its inodes from df -aiP. A mount that df does not list, or whose df did
 // not answer in time, keeps no sizes.
-func (l *Linux) mounts(
+func (l *linux) mounts(
 	ctx context.Context,
 ) ([]Mount, error) {
 	b, err := l.FS.ReadFile(procMounts)
@@ -153,9 +147,6 @@ func (l *Linux) mounts(
 			Type: f[2], Opts: strings.Split(f[3], ","),
 		}
 		mounts = append(mounts, m)
-	}
-	if l.Exec == nil {
-		return mounts, nil
 	}
 	// -a: without it, df leaves out some real filesystems, such as udev
 	// on /dev. A pseudo filesystem prints "-" and stays without sizes.

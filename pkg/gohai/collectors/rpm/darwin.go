@@ -23,24 +23,24 @@ package rpm
 import (
 	"context"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// Darwin is the macOS stub for the rpm collector. RPM is a Linux
+// darwin is the macOS stub for the rpm collector. RPM is a Linux
 // package manager and is not natively present on macOS. Collect returns
 // collector.ErrUnsupported.
-type Darwin struct {
+type darwin struct {
 	base
 }
 
-// NewDarwin returns a Darwin variant.
-func NewDarwin() *Darwin {
-	return &Darwin{}
+// newDarwin returns a Darwin variant.
+func newDarwin() *darwin {
+	return &darwin{}
 }
 
 // Collect returns collector.ErrUnsupported, because RPM is not available
 // on macOS.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

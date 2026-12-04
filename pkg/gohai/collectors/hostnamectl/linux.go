@@ -25,35 +25,32 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux reports hostnamectl fields on Linux by running `hostnamectl`
+// linux reports hostnamectl fields on Linux by running `hostnamectl`
 // and parsing its "Key: value" output. Matches Ohai's linux/hostnamectl
 // plugin. A host with no `hostnamectl` gives no fact; a
 // hostnamectl that fails is an error.
-type Linux struct {
+type linux struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant wired to the production Executor.
-func NewLinux() *Linux {
-	return &Linux{Exec: source.Commands()}
+// newLinux returns a Linux variant wired to the production Executor.
+func newLinux() *linux {
+	return &linux{Exec: source.Commands()}
 }
 
 // Collect runs `hostnamectl` and returns the parsed Info. A missing
 // binary, or a host where systemd does not run, gives no fact; any
 // other exec error is returned.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if l.Exec == nil {
-		return nil, nil
-	}
 	out, err := l.Exec.Execute(ctx, "hostnamectl")
 	if collector.Absent(err) || noSystemd(err) {
 		return nil, nil

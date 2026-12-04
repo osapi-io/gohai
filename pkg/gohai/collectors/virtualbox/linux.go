@@ -24,35 +24,32 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux collects VirtualBox guest additions data on Linux hosts via
+// linux collects VirtualBox guest additions data on Linux hosts via
 // `VBoxControl guestproperty enumerate`. The command is only available when
 // VirtualBox Guest Additions are installed.
-type Linux struct {
+type linux struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant wired to the production Executor.
-func NewLinux() *Linux {
-	return &Linux{Exec: source.Commands()}
+// newLinux returns a Linux variant wired to the production Executor.
+func newLinux() *linux {
+	return &linux{Exec: source.Commands()}
 }
 
 // Collect runs `VBoxControl guestproperty enumerate` and parses the output.
 // A host with no VBoxControl, which is a host that is not a VirtualBox
 // guest or has no Guest Additions, gives no fact. Any other failure of the
 // command is an error.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if l.Exec == nil {
-		return nil, nil
-	}
 	out, err := l.Exec.Execute(ctx, "VBoxControl", "guestproperty", "enumerate")
 	if err != nil {
 		if collector.Absent(err) {

@@ -19,13 +19,14 @@
 // DEALINGS IN THE SOFTWARE.
 
 // Package services reports the services of the host: the systemd units on
-// Linux, and on macOS the launchd daemons of the system domain.
+// linux, and on macOS the launchd daemons of the system domain.
 package services
 
 import (
 	"strings"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -54,11 +55,6 @@ type Info struct {
 	Services []Service `json:"services"`
 }
 
-// Collector is the public interface every services variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 // base holds fields shared by every OS variant.
 type base struct{}
 
@@ -75,7 +71,7 @@ func (base) DefaultEnabled() bool { return false }
 func (base) Dependencies() []string { return nil }
 
 // New returns the services collector variant for the detected host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -83,12 +79,12 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return collector.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // parseSystemctlOutput parses `systemctl list-units --type=service

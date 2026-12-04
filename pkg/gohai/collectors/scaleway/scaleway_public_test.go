@@ -27,15 +27,14 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/scaleway"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 const cannedResponse = `{
@@ -71,27 +70,19 @@ func TestScalewayPublicTestSuite(t *testing.T) {
 }
 
 func (s *ScalewayPublicTestSuite) TestNew() {
-	fs := memfs.New()
 	tests := []struct {
 		name         string
-		c            scaleway.Collector
-		validateFunc func(scaleway.Collector)
+		c            collector.Collector
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name: "New: its name, category, default and dependencies",
 			c:    scaleway.New(),
-			validateFunc: func(c scaleway.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.Equal("scaleway", c.Name())
 				s.Equal("cloud", string(c.Category()))
 				s.False(c.DefaultEnabled())
 				s.Equal([]string{"dmi"}, c.Dependencies())
-			},
-		},
-		{
-			name: "NewWith: reads the filesystem that it is given",
-			c:    scaleway.NewWith(source.Sources{FS: fs, Family: family.Debian}),
-			validateFunc: func(c scaleway.Collector) {
-				s.Same(fs, c.(*scaleway.Metadata).FS)
 			},
 		},
 	}

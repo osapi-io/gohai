@@ -31,17 +31,12 @@ import (
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/platform"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/cpu"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-	"github.com/osapi-io/gohai/pkg/gohai/source/mocks"
-)
-
-var (
-	_ collector.Collector = (*cpu.Linux)(nil)
-	_ collector.Collector = (*cpu.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 type CPUPublicTestSuite struct {
@@ -101,59 +96,51 @@ func lscpuExec(
 }
 
 func (s *CPUPublicTestSuite) TestNew() {
-	orig := platform.Detect
-	defer func() { platform.Detect = orig }()
-
 	tests := []struct {
 		name         string
 		detect       string
-		validateFunc func(cpu.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c cpu.Collector) {
-				_, ok := c.(*cpu.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*cpu.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c cpu.Collector) {
-				_, ok := c.(*cpu.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*cpu.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c cpu.Collector) {
-				_, ok := c.(*cpu.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*cpu.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c cpu.Collector) {
-				_, ok := c.(*cpu.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*cpu.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c cpu.Collector) {
-				_, ok := c.(*cpu.Linux)
-				s.True(ok)
+			detect: "unknown",
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*cpu.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
+	s.NotNil(cpu.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			platform.Detect = func() string { return tt.detect }
-			c := cpu.New()
+			c := cpu.NewWith(source.Sources{Family: tt.detect})
 			s.Equal("cpu", c.Name())
 			s.Equal("hardware", string(c.Category()))
 			s.True(c.DefaultEnabled())
@@ -210,7 +197,7 @@ func (s *CPUPublicTestSuite) TestCollect() {
 				r.Out[line] = ret.out
 			}
 		}
-		return r.Mock(s.T())
+		return r.Runner(s.T())
 	}
 
 	tests := []struct {
@@ -270,7 +257,7 @@ func (s *CPUPublicTestSuite) TestCollect() {
 		{
 			name:    "linux: a sysfs speed that is not a number is partial, with the cpuinfo speed",
 			variant: "linux",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			fs: sourcetest.FS(s.T(), map[string]string{
 				"/proc/cpuinfo": "processor\t: 0\ncpu MHz\t: 1200\n",
 				"/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq": "soon\n",
@@ -288,7 +275,7 @@ func (s *CPUPublicTestSuite) TestCollect() {
 		{
 			name:    "linux: a sysfs speed and core id that cannot be read are partial, with the cpuinfo facts",
 			variant: "linux",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			fs: sourcetest.ReadError(
 				sourcetest.FS(s.T(), map[string]string{
 					"/proc/cpuinfo": "processor\t: 0\ncpu MHz\t: 1200\n",
@@ -313,7 +300,7 @@ func (s *CPUPublicTestSuite) TestCollect() {
 		{
 			name:    "linux: no processor blocks and a /proc/stat that cannot be read is partial, with count 0",
 			variant: "linux",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			fs: sourcetest.ReadError(
 				sourcetest.FS(s.T(), map[string]string{
 					"/proc/cpuinfo": "\n",
@@ -327,15 +314,6 @@ func (s *CPUPublicTestSuite) TestCollect() {
 				i, ok := got.(*cpu.Info)
 				s.Require().True(ok)
 				s.Equal(0, i.Count)
-			},
-		},
-		{
-			name:    "darwin: no Exec gives no fact",
-			variant: "darwin",
-			exec:    func(*testing.T) source.Runner { return nil },
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				s.Exactly(nil, got)
 			},
 		},
 		{
@@ -841,7 +819,7 @@ NUMA node0 CPU(s):   5-2
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{"lscpu": errors.New("exit status 1")},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.EqualError(err, "lscpu: exit status 1")
@@ -857,7 +835,11 @@ NUMA node0 CPU(s):   5-2
 			cpuinfo: linuxCPUInfo,
 			fs:      newVulnFS(s, nil),
 			exec: func(t *testing.T) source.Runner {
-				return sourcetest.Commands{Err: map[string]error{"lscpu": context.Canceled}}.Mock(t)
+				return sourcetest.Commands{
+					Err: map[string]error{"lscpu": context.Canceled},
+				}.Runner(
+					t,
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.ErrorIs(err, context.Canceled)
@@ -1259,8 +1241,8 @@ Book(s) per drawer:  1
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c cpu.Collector
-			var exec source.Runner = tt.runner.Mock(s.T())
+			var c collector.Collector
+			exec := tt.runner.Runner(s.T())
 			if tt.exec != nil {
 				exec = tt.exec(s.T())
 			}
@@ -1278,9 +1260,15 @@ Book(s) per drawer:  1
 						s.Require().NoError(fs.WriteFile(path, []byte(content), 0o644))
 					}
 				}
-				c = &cpu.Linux{FS: fs, Exec: exec}
+				c = cpu.NewWith(source.Sources{Family: family.Debian, FS: fs, Exec: exec})
 			case "darwin":
-				c = &cpu.Darwin{Exec: exec}
+				c = cpu.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   exec,
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

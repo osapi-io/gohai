@@ -30,8 +30,8 @@ import (
 	"github.com/avfs/avfs"
 	"github.com/avfs/avfs/vfs/osfs"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/pattern"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/pattern"
 )
 
 // idSource is one place Linux keeps a machine ID. valid says whether the
@@ -61,23 +61,23 @@ var idSources = []idSource{
 	},
 }
 
-// Linux reads the machine ID from the first of idSources that has one.
-type Linux struct {
+// linux reads the machine ID from the first of idSources that has one.
+type linux struct {
 	base
 
 	FS avfs.VFS
 }
 
-// NewLinux returns a Linux variant that reads the host's filesystem.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm()}
+// newLinux returns a Linux variant that reads the host's filesystem.
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm()}
 }
 
 // Collect returns the machine ID and the file it came from, or no fact
 // when no file has a valid ID. A missing file is skipped, and so is a
 // root-only file that a run as another user may not read. Any other file
 // that can't be read is an error.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

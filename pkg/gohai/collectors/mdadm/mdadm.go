@@ -32,8 +32,9 @@ import (
 
 	"github.com/avfs/avfs"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/pattern"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/pattern"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -85,11 +86,6 @@ type Info struct {
 	Arrays []Array `json:"arrays"`
 }
 
-// Collector is the public interface every mdadm variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 // base holds the fields every OS variant has in common.
 type base struct{}
 
@@ -107,7 +103,7 @@ func (base) Dependencies() []string { return nil }
 
 // New returns the mdadm collector variant appropriate to the detected
 // host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -115,12 +111,12 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return collector.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // memberRE matches mdstat member entries like "sda1[0]", "sdb1[1](S)",
@@ -251,7 +247,7 @@ func applyDetail(
 
 // collectArrays builds the full Array list by parsing /proc/mdstat and
 // running `mdadm --detail` for each array. fs is the host's filesystem;
-// exec runs its commands, and a nil exec skips --detail. A missing /proc/mdstat or a
+// exec runs its commands. A missing /proc/mdstat or a
 // host with no mdadm gives the mdstat view. A --detail that fails for one
 // array, such as an inactive one, is that array's DetailError, so the
 // other arrays keep their facts. A failed /proc/mdstat read or a done ctx
@@ -286,18 +282,16 @@ func collectArrays(
 	var errs []error
 	for _, name := range names {
 		arr := devices[name]
-		if exec != nil {
-			detail, execErr := exec.Execute(ctx, "mdadm", "--detail", "/dev/"+name)
-			switch {
-			case execErr == nil:
-				applyDetail(arr, detail)
-			case ctx.Err() != nil:
-				return nil, fmt.Errorf("mdadm --detail /dev/%s: %w", name, ctx.Err())
-			case !collector.Absent(execErr):
-				err := fmt.Errorf("mdadm --detail /dev/%s: %w", name, execErr)
-				arr.DetailError = err.Error()
-				errs = append(errs, err)
-			}
+		detail, execErr := exec.Execute(ctx, "mdadm", "--detail", "/dev/"+name)
+		switch {
+		case execErr == nil:
+			applyDetail(arr, detail)
+		case ctx.Err() != nil:
+			return nil, fmt.Errorf("mdadm --detail /dev/%s: %w", name, ctx.Err())
+		case !collector.Absent(execErr):
+			err := fmt.Errorf("mdadm --detail /dev/%s: %w", name, execErr)
+			arr.DetailError = err.Error()
+			errs = append(errs, err)
 		}
 		arrays = append(arrays, *arr)
 	}

@@ -151,7 +151,7 @@ func (s *FactsTestSuite) TestSet() {
 	ft := reflect.TypeFor[Facts]()
 	for i := range ft.NumField() {
 		field := ft.Field(i)
-		name := jsonName(field)
+		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
 		if field.Type.Kind() != reflect.Pointer || strings.HasPrefix(name, "_") {
 			continue
 		}

@@ -31,14 +31,12 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/digitalocean"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
-
-var _ collector.Collector = (*digitalocean.Metadata)(nil)
 
 // doPrior returns a prior-results map whose dmi bios vendor matches
 // DigitalOcean, so Collect will proceed past the gate.
@@ -88,11 +86,11 @@ func TestDigitalOceanPublicTestSuite(t *testing.T) {
 func (s *DigitalOceanPublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
-		validateFunc func(digitalocean.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name: "New gives the digital_ocean cloud collector, opt-in, after dmi",
-			validateFunc: func(c digitalocean.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.Equal("digital_ocean", c.Name())
 				s.Equal(collector.CategoryCloud, c.Category())
 				s.False(c.DefaultEnabled())

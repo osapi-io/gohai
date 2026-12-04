@@ -23,26 +23,26 @@ package packagemgr
 import (
 	"context"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// RHEL covers rhel / redhat / centos / fedora / rocky / alma /
+// rhel covers rhel / redhat / centos / fedora / rocky / alma /
 // amazon / oracle: the dnf/yum-based hosts. Prefers dnf (RHEL 8+),
 // falls back to yum (RHEL 7 and earlier, Amazon Linux 2).
-type RHEL struct {
+type rhel struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewRHEL returns an RHEL variant.
-func NewRHEL() *RHEL {
-	return &RHEL{Exec: source.Commands()}
+// newRHEL returns an RHEL variant.
+func newRHEL() *rhel {
+	return &rhel{Exec: source.Commands()}
 }
 
 // Collect returns dnf if present, else yum.
-func (r *RHEL) Collect(
+func (r *rhel) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

@@ -31,15 +31,11 @@ import (
 	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/sysctl"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-)
-
-var (
-	_ collector.Collector = (*sysctl.Linux)(nil)
-	_ collector.Collector = (*sysctl.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 // The command lines that the rows answer, as sourcetest.Commands keys them.
@@ -77,52 +73,47 @@ func (s *SysctlPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(sysctl.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c sysctl.Collector) {
-				_, ok := c.(*sysctl.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*sysctl.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c sysctl.Collector) {
-				_, ok := c.(*sysctl.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*sysctl.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c sysctl.Collector) {
-				_, ok := c.(*sysctl.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*sysctl.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c sysctl.Collector) {
-				_, ok := c.(*sysctl.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*sysctl.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c sysctl.Collector) {
-				_, ok := c.(*sysctl.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*sysctl.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c sysctl.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -167,7 +158,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{sysctlLine: string(linuxOutput)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -187,7 +178,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 			name:    "linux: empty output yields empty params map",
 			variant: "linux",
 			exec: func(t *testing.T) source.Runner {
-				return sourcetest.Commands{Out: map[string]string{sysctlLine: ""}}.Mock(t)
+				return sourcetest.Commands{Out: map[string]string{sysctlLine: ""}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -202,7 +193,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{sysctlLine: "no_separator\nkernel.panic = 1\n"},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -220,7 +211,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 				// A line with a separator but no key: the key is empty, so it is skipped.
 				return sourcetest.Commands{
 					Out: map[string]string{sysctlLine: " = value\nkernel.panic = 2\n"},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -237,7 +228,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{sysctlLine: fmt.Errorf("sysctl: %w", exec.ErrNotFound)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -256,7 +247,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 					Out: map[string]string{
 						sysctlLine: "dev.cdrom.info = CD-ROM information, Id: cdrom.c 3.20\n",
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -276,7 +267,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 				return sourcetest.Commands{
 					Out: map[string]string{sysctlLine: "kernel.panic = 1\n"},
 					Err: map[string]error{sysctlLine: exitStatusError(255)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -294,7 +285,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 				return sourcetest.Commands{
 					Out: map[string]string{sysctlLine: "kernel.panic = 1\n"},
 					Err: map[string]error{sysctlLine: errKilled},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -310,7 +301,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 				return sourcetest.Commands{
 					Out: map[string]string{sysctlLine: "kernel.panic = 1\n"},
 					Err: map[string]error{sysctlLine: context.Canceled},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -328,7 +319,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 					Err: map[string]error{
 						sysctlLine: errors.New("exec sysctl: stdout is more than 1048576 bytes"),
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -345,7 +336,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 					Out: map[string]string{
 						sysctlLine: "a = 1\nbig = " + strings.Repeat("x", 1<<20) + "\nz = 2\n",
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -360,7 +351,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{sysctlLine: errors.New("signal: killed")},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -370,9 +361,9 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 			},
 		},
 		{
-			name:    "linux: nil Exec yields empty params, no error",
+			name:    "linux: no commands yields empty params, no error",
 			variant: "linux",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*sysctl.Info)
@@ -386,7 +377,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{sysctlLine: string(darwinOutput)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -408,7 +399,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{sysctlLine: fmt.Errorf("sysctl: %w", exec.ErrNotFound)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -420,9 +411,9 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 			},
 		},
 		{
-			name:    "darwin: nil Exec yields empty params, no error",
+			name:    "darwin: no commands yields empty params, no error",
 			variant: "darwin",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*sysctl.Info)
@@ -508,14 +499,26 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c sysctl.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = sysctl.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &sysctl.Linux{Exec: tt.exec(s.T())}
+				c = sysctl.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						Exec:   tt.exec(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			case "darwin":
-				c = &sysctl.Darwin{Exec: tt.exec(s.T())}
+				c = sysctl.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   tt.exec(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

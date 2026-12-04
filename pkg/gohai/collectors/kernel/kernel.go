@@ -30,7 +30,8 @@ package kernel
 import (
 	"strings"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -47,11 +48,6 @@ type Info struct {
 	RosettaTranslated bool   `json:"rosetta_translated,omitempty"` // macOS only: true when process is under Rosetta 2
 }
 
-// Collector is the public interface every kernel variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 type base struct{}
 
 func (base) Name() string                 { return "kernel" }
@@ -60,7 +56,7 @@ func (base) DefaultEnabled() bool         { return true }
 func (base) Dependencies() []string       { return nil }
 
 // New returns the kernel variant for the host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -69,12 +65,12 @@ func New() Collector {
 // sysctl. Thus a fake host gives the collector its kernel.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return collector.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // field is the first line of b, with its white space trimmed.

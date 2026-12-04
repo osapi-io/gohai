@@ -28,7 +28,8 @@ package scsi
 import (
 	"strings"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -51,11 +52,6 @@ type Device struct {
 	Device   string `json:"device,omitempty"`
 }
 
-// Collector is the public interface every scsi variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 type base struct{}
 
 func (base) Name() string                 { return "scsi" }
@@ -64,7 +60,7 @@ func (base) DefaultEnabled() bool         { return false }
 func (base) Dependencies() []string       { return nil }
 
 // New returns the scsi variant appropriate for the host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -72,12 +68,12 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return collector.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // parseLsscsi parses `lsscsi` output into a map keyed by SCSI address.

@@ -26,26 +26,26 @@ import (
 	"github.com/avfs/avfs"
 	"github.com/avfs/avfs/vfs/osfs"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// Darwin resolves the root group on macOS. Typically returns "wheel".
+// darwin resolves the root group on macOS. Typically returns "wheel".
 // Embeds base for Name/DefaultEnabled/Dependencies.
-type Darwin struct {
+type darwin struct {
 	base
 
 	FS avfs.VFS
 }
 
-// NewDarwin returns a Darwin variant.
-func NewDarwin() *Darwin {
-	return &Darwin{FS: osfs.NewWithNoIdm()}
+// newDarwin returns a Darwin variant.
+func newDarwin() *darwin {
+	return &darwin{FS: osfs.NewWithNoIdm()}
 }
 
 // Collect performs the two-hop lookup. macOS and BSD set root's primary
 // group to "wheel". We don't special-case the name: whatever the OS
 // reports is what we ship.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

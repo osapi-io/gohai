@@ -33,9 +33,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/osapi-io/gohai/internal/cloudmetadata"
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/cloudmetadata"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -283,8 +284,8 @@ type rawVolumeAttachment struct {
 	EncryptionInTransit bool   `json:"encryptionInTransit"`
 }
 
-// Metadata fetches OCI's three metadata endpoints.
-type Metadata struct {
+// metadata fetches OCI's three metadata endpoints.
+type metadata struct {
 	// HTTP is the transport of the metadata reads. A nil HTTP is the
 	// shared transport.
 	HTTP http.RoundTripper
@@ -294,15 +295,10 @@ type Metadata struct {
 	Family string
 }
 
-// Collector is the public interface of the oci collector.
-type Collector interface {
-	collector.Collector
-}
-
-var _ Collector = (*Metadata)(nil)
+var _ collector.Collector = (*metadata)(nil)
 
 // New returns the oci collector on the real host.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -311,12 +307,12 @@ func New() Collector {
 // zero src.HTTP is the shared transport.
 func NewWith(
 	src source.Sources,
-) Collector {
-	return collector.Wire(&Metadata{}, src)
+) collector.Collector {
+	return wire.Wire(&metadata{}, src)
 }
 
 // client is the metadata client of c, which reads through c.HTTP.
-func (c *Metadata) client() *cloudmetadata.Client {
+func (c *metadata) client() *cloudmetadata.Client {
 	return cloudmetadata.New(
 		metadataBaseURL,
 		cloudmetadata.WithHeader(metadataAuthHeader, metadataAuthValue),
@@ -326,17 +322,17 @@ func (c *Metadata) client() *cloudmetadata.Client {
 }
 
 // Name returns "oci".
-func (*Metadata) Name() string { return "oci" }
+func (*metadata) Name() string { return "oci" }
 
 // Category returns "cloud".
-func (*Metadata) Category() collector.Category { return collector.CategoryCloud }
+func (*metadata) Category() collector.Category { return collector.CategoryCloud }
 
 // DefaultEnabled returns false, because cloud collectors are opt-in.
-func (*Metadata) DefaultEnabled() bool { return false }
+func (*metadata) DefaultEnabled() bool { return false }
 
 // Dependencies declares dmi, because OCI's signature is chassis.asset_tag
 // containing "OracleCloud.com". Matches Ohai's oci_chassis_asset_tag?.
-func (*Metadata) Dependencies() []string { return []string{"dmi"} }
+func (*metadata) Dependencies() []string { return []string{"dmi"} }
 
 // Collect gates the fetch on a DMI chassis.asset_tag match, then
 // fetches the three OCI metadata documents. An instance document with no
@@ -346,7 +342,7 @@ func (*Metadata) Dependencies() []string { return []string{"dmi"} }
 // the host is on OCI, any 4xx is also "not there": it is another service,
 // not OCI's. Any other failure of a document, such as an HTTP 5xx,
 // malformed JSON or a cancelled context, is an error.
-func (c *Metadata) Collect(
+func (c *metadata) Collect(
 	ctx context.Context,
 	prior collector.PriorResults,
 ) (any, error) {
@@ -393,7 +389,7 @@ func (c *Metadata) Collect(
 // with no error when the document is not there: no answer, a 404, or,
 // while probing a host that DMI did not confirm, any 4xx. Any other
 // failure is an error.
-func (c *Metadata) document(
+func (c *metadata) document(
 	ctx context.Context,
 	path string,
 	out any,

@@ -25,12 +25,12 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Darwin collects platform identification on macOS. The name and the
+// darwin collects platform identification on macOS. The name and the
 // family are darwin, and it runs `sw_vers` through the Executor and
 // parses:
 //
@@ -42,19 +42,19 @@ import (
 //
 // A host with no sw_vers leaves the version and the build empty. A
 // sw_vers that runs and fails is an error.
-type Darwin struct {
+type darwin struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant wired to the production Executor.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands()}
+// newDarwin returns a Darwin variant wired to the production Executor.
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands()}
 }
 
 // Collect returns platform Info.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
@@ -66,10 +66,8 @@ func (d *Darwin) Collect(
 		OS: family.Darwin, Name: family.Darwin, Family: family.Darwin,
 		CPUArchitecture: arch,
 	}
-	if d.Exec != nil {
-		if err := applySwVers(ctx, d.Exec, info); err != nil {
-			return nil, err
-		}
+	if err := applySwVers(ctx, d.Exec, info); err != nil {
+		return nil, err
 	}
 	return info, nil
 }

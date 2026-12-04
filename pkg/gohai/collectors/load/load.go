@@ -26,7 +26,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -39,11 +40,6 @@ type Info struct {
 	Fifteen float64 `json:"fifteen"` // 15-minute load average
 }
 
-// Collector is the public interface every load variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 type base struct{}
 
 func (base) Name() string                 { return "load" }
@@ -53,7 +49,7 @@ func (base) Dependencies() []string       { return nil }
 
 // New returns the load collector variant for the host OS: Linux reads
 // /proc/loadavg, and macOS runs sysctl -n vm.loadavg, as Ohai does.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -61,12 +57,12 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return collector.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // parse is the first three numbers of text, such as /proc/loadavg's

@@ -39,15 +39,15 @@ import (
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/collector/mocks"
-	"github.com/osapi-io/gohai/internal/pattern"
-	"github.com/osapi-io/gohai/internal/sourcetest"
 	"github.com/osapi-io/gohai/pkg/gohai"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/platform"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/pattern"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/registry"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-	sourcemocks "github.com/osapi-io/gohai/pkg/gohai/source/mocks"
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 // newFailingCollector returns a generated Collector mock whose Collect fails.
@@ -211,7 +211,7 @@ func newCycleCollector(
 // the machine the test runs on.
 // TestBuiltinCollectors checks that the lists which describe the built-in
 // collectors agree. Each field that holds a source has the source that was
-// given: a field that collector.Wire does not set reads the real host under a
+// given: a field that wire.Wire does not set reads the real host under a
 // caller's fake host, and nothing else would say so. Facts has a field of each
 // collector's name, which Facts.set fills, and each such field of Facts has a
 // collector: a collector missing from Facts.set loses its data with no signal.
@@ -239,8 +239,8 @@ func (h *hosts) RoundTrip(
 func (s *GohaiPublicTestSuite) TestBuiltinCollectors() {
 	ctrl := gomock.NewController(s.T())
 	fs := memfs.New()
-	exec := sourcemocks.NewMockRunner(ctrl)
-	resolver := sourcemocks.NewMockResolver(ctrl)
+	exec := mocks.NewMockRunner(ctrl)
+	resolver := mocks.NewMockResolver(ctrl)
 	now := func() time.Time { return time.Unix(42, 0) }
 	sources := map[reflect.Type]any{
 		reflect.TypeFor[avfs.VFS]():         avfs.VFS(fs),
@@ -252,7 +252,8 @@ func (s *GohaiPublicTestSuite) TestBuiltinCollectors() {
 	byName := map[string]reflect.StructField{}
 	for i := range ft.NumField() {
 		f := ft.Field(i)
-		byName[gohai.JSONName(f)] = f
+		name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
+		byName[name] = f
 	}
 
 	// takesSources checks that each source field of c is exported and has
@@ -397,30 +398,12 @@ func (s *GohaiPublicTestSuite) TestBuiltinCollectors() {
 			},
 		},
 		{
-			name: "Collectors describes each collector with its fields",
-			src:  debian,
-			validateFunc: func(cs []collector.Collector) {
-				specs := map[string]gohai.CollectorSpec{}
-				all, err := gohai.Collectors()
-				s.Require().NoError(err)
-				for _, spec := range all {
-					specs[spec.Name] = spec
-				}
-				s.Len(specs, len(cs))
-				for _, c := range cs {
-					s.Run(c.Name(), func() {
-						spec, ok := specs[c.Name()]
-						s.Require().True(ok)
-						s.NotEmpty(spec.Fields)
-					})
-				}
-			},
-		},
-		{
 			name: "the schema has a property for each collector",
 			src:  debian,
 			validateFunc: func(cs []collector.Collector) {
-				data, err := repo.ReadFile(repo.Join(root, "schemas", "gohai.schema.json"))
+				data, err := repo.ReadFile(
+					repo.Join(root, "pkg", "gohai", "validate", "gohai.schema.json"),
+				)
 				s.Require().NoError(err)
 				var schema struct {
 					Defs struct {
@@ -522,11 +505,11 @@ func (s *GohaiPublicTestSuite) TestRegisterBuiltins() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			reg := collector.NewRegistry()
+			reg := registry.NewRegistry()
 			if tt.registered {
-				s.Require().NoError(gohai.RegisterBuiltins(reg, src))
+				s.Require().NoError(gohai.RegisterBuiltins(reg, gohai.BuiltinCollectors(src)))
 			}
-			tt.validateFunc(gohai.RegisterBuiltins(reg, src))
+			tt.validateFunc(gohai.RegisterBuiltins(reg, gohai.BuiltinCollectors(src)))
 		})
 	}
 }
@@ -754,10 +737,10 @@ func (s *GohaiPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			if tt.builtins != nil {
-				defer gohai.SetBuiltinCollectorsFn(tt.builtins)()
-			}
 			g, err := gohai.New(tt.opts...)
+			if tt.builtins != nil {
+				g, err = gohai.NewWith(tt.builtins, tt.opts...)
+			}
 			s.Require().NoError(err)
 			if tt.inject != nil {
 				for _, c := range tt.inject(gomock.NewController(s.T())) {
@@ -800,62 +783,6 @@ func (s *GohaiPublicTestSuite) TestCollect() {
 				cancel()
 			}
 			tt.validateFunc(g.Collect(ctx))
-		})
-	}
-}
-
-func (s *GohaiPublicTestSuite) TestStatusFrom() {
-	tests := []struct {
-		name         string
-		status       collector.Status
-		validateFunc func(got gohai.Status)
-	}{
-		{
-			name:   "ok is StatusOK",
-			status: collector.StatusOK,
-			validateFunc: func(got gohai.Status) {
-				s.Equal(gohai.StatusOK, got)
-			},
-		},
-		{
-			name:   "absent is StatusAbsent",
-			status: collector.StatusAbsent,
-			validateFunc: func(got gohai.Status) {
-				s.Equal(gohai.StatusAbsent, got)
-			},
-		},
-		{
-			name:   "unsupported is StatusUnsupported",
-			status: collector.StatusUnsupported,
-			validateFunc: func(got gohai.Status) {
-				s.Equal(gohai.StatusUnsupported, got)
-			},
-		},
-		{
-			name:   "failed is StatusFailed",
-			status: collector.StatusFailed,
-			validateFunc: func(got gohai.Status) {
-				s.Equal(gohai.StatusFailed, got)
-			},
-		},
-		{
-			name:   "partial is StatusPartial",
-			status: collector.StatusPartial,
-			validateFunc: func(got gohai.Status) {
-				s.Equal(gohai.StatusPartial, got)
-			},
-		},
-		{
-			name:   "a status with no constant is StatusFailed, not a new string",
-			status: collector.Status("stale"),
-			validateFunc: func(got gohai.Status) {
-				s.Equal(gohai.StatusFailed, got)
-			},
-		},
-	}
-	for _, tt := range tests {
-		s.Run(tt.name, func() {
-			tt.validateFunc(gohai.StatusFrom(tt.status))
 		})
 	}
 }
@@ -1057,7 +984,9 @@ func (s *GohaiPublicTestSuite) TestNew() {
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			if tt.builtins != nil {
-				defer gohai.SetBuiltinCollectorsFn(tt.builtins)()
+				tt.validateFunc(gohai.NewWith(tt.builtins, tt.opts...))
+
+				return
 			}
 			tt.validateFunc(gohai.New(tt.opts...))
 		})

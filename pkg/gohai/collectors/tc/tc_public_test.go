@@ -31,15 +31,11 @@ import (
 	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/tc"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-)
-
-var (
-	_ collector.Collector = (*tc.Linux)(nil)
-	_ collector.Collector = (*tc.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 // tcOut is representative `tc -s qdisc show` output.
@@ -68,52 +64,47 @@ func (s *TCPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(tc.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c tc.Collector) {
-				_, ok := c.(*tc.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*tc.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c tc.Collector) {
-				_, ok := c.(*tc.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*tc.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c tc.Collector) {
-				_, ok := c.(*tc.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*tc.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c tc.Collector) {
-				_, ok := c.(*tc.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*tc.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c tc.Collector) {
-				_, ok := c.(*tc.Linux)
-				s.True(ok)
+			detect: "unknown",
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*tc.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c tc.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -169,7 +160,7 @@ func (s *TCPublicTestSuite) TestCollect() {
 					tcLine: "qdisc htb 1: dev eth0 root " + strings.Repeat("x", 70000) + "\n" +
 						"qdisc fq_codel 10: dev eth1 parent 1:10 limit 10240p\n",
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -194,7 +185,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
   maxpacket 1514 drop_overlimit 0 new_flow_count 4 ecn_mark 0
 `,
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -240,7 +231,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			variant: "linux",
 			exec: sourcetest.Commands{Out: map[string]string{tcLine: `qdisc pfifo 1: dev eth0 root
  Sent x bytes 2 pkt (dropped 1, overlimits 0 requeues 0)
-`}}.Mock(s.T()),
+`}}.Runner(s.T()),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*tc.Info)
@@ -255,7 +246,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			variant: "linux",
 			exec: sourcetest.Commands{Out: map[string]string{tcLine: `qdisc pfifo 1: dev eth0 root
  backlog 2Mb 0p
-`}}.Mock(s.T()),
+`}}.Runner(s.T()),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*tc.Info)
@@ -273,7 +264,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			variant: "linux",
 			exec: sourcetest.Commands{Out: map[string]string{tcLine: `qdisc pfifo 1: dev eth0 root
  backlog 1Gb 3p
-`}}.Mock(s.T()),
+`}}.Runner(s.T()),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*tc.Info)
@@ -291,7 +282,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			variant: "linux",
 			exec: sourcetest.Commands{Out: map[string]string{tcLine: `qdisc pfifo 1: dev eth0 root
  backlog 9b zp
-`}}.Mock(s.T()),
+`}}.Runner(s.T()),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*tc.Info)
@@ -306,7 +297,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			variant: "linux",
 			exec: sourcetest.Commands{Out: map[string]string{tcLine: `qdisc pfifo 1: dev eth0 root
  backlog 5Tb 2p
-`}}.Mock(s.T()),
+`}}.Runner(s.T()),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*tc.Info)
@@ -321,7 +312,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			variant: "linux",
 			exec: sourcetest.Commands{Out: map[string]string{tcLine: `qdisc pfifo 1: dev eth0 root
  backlog -2b -1p
-`}}.Mock(s.T()),
+`}}.Runner(s.T()),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*tc.Info)
@@ -336,7 +327,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			variant: "linux",
 			exec: sourcetest.Commands{Out: map[string]string{tcLine: `qdisc pfifo 1: dev eth0 root
  backlog 12 4p
-`}}.Mock(s.T()),
+`}}.Runner(s.T()),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*tc.Info)
@@ -351,7 +342,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			variant: "linux",
 			exec: sourcetest.Commands{Out: map[string]string{tcLine: `qdisc pfifo 1: dev eth0 root
  backlog
-`}}.Mock(s.T()),
+`}}.Runner(s.T()),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*tc.Info)
@@ -366,7 +357,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			variant: "linux",
 			exec: sourcetest.Commands{Out: map[string]string{tcLine: `qdisc pfifo 1: dev eth0 root
  backlog 9b
-`}}.Mock(s.T()),
+`}}.Runner(s.T()),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*tc.Info)
@@ -379,7 +370,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 		{
 			name:    "linux: tc returns qdisc data",
 			variant: "linux",
-			exec:    sourcetest.Commands{Out: map[string]string{tcLine: tcOut}}.Mock(s.T()),
+			exec:    sourcetest.Commands{Out: map[string]string{tcLine: tcOut}}.Runner(s.T()),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*tc.Info)
@@ -421,7 +412,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			variant: "linux",
 			exec: sourcetest.Commands{
 				Err: map[string]error{tcLine: fmt.Errorf("exec tc: %w", exec.ErrNotFound)},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -434,7 +425,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			variant: "linux",
 			exec: sourcetest.Commands{
 				Err: map[string]error{tcLine: errors.New("exit status 2")},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -443,7 +434,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			},
 		},
 		{
-			name:    "linux: nil Exec gives no fact",
+			name:    "linux: no commands gives no fact",
 			variant: "linux",
 			exec:    nil,
 			validateFunc: func(got any, err error) {
@@ -454,7 +445,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 		{
 			name:    "linux: empty output returns empty list",
 			variant: "linux",
-			exec:    sourcetest.Commands{Out: map[string]string{tcLine: ""}}.Mock(s.T()),
+			exec:    sourcetest.Commands{Out: map[string]string{tcLine: ""}}.Runner(s.T()),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*tc.Info)
@@ -467,7 +458,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			variant: "linux",
 			exec: sourcetest.Commands{
 				Out: map[string]string{tcLine: "qdisc noqueue 0:\n"},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -484,7 +475,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 				Out: map[string]string{
 					tcLine: "\n Sent 0 bytes\nqdisc fq_codel 0: dev eth0 root\n",
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -506,7 +497,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			variant: "linux",
 			exec: sourcetest.Commands{
 				Out: map[string]string{tcLine: "qdisc noqueue 0: root refcnt 2\n"},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -582,14 +573,31 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c tc.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = tc.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &tc.Linux{Exec: tt.exec}
+				exec := tt.exec
+				if exec == nil {
+					// No commands: a host with none, never the real one.
+					exec = sourcetest.Commands{}.Runner(s.T())
+				}
+				c = tc.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						Exec:   exec,
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			case "darwin":
-				c = tc.NewDarwin()
+				c = tc.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     sourcetest.FS(s.T(), nil),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

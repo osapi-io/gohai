@@ -20,7 +20,7 @@
 
 // Package pci enumerates PCI devices attached to the host. On Linux
 // the collector walks /sys/bus/pci/devices and resolves
-// vendor/product/class names through internal/pcidev and its bundled
+// vendor/product/class names through pkg/gohai/internal/pcidev and its bundled
 // pci.ids database, with no
 // shell-out to `lspci` required. macOS has no sysfs PCI tree and
 // returns an empty Info.
@@ -30,7 +30,8 @@
 package pci
 
 import (
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -59,11 +60,6 @@ type Device struct {
 	ParentAddress     string `json:"parent_address,omitempty"`
 }
 
-// Collector is the public interface every pci variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 type base struct{}
 
 func (base) Name() string                 { return "pci" }
@@ -72,7 +68,7 @@ func (base) DefaultEnabled() bool         { return false }
 func (base) Dependencies() []string       { return nil }
 
 // New returns the pci variant appropriate for the host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -80,10 +76,10 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return collector.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }

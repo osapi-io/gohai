@@ -35,9 +35,10 @@ import (
 
 	"github.com/avfs/avfs"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/pattern"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/pattern"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -94,11 +95,6 @@ type Info struct {
 	Build           string `json:"build,omitempty"`         // OS build identifier (macOS BuildVersion)
 }
 
-// Collector is the public interface every platform variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 type base struct{}
 
 func (base) Name() string                 { return "platform" }
@@ -107,7 +103,7 @@ func (base) DefaultEnabled() bool         { return true }
 func (base) Dependencies() []string       { return nil }
 
 // New returns the platform variant for the host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -115,12 +111,12 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return collector.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // minorVersionDistros are RHEL-family IDs (post-canonicalization)
@@ -329,17 +325,14 @@ var machineArch = map[string]string{
 }
 
 // unameArch is the Go name of the host's architecture, from `uname -m`.
-// A machine name with no Go name is reported as uname gives it. When exec
-// is nil, uname is not on the host or prints nothing, it is the binary's
+// A machine name with no Go name is reported as uname gives it. When
+// uname is not on the host or prints nothing, it is the binary's
 // architecture. A uname that runs and fails is an error, as the binary's
 // architecture can differ from the host's.
 func unameArch(
 	ctx context.Context,
 	exec source.Runner,
 ) (string, error) {
-	if exec == nil {
-		return goArch, nil
-	}
 	out, err := exec.Execute(ctx, "uname", "-m")
 	if collector.Absent(err) {
 		return goArch, nil
@@ -366,11 +359,9 @@ func darwinArch(
 	ctx context.Context,
 	exec source.Runner,
 ) (string, error) {
-	if exec != nil {
-		if out, err := exec.Execute(ctx, "sysctl", "-n", "hw.optional.arm64"); err == nil &&
-			strings.TrimSpace(string(out)) == "1" {
-			return "arm64", nil
-		}
+	if out, err := exec.Execute(ctx, "sysctl", "-n", "hw.optional.arm64"); err == nil &&
+		strings.TrimSpace(string(out)) == "1" {
+		return "arm64", nil
 	}
 
 	return unameArch(ctx, exec)

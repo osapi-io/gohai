@@ -31,31 +31,31 @@ import (
 	"github.com/avfs/avfs"
 	"github.com/avfs/avfs/vfs/osfs"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
 // clockTicks is USER_HZ, the unit of /proc/<pid>/stat's start time. It is
 // 100 on each architecture Linux runs osapi on.
 const clockTicks = 100
 
-// Linux collects processes from /proc: each /proc/<pid>/stat, status and
+// linux collects processes from /proc: each /proc/<pid>/stat, status and
 // cmdline, with the boot time from /proc/stat and the owner's name from
 // /etc/passwd.
-type Linux struct {
+type linux struct {
 	base
 
 	FS  avfs.VFS
 	Now func() time.Time
 }
 
-// NewLinux returns a Linux variant that reads the host's filesystem.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm(), Now: time.Now}
+// newLinux returns a Linux variant that reads the host's filesystem.
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm(), Now: time.Now}
 }
 
 // Collect returns a process snapshot. A process that ends while it is
 // read is left out. A cancelled ctx stops the read, with its error.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
@@ -91,7 +91,7 @@ func (l *Linux) Collect(
 }
 
 // Read is the process pid, from its /proc directory alone.
-func (l *Linux) Read(
+func (l *linux) Read(
 	_ context.Context,
 	pid int32,
 ) (*Process, error) {
@@ -113,7 +113,7 @@ func (l *Linux) Read(
 
 // read is the process pid, or false when its stat cannot be read. A
 // field of stat or status that is not a number is left empty.
-func (l *Linux) read(
+func (l *linux) read(
 	pid int32,
 	boot int64,
 	users map[string]string,

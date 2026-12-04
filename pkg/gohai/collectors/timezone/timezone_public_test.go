@@ -22,6 +22,7 @@ package timezone_test
 
 import (
 	"context"
+	"fmt"
 	"io/fs"
 	"path/filepath"
 	"strings"
@@ -33,15 +34,11 @@ import (
 	"github.com/avfs/avfs/vfs/osfs"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/timezone"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-)
-
-var (
-	_ collector.Collector = (*timezone.Linux)(nil)
-	_ collector.Collector = (*timezone.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 type TimezonePublicTestSuite struct {
@@ -57,52 +54,47 @@ func (s *TimezonePublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(timezone.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c timezone.Collector) {
-				_, ok := c.(*timezone.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*timezone.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c timezone.Collector) {
-				_, ok := c.(*timezone.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*timezone.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c timezone.Collector) {
-				_, ok := c.(*timezone.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*timezone.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c timezone.Collector) {
-				_, ok := c.(*timezone.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*timezone.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c timezone.Collector) {
-				_, ok := c.(*timezone.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*timezone.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c timezone.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -521,16 +513,30 @@ func (s *TimezonePublicTestSuite) TestCollect() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c timezone.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				src := s.linkedHost(tt.host)
 				src.Now = tt.now
 				c = timezone.NewWith(src)
 			case "linux":
-				c = &timezone.Linux{FS: tt.setupFS(), Now: tt.now}
+				c = timezone.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     tt.setupFS(),
+						Now:    tt.now,
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			case "darwin":
-				c = &timezone.Darwin{FS: tt.setupFS(), Now: tt.now}
+				c = timezone.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     tt.setupFS(),
+						Now:    tt.now,
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

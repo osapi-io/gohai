@@ -30,51 +30,48 @@ import (
 	"github.com/avfs/avfs"
 	"github.com/avfs/avfs/vfs/osfs"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/dscl"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/dscl"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Darwin enumerates users and groups from the local node of the directory
+// darwin enumerates users and groups from the local node of the directory
 // service with dscl. On macOS, /etc/passwd and /etc/group have only the
 // system accounts, not the accounts that a person made. On a host with no
 // dscl, or a directory service with no records, the flat files are used. A
 // dscl that fails is an error.
-type Darwin struct {
+type darwin struct {
 	base
 
 	FS   avfs.VFS
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant wired to the real OS filesystem.
-func NewDarwin() *Darwin {
-	return &Darwin{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
+// newDarwin returns a Darwin variant wired to the real OS filesystem.
+func newDarwin() *darwin {
+	return &darwin{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
 }
 
 // Collect reads the users and groups of the directory service, or of
 // /etc/passwd and /etc/group, and resolves the effective current user.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
 	// A read that fails keeps what the others read: the result is partial,
 	// with each failure joined.
 	info, err := readPOSIX(d.FS)
-	errs := []error{err}
-	if d.Exec != nil {
-		errs = append(errs, d.applyDscl(ctx, info))
-	}
+	dsclErr := d.applyDscl(ctx, info)
 	setCurrentUser(ctx, d.Exec, info)
 
-	return info, errors.Join(errs...)
+	return info, errors.Join(err, dsclErr)
 }
 
 // applyDscl puts the users and groups of the directory service in info,
 // in place of the flat files' when dscl lists any, and marks the disabled
 // users. A list that dscl does not have leaves its part of info as it is.
 // Its error is the first dscl run that failed.
-func (d *Darwin) applyDscl(
+func (d *darwin) applyDscl(
 	ctx context.Context,
 	info *Info,
 ) error {
@@ -105,7 +102,7 @@ func (d *Darwin) applyDscl(
 
 // list runs `dscl . -list <path> <attr>`: one "name value..." line for
 // each record that has the attribute. A user that is not root can run it.
-func (d *Darwin) list(
+func (d *darwin) list(
 	ctx context.Context,
 	path string,
 	attr string,
@@ -133,7 +130,7 @@ const (
 
 // values is the value of attr for each record of path, by record name,
 // read as how says. Its error is the run's.
-func (d *Darwin) values(
+func (d *darwin) values(
 	ctx context.Context,
 	path string,
 	attr string,
@@ -169,7 +166,7 @@ func (d *Darwin) values(
 // dsclPasswd is each user that has a UniqueID, with its group, home,
 // shell and real name. It is nil when the directory service lists no
 // users, and its error is the first dscl run that failed.
-func (d *Darwin) dsclPasswd(
+func (d *darwin) dsclPasswd(
 	ctx context.Context,
 ) (map[string]PasswdEntry, error) {
 	uids, err := d.values(ctx, "/Users", "UniqueID", firstWord)
@@ -221,7 +218,7 @@ func (d *Darwin) dsclPasswd(
 // dsclGroup is each group that has a PrimaryGroupID, with its members. It
 // is nil when the directory service lists no groups, and its error is the
 // first dscl run that failed.
-func (d *Darwin) dsclGroup(
+func (d *darwin) dsclGroup(
 	ctx context.Context,
 ) (map[string]GroupEntry, error) {
 	gids, err := d.values(ctx, "/Groups", "PrimaryGroupID", firstWord)

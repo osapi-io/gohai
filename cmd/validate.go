@@ -31,11 +31,14 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/osapi-io/gohai/internal/cli"
-	"github.com/osapi-io/gohai/internal/validate"
+	"github.com/osapi-io/gohai/pkg/gohai/validate"
 )
 
 func newValidateCommand() *cobra.Command {
-	var file string
+	var (
+		file             string
+		extensionSchemas []string
+	)
 
 	cmd := &cobra.Command{
 		Use:   "validate",
@@ -44,20 +47,39 @@ func newValidateCommand() *cobra.Command {
 
 Reads from --file or stdin. Exits 0 if valid, 1 if invalid.
 
+The facts of an extension (a key such as acme.raid) pass with any value,
+unless --extension-schemas gives the schema of each extension. Then each
+extension fact is checked against its schema, and an extension fact with no
+schema fails. A program writes the schema of its extension with
+validate.WriteExtensionSchema.
+
 Examples:
   gohai collect --pretty | gohai validate
-  gohai validate --file facts.json`,
+  gohai validate --file facts.json
+  gohai validate --file facts.json --extension-schemas ./schemas/`,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		RunE: func(
 			c *cobra.Command,
 			_ []string,
 		) error {
-			return runValidate(c.InOrStdin(), c.OutOrStdout(), c.ErrOrStderr(), file)
+			return runValidate(
+				c.InOrStdin(),
+				c.OutOrStdout(),
+				c.ErrOrStderr(),
+				file,
+				extensionSchemas,
+			)
 		},
 	}
 
 	cmd.Flags().StringVarP(&file, "file", "f", "", "Path to JSON file (default: stdin)")
+	cmd.Flags().StringArrayVar(
+		&extensionSchemas,
+		"extension-schemas",
+		nil,
+		"A <vendor>.<name>.schema.json file, or a directory of them (repeatable)",
+	)
 
 	return cmd
 }
@@ -83,13 +105,23 @@ func runValidate(
 	out io.Writer,
 	errOut io.Writer,
 	file string,
+	extensionSchemas []string,
 ) error {
 	input, err := readInput(in, file)
 	if err != nil {
 		return err
 	}
 
-	if err := validate.JSON(input); err != nil {
+	var opts []validate.Option
+	if len(extensionSchemas) > 0 {
+		schemas, err := validate.LoadExtensionSchemas(hostFS, extensionSchemas...)
+		if err != nil {
+			return err
+		}
+		opts = append(opts, validate.WithExtensionSchemas(schemas))
+	}
+
+	if err := validate.JSON(input, opts...); err != nil {
 		cli.Print(errOut, cli.Failure(errOut, "schema validation failed"))
 		cli.Print(errOut, "")
 		cli.Print(errOut, cli.Mute(errOut, err.Error()))

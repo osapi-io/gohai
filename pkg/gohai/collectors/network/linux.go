@@ -32,11 +32,11 @@ import (
 	"github.com/avfs/avfs"
 	"github.com/avfs/avfs/vfs/osfs"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux collects network facts on Linux: each interface of
+// linux collects network facts on Linux: each interface of
 // /sys/class/net, with its index, MTU, MAC and flags; its addresses from
 // `ip -o addr show`; its counters from /proc/net/dev; its speed, duplex
 // and driver from sysfs; and the neighbours from `ip neigh show`. It
@@ -51,7 +51,7 @@ import (
 //   - On OpenVZ guests (/proc/vz present, /proc/bc/0 absent) merge
 //     `venet0:N` alias addresses under the primary venet0 interface
 //     so consumers querying interfaces[venet0] find the IPs.
-type Linux struct {
+type linux struct {
 	base
 
 	FS   avfs.VFS
@@ -68,14 +68,14 @@ type Linux struct {
 // driver.
 const defaultEthtoolBudget = 60 * time.Second
 
-// NewLinux returns a Linux variant wired to the real OS filesystem
+// newLinux returns a Linux variant wired to the real OS filesystem
 // and the production Executor.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
 }
 
 // Collect returns network Info.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
@@ -88,9 +88,6 @@ func (l *Linux) Collect(
 	ifs = applyOpenVZAliasMerge(l.FS, ifs)
 	applyNICStats(l.FS, ifs)
 	info := &Info{Interfaces: ifs}
-	if l.Exec == nil {
-		return info, nil
-	}
 	// A read after the interfaces that fails keeps the facts of the others:
 	// the result is partial, with each failure joined.
 	var errs []error
@@ -812,25 +809,20 @@ var iffFlags = map[string]uint64{
 // interfaces is each interface of /sys/class/net, in index order, with
 // its addresses from `ip -o addr show` and its counters from
 // /proc/net/dev.
-func (l *Linux) interfaces(
+func (l *linux) interfaces(
 	ctx context.Context,
 ) ([]Interface, error) {
-	if l.FS == nil {
-		return nil, fmt.Errorf("network: no filesystem")
-	}
 	entries, err := l.FS.ReadDir(sysClassNet)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", sysClassNet, err)
 	}
 	addrs := map[string][]Address{}
-	if l.Exec != nil {
-		out, err := l.Exec.Execute(ctx, "ip", "-o", "addr", "show")
-		switch {
-		case err == nil:
-			addrs = parseIPAddr(out)
-		case !collector.Absent(err):
-			return nil, fmt.Errorf("ip -o addr show: %w", err)
-		}
+	out, err := l.Exec.Execute(ctx, "ip", "-o", "addr", "show")
+	switch {
+	case err == nil:
+		addrs = parseIPAddr(out)
+	case !collector.Absent(err):
+		return nil, fmt.Errorf("ip -o addr show: %w", err)
 	}
 	counters, err := readNetDev(l.FS)
 	if err != nil {
@@ -937,7 +929,7 @@ func parseIPAddrFields(
 // attributes is the ifindex, mtu, address and flags files of the
 // interface name under /sys/class/net, trimmed. A file that is not there
 // is left out, and one that cannot be read is an error.
-func (l *Linux) attributes(
+func (l *linux) attributes(
 	name string,
 ) (map[string]string, error) {
 	attr := map[string]string{}

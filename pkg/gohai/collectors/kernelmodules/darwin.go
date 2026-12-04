@@ -26,34 +26,31 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/pattern"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/pattern"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Darwin enumerates legacy kernel extensions via `kextstat -k -l`.
+// darwin enumerates legacy kernel extensions via `kextstat -k -l`.
 // System Extensions (macOS 11+) live under /Library/SystemExtensions/
 // and require systemextensionsctl, which gohai does not query yet.
-type Darwin struct {
+type darwin struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant wired to the production Executor.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands()}
+// newDarwin returns a Darwin variant wired to the production Executor.
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands()}
 }
 
-// Collect returns the loaded kext map. With no Exec, or a host with no
-// kextstat, it gives no fact. A kextstat that runs and fails is an error.
-func (d *Darwin) Collect(
+// Collect returns the loaded kext map. A host with no kextstat gives no
+// fact. A kextstat that runs and fails is an error.
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if d.Exec == nil {
-		return nil, nil
-	}
 	out, err := d.Exec.Execute(ctx, "kextstat", "-k", "-l")
 	if collector.Absent(err) {
 		return nil, nil

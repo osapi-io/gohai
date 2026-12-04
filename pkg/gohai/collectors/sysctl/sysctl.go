@@ -33,18 +33,14 @@ import (
 	osexec "os/exec"
 	"strings"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
 // Info holds the complete sysctl parameter table.
 type Info struct {
 	Params map[string]string `json:"params"`
-}
-
-// Collector is the public interface every sysctl variant satisfies.
-type Collector interface {
-	collector.Collector
 }
 
 type base struct{}
@@ -55,7 +51,7 @@ func (base) DefaultEnabled() bool         { return false }
 func (base) Dependencies() []string       { return nil }
 
 // New returns the sysctl variant for the host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -63,12 +59,12 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return collector.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // run runs `sysctl -a` through exec and parses it with sep, the separator
@@ -81,9 +77,6 @@ func run(
 	exec source.Runner,
 	sep string,
 ) (*Info, error) {
-	if exec == nil {
-		return &Info{Params: make(map[string]string)}, nil
-	}
 	out, err := exec.Execute(ctx, "sysctl", "-a")
 	switch {
 	case err == nil:

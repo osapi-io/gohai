@@ -23,20 +23,17 @@ package sysconf_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/sysconf"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-)
-
-var (
-	_ collector.Collector = (*sysconf.Linux)(nil)
-	_ collector.Collector = (*sysconf.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 type SysconfPublicTestSuite struct {
@@ -52,52 +49,47 @@ func (s *SysconfPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(sysconf.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c sysconf.Collector) {
-				_, ok := c.(*sysconf.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*sysconf.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c sysconf.Collector) {
-				_, ok := c.(*sysconf.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*sysconf.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c sysconf.Collector) {
-				_, ok := c.(*sysconf.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*sysconf.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c sysconf.Collector) {
-				_, ok := c.(*sysconf.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*sysconf.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c sysconf.Collector) {
-				_, ok := c.(*sysconf.Linux)
-				s.True(ok)
+			detect: "unknown",
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*sysconf.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c sysconf.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -152,7 +144,7 @@ func (s *SysconfPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: no Exec gives no fact",
+			name:    "linux: no commands gives no fact",
 			variant: "linux",
 			nilExec: true,
 			validateFunc: func(got any, err error) {
@@ -161,7 +153,7 @@ func (s *SysconfPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "darwin: no Exec gives no fact",
+			name:    "darwin: no commands gives no fact",
 			variant: "darwin",
 			nilExec: true,
 			validateFunc: func(got any, err error) {
@@ -300,18 +292,30 @@ func (s *SysconfPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var exec source.Runner = tt.exec.Mock(s.T())
+			exec := tt.exec.Runner(s.T())
 			if tt.nilExec {
-				exec = nil
+				exec = sourcetest.Commands{}.Runner(s.T())
 			}
-			var c sysconf.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = sysconf.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "darwin":
-				c = &sysconf.Darwin{Exec: exec}
+				c = sysconf.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   exec,
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			default:
-				c = &sysconf.Linux{Exec: exec}
+				c = sysconf.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						Exec:   exec,
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			}
 			got, err := c.Collect(context.Background(), nil)
 			tt.validateFunc(got, err)

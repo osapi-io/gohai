@@ -23,20 +23,17 @@ package fips_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/avfs/avfs"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/platform"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/fips"
-)
-
-var (
-	_ collector.Collector = (*fips.Linux)(nil)
-	_ collector.Collector = (*fips.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/source"
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 type FIPSPublicTestSuite struct {
@@ -48,59 +45,51 @@ func TestFIPSPublicTestSuite(t *testing.T) {
 }
 
 func (s *FIPSPublicTestSuite) TestNew() {
-	orig := platform.Detect
-	defer func() { platform.Detect = orig }()
-
 	tests := []struct {
 		name         string
 		detect       string
-		validateFunc func(fips.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c fips.Collector) {
-				_, ok := c.(*fips.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*fips.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c fips.Collector) {
-				_, ok := c.(*fips.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*fips.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c fips.Collector) {
-				_, ok := c.(*fips.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*fips.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c fips.Collector) {
-				_, ok := c.(*fips.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*fips.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c fips.Collector) {
-				_, ok := c.(*fips.Linux)
-				s.True(ok)
+			detect: "unknown",
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*fips.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
+	s.NotNil(fips.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			platform.Detect = func() string { return tt.detect }
-			c := fips.New()
+			c := fips.NewWith(source.Sources{Family: tt.detect})
 			s.Equal("fips", c.Name())
 			s.Equal("system", string(c.Category()))
 			s.True(c.DefaultEnabled())
@@ -339,14 +328,26 @@ func (s *FIPSPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c fips.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = fips.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &fips.Linux{FS: tt.setupFS()}
+				c = fips.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     tt.setupFS(),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			case "darwin":
-				c = fips.NewDarwin()
+				c = fips.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     sourcetest.FS(s.T(), nil),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

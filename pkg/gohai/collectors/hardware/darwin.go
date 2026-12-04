@@ -29,38 +29,34 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Darwin runs three system_profiler calls concurrently and merges
+// darwin runs three system_profiler calls concurrently and merges
 // their outputs into a typed Info. Same data sources as Ohai's
 // darwin/hardware.rb: SPHardwareDataType (identity + memory +
 // firmware), SPStorageDataType (attached volumes), and
 // SPPowerDataType (battery + AC charger).
-type Darwin struct {
+type darwin struct {
 	base
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant wired to the production Executor.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands()}
+// newDarwin returns a Darwin variant wired to the production Executor.
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands()}
 }
 
 // Collect runs the three system_profiler calls in parallel and
 // populates Info. A host without system_profiler gives an empty Info,
 // and a failed call is an error. A host without a battery answers the
 // power call with no battery, and gets a nil Battery.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
 	info := &Info{}
-	if d.Exec == nil {
-		return info, nil
-	}
-
 	var wg sync.WaitGroup
 	var hwOut, storageOut, powerOut []byte
 	var hwErr, storageErr, powerErr error

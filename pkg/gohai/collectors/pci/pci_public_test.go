@@ -22,21 +22,18 @@ package pci_test
 
 import (
 	"context"
+	"fmt"
 	"runtime"
 	"testing"
 
 	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/pci"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-)
-
-var (
-	_ collector.Collector = (*pci.Linux)(nil)
-	_ collector.Collector = (*pci.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 type PCIPublicTestSuite struct {
@@ -52,38 +49,35 @@ func (s *PCIPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(pci.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c pci.Collector) {
-				_, ok := c.(*pci.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*pci.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c pci.Collector) {
-				_, ok := c.(*pci.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*pci.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c pci.Collector) {
-				_, ok := c.(*pci.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*pci.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c pci.Collector) {
+			validateFunc: func(c collector.Collector) {
 				// New picks the variant for the host the test runs on.
-				_, darwin := c.(*pci.Darwin)
+				darwin := fmt.Sprintf("%T", c) == "*pci.darwin"
 				s.Equal(runtime.GOOS == "darwin", darwin)
 			},
 		},
@@ -312,12 +306,22 @@ func (s *PCIPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c pci.Collector = &pci.Darwin{}
+			c := pci.NewWith(
+				source.Sources{
+					Family: family.Darwin,
+					FS:     sourcetest.FS(s.T(), nil),
+					Exec:   sourcetest.Commands{}.Runner(s.T()),
+				},
+			)
 			switch tt.variant {
 			case "linux":
-				c = &pci.Linux{
-					FS: sourcetest.Links(s.T(), sourcetest.FS(s.T(), tt.files), tt.links),
-				}
+				c = pci.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     sourcetest.Links(s.T(), sourcetest.FS(s.T(), tt.files), tt.links),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			case "host":
 				c = pci.NewWith(sourcetest.Host(s.T(), tt.host))
 			}

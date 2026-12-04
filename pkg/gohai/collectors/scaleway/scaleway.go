@@ -37,9 +37,10 @@ import (
 
 	"github.com/avfs/avfs"
 
-	"github.com/osapi-io/gohai/internal/cloudmetadata"
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/cloudmetadata"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -182,8 +183,8 @@ type rawVolume struct {
 	ExportURI  string `json:"export_uri"`
 }
 
-// Metadata fetches Scaleway's single-JSON metadata response.
-type Metadata struct {
+// metadata fetches Scaleway's single-JSON metadata response.
+type metadata struct {
 	// HTTP is the transport of the metadata reads. A nil HTTP is the
 	// shared transport.
 	HTTP http.RoundTripper
@@ -195,15 +196,10 @@ type Metadata struct {
 	FS avfs.VFS
 }
 
-// Collector is the public interface of the scaleway collector.
-type Collector interface {
-	collector.Collector
-}
-
-var _ Collector = (*Metadata)(nil)
+var _ collector.Collector = (*metadata)(nil)
 
 // New returns the scaleway collector on the real host.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -212,12 +208,12 @@ func New() Collector {
 // zero src.HTTP is the shared transport.
 func NewWith(
 	src source.Sources,
-) Collector {
-	return collector.Wire(&Metadata{}, src)
+) collector.Collector {
+	return wire.Wire(&metadata{}, src)
 }
 
 // client is the metadata client of c, which reads through c.HTTP.
-func (c *Metadata) client() *cloudmetadata.Client {
+func (c *metadata) client() *cloudmetadata.Client {
 	return cloudmetadata.New(
 		metadataBaseURL,
 		cloudmetadata.WithTimeout(metadataTimeout),
@@ -226,24 +222,24 @@ func (c *Metadata) client() *cloudmetadata.Client {
 }
 
 // Name returns "scaleway".
-func (*Metadata) Name() string { return "scaleway" }
+func (*metadata) Name() string { return "scaleway" }
 
 // Category returns "cloud".
-func (*Metadata) Category() collector.Category { return collector.CategoryCloud }
+func (*metadata) Category() collector.Category { return collector.CategoryCloud }
 
 // DefaultEnabled returns false, because cloud collectors are opt-in.
-func (*Metadata) DefaultEnabled() bool { return false }
+func (*metadata) DefaultEnabled() bool { return false }
 
 // Dependencies returns dmi: a Scaleway instance's DMI sys_vendor is
 // Scaleway. The kernel cmdline signature of the old bootscript boot is a
 // second signal.
-func (*Metadata) Dependencies() []string { return []string{"dmi"} }
+func (*metadata) Dependencies() []string { return []string{"dmi"} }
 
 // Collect checks DMI sys_vendor, then /proc/cmdline, for Scaleway, then
 // fetches the single /conf?format=json document. Returns (nil, nil) when
 // neither signal names Scaleway or the endpoint is unreachable, and the
 // context's error when the collection was cancelled.
-func (c *Metadata) Collect(
+func (c *metadata) Collect(
 	ctx context.Context,
 	prior collector.PriorResults,
 ) (any, error) {

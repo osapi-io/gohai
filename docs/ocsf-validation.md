@@ -97,10 +97,10 @@ schemas/ocsf-extension/
 
 ## Output formats
 
-| Flag            | Format                    | Schema                      |
-| --------------- | ------------------------- | --------------------------- |
-| `--format ohai` | JSON grouped by collector | `schemas/gohai.schema.json` |
-| `--format ocsf` | OCSF inventory_info event | OCSF schema + extension     |
+| Flag            | Format                    | Schema                                 |
+| --------------- | ------------------------- | -------------------------------------- |
+| `--format ohai` | JSON grouped by collector | `pkg/gohai/validate/gohai.schema.json` |
+| `--format ocsf` | OCSF inventory_info event | OCSF schema + extension                |
 
 ## Future work
 

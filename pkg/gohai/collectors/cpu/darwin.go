@@ -28,38 +28,34 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/pattern"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/pattern"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Darwin collects CPU facts on macOS from sysctl: the model, the vendor,
+// darwin collects CPU facts on macOS from sysctl: the model, the vendor,
 // the family and the flags from machdep.cpu, the counts from hw. The speed
 // is hw.cpufrequency_max or hw.cpufrequency, which Intel Macs have; Apple
 // Silicon has neither, so the speed is the top of the performance cores'
 // frequency table that IOKit holds, read with ioreg.
-type Darwin struct {
+type darwin struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant that runs the host's sysctl and
+// newDarwin returns a Darwin variant that runs the host's sysctl and
 // ioreg.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands()}
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands()}
 }
 
 // Collect returns the CPU Info: one entry, for the package, as gopsutil
-// gave it on macOS. With no Exec it gives no fact, as every value comes
-// from sysctl.
-func (d *Darwin) Collect(
+// gave it on macOS. Every value comes from sysctl.
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if d.Exec == nil {
-		return nil, nil
-	}
 	out, err := d.Exec.Execute(ctx, "sysctl", "-n", "hw.logicalcpu")
 	if err != nil {
 		return nil, fmt.Errorf("sysctl hw.logicalcpu: %w", err)

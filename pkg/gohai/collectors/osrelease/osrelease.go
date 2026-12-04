@@ -25,8 +25,9 @@ package osrelease
 import (
 	"strings"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -49,11 +50,6 @@ type Info struct {
 	Extra           map[string]string `json:"extra,omitempty"` // any keys we don't parse explicitly
 }
 
-// Collector is the public interface every os_release variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 type base struct{}
 
 func (base) Name() string                 { return "os_release" }
@@ -63,7 +59,7 @@ func (base) Dependencies() []string       { return nil }
 
 // New returns the os_release variant for the host OS. Linux only, because
 // macOS has no equivalent (sw_vers is already wrapped by platform).
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -71,12 +67,12 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return collector.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // parseOSRelease is the Info of os-release content, whose pairs

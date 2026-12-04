@@ -31,15 +31,11 @@ import (
 	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/virtualbox"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-)
-
-var (
-	_ collector.Collector = (*virtualbox.Linux)(nil)
-	_ collector.Collector = (*virtualbox.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 // canonical VBoxControl guestproperty enumerate output from a real VirtualBox
@@ -70,44 +66,40 @@ func (s *VirtualBoxPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(virtualbox.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c virtualbox.Collector) {
-				_, ok := c.(*virtualbox.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*virtualbox.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c virtualbox.Collector) {
-				_, ok := c.(*virtualbox.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*virtualbox.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c virtualbox.Collector) {
-				_, ok := c.(*virtualbox.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*virtualbox.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c virtualbox.Collector) {
-				_, ok := c.(*virtualbox.Linux)
-				s.True(ok)
+			detect: "unknown",
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*virtualbox.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c virtualbox.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -143,7 +135,7 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 					Out: map[string]string{
 						vboxLine: strings.Repeat("x", 70000) + "\n" + vboxControlOutput,
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -160,7 +152,7 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{vboxLine: vboxControlOutput},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -181,7 +173,7 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{vboxLine: fmt.Errorf("exec: %w", exec.ErrNotFound)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -196,7 +188,7 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{vboxLine: errors.New("exit status 1: permission denied")},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -207,9 +199,9 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: nil Exec returns nil",
+			name:    "linux: no commands returns nil",
 			variant: "linux",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				s.Exactly(nil, got)
@@ -223,7 +215,7 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 					Out: map[string]string{
 						vboxLine: "Name: /VirtualBox/GuestInfo/OS/Product, value: Linux\n",
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -241,7 +233,7 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					vboxLine: "Name: /VirtualBox/HostInfo/VBoxVer, value: 6.1.0, timestamp: 0, flags:\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -259,7 +251,7 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{vboxLine: vboxControlOutput},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -278,7 +270,7 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{vboxLine: fmt.Errorf("exec: %w", exec.ErrNotFound)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -293,7 +285,7 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{vboxLine: errors.New("exit status 1: permission denied")},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -304,9 +296,9 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "darwin: nil Exec returns nil",
+			name:    "darwin: no commands returns nil",
 			variant: "darwin",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				s.Exactly(nil, got)
@@ -315,12 +307,24 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c virtualbox.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "linux":
-				c = &virtualbox.Linux{Exec: tt.exec(s.T())}
+				c = virtualbox.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						Exec:   tt.exec(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			case "darwin":
-				c = &virtualbox.Darwin{Exec: tt.exec(s.T())}
+				c = virtualbox.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   tt.exec(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

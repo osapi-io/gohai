@@ -31,9 +31,9 @@ import (
 	"github.com/avfs/avfs"
 	"github.com/avfs/avfs/vfs/osfs"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/pattern"
-	"github.com/osapi-io/gohai/internal/pcidev"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/pattern"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/pcidev"
 )
 
 // drmDir has a link for each DRM device; cardN links to its PCI device.
@@ -42,22 +42,22 @@ const drmDir = "/sys/class/drm"
 // pciAddressRE is a PCI address in the path of a card's link.
 var pciAddressRE = pattern.New(`^[0-9a-fA-F]{4}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2}\.[0-9a-fA-F]$`)
 
-// Linux lists the graphics cards of /sys/class/drm through FS: each
+// linux lists the graphics cards of /sys/class/drm through FS: each
 // cardN, its PCI address from where its link goes, and the vendor and
 // model of that PCI device.
-type Linux struct {
+type linux struct {
 	base
 
 	FS avfs.VFS
 }
 
-// NewLinux returns a Linux variant that reads the host's sysfs.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm()}
+// newLinux returns a Linux variant that reads the host's sysfs.
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm()}
 }
 
 // Collect returns the GPU Info.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

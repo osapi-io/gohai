@@ -32,15 +32,11 @@ import (
 	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/users"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-)
-
-var (
-	_ collector.Collector = (*users.Linux)(nil)
-	_ collector.Collector = (*users.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 const passwdFixture = `# comment
@@ -72,36 +68,33 @@ func (s *UsersPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(users.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c users.Collector) {
-				_, ok := c.(*users.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*users.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c users.Collector) {
-				_, ok := c.(*users.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*users.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c users.Collector) {
-				_, ok := c.(*users.Linux)
-				s.True(ok)
+			detect: "unknown",
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*users.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c users.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -427,7 +420,7 @@ func (s *UsersPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: nil Exec: no current user",
+			name:    "linux: no commands: no current user",
 			variant: "linux",
 			files:   map[string]string{"/etc/passwd": "root:x:0:0:root:/root:/bin/sh\n"},
 			nilExec: true,
@@ -691,7 +684,7 @@ func (s *UsersPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "darwin: nil Exec",
+			name:    "darwin: no commands",
 			variant: "darwin",
 			files:   map[string]string{"/etc/passwd": "root:*:0:0::/var/root:/bin/sh\n"},
 			nilExec: true,
@@ -796,30 +789,24 @@ func (s *UsersPublicTestSuite) TestCollect() {
 			for line, err := range tt.dsclErrs {
 				r.Err[line] = err
 			}
-			var exec source.Runner = r.Mock(s.T())
+			exec := r.Runner(s.T())
 			if tt.nilExec {
-				exec = nil
+				exec = sourcetest.Commands{}.Runner(s.T())
 			}
-			var c users.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = users.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &users.Linux{
-					FS: sourcetest.FailRead(
-						s.T(),
-						sourcetest.FS(s.T(), tt.files),
-						tt.failRead...),
-					Exec: exec,
-				}
+				c = users.NewWith(source.Sources{Family: family.Debian, FS: sourcetest.FailRead(
+					s.T(),
+					sourcetest.FS(s.T(), tt.files),
+					tt.failRead...), Exec: exec})
 			case "darwin":
-				c = &users.Darwin{
-					FS: sourcetest.FailRead(
-						s.T(),
-						sourcetest.FS(s.T(), tt.files),
-						tt.failRead...),
-					Exec: exec,
-				}
+				c = users.NewWith(source.Sources{Family: family.Darwin, FS: sourcetest.FailRead(
+					s.T(),
+					sourcetest.FS(s.T(), tt.files),
+					tt.failRead...), Exec: exec})
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

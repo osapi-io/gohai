@@ -31,15 +31,11 @@ import (
 	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/systemdpaths"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-)
-
-var (
-	_ collector.Collector = (*systemdpaths.Linux)(nil)
-	_ collector.Collector = (*systemdpaths.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 // The command lines that the rows answer, as sourcetest.Commands keys them.
@@ -60,52 +56,47 @@ func (s *SystemdPathsPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(systemdpaths.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c systemdpaths.Collector) {
-				_, ok := c.(*systemdpaths.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*systemdpaths.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c systemdpaths.Collector) {
-				_, ok := c.(*systemdpaths.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*systemdpaths.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c systemdpaths.Collector) {
-				_, ok := c.(*systemdpaths.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*systemdpaths.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c systemdpaths.Collector) {
-				_, ok := c.(*systemdpaths.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*systemdpaths.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c systemdpaths.Collector) {
-				_, ok := c.(*systemdpaths.Linux)
-				s.True(ok)
+			detect: "unknown",
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*systemdpaths.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c systemdpaths.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -164,7 +155,7 @@ user-runtime: /run/user/1000
 							70000,
 						) + "\nsystemd: /usr/lib/systemd\n",
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -181,7 +172,7 @@ user-runtime: /run/user/1000
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{systemdPathLine: string(fullOutput)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -202,7 +193,7 @@ user-runtime: /run/user/1000
 			name:    "linux: empty output yields empty paths",
 			variant: "linux",
 			exec: func(t *testing.T) source.Runner {
-				return sourcetest.Commands{Out: map[string]string{systemdPathLine: ""}}.Mock(t)
+				return sourcetest.Commands{Out: map[string]string{systemdPathLine: ""}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -219,7 +210,7 @@ user-runtime: /run/user/1000
 					Out: map[string]string{
 						systemdPathLine: "no_separator\nsystemd: /usr/lib/systemd\n",
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -238,7 +229,7 @@ user-runtime: /run/user/1000
 					Out: map[string]string{
 						systemdPathLine: ": /some/path\nsystemd: /usr/lib/systemd\n",
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -257,7 +248,7 @@ user-runtime: /run/user/1000
 					Err: map[string]error{
 						systemdPathLine: fmt.Errorf("exec: %w", exec.ErrNotFound),
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -276,7 +267,7 @@ user-runtime: /run/user/1000
 					Err: map[string]error{
 						systemdPathLine: errors.New("exit status 1: permission denied"),
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -287,9 +278,9 @@ user-runtime: /run/user/1000
 			},
 		},
 		{
-			name:    "linux: nil Exec yields empty paths, no error",
+			name:    "linux: no commands yields empty paths, no error",
 			variant: "linux",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*systemdpaths.Info)
@@ -336,14 +327,26 @@ user-runtime: /run/user/1000
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c systemdpaths.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = systemdpaths.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &systemdpaths.Linux{Exec: tt.exec(s.T())}
+				c = systemdpaths.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						Exec:   tt.exec(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			case "darwin":
-				c = systemdpaths.NewDarwin()
+				c = systemdpaths.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     sourcetest.FS(s.T(), nil),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

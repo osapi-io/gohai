@@ -22,6 +22,7 @@ package initd_test
 
 import (
 	"context"
+	"fmt"
 	"io/fs"
 	"testing"
 
@@ -29,15 +30,11 @@ import (
 	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/platform"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/initd"
-)
-
-var (
-	_ collector.Collector = (*initd.Linux)(nil)
-	_ collector.Collector = (*initd.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/source"
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 type InitdPublicTestSuite struct {
@@ -49,59 +46,51 @@ func TestInitdPublicTestSuite(t *testing.T) {
 }
 
 func (s *InitdPublicTestSuite) TestNew() {
-	orig := platform.Detect
-	defer func() { platform.Detect = orig }()
-
 	tests := []struct {
 		name         string
 		detect       string
-		validateFunc func(initd.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c initd.Collector) {
-				_, ok := c.(*initd.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*initd.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c initd.Collector) {
-				_, ok := c.(*initd.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*initd.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c initd.Collector) {
-				_, ok := c.(*initd.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*initd.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c initd.Collector) {
-				_, ok := c.(*initd.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*initd.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c initd.Collector) {
-				_, ok := c.(*initd.Linux)
-				s.True(ok)
+			detect: "unknown",
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*initd.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
+	s.NotNil(initd.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			platform.Detect = func() string { return tt.detect }
-			c := initd.New()
+			c := initd.NewWith(source.Sources{Family: tt.detect})
 			s.Equal("init", c.Name())
 			s.Equal("system", string(c.Category()))
 			s.True(c.DefaultEnabled())
@@ -261,7 +250,7 @@ func (s *InitdPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c initd.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = initd.NewWith(sourcetest.Host(s.T(), tt.host))
@@ -279,9 +268,21 @@ func (s *InitdPublicTestSuite) TestCollect() {
 				default:
 					vfs = memfs.New()
 				}
-				c = &initd.Linux{FS: vfs}
+				c = initd.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     vfs,
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			case "darwin":
-				c = initd.NewDarwin()
+				c = initd.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     sourcetest.FS(s.T(), nil),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

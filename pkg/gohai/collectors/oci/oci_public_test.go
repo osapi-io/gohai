@@ -30,12 +30,12 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/oci"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 func ociPrior() collector.PriorResults {
@@ -102,13 +102,13 @@ func TestOCIPublicTestSuite(t *testing.T) {
 func (s *OCIPublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
-		c            oci.Collector
-		validateFunc func(oci.Collector)
+		c            collector.Collector
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name: "New: its name, category, default and dependencies",
 			c:    oci.New(),
-			validateFunc: func(c oci.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.Equal("oci", c.Name())
 				s.Equal("cloud", string(c.Category()))
 				s.False(c.DefaultEnabled())

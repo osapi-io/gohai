@@ -30,7 +30,8 @@
 package hardware
 
 import (
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -118,11 +119,6 @@ type Charger struct {
 	Connected    bool   `json:"connected,omitempty"`
 }
 
-// Collector is the public interface every hardware variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 type base struct{}
 
 func (base) Name() string                 { return "hardware" }
@@ -132,8 +128,8 @@ func (base) Dependencies() []string       { return nil }
 
 // New returns the hardware variant for the host OS. The Linux variant
 // returns collector.ErrUnsupported, because this collector is
-// Darwin-only, as in Ohai.
-func New() Collector {
+// darwin-only, as in Ohai.
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -141,10 +137,10 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return collector.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }

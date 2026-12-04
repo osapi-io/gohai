@@ -1,4 +1,5 @@
 /examples/
 /gen/
+/schemagen/
 ^github.com/osapi-io/gohai/main.go:
 /mocks/

@@ -23,7 +23,7 @@ package cmd
 import (
 	"github.com/avfs/avfs"
 
-	"github.com/osapi-io/gohai/pkg/gohai"
+	"github.com/osapi-io/gohai/internal/catalog"
 )
 
 // WriteProblems is writeProblems, for a list of problems: the built-in
@@ -47,21 +47,10 @@ func SetBuildInfo(
 	}
 }
 
-// SetNewRegistryFn replaces how the collect command builds the registry, and
-// returns a func that puts it back.
-func SetNewRegistryFn(
-	fn func() (gohai.Registry, error),
-) func() {
-	old := newRegistryFn
-	newRegistryFn = fn
-
-	return func() { newRegistryFn = old }
-}
-
 // SetCollectorsFn replaces how the collector commands get the list of
 // collectors, and returns a func that puts it back.
 func SetCollectorsFn(
-	fn func() ([]gohai.CollectorSpec, error),
+	fn func() ([]catalog.Spec, error),
 ) func() {
 	old := collectorsFn
 	collectorsFn = fn

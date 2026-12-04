@@ -33,7 +33,7 @@ import (
 	"github.com/avfs/avfs"
 	"github.com/avfs/avfs/vfs/osfs"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -41,24 +41,24 @@ import (
 // then Intel. A launchd daemon has neither on its PATH.
 var brewPaths = []string{"/opt/homebrew/bin/brew", "/usr/local/bin/brew"}
 
-// Darwin collects Homebrew-installed packages on macOS hosts via
+// darwin collects Homebrew-installed packages on macOS hosts via
 // `brew list --formula --versions` and `brew list --cask --versions`.
 // Embeds base for static collector metadata.
-type Darwin struct {
+type darwin struct {
 	base
 
 	FS   avfs.VFS
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant wired to the host.
-func NewDarwin() *Darwin {
-	return &Darwin{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
+// newDarwin returns a Darwin variant wired to the host.
+func newDarwin() *darwin {
+	return &darwin{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
 }
 
 // Collect lists the brew formulae and the brew casks, with one brew
 // call for each, and parses the output. Returns an empty list (not an
-// error) if Homebrew is absent. With no Exec there is no fact.
+// error) if Homebrew is absent.
 //
 // The two calls are separate because brew stops a combined list at the
 // first cask that it refuses to load, such as a cask from an untrusted
@@ -69,13 +69,10 @@ func NewDarwin() *Darwin {
 // brew is the first of brewPaths that exists, else brew from the PATH.
 // brew refuses to run as root, so a root gohai runs it as the owner of
 // the brew executable, as Ohai does, with sudo -u.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if d.Exec == nil {
-		return nil, nil
-	}
 	name, prefix := d.brewCommand(ctx)
 	info := &Info{Packages: []Package{}}
 	read := false
@@ -106,7 +103,7 @@ func (d *Darwin) Collect(
 
 // brewCommand returns the command and the arguments that come before the
 // brew subcommand: brew alone, or sudo with the user that owns brew.
-func (d *Darwin) brewCommand(
+func (d *darwin) brewCommand(
 	ctx context.Context,
 ) (string, []string) {
 	brew := d.findBrew()
@@ -123,12 +120,10 @@ func (d *Darwin) brewCommand(
 
 // findBrew returns the first of brewPaths that exists, or brew, which the
 // PATH finds.
-func (d *Darwin) findBrew() string {
-	if d.FS != nil {
-		for _, path := range brewPaths {
-			if _, err := d.FS.Stat(path); err == nil {
-				return path
-			}
+func (d *darwin) findBrew() string {
+	for _, path := range brewPaths {
+		if _, err := d.FS.Stat(path); err == nil {
+			return path
 		}
 	}
 
@@ -137,7 +132,7 @@ func (d *Darwin) findBrew() string {
 
 // uid runs a command that prints a user ID and returns it. It returns -1
 // when the command fails or prints no number.
-func (d *Darwin) uid(
+func (d *darwin) uid(
 	ctx context.Context,
 	name string,
 	args ...string,

@@ -27,18 +27,14 @@ import (
 
 	"github.com/avfs/avfs"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
 // Info holds the root group data.
 type Info struct {
 	Name string `json:"name"` // name of root's primary group: usually "root" on Linux and "wheel" on macOS/BSD
-}
-
-// Collector is the public interface every rootgroup variant satisfies.
-type Collector interface {
-	collector.Collector
 }
 
 // base holds fields common to every OS variant.
@@ -59,7 +55,7 @@ func (base) Dependencies() []string { return nil }
 // New returns the root_group collector variant appropriate to the host.
 // The files are the same on Linux and macOS, but the expected result
 // differs (Linux → "root", macOS → "wheel").
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -67,18 +63,18 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return collector.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // resolveRootGroup is the name of root's primary group: the gid of root
 // in /etc/passwd, and the name of that gid in /etc/group. Ohai asks
 // Etc.getgrgid(Etc.getpwnam("root").gid), which reads the same files on
-// Linux, and on macOS finds root and wheel there too.
+// linux, and on macOS finds root and wheel there too.
 func resolveRootGroup(
 	fs avfs.VFS,
 ) (*Info, error) {

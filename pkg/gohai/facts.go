@@ -25,11 +25,14 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/alibaba"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/azure"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/blockdevice"
@@ -187,33 +190,121 @@ type Facts struct {
 	// errs is the error value of each collector that has one, which Err
 	// returns. It is not in the JSON, because the text is in Errors.
 	errs map[string]error
+
+	// ext is the JSON of the fact of each extension (see WithExtension)
+	// that gave one, by its name, which collector.Of.From decodes.
+	// MarshalJSON writes each one beside the built-ins, under its name.
+	ext map[string]json.RawMessage
+}
+
+// Fact is the JSON of the fact of the extension k, and true, or false when
+// these facts have none. Read it typed with the From of the extension:
+// Fact is what From reads. Nil Facts have no fact.
+func (f *Facts) Fact(
+	k collector.Key,
+) (json.RawMessage, bool) {
+	if f == nil {
+		return nil, false
+	}
+	v, ok := f.ext[k.Name()]
+
+	return v, ok
+}
+
+// add puts the result of the collector called name in f: in its field for
+// a built-in, or as JSON for an extension. The error is of a built-in
+// result of a type that its field does not hold, or of an extension fact
+// that does not encode.
+func (f *Facts) add(
+	name string,
+	result any,
+	extension bool,
+) error {
+	if !extension {
+		if !f.set(name, result) {
+			return fmt.Errorf("gave a %T, which its Facts field does not hold", result)
+		}
+
+		return nil
+	}
+	b, err := json.Marshal(result)
+	if err != nil {
+		return fmt.Errorf("encode the fact: %w", err)
+	}
+	if f.ext == nil {
+		f.ext = make(map[string]json.RawMessage)
+	}
+	f.ext[name] = b
+
+	return nil
+}
+
+// factsJSON is Facts with no methods, so MarshalJSON and UnmarshalJSON can
+// use the default encoding of its fields.
+type factsJSON Facts
+
+// MarshalJSON encodes f with the fact of each extension beside the
+// built-ins, under its name, such as "acme.raid". The names are in order.
+func (f *Facts) MarshalJSON() ([]byte, error) {
+	b, err := json.Marshal((*factsJSON)(f))
+	if err != nil || len(f.ext) == 0 {
+		return b, err
+	}
+	names := slices.Sorted(maps.Keys(f.ext))
+	var buf bytes.Buffer
+	buf.Write(b[:len(b)-1])
+	for _, name := range names {
+		v := f.ext[name]
+		// Facts always has collect_time, so a field comes before this one.
+		// A name has only lower case letters, digits, '.', '_' and '-', so
+		// Quote is its JSON string.
+		buf.WriteByte(',')
+		buf.WriteString(strconv.Quote(name))
+		buf.WriteByte(':')
+		buf.Write(v)
+	}
+	buf.WriteByte('}')
+
+	return buf.Bytes(), nil
+}
+
+// UnmarshalJSON decodes the facts that MarshalJSON encoded. A key that is
+// the name of an extension keeps its value, so collector.Of.From reads it.
+// The facts of extensions that f held before are removed, so f has only
+// those of b.
+func (f *Facts) UnmarshalJSON(
+	b []byte,
+) error {
+	var keys map[string]json.RawMessage
+	if err := json.Unmarshal(b, &keys); err != nil {
+		return err
+	}
+	f.ext = nil
+	if err := json.Unmarshal(b, (*factsJSON)(f)); err != nil {
+		return err
+	}
+	for k, v := range keys {
+		if !collector.IsExtensionName(k) {
+			continue
+		}
+		if f.ext == nil {
+			f.ext = make(map[string]json.RawMessage)
+		}
+		f.ext[k] = v
+	}
+
+	return nil
 }
 
 // Err is the error of the collector named name in the run that made these
 // Facts, or nil. Errors has its text. For a collector that panicked, or whose
-// dependency panicked, Err is a *PanicError, which holds the stack: use
+// dependency panicked, Err is a *collector.PanicError, which holds the stack: use
 // errors.As to get it. Facts read
 // back from JSON have only Errors, so Err is nil for them.
 func (f *Facts) Err(
 	name string,
 ) error {
 	return f.errs[name]
-}
-
-// PanicError is the error of a collector that panicked. gohai recovers the
-// panic, so one collector does not stop the process that runs gohai. Error is
-// the text that Facts.Errors holds, and Stack is the stack of the goroutine at
-// the panic, so that a caller can log where it was.
-type PanicError struct {
-	Collector string
-	Value     any
-	Stack     []byte
-}
-
-// Error names the collector and the panic value. The stack is in Stack, not in
-// the text, because the text goes into Facts.Errors.
-func (e *PanicError) Error() string {
-	return fmt.Sprintf("collector %s panicked: %v", e.Collector, e.Value)
 }
 
 // Timings captures the runtime observability data surfaced into Facts
@@ -231,26 +322,25 @@ type CollectorTiming struct {
 	Error      string `json:"error,omitempty"`
 }
 
-// Status is why a collector has its fact, or has none. It has the values of
-// the registry's internal Status, which statusFrom in gohai.go converts. TestStatus fails
-// when the two sets differ, so add a status to both.
-type Status string
+// Status is why a collector has its fact, or has none. It is the Status of
+// the public collector contract.
+type Status = collector.Status
 
 // The statuses of a collector after a run.
 const (
 	// StatusOK is a collector that returned its fact.
-	StatusOK Status = "ok"
+	StatusOK = collector.StatusOK
 	// StatusAbsent is a collector that found nothing on the host to report.
-	StatusAbsent Status = "absent"
+	StatusAbsent = collector.StatusAbsent
 	// StatusUnsupported is a collector with nothing to read on the platform,
 	// such as the macOS variant of a Linux-only collector.
-	StatusUnsupported Status = "unsupported"
+	StatusUnsupported = collector.StatusUnsupported
 	// StatusFailed is a collector that failed with no fact, or that did not
 	// run because a collector it depends on failed.
-	StatusFailed Status = "failed"
+	StatusFailed = collector.StatusFailed
 	// StatusPartial is a collector that returned a fact and an error: the
 	// fact holds what it read before the error.
-	StatusPartial Status = "partial"
+	StatusPartial = collector.StatusPartial
 )
 
 // JSON returns the compact JSON representation of the facts.
@@ -269,7 +359,7 @@ func (f *Facts) PrettyJSON() ([]byte, error) {
 func (f *Facts) Flat() (map[string]any, error) {
 	var generic map[string]any
 
-	b, err := json.Marshal(f)
+	b, err := f.MarshalJSON()
 	if err == nil {
 		dec := json.NewDecoder(bytes.NewReader(b))
 		dec.UseNumber()
@@ -301,10 +391,11 @@ func (f *Facts) String() string {
 	return fmt.Sprintf("Facts{%d collectors, took %s}", f.countPopulated(), f.CollectDuration)
 }
 
-// countPopulated returns how many collector fields are non-nil. A collector
-// field is each pointer field of Facts whose JSON name does not start with
-// "_", which marks the run's own data, such as _timings. Reflection keeps
-// the count in step with the fields, so a new collector is counted.
+// countPopulated returns how many collectors have a fact: each collector
+// field that is non-nil, and each extension fact. A collector field is each
+// pointer field of Facts whose JSON name does not start with "_", which
+// marks the run's own data, such as _timings. Reflection keeps the count in
+// step with the fields, so a new collector is counted.
 func (f *Facts) countPopulated() int {
 	v := reflect.ValueOf(f).Elem()
 	t := v.Type()
@@ -320,7 +411,7 @@ func (f *Facts) countPopulated() int {
 		}
 	}
 
-	return n
+	return n + len(f.ext)
 }
 
 // flattenMap is in with one dot-separated key for each value. A map's entries

@@ -31,15 +31,11 @@ import (
 	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/zpools"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-)
-
-var (
-	_ collector.Collector = (*zpools.Linux)(nil)
-	_ collector.Collector = (*zpools.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 // The command lines that the rows answer, as sourcetest.Commands keys them.
@@ -60,52 +56,47 @@ func (s *ZpoolsPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(zpools.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c zpools.Collector) {
-				_, ok := c.(*zpools.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*zpools.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c zpools.Collector) {
-				_, ok := c.(*zpools.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*zpools.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c zpools.Collector) {
-				_, ok := c.(*zpools.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*zpools.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c zpools.Collector) {
-				_, ok := c.(*zpools.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*zpools.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c zpools.Collector) {
-				_, ok := c.(*zpools.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*zpools.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c zpools.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -148,7 +139,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{zpoolLine: string(onePool)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -168,7 +159,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 				return sourcetest.Commands{
 					Out: map[string]string{zpoolLine: strings.Repeat("x", 70000) + "\n" +
 						string(onePool)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -187,7 +178,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{zpoolLine: string(twoPools)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -214,7 +205,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{zpoolLine: string(dashFields)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -233,7 +224,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{zpoolLine: string(altRootPool)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -259,7 +250,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{zpoolLine: string(malformedLine)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -274,7 +265,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 			name:    "linux: empty output returns empty list",
 			variant: "linux",
 			exec: func(t *testing.T) source.Runner {
-				return sourcetest.Commands{Out: map[string]string{zpoolLine: ""}}.Mock(t)
+				return sourcetest.Commands{Out: map[string]string{zpoolLine: ""}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -289,7 +280,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{zpoolLine: fmt.Errorf("exec: %w", exec.ErrNotFound)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -308,7 +299,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 					Err: map[string]error{
 						zpoolLine: errors.New("exit status 1: permission denied"),
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -319,9 +310,9 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: nil executor returns empty list",
+			name:    "linux: no commands returns empty list",
 			variant: "linux",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*zpools.Info)
@@ -335,7 +326,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{zpoolLine: string(onePool)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -354,7 +345,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{zpoolLine: fmt.Errorf("exec: %w", exec.ErrNotFound)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -373,7 +364,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 					Err: map[string]error{
 						zpoolLine: errors.New("exit status 1: permission denied"),
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -386,12 +377,24 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c zpools.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "linux":
-				c = &zpools.Linux{Exec: tt.exec(s.T())}
+				c = zpools.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						Exec:   tt.exec(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			case "darwin":
-				c = &zpools.Darwin{Exec: tt.exec(s.T())}
+				c = zpools.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   tt.exec(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

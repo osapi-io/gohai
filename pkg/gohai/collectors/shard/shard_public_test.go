@@ -32,17 +32,14 @@ import (
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/hostname"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/shard"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-	"github.com/osapi-io/gohai/pkg/gohai/source/mocks"
-)
-
-var (
-	_ collector.Collector = (*shard.Linux)(nil)
-	_ collector.Collector = (*shard.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 const (
@@ -85,36 +82,33 @@ func (s *ShardPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(shard.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c shard.Collector) {
-				_, ok := c.(*shard.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*shard.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c shard.Collector) {
-				_, ok := c.(*shard.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*shard.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c shard.Collector) {
-				_, ok := c.(*shard.Linux)
-				s.True(ok)
+			detect: "unknown",
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*shard.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c shard.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -142,13 +136,14 @@ func seedOf(
 	serial string,
 	uuid string,
 ) int {
-	got, err := (&shard.Linux{}).Collect(
-		context.Background(),
-		collector.PriorResults{
-			"hostname": &hostname.Info{MachineName: machinename},
-			"dmi":      &dmi.Info{Product: &dmi.Product{SerialNumber: serial, UUID: uuid}},
-		},
-	)
+	got, err := shard.NewWith(source.Sources{Family: family.Debian, FS: sourcetest.FS(t, nil), Exec: sourcetest.Commands{}.Runner(t)}).
+		Collect(
+			context.Background(),
+			collector.PriorResults{
+				"hostname": &hostname.Info{MachineName: machinename},
+				"dmi":      &dmi.Info{Product: &dmi.Product{SerialNumber: serial, UUID: uuid}},
+			},
+		)
 	require.NoError(t, err)
 	info, ok := got.(*shard.Info)
 	require.True(t, ok)
@@ -170,7 +165,7 @@ func (s *ShardPublicTestSuite) TestCollect() {
 		validateFunc func(any, error)
 	}{
 		{
-			name:    "darwin: no Exec seeds from the machine name alone",
+			name:    "darwin: no commands seeds from the machine name alone",
 			variant: "darwin",
 			prior: collector.PriorResults{
 				"hostname": &hostname.Info{MachineName: machinename},
@@ -179,13 +174,14 @@ func (s *ShardPublicTestSuite) TestCollect() {
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				// The same seed as a host with an empty serial and UUID.
-				want, wantErr := (&shard.Linux{}).Collect(
-					context.Background(),
-					collector.PriorResults{
-						"hostname": &hostname.Info{MachineName: machinename},
-						"dmi":      &dmi.Info{},
-					},
-				)
+				want, wantErr := shard.NewWith(source.Sources{Family: family.Debian, FS: sourcetest.FS(s.T(), nil), Exec: sourcetest.Commands{}.Runner(s.T())}).
+					Collect(
+						context.Background(),
+						collector.PriorResults{
+							"hostname": &hostname.Info{MachineName: machinename},
+							"dmi":      &dmi.Info{},
+						},
+					)
 				s.Require().NoError(wantErr)
 				s.Equal(want, got)
 			},
@@ -429,19 +425,37 @@ func (s *ShardPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c shard.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "linux":
-				c = &shard.Linux{}
+				c = shard.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     sourcetest.FS(s.T(), nil),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			case "darwin":
 				ctrl := gomock.NewController(s.T())
 				mockExec := mocks.NewMockRunner(ctrl)
 				if tt.nilExec {
-					c = &shard.Darwin{}
+					c = shard.NewWith(
+						source.Sources{
+							Family: family.Darwin,
+							FS:     sourcetest.FS(s.T(), nil),
+							Exec:   sourcetest.Commands{}.Runner(s.T()),
+						},
+					)
 					break
 				}
 				if tt.noExec {
-					c = &shard.Darwin{Exec: mockExec}
+					c = shard.NewWith(
+						source.Sources{
+							Family: family.Darwin,
+							Exec:   mockExec,
+							FS:     sourcetest.FS(s.T(), nil),
+						},
+					)
 					break
 				}
 				mockExec.EXPECT().
@@ -456,7 +470,13 @@ func (s *ShardPublicTestSuite) TestCollect() {
 						Execute(gomock.Any(), "system_profiler", "SPHardwareDataType", "-json").
 						Return(tt.spOut, nil)
 				}
-				c = &shard.Darwin{Exec: mockExec}
+				c = shard.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   mockExec,
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			}
 
 			tt.validateFunc(c.Collect(context.Background(), tt.prior))

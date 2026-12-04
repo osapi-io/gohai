@@ -33,15 +33,13 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/cloudmetadata"
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/alibaba"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/cloudmetadata"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
-
-var _ collector.Collector = (*alibaba.Metadata)(nil)
 
 func aliPrior() collector.PriorResults {
 	return collector.PriorResults{
@@ -134,11 +132,11 @@ func TestAlibabaPublicTestSuite(t *testing.T) {
 func (s *AlibabaPublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
-		validateFunc func(alibaba.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name: "New gives the alibaba cloud collector, opt-in, after dmi",
-			validateFunc: func(c alibaba.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.Equal("alibaba", c.Name())
 				s.Equal(collector.CategoryCloud, c.Category())
 				s.False(c.DefaultEnabled())
@@ -674,7 +672,7 @@ func (s *AlibabaPublicTestSuite) TestCollect() {
 				prior = aliPrior()
 			}
 			if tt.timeout > 0 {
-				c.(*alibaba.Metadata).Timeout = tt.timeout
+				alibaba.SetTimeout(c, tt.timeout)
 			}
 			out, err := c.Collect(ctx, prior)
 			if tt.wantErr != "" {

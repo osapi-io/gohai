@@ -32,14 +32,12 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/cloudmetadata"
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/gce"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/cloudmetadata"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
-
-var _ collector.Collector = (*gce.Metadata)(nil)
 
 // gcePrior builds a PriorResults containing a dmi.Info whose product
 // name matches GCE. That is the gate the collector's Collect runs before
@@ -169,11 +167,11 @@ func TestGCEPublicTestSuite(t *testing.T) {
 func (s *GCEPublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
-		validateFunc func(gce.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name: "New gives the gce cloud collector, opt-in, after dmi",
-			validateFunc: func(c gce.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.Equal("gce", c.Name())
 				s.Equal(collector.CategoryCloud, c.Category())
 				s.False(c.DefaultEnabled())

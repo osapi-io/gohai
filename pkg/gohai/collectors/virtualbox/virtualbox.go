@@ -29,8 +29,9 @@ package virtualbox
 import (
 	"strings"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/pattern"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/pattern"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -41,11 +42,6 @@ type Info struct {
 	GuestAdditionsVersion  string `json:"guest_additions_version,omitempty"`  // GuestAdd/VersionExt: the Guest Additions version
 	GuestAdditionsRevision string `json:"guest_additions_revision,omitempty"` // GuestAdd/Revision: the Guest Additions revision
 	LanguageID             string `json:"language_id,omitempty"`              // LanguageID guest property: the locale of the host
-}
-
-// Collector is the public interface every virtualbox variant satisfies.
-type Collector interface {
-	collector.Collector
 }
 
 // base holds the fields every OS variant has in common.
@@ -65,7 +61,7 @@ func (base) Dependencies() []string { return nil }
 
 // New returns the virtualbox collector variant appropriate to the detected
 // host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -73,12 +69,12 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return collector.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // reLanguageID extracts the LanguageID value from VBoxControl output.

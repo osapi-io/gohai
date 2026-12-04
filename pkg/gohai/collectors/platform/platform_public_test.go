@@ -23,6 +23,7 @@ package platform_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"runtime"
 	"strings"
 	"testing"
@@ -31,15 +32,11 @@ import (
 	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/platform"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-)
-
-var (
-	_ collector.Collector = (*platform.Linux)(nil)
-	_ collector.Collector = (*platform.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 // The command lines that the rows answer, as sourcetest.Commands keys them.
@@ -71,54 +68,49 @@ func (s *PlatformPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(platform.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c platform.Collector) {
-				_, ok := c.(*platform.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*platform.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c platform.Collector) {
-				_, ok := c.(*platform.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*platform.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c platform.Collector) {
-				_, ok := c.(*platform.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*platform.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c platform.Collector) {
-				_, ok := c.(*platform.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*platform.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c platform.Collector) {
-				_, ok := c.(*platform.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*platform.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c platform.Collector) {
+			validateFunc: func(c collector.Collector) {
 				// New picks the variant for the host the test runs on.
-				_, darwin := c.(*platform.Darwin)
+				darwin := fmt.Sprintf("%T", c) == "*platform.darwin"
 				s.Equal(runtime.GOOS == "darwin", darwin)
 			},
 		},
@@ -594,7 +586,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:      "linux: nil FS reads nothing",
+			name:      "linux: no files read nothing",
 			variant:   "linux",
 			osRelease: "ID=almalinux\nVERSION_ID=9.3\n",
 			fs:        nil,
@@ -613,7 +605,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{swVersLine: swVersWithRSR},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -639,7 +631,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 							70000,
 						) + "\nProductVersion:\t14.4.1\n",
 					},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -652,7 +644,11 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			name:    "darwin: macOS without RSR, BuildVersion populates VersionExtra empty",
 			variant: "darwin",
 			exec: func(t *testing.T) source.Runner {
-				return sourcetest.Commands{Out: map[string]string{swVersLine: swVersNoRSR}}.Mock(t)
+				return sourcetest.Commands{
+					Out: map[string]string{swVersLine: swVersNoRSR},
+				}.Runner(
+					t,
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -668,7 +664,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			name:    "darwin: no sw_vers, no version or build",
 			variant: "darwin",
 			exec: func(t *testing.T) source.Runner {
-				return sourcetest.Commands{}.Mock(t)
+				return sourcetest.Commands{}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -686,7 +682,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{swVersLine: errors.New("exit status 1")},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Exactly(nil, got)
@@ -699,7 +695,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{"uname -m": errors.New("exit status 1")},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Exactly(nil, got)
@@ -713,7 +709,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{"uname -m": errors.New("exit status 1")},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Exactly(nil, got)
@@ -728,7 +724,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 					Out: map[string]string{
 						swVersLine: "no colon line\nBuildVersion:\t23A344\nProductVersionExtra:\n",
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -749,7 +745,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"uname -m": "x86_64\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -765,7 +761,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"uname -m": "aarch64\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -781,7 +777,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"uname -m": "sparc64\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -797,7 +793,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"uname -m": "\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -811,7 +807,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			variant: "linux",
 			fs:      memfs.New(),
 			exec: func(t *testing.T) source.Runner {
-				return sourcetest.Commands{}.Mock(t)
+				return sourcetest.Commands{}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -828,7 +824,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 					swVersLine:                    "",
 					"sysctl -n hw.optional.arm64": "1\n",
 					"uname -m":                    "x86_64\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -845,7 +841,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 					swVersLine:                    "",
 					"sysctl -n hw.optional.arm64": "0\n",
 					"uname -m":                    "x86_64\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -861,7 +857,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 				return sourcetest.Commands{Out: map[string]string{
 					swVersLine: "",
 					"uname -m": "x86_64\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -871,9 +867,9 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "darwin: nil Exec, no version or build",
+			name:    "darwin: no commands, no version or build",
 			variant: "darwin",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*platform.Info)
@@ -958,20 +954,34 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			if tt.osRelease != "" && tt.fs != nil {
-				s.Require().NoError(tt.fs.MkdirAll("/etc", 0o755))
-				s.Require().NoError(tt.fs.WriteFile("/etc/os-release", []byte(tt.osRelease), 0o644))
+			fs := tt.fs
+			if fs == nil {
+				// No files: an empty filesystem, never the real host.
+				fs = sourcetest.FS(s.T(), nil)
+			} else if tt.osRelease != "" {
+				s.Require().NoError(fs.MkdirAll("/etc", 0o755))
+				s.Require().NoError(fs.WriteFile("/etc/os-release", []byte(tt.osRelease), 0o644))
 			}
-			var c platform.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "linux":
-				l := &platform.Linux{FS: tt.fs}
-				if tt.exec != nil {
-					l.Exec = tt.exec(s.T())
+				src := source.Sources{
+					Family: family.Debian,
+					FS:     fs,
+					Exec:   sourcetest.Commands{}.Runner(s.T()),
 				}
-				c = l
+				if tt.exec != nil {
+					src.Exec = tt.exec(s.T())
+				}
+				c = platform.NewWith(src)
 			case "darwin":
-				c = &platform.Darwin{Exec: tt.exec(s.T())}
+				c = platform.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   tt.exec(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			case "host":
 				c = platform.NewWith(sourcetest.Host(s.T(), tt.host))
 			}

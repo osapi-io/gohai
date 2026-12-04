@@ -31,7 +31,6 @@ import (
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/cmd"
-	"github.com/osapi-io/gohai/pkg/gohai"
 )
 
 type RootPublicTestSuite struct {
@@ -54,12 +53,11 @@ func (failWriter) Write(
 // executeCase is one run of the gohai command, a row of the test of a
 // function that the command reaches.
 type executeCase struct {
-	name        string
-	ctx         context.Context
-	args        []string
-	in          io.Reader
-	out         io.Writer
-	newRegistry func() (gohai.Registry, error)
+	name string
+	ctx  context.Context
+	args []string
+	in   io.Reader
+	out  io.Writer
 	// setup, when set, runs before the command and returns its restore.
 	setup        func() func()
 	validateFunc func(code int, out, errOut string)
@@ -72,9 +70,6 @@ func runExecute(
 ) {
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			if tt.newRegistry != nil {
-				defer cmd.SetNewRegistryFn(tt.newRegistry)()
-			}
 			if tt.setup != nil {
 				defer tt.setup()()
 			}

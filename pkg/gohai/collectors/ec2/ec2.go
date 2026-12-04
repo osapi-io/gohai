@@ -38,9 +38,10 @@ import (
 
 	"github.com/avfs/avfs"
 
-	"github.com/osapi-io/gohai/internal/cloudmetadata"
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/cloudmetadata"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -289,8 +290,8 @@ type rawIAMInfo struct {
 	InstanceProfileID  string `json:"InstanceProfileId"`
 }
 
-// Metadata fetches EC2 metadata via IMDSv2 (with IMDSv1 fallback).
-type Metadata struct {
+// metadata fetches EC2 metadata via IMDSv2 (with IMDSv1 fallback).
+type metadata struct {
 	// HTTP is the transport of the metadata reads. A nil HTTP is the
 	// shared transport.
 	HTTP http.RoundTripper
@@ -301,13 +302,8 @@ type Metadata struct {
 	Timeout time.Duration
 }
 
-// Collector is the public interface of the ec2 collector.
-type Collector interface {
-	collector.Collector
-}
-
 // New returns the ec2 collector on the real host.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -316,12 +312,12 @@ func New() Collector {
 // zero src.HTTP is the shared transport.
 func NewWith(
 	src source.Sources,
-) Collector {
-	return collector.Wire(&Metadata{}, src)
+) collector.Collector {
+	return wire.Wire(&metadata{}, src)
 }
 
 // client is the metadata client of c, which reads through c.HTTP.
-func (c *Metadata) client() *cloudmetadata.Client {
+func (c *metadata) client() *cloudmetadata.Client {
 	return cloudmetadata.New(
 		metadataBaseURL,
 		cloudmetadata.WithTimeout(metadataTimeout),
@@ -330,17 +326,17 @@ func (c *Metadata) client() *cloudmetadata.Client {
 }
 
 // Name returns "ec2".
-func (*Metadata) Name() string { return "ec2" }
+func (*metadata) Name() string { return "ec2" }
 
 // Category returns "cloud".
-func (*Metadata) Category() collector.Category { return collector.CategoryCloud }
+func (*metadata) Category() collector.Category { return collector.CategoryCloud }
 
 // DefaultEnabled returns false, because cloud collectors are opt-in.
-func (*Metadata) DefaultEnabled() bool { return false }
+func (*metadata) DefaultEnabled() bool { return false }
 
 // Dependencies declares dmi, because EC2 writes "Amazon" as bios_vendor
 // and/or "amazon" in bios_version. Matches Ohai's DMI-based gates.
-func (*Metadata) Dependencies() []string { return []string{"dmi"} }
+func (*metadata) Dependencies() []string { return []string{"dmi"} }
 
 // Collect runs the EC2 IMDS sequence matching Ohai's plugin:
 //  1. DMI + hypervisor UUID gates (fail open when dmi absent)
@@ -352,7 +348,7 @@ func (*Metadata) Dependencies() []string { return []string{"dmi"} }
 //  6. Dynamic identity document
 //
 // It does not read user-data, which often holds secrets.
-func (c *Metadata) Collect(
+func (c *metadata) Collect(
 	ctx context.Context,
 	prior collector.PriorResults,
 ) (any, error) {
@@ -551,7 +547,7 @@ func onEC2(
 
 // fetchIMDSv2Token requests an IMDSv2 token with a 60s TTL. Empty
 // string on failure → IMDSv1 fallback path.
-func (c *Metadata) fetchIMDSv2Token(
+func (c *metadata) fetchIMDSv2Token(
 	ctx context.Context,
 ) string {
 	body, err := c.client().Put(ctx, tokenPath, map[string]string{
@@ -577,7 +573,7 @@ func imdsHeaders(
 // picks the latest one gohai knows. On failure (404, empty list, no
 // intersection) falls back to "latest", which EC2 aliases to its
 // newest supported version. Matches Ohai's best_api_version.
-func (c *Metadata) negotiateAPIVersion(
+func (c *metadata) negotiateAPIVersion(
 	ctx context.Context,
 	headers map[string]string,
 ) string {

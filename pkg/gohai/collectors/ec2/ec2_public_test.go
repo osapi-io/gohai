@@ -34,16 +34,14 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/cloudmetadata"
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/ec2"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/cloudmetadata"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
-
-var _ collector.Collector = (*ec2.Metadata)(nil)
 
 func ec2Prior() collector.PriorResults {
 	return collector.PriorResults{
@@ -262,16 +260,15 @@ func handlerFor(
 func (s *EC2PublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
-		validateFunc func(ec2.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name: "New gives the ec2 cloud collector, opt-in, after dmi",
-			validateFunc: func(c ec2.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.Equal("ec2", c.Name())
 				s.Equal(collector.CategoryCloud, c.Category())
 				s.False(c.DefaultEnabled())
 				s.Equal([]string{"dmi"}, c.Dependencies())
-				s.NotNil(c.(*ec2.Metadata).FS)
 			},
 		},
 	}
@@ -925,7 +922,7 @@ func (s *EC2PublicTestSuite) TestCollect() {
 				prior = ec2Prior()
 			}
 			if tt.timeout > 0 {
-				c.(*ec2.Metadata).Timeout = tt.timeout
+				ec2.SetTimeout(c, tt.timeout)
 			}
 			out, err := c.Collect(ctx, prior)
 			if tt.wantErr != "" {

@@ -24,24 +24,20 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"go/ast"
-	"go/parser"
-	"go/token"
 	"math"
 	"testing"
 	"time"
 
-	"github.com/avfs/avfs/vfs/osfs"
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/collector/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/cpu"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/load"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/memory"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/platform"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -349,59 +345,6 @@ func (s *FactsPublicTestSuite) TestString() {
 	}
 }
 
-// TestStatus checks that the statuses of gohai.Status are the statuses of
-// internal/collector, which gohai.Collect converts: a status that one adds
-// and the other does not would reach the facts with no constant for it.
-func (s *FactsPublicTestSuite) TestStatus() {
-	// constants is the name and value of each constant of type Status in the
-	// Go file at path, read through avfs.
-	constants := func(path string) map[string]string {
-		repo := osfs.New()
-		src, err := repo.ReadFile(path)
-		s.Require().NoError(err)
-		file, err := parser.ParseFile(token.NewFileSet(), path, src, 0)
-		s.Require().NoError(err)
-		out := map[string]string{}
-		for _, decl := range file.Decls {
-			gen, ok := decl.(*ast.GenDecl)
-			if !ok || gen.Tok != token.CONST {
-				continue
-			}
-			for _, spec := range gen.Specs {
-				v, ok := spec.(*ast.ValueSpec)
-				if !ok || len(v.Values) != 1 {
-					continue
-				}
-				if t, ok := v.Type.(*ast.Ident); !ok || t.Name != "Status" {
-					continue
-				}
-				lit, ok := v.Values[0].(*ast.BasicLit)
-				s.Require().True(ok)
-				out[v.Names[0].Name] = lit.Value
-			}
-		}
-
-		return out
-	}
-	tests := []struct {
-		name         string
-		validateFunc func()
-	}{
-		{
-			name: "the statuses are those of internal/collector",
-			validateFunc: func() {
-				public := constants("facts.go")
-				internal := constants("../../internal/collector/collector.go")
-				s.Len(public, 5)
-				s.Equal(internal, public)
-			},
-		},
-	}
-	for _, tt := range tests {
-		s.Run(tt.name, tt.validateFunc)
-	}
-}
-
 // newPanickingCollector is a collector named name, depending on deps, whose
 // Collect panics with value.
 func newPanickingCollector(
@@ -442,7 +385,7 @@ func (s *FactsPublicTestSuite) TestErr() {
 			},
 			ask: "crasher",
 			validateFunc: func(facts *gohai.Facts, err error) {
-				var p *gohai.PanicError
+				var p *collector.PanicError
 				s.Require().ErrorAs(err, &p)
 				s.Equal("crasher", p.Collector)
 				s.Equal("index out of range", p.Value)
@@ -461,7 +404,7 @@ func (s *FactsPublicTestSuite) TestErr() {
 			},
 			ask: "top",
 			validateFunc: func(_ *gohai.Facts, err error) {
-				var p *gohai.PanicError
+				var p *collector.PanicError
 				s.Require().ErrorAs(err, &p)
 				s.Equal("base", p.Collector)
 				s.Equal("nil map", p.Value)
@@ -475,7 +418,7 @@ func (s *FactsPublicTestSuite) TestErr() {
 			ask: "failer",
 			validateFunc: func(_ *gohai.Facts, err error) {
 				s.ErrorIs(err, errBoom)
-				var p *gohai.PanicError
+				var p *collector.PanicError
 				s.False(errors.As(err, &p))
 			},
 		},
@@ -511,7 +454,7 @@ func (s *FactsPublicTestSuite) TestErr() {
 			validateFunc: func(_ *gohai.Facts, err error) {
 				s.ErrorIs(err, collector.ErrDependencyFailed)
 				s.ErrorIs(err, errBoom)
-				var p *gohai.PanicError
+				var p *collector.PanicError
 				s.False(errors.As(err, &p))
 			},
 		},
@@ -546,10 +489,9 @@ func (s *FactsPublicTestSuite) TestErr() {
 		s.Run(tt.name, func() {
 			// No built-in collectors, so a row can register one of their
 			// names, such as platform, for a fact that Facts holds.
-			defer gohai.SetBuiltinCollectorsFn(
+			g, err := gohai.NewWith(
 				func(source.Sources) []collector.Collector { return nil },
-			)()
-			g, err := gohai.New()
+			)
 			s.Require().NoError(err)
 			for _, c := range tt.collectors(gomock.NewController(s.T())) {
 				s.Require().NoError(g.Register(c))
@@ -558,27 +500,6 @@ func (s *FactsPublicTestSuite) TestErr() {
 			facts, err := g.Collect(context.Background())
 			s.Require().NoError(err)
 			tt.validateFunc(facts, facts.Err(tt.ask))
-		})
-	}
-}
-
-func (s *FactsPublicTestSuite) TestPanicError() {
-	tests := []struct {
-		name         string
-		err          *gohai.PanicError
-		validateFunc func(text string)
-	}{
-		{
-			name: "the text names the collector and the value, not the stack",
-			err:  &gohai.PanicError{Collector: "cpu", Value: 42, Stack: []byte("goroutine 1")},
-			validateFunc: func(text string) {
-				s.Equal("collector cpu panicked: 42", text)
-			},
-		},
-	}
-	for _, tt := range tests {
-		s.Run(tt.name, func() {
-			tt.validateFunc(tt.err.Error())
 		})
 	}
 }

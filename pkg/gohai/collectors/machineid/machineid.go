@@ -22,7 +22,8 @@
 package machineid
 
 import (
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -30,11 +31,6 @@ import (
 type Info struct {
 	ID     string `json:"id"`               // stable host identifier, which a reboot does not change
 	Source string `json:"source,omitempty"` // where the ID came from: a file path on Linux, IOPlatformUUID on macOS
-}
-
-// Collector is the public interface every machine_id variant satisfies.
-type Collector interface {
-	collector.Collector
 }
 
 type base struct{}
@@ -45,9 +41,9 @@ func (base) DefaultEnabled() bool         { return true }
 func (base) Dependencies() []string       { return nil }
 
 // New returns the machine_id variant appropriate for the detected host.
-// Linux and Darwin have substantially different sources of truth, so
+// linux and Darwin have substantially different sources of truth, so
 // each gets its own struct.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -55,10 +51,10 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return collector.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }

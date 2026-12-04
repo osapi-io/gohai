@@ -31,15 +31,13 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/azure"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
-
-var _ collector.Collector = (*azure.Metadata)(nil)
 
 const cannedResponse = `{
   "compute": {
@@ -199,16 +197,15 @@ func TestAzurePublicTestSuite(t *testing.T) {
 func (s *AzurePublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
-		validateFunc func(azure.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name: "New gives the azure cloud collector, opt-in, after dmi",
-			validateFunc: func(c azure.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.Equal("azure", c.Name())
 				s.Equal(collector.CategoryCloud, c.Category())
 				s.False(c.DefaultEnabled())
 				s.Equal([]string{"dmi"}, c.Dependencies())
-				s.NotNil(c.(*azure.Metadata).FS)
 			},
 		},
 	}

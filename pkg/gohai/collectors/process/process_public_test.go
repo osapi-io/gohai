@@ -23,6 +23,7 @@ package process_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"runtime"
 	"testing"
 	"time"
@@ -30,15 +31,11 @@ import (
 	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/process"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-)
-
-var (
-	_ collector.Collector = (*process.Linux)(nil)
-	_ collector.Collector = (*process.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 type ProcessPublicTestSuite struct {
@@ -54,55 +51,49 @@ func (s *ProcessPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(process.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c process.Collector) {
-				_, ok := c.(*process.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*process.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c process.Collector) {
-				_, ok := c.(*process.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*process.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c process.Collector) {
-				_, ok := c.(*process.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*process.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c process.Collector) {
-				_, ok := c.(*process.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*process.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c process.Collector) {
-				_, ok := c.(*process.Linux)
-				s.True(ok)
+			detect: "unknown",
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*process.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c process.Collector) {
+			validateFunc: func(c collector.Collector) {
 				// New picks the variant for the host the test runs on.
-				_, darwin := c.(*process.Darwin)
-				s.Equal(runtime.GOOS == "darwin", darwin)
+				s.Equal(runtime.GOOS == "darwin", fmt.Sprintf("%T", c) == "*process.darwin")
 			},
 		},
 	}
@@ -145,28 +136,17 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 			s.Exactly(nil, got)
 		}
 	}
-	noFact := func(got any, err error) {
-		s.Require().NoError(err)
-		s.Exactly(nil, got)
-	}
 	tests := []struct {
 		name      string
 		variant   string
 		files     map[string]string
 		failRead  []string
 		runner    sourcetest.Commands
-		cancelled bool // the context is cancelled before Collect
-		nilExec   bool
+		cancelled bool   // the context is cancelled before Collect
 		host      string // a real host, as sourcetest.Host reads it
 
 		validateFunc func(any, error)
 	}{
-		{
-			name:         "darwin: no Exec gives no fact",
-			variant:      "darwin",
-			nilExec:      true,
-			validateFunc: noFact,
-		},
 		{
 			name:    "linux: /proc, with owners and start times",
 			variant: "linux",
@@ -506,19 +486,24 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c process.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "linux":
-				c = &process.Linux{
-					FS:  sourcetest.FailRead(s.T(), sourcetest.FS(s.T(), tt.files), tt.failRead...),
-					Now: func() time.Time { return time.Unix(1700000016, 0) },
-				}
+				c = process.NewWith(source.Sources{
+					Family: family.Debian,
+					FS: sourcetest.FailRead(
+						s.T(),
+						sourcetest.FS(s.T(), tt.files),
+						tt.failRead...),
+					Exec: sourcetest.Commands{}.Runner(s.T()),
+					Now:  func() time.Time { return time.Unix(1700000016, 0) },
+				})
 			case "darwin":
-				d := &process.Darwin{Exec: tt.runner.Mock(s.T())}
-				if tt.nilExec {
-					d.Exec = nil
-				}
-				c = d
+				c = process.NewWith(source.Sources{
+					Family: family.Darwin,
+					FS:     sourcetest.FS(s.T(), nil),
+					Exec:   tt.runner.Runner(s.T()),
+				})
 			case "host":
 				c = process.NewWith(sourcetest.Host(s.T(), tt.host))
 			}
@@ -551,16 +536,9 @@ func (s *ProcessPublicTestSuite) TestRead() {
 		variant string
 		files   map[string]string
 		runner  sourcetest.Commands
-		nilExec bool
 
 		validateFunc func(*process.Process, error)
 	}{
-		{
-			name:         "darwin: no Exec is an error",
-			variant:      "darwin",
-			nilExec:      true,
-			validateFunc: fails("no process 7: no command runner"),
-		},
 		{
 			name:    "linux: one /proc directory",
 			variant: "linux",
@@ -633,21 +611,20 @@ func (s *ProcessPublicTestSuite) TestRead() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c process.Collector
-			switch tt.variant {
-			case "linux":
-				c = &process.Linux{
-					FS:  sourcetest.FS(s.T(), tt.files),
-					Now: func() time.Time { return time.Unix(1700000020, 0) },
-				}
-			case "darwin":
-				d := &process.Darwin{Exec: tt.runner.Mock(s.T())}
-				if tt.nilExec {
-					d.Exec = nil
-				}
-				c = d
+			src := source.Sources{
+				Family: family.Darwin,
+				FS:     sourcetest.FS(s.T(), nil),
+				Exec:   tt.runner.Runner(s.T()),
 			}
-			tt.validateFunc(c.Read(context.Background(), 7))
+			if tt.variant == "linux" {
+				src = source.Sources{
+					Family: family.Debian,
+					FS:     sourcetest.FS(s.T(), tt.files),
+					Exec:   sourcetest.Commands{}.Runner(s.T()),
+					Now:    func() time.Time { return time.Unix(1700000020, 0) },
+				}
+			}
+			tt.validateFunc(process.Read(context.Background(), src, 7))
 		})
 	}
 }

@@ -30,16 +30,12 @@ import (
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/platform"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/hardware"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-	"github.com/osapi-io/gohai/pkg/gohai/source/mocks"
-)
-
-var (
-	_ collector.Collector = (*hardware.Linux)(nil)
-	_ collector.Collector = (*hardware.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 const hwJSONAppleSilicon = `{
@@ -168,43 +164,37 @@ func TestHardwarePublicTestSuite(t *testing.T) {
 }
 
 func (s *HardwarePublicTestSuite) TestNew() {
-	orig := platform.Detect
-	defer func() { platform.Detect = orig }()
-
 	tests := []struct {
 		name         string
 		detect       string
-		validateFunc func(hardware.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c hardware.Collector) {
-				_, ok := c.(*hardware.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*hardware.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c hardware.Collector) {
-				_, ok := c.(*hardware.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*hardware.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c hardware.Collector) {
-				_, ok := c.(*hardware.Linux)
-				s.True(ok)
+			detect: "unknown",
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*hardware.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
+	s.NotNil(hardware.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			platform.Detect = func() string { return tt.detect }
-			c := hardware.New()
+			c := hardware.NewWith(source.Sources{Family: tt.detect})
 			s.Equal("hardware", c.Name())
 			s.Equal("hardware", string(c.Category()))
 			s.False(c.DefaultEnabled())
@@ -486,9 +476,9 @@ func (s *HardwarePublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "darwin: nil Exec yields empty",
+			name:    "darwin: no commands yields empty",
 			variant: "darwin",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*hardware.Info)
@@ -601,12 +591,24 @@ func (s *HardwarePublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c hardware.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "darwin":
-				c = &hardware.Darwin{Exec: tt.exec(s.T())}
+				c = hardware.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   tt.exec(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			case "linux":
-				c = &hardware.Linux{}
+				c = hardware.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     sourcetest.FS(s.T(), nil),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

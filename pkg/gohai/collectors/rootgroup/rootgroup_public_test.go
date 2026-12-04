@@ -22,20 +22,17 @@ package rootgroup_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/rootgroup"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-)
-
-var (
-	_ collector.Collector = (*rootgroup.Linux)(nil)
-	_ collector.Collector = (*rootgroup.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 type RootGroupPublicTestSuite struct {
@@ -51,52 +48,47 @@ func (s *RootGroupPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(rootgroup.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c rootgroup.Collector) {
-				_, ok := c.(*rootgroup.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*rootgroup.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c rootgroup.Collector) {
-				_, ok := c.(*rootgroup.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*rootgroup.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c rootgroup.Collector) {
-				_, ok := c.(*rootgroup.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*rootgroup.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c rootgroup.Collector) {
-				_, ok := c.(*rootgroup.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*rootgroup.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c rootgroup.Collector) {
-				_, ok := c.(*rootgroup.Linux)
-				s.True(ok)
+			detect: "unknown",
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*rootgroup.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c rootgroup.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -215,14 +207,26 @@ func (s *RootGroupPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c rootgroup.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = rootgroup.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "darwin":
-				c = &rootgroup.Darwin{FS: sourcetest.FS(s.T(), tt.files)}
+				c = rootgroup.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     sourcetest.FS(s.T(), tt.files),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			default:
-				c = &rootgroup.Linux{FS: sourcetest.FS(s.T(), tt.files)}
+				c = rootgroup.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     sourcetest.FS(s.T(), tt.files),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

@@ -8,9 +8,9 @@ The collector reports the OS identification, canonical name, version, family and
 architecture. On macOS, it also reports the build and the RSR patch suffix.
 `pkg/gohai/family` names the platform and the family, and other code reads the
 host's family through `family.Detect()`: collectors through
-`internal/platform.Detect()`, to select the code path for each OS and each
-family, and osapi for its behaviors. `package_mgr`, `shard` and the per-OS
-struct factories in all collectors use this data.
+`collector.Family(src)`, to select the code path for each OS and each family,
+and osapi for its behaviors. `package_mgr`, `shard` and the per-OS struct
+factories in all collectors use this data.
 
 The collector reads `/etc/os-release` (the systemd standard) first, or
 `/usr/lib/os-release` when `/etc/os-release` does not exist, as os-release(5)
@@ -147,8 +147,8 @@ gohai collect --no-collector.platform   # disable
 
 ## Dependencies
 
-None. Other collectors read the `platform` data through
-`internal/platform.Detect()`.
+None. Other collectors read the family through `collector.Family(src)`, which is
+the family of `src`, or `family.Detect()` on the real host.
 
 ## Data sources
 

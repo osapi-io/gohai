@@ -26,8 +26,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/pattern"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/pattern"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -39,29 +39,26 @@ var (
 	statRE = pattern.New(`"([^"]+)"=(\d+)`)
 )
 
-// Darwin collects I/O counters from IOKit's block storage drivers, with
+// darwin collects I/O counters from IOKit's block storage drivers, with
 // ioreg: each driver's Statistics, and the BSD name of the media under
 // it. A driver with no media is left out, as gopsutil leaves it out.
-type Darwin struct {
+type darwin struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant that runs the host's ioreg.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands()}
+// newDarwin returns a Darwin variant that runs the host's ioreg.
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands()}
 }
 
 // Collect returns per-device I/O counters. The times are in
 // milliseconds, and IOTime is the read and the write time.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if d.Exec == nil {
-		return &Info{Devices: []Device{}}, nil
-	}
 	out, err := d.Exec.Execute(
 		ctx,
 		"ioreg",

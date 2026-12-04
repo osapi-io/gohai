@@ -28,23 +28,23 @@ import (
 	"github.com/avfs/avfs"
 	"github.com/avfs/avfs/vfs/osfs"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/pattern"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/pattern"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Darwin reads /etc/resolv.conf through FS, and each interface's
+// darwin reads /etc/resolv.conf through FS, and each interface's
 // resolver from `scutil --dns`.
-type Darwin struct {
+type darwin struct {
 	base
 
 	FS   avfs.VFS
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant that reads the host.
-func NewDarwin() *Darwin {
-	return &Darwin{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
+// newDarwin returns a Darwin variant that reads the host.
+func newDarwin() *darwin {
+	return &darwin{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
 }
 
 var (
@@ -55,16 +55,13 @@ var (
 )
 
 // Collect returns the dns Info.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
 	info, err := readResolvConf(d.FS)
 	if err != nil {
 		return nil, err
-	}
-	if d.Exec == nil {
-		return info, nil
 	}
 	out, err := d.Exec.Execute(ctx, "scutil", "--dns")
 	if collector.Absent(err) {

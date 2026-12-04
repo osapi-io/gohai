@@ -33,16 +33,12 @@ import (
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/services"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-	"github.com/osapi-io/gohai/pkg/gohai/source/mocks"
-)
-
-var (
-	_ collector.Collector = (*services.Linux)(nil)
-	_ collector.Collector = (*services.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 // systemctlOut is a representative `systemctl list-units --type=service
@@ -84,53 +80,47 @@ func (s *ServicesPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(services.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin, with a runner",
 			detect: "darwin",
-			validateFunc: func(c services.Collector) {
-				d, ok := c.(*services.Darwin)
-				s.Require().True(ok)
-				s.NotNil(d.Exec)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*services.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c services.Collector) {
-				_, ok := c.(*services.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*services.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c services.Collector) {
-				_, ok := c.(*services.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*services.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c services.Collector) {
-				_, ok := c.(*services.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*services.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c services.Collector) {
-				_, ok := c.(*services.Linux)
-				s.True(ok)
+			detect: "unknown",
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*services.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c services.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -182,7 +172,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 						"ssh.service loaded active running OpenSSH server daemon\n",
 					unitFilesLine: "ssh.service enabled enabled\n",
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -204,7 +194,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			variant: "linux",
 			exec: sourcetest.Commands{
 				Out: map[string]string{unitsLine: systemctlOut, unitFilesLine: unitFilesOut},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -248,7 +238,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 					unitFilesLine: "getty@.service           enabled   enabled\n" +
 						"serial-getty@.service    disabled  enabled\n",
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -276,7 +266,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 					unitFilesLine: "getty@.service           enabled   enabled\n" +
 						"getty@tty2.service       masked    enabled\n",
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -298,7 +288,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 					unitFilesLine: "getty@.service           enabled   enabled\n" +
 						"ssh.service              enabled   enabled\n",
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -325,7 +315,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 						"hidden.service masked   inactive dead hidden.service\n",
 					unitFilesLine: unitFilesOut,
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -347,7 +337,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 					unitsLine:     "ssh.service loaded active running OpenSSH server daemon\n",
 					unitFilesLine: "ssh.service enabled enabled\nlabcheck.service disabled enabled\n",
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -378,7 +368,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 						"masked.service masked enabled\n" +
 						"masked.service masked enabled\n",
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -398,7 +388,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 					unitsLine:     systemctlOut,
 					unitFilesLine: "ssh.service disabled enabled\n",
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -415,7 +405,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			exec: sourcetest.Commands{
 				Out: map[string]string{unitsLine: systemctlOut},
 				Err: map[string]error{unitFilesLine: errors.New("boom")},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -434,7 +424,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			exec: sourcetest.Commands{
 				Out: map[string]string{unitFilesLine: unitFilesOut},
 				Err: map[string]error{unitsLine: fmt.Errorf("systemctl: %w", exec.ErrNotFound)},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -450,7 +440,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			exec: sourcetest.Commands{
 				Out: map[string]string{unitFilesLine: unitFilesOut},
 				Err: map[string]error{unitsLine: errors.New("signal: killed")},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -471,7 +461,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: nil Exec returns empty list",
+			name:    "linux: no commands returns empty list",
 			variant: "linux",
 			exec:    nil,
 			validateFunc: func(got any, err error) {
@@ -486,7 +476,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			variant: "linux",
 			exec: sourcetest.Commands{
 				Out: map[string]string{unitsLine: "", unitFilesLine: ""},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -504,7 +494,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 					unitsLine:     "not-a-service-line\nssh.service loaded active running OpenSSH\n",
 					unitFilesLine: unitFilesOut,
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			// The unit files of the other tests add cron and NetworkManager.
@@ -537,7 +527,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			variant: "linux",
 			exec: sourcetest.Commands{
 				Out: map[string]string{unitsLine: "ssh.service loaded\n", unitFilesLine: ""},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -552,7 +542,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			variant: "darwin",
 			exec: sourcetest.Commands{
 				Out: map[string]string{launchctlLine: launchctlServices + launchctlDisabled},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -598,7 +588,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			variant: "darwin",
 			exec: sourcetest.Commands{
 				Out: map[string]string{launchctlLine: launchctlServices + "}\n"},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -644,7 +634,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 				Out: map[string]string{
 					launchctlLine: "\tservices = {\n\t\t     412      - \tcom.apple.cron\n",
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -669,7 +659,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 				Err: map[string]error{
 					launchctlLine: fmt.Errorf("exec launchctl: %w", exec.ErrNotFound),
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -684,22 +674,12 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			variant: "darwin",
 			exec: sourcetest.Commands{
 				Err: map[string]error{launchctlLine: errors.New("exec launchctl: exit status 5")},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
 				s.Require().EqualError(err, "launchctl print system: exec launchctl: exit status 5")
 				s.Exactly(nil, got)
-			},
-		},
-		{
-			name:    "darwin: no executor is an empty list",
-			variant: "darwin",
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				info, ok := got.(*services.Info)
-				s.Require().True(ok)
-				s.Equal([]services.Service{}, info.Services)
 			},
 		},
 		{
@@ -823,7 +803,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c services.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = services.NewWith(sourcetest.Host(s.T(), tt.host))
@@ -832,9 +812,20 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 				if !tt.noSystemd {
 					s.Require().NoError(fs.MkdirAll("/run/systemd/system", 0o755))
 				}
-				c = &services.Linux{FS: fs, Exec: tt.exec}
+				exec := tt.exec
+				if exec == nil {
+					// No commands: a host with none, never the real one.
+					exec = sourcetest.Commands{}.Runner(s.T())
+				}
+				c = services.NewWith(source.Sources{Family: family.Debian, FS: fs, Exec: exec})
 			case "darwin":
-				c = &services.Darwin{Exec: tt.exec}
+				c = services.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   tt.exec,
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

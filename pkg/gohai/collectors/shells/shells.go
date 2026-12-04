@@ -26,7 +26,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -37,11 +38,6 @@ const etcShellsPath = "/etc/shells"
 // Info holds the list of valid login shells.
 type Info struct {
 	Paths []string `json:"paths"`
-}
-
-// Collector is the public interface every shells variant satisfies.
-type Collector interface {
-	collector.Collector
 }
 
 // base holds the fields every OS variant has in common.
@@ -61,7 +57,7 @@ func (base) Dependencies() []string { return nil }
 
 // New returns the shells collector variant appropriate to the detected
 // host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -69,12 +65,12 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return collector.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // parseShells parses /etc/shells format: one path per line. Skips

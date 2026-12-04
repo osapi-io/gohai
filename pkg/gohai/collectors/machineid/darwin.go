@@ -24,36 +24,33 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/pattern"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/pattern"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
 // platformUUIDRE is the IOPlatformUUID line of ioreg's output.
 var platformUUIDRE = pattern.New(`"IOPlatformUUID" = "([^"]+)"`)
 
-// Darwin reads the machine ID on macOS: IOPlatformUUID, the stable
+// darwin reads the machine ID on macOS: IOPlatformUUID, the stable
 // hardware identifier Apple gives for this, from ioreg.
-type Darwin struct {
+type darwin struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant that runs the host's ioreg.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands()}
+// newDarwin returns a Darwin variant that runs the host's ioreg.
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands()}
 }
 
-// Collect returns the machine ID. With no Exec, or with no
-// IOPlatformUUID in ioreg's output, it gives no fact.
-func (d *Darwin) Collect(
+// Collect returns the machine ID. With no IOPlatformUUID in ioreg's
+// output, it gives no fact.
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if d.Exec == nil {
-		return nil, nil
-	}
 	out, err := d.Exec.Execute(ctx, "ioreg", "-rd1", "-c", "IOPlatformExpertDevice")
 	if err != nil {
 		return nil, fmt.Errorf("ioreg IOPlatformExpertDevice: %w", err)

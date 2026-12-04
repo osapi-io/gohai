@@ -27,44 +27,40 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/pattern"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/pattern"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
 // platformUUIDRE is the IOPlatformUUID line of ioreg's output.
 var platformUUIDRE = pattern.New(`"IOPlatformUUID" = "([^"]+)"`)
 
-// Darwin computes a shard seed on macOS from machinename +
+// darwin computes a shard seed on macOS from machinename +
 // serial (system_profiler) + IOPlatformUUID (ioreg).
 // DMI is empty on macOS so we source serial/uuid directly.
-type Darwin struct {
+type darwin struct {
 	base
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant wired to real executors.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands()}
+// newDarwin returns a Darwin variant wired to real executors.
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands()}
 }
 
 // Collect derives the shard seed. On macOS, Ohai uses
 // hardware["serial_number"] and hardware["platform_UUID"]. We read
-// the same sources via system_profiler and ioreg. With no Exec, or with
-// a command that is not on the host, the seed comes from the inputs that
-// remain. A command that is there and fails, or whose output does not
+// the same sources via system_profiler and ioreg. With a command that is
+// not on the host, the seed comes from the inputs that remain. A command that is there and fails, or whose output does not
 // parse, is an error and gives no seed: a seed from fewer inputs moves the
 // host to a different shard, which is worse than no seed.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	ctx context.Context,
 	prior collector.PriorResults,
 ) (any, error) {
 	machinename, err := getMachineName(prior)
 	if err != nil {
 		return nil, err
-	}
-	if d.Exec == nil {
-		return newInfo(machinename, "", ""), nil
 	}
 	serial, serialErr := readDarwinSerial(ctx, d.Exec)
 	uuid, uuidErr := readDarwinUUID(ctx, d.Exec)

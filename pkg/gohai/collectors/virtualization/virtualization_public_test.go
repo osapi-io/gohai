@@ -22,22 +22,19 @@ package virtualization_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/avfs/avfs"
 	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/cpu"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/virtualization"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-)
-
-var (
-	_ collector.Collector = (*virtualization.Linux)(nil)
-	_ collector.Collector = (*virtualization.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 type VirtualizationPublicTestSuite struct {
@@ -137,52 +134,47 @@ func (s *VirtualizationPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(virtualization.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c virtualization.Collector) {
-				_, ok := c.(*virtualization.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*virtualization.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c virtualization.Collector) {
-				_, ok := c.(*virtualization.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*virtualization.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c virtualization.Collector) {
-				_, ok := c.(*virtualization.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*virtualization.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c virtualization.Collector) {
-				_, ok := c.(*virtualization.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*virtualization.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c virtualization.Collector) {
-				_, ok := c.(*virtualization.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*virtualization.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c virtualization.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -218,7 +210,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			variant: "linux",
 			cancel:  true,
 			fs:      func() avfs.VFS { return sourcetest.FS(s.T(), nil) },
-			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().ErrorIs(err, context.Canceled)
 				s.Exactly(nil, got)
@@ -229,7 +221,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			variant: "darwin",
 			cancel:  true,
 			fs:      func() avfs.VFS { return sourcetest.FS(s.T(), nil) },
-			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().ErrorIs(err, context.Canceled)
 				s.Exactly(nil, got)
@@ -239,7 +231,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			name:    "linux: bare metal empty Systems",
 			variant: "linux",
 			fs:      func() avfs.VFS { return sourcetest.FS(s.T(), nil) },
-			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -255,7 +247,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"systemd-detect-virt --vm": "kvm\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -274,7 +266,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"sh -c command -v \"$1\" sh docker": "/usr/bin/docker\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -292,7 +284,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"sh -c command -v \"$1\" sh docker": "/usr/bin/docker\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -310,7 +302,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"sh -c command -v \"$1\" sh docker": "/usr/bin/docker\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -326,7 +318,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"sh -c command -v \"$1\" sh docker": "/usr/bin/docker\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -344,7 +336,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"sh -c command -v \"$1\" sh podman": "/usr/bin/podman\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -363,7 +355,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/proc/cpuinfo":                 "model name : QEMU Virtual CPU\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -380,7 +372,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 				return sourcetest.Commands{Out: map[string]string{
 					"sh -c command -v \"$1\" sh podman": "/usr/bin/podman\n",
 					"sh -c command -v \"$1\" sh nova":   "/usr/bin/nova\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -398,7 +390,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/proc/xen/capabilities": "control_d\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -414,7 +406,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/proc/modules": "vboxdrv 524288 0 - Live 0x0\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -430,7 +422,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/proc/modules": "vboxguest 360448 1 - Live 0x0\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -446,7 +438,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/proc/cpuinfo": "model name : QEMU Virtual CPU version 2.5+\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -463,7 +455,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/sys/devices/virtual/misc/kvm": "",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -480,7 +472,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/sys/devices/virtual/misc/kvm": "",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -497,7 +489,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/sys/class/dmi/id/product_name": "VMware Virtual Platform\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -514,7 +506,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/sys/class/dmi/id/product_name": "Virtual Machine\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -531,7 +523,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/sys/class/dmi/id/product_name": "Parallels Virtual Platform\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -548,7 +540,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/sys/class/dmi/id/sys_vendor":   "Xen\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -565,7 +557,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/sys/class/dmi/id/sys_vendor":   "QEMU\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -582,7 +574,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/sys/class/dmi/id/product_name": "OpenStack Nova\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -599,7 +591,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/sys/class/dmi/id/product_name": "OpenStack Compute\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -615,7 +607,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/sys/class/dmi/id/sys_vendor": "Amazon EC2\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -631,7 +623,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/sys/class/dmi/id/sys_vendor": "Veertu, Inc.\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -648,7 +640,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/sys/class/dmi/id/product_name": "VirtualBox\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -665,7 +657,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/sys/class/dmi/id/product_name": "RHEV Hypervisor\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -681,7 +673,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/sys/class/dmi/id/product_name": "BHYVE\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -697,7 +689,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/proc/cpuinfo": "model name : Common 32-bit KVM processor\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -713,7 +705,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/proc/self/cgroup": "0::/docker/47341cd3bba14d17d3d67e6b4bd3b46f\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -729,7 +721,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/proc/self/cgroup": "0::/system.slice/docker-47341cd3bba14d17d3d67e6b4bd3b46f.scope\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -745,7 +737,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/proc/self/cgroup": "0::/docker-ce/docker/b15b851234abcdef\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -759,7 +751,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			fs: func() avfs.VFS {
 				return sourcetest.FS(s.T(), map[string]string{})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			prior: collector.PriorResults{
 				"cpu": &cpu.Info{HypervisorVendor: "KVM", VirtualizationType: "full"},
 			},
@@ -779,7 +771,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"sh -c command -v \"$1\" sh lxc-start": "/usr/bin/lxc-start\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -799,7 +791,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"sh -c command -v \"$1\" sh lxc-start": "/usr/bin/lxc-start\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -819,7 +811,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"sh -c command -v \"$1\" sh lxc-start": "/usr/bin/lxc-start\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -839,7 +831,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"sh -c command -v \"$1\" sh lxc-start": "/usr/bin/lxc-start\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -854,7 +846,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			fs: func() avfs.VFS {
 				return sourcetest.FS(s.T(), map[string]string{"/proc/bc/0": "", "/proc/vz": ""})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -868,7 +860,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			fs: func() avfs.VFS {
 				return sourcetest.FS(s.T(), map[string]string{"/proc/vz": ""})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -886,7 +878,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 				blob := "junk\x00HostName\x00\x00HyperV-Host-01\x00\x00HostingSystemEditionId\x00more"
 				return sourcetest.FS(s.T(), map[string]string{"/var/lib/hyperv/.kvp_pool_3": blob})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -904,7 +896,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					map[string]string{"/var/lib/hyperv/.kvp_pool_3": "empty-pool"},
 				)
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -921,7 +913,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/proc/self/status": "Name: bash\ns_context: 0\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -937,7 +929,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/proc/self/status": "Name: bash\nVxID: 42\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -953,7 +945,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/proc/self/cgroup": "12:devices:/docker/abc123\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -969,7 +961,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/proc/self/cgroup": "12:devices:/containerd/xyz\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -985,7 +977,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/proc/self/cgroup": "12:devices:/lxc/c1\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -1001,7 +993,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/proc/self/cgroup": "0::/kubepods.slice/kubepods-burstable.slice/kubepods-burstable-pod1a2b.slice/cri-containerd-0123abcd.scope\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -1018,7 +1010,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/proc/self/cgroup": "0::/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod9f.slice/crio-89abcdef.scope\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -1036,7 +1028,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/proc/self/environ": "PATH=/usr/bin\x00KUBERNETES_SERVICE_HOST=10.96.0.1\x00",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -1054,7 +1046,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/proc/self/environ": "KUBERNETES_SERVICE_HOST=10.96.0.1\x00",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -1071,7 +1063,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/proc/self/environ": "container=lxc-libvirt\x00",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -1087,7 +1079,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/run/.containerenv": "engine=\"podman-5.2.0\"\n",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -1104,7 +1096,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/proc/1/environ": "PATH=/usr/bin\x00container=lxc\x00",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -1120,7 +1112,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/proc/1/environ": "container=systemd-nspawn\x00",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -1136,7 +1128,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					"/proc/1/environ": "container=podman\x00",
 				})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -1150,7 +1142,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			fs: func() avfs.VFS {
 				return sourcetest.FS(s.T(), map[string]string{"/.dockerenv": ""})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -1164,7 +1156,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			fs: func() avfs.VFS {
 				return sourcetest.FS(s.T(), map[string]string{"/.dockerinit": ""})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -1178,7 +1170,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			fs: func() avfs.VFS {
 				return sourcetest.FS(s.T(), map[string]string{"/dev/lxd/sock": ""})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -1192,7 +1184,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			fs: func() avfs.VFS {
 				return sourcetest.FS(s.T(), map[string]string{"/var/lib/lxd/devlxd": ""})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -1209,7 +1201,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					map[string]string{"/var/snap/lxd/common/lxd/devlxd": ""},
 				)
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -1229,7 +1221,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"sh -c command -v \"$1\" sh docker": "/usr/bin/docker\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -1241,12 +1233,12 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: nil Exec, no exec-based detections file-based still work",
+			name:    "linux: no commands, so only the file-based detections run",
 			variant: "linux",
 			fs: func() avfs.VFS {
 				return sourcetest.FS(s.T(), map[string]string{"/.dockerenv": ""})
 			},
-			exec: func(*testing.T) source.Runner { return nil },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -1260,7 +1252,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			fs: func() avfs.VFS {
 				return sourcetest.FS(s.T(), map[string]string{"/proc/xen/other": ""})
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -1275,7 +1267,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"systemd-detect-virt --vm": "\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -1288,7 +1280,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			name:    "darwin: bare metal Mac empty",
 			variant: "darwin",
 			fs:      func() avfs.VFS { return sourcetest.FS(s.T(), nil) },
-			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -1303,7 +1295,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"sh -c command -v \"$1\" sh docker": "/usr/local/bin/docker\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -1319,7 +1311,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"sh -c command -v \"$1\" sh VBoxManage": "/usr/local/bin/VBoxManage\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -1335,7 +1327,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"sh -c command -v \"$1\" sh prlctl": "/usr/local/bin/prlctl\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -1353,7 +1345,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					map[string]string{"/Applications/VMware Fusion.app": ""},
 				)
 			},
-			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Mock(t) },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -1368,7 +1360,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"sysctl -n kern.hv_vmm_present": "1\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -1385,7 +1377,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 				return sourcetest.Commands{Out: map[string]string{
 					"sysctl -n kern.hv_vmm_present":      "1\n",
 					"system_profiler SPHardwareDataType": sysProfilerVMware,
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -1402,7 +1394,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"sysctl -n kern.hv_vmm_present": "0\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -1418,7 +1410,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"ioreg -n pci1ab8,4000": "    | |   \"compatible\" = <\"pci1ab8,4000\">\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -1434,7 +1426,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"system_profiler SPHardwareDataType": sysProfilerVBox,
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -1450,7 +1442,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"system_profiler SPHardwareDataType": sysProfilerVMware,
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -1466,7 +1458,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"system_profiler SPHardwareDataType": sysProfilerAppleVM,
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -1476,7 +1468,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "darwin: nil Exec no exec detections file-based still works",
+			name:    "darwin: no commands, so only the file-based detections run",
 			variant: "darwin",
 			fs: func() avfs.VFS {
 				return sourcetest.FS(
@@ -1484,7 +1476,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					map[string]string{"/Applications/VMware Fusion.app": ""},
 				)
 			},
-			exec: func(*testing.T) source.Runner { return nil },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -1551,14 +1543,18 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c virtualization.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = virtualization.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &virtualization.Linux{FS: tt.fs(), Exec: tt.exec(s.T())}
+				c = virtualization.NewWith(
+					source.Sources{Family: family.Debian, FS: tt.fs(), Exec: tt.exec(s.T())},
+				)
 			case "darwin":
-				c = &virtualization.Darwin{FS: tt.fs(), Exec: tt.exec(s.T())}
+				c = virtualization.NewWith(
+					source.Sources{Family: family.Darwin, FS: tt.fs(), Exec: tt.exec(s.T())},
+				)
 			}
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()

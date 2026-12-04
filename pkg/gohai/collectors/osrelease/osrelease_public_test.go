@@ -22,6 +22,7 @@ package osrelease_test
 
 import (
 	"context"
+	"fmt"
 	"io/fs"
 	"runtime"
 	"testing"
@@ -30,15 +31,11 @@ import (
 	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/osrelease"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-)
-
-var (
-	_ collector.Collector = (*osrelease.Linux)(nil)
-	_ collector.Collector = (*osrelease.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 type OSReleasePublicTestSuite struct {
@@ -54,54 +51,49 @@ func (s *OSReleasePublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(osrelease.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c osrelease.Collector) {
-				_, ok := c.(*osrelease.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*osrelease.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c osrelease.Collector) {
-				_, ok := c.(*osrelease.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*osrelease.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c osrelease.Collector) {
-				_, ok := c.(*osrelease.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*osrelease.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c osrelease.Collector) {
-				_, ok := c.(*osrelease.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*osrelease.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c osrelease.Collector) {
-				_, ok := c.(*osrelease.Linux)
-				s.True(ok)
+			detect: "unknown",
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*osrelease.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c osrelease.Collector) {
+			validateFunc: func(c collector.Collector) {
 				// New picks the variant for the host the test runs on.
-				_, darwin := c.(*osrelease.Darwin)
+				darwin := fmt.Sprintf("%T", c) == "*osrelease.darwin"
 				s.Equal(runtime.GOOS == "darwin", darwin)
 			},
 		},
@@ -312,7 +304,7 @@ VARIANT_ID=workstation
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c osrelease.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "linux":
 				var vfs avfs.VFS
@@ -334,9 +326,21 @@ VARIANT_ID=workstation
 						NoError(f.WriteFile("/etc/os-release", []byte(tt.content), fs.FileMode(0o644)))
 					vfs = f
 				}
-				c = &osrelease.Linux{FS: vfs}
+				c = osrelease.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     vfs,
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			case "darwin":
-				c = osrelease.NewDarwin()
+				c = osrelease.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     sourcetest.FS(s.T(), nil),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			case "host":
 				c = osrelease.NewWith(sourcetest.Host(s.T(), tt.host))
 			}

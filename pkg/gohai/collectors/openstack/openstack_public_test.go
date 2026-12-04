@@ -30,15 +30,14 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/openstack"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 func osPrior() collector.PriorResults {
@@ -90,27 +89,19 @@ func TestOpenStackPublicTestSuite(t *testing.T) {
 }
 
 func (s *OpenStackPublicTestSuite) TestNew() {
-	fs := memfs.New()
 	tests := []struct {
 		name         string
-		c            openstack.Collector
-		validateFunc func(openstack.Collector)
+		c            collector.Collector
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name: "New: its name, category, default and dependencies",
 			c:    openstack.New(),
-			validateFunc: func(c openstack.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.Equal("openstack", c.Name())
 				s.Equal("cloud", string(c.Category()))
 				s.False(c.DefaultEnabled())
 				s.Equal([]string{"dmi"}, c.Dependencies())
-			},
-		},
-		{
-			name: "NewWith: reads the filesystem that it is given",
-			c:    openstack.NewWith(source.Sources{FS: fs, Family: family.Debian}),
-			validateFunc: func(c openstack.Collector) {
-				s.Same(fs, c.(*openstack.Metadata).FS)
 			},
 		},
 	}
@@ -214,7 +205,7 @@ func (s *OpenStackPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:     "a bare Metadata with no FS is provider openstack, not a panic",
+			name:     "no /etc/passwd is provider openstack",
 			tree:     metadataTree,
 			novaBody: novaDoc,
 			noFS:     true,
@@ -560,7 +551,13 @@ func (s *OpenStackPublicTestSuite) TestCollect() {
 				Family: cmp.Or(tt.family, family.Debian),
 			})
 			if tt.noFS {
-				c = &openstack.Metadata{HTTP: sourcetest.Server(srv.URL)}
+				c = openstack.NewWith(
+					source.Sources{
+						HTTP: sourcetest.Server(srv.URL),
+						FS:   sourcetest.FS(s.T(), nil),
+						Exec: sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 
 			prior := tt.prior

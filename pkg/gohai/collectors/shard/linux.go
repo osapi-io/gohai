@@ -23,22 +23,22 @@ package shard
 import (
 	"context"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 )
 
-// Linux computes a shard seed from machinename + DMI serial + DMI uuid.
-type Linux struct {
+// linux computes a shard seed from machinename + DMI serial + DMI uuid.
+type linux struct {
 	base
 }
 
-// NewLinux returns a Linux variant.
-func NewLinux() *Linux {
-	return &Linux{}
+// newLinux returns a Linux variant.
+func newLinux() *linux {
+	return &linux{}
 }
 
 // Collect derives the shard seed from hostname + dmi prior results.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	_ context.Context,
 	prior collector.PriorResults,
 ) (any, error) {

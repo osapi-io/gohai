@@ -198,11 +198,12 @@ of the collectors that finished with that error, so a caller with a deadline
 keeps what it collected.
 
 `Facts.Err(name)` returns the error value of a collector, not only its text. For
-a collector that panicked, it is a `*gohai.PanicError`, whose `Stack` has the
-stack at the panic:
+a collector that panicked, it is a `*collector.PanicError`, whose `Stack` has
+the stack at the panic. For a collector that did not run because a collector
+that it depends on failed, the error wraps `collector.ErrDependencyFailed`:
 
 ```go
-var p *gohai.PanicError
+var p *collector.PanicError
 if errors.As(facts.Err("cpu"), &p) {
 	log.Printf("%s\n%s", p, p.Stack)
 }
@@ -250,7 +251,7 @@ Each example is a standalone Go program that you can read and run.
 | [categories](examples/categories/main.go)                 | Select by category, then remove one                          |
 | [typed-facts](examples/typed-facts/main.go)               | Read results as typed fields, by key path, and as a flat map |
 | [timings](examples/timings/main.go)                       | Show the duration and failure of each collector              |
-| [list-collectors](examples/list-collectors/main.go)       | List the collectors without a collection                     |
+| [extension](examples/extension/main.go)                   | Add a fact of your own program, and read it typed            |
 
 ## 📚 Documentation
 
@@ -262,6 +263,8 @@ Each example is a standalone Go program that you can read and run.
   the comparison with the Ohai sources.
 - [Schemas](schemas/README.md). The JSON Schema, the rules for field names (OCSF
   \> OTel > convention), the OCSF gap analysis, and the canonical cloud overlay.
+- [Extensions](docs/extensions.md). How a program writes a collector of its own,
+  registers it with `gohai.WithExtension`, and reads its fact typed.
 - [Contributing](CONTRIBUTING.md). The prerequisites, the setup, the tests and
   the commit conventions.
 - [Collector methodology](docs/methodology.md). How to select a library, how to

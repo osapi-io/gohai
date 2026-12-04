@@ -24,34 +24,31 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Darwin collects VirtualBox guest additions data on macOS hosts via
+// darwin collects VirtualBox guest additions data on macOS hosts via
 // `VBoxControl guestproperty enumerate`. The command is only available when
 // VirtualBox Guest Additions are installed. If absent, returns nil with no
 // error, because macOS hosts are rarely VirtualBox guests.
-type Darwin struct {
+type darwin struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant wired to the production Executor.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands()}
+// newDarwin returns a Darwin variant wired to the production Executor.
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands()}
 }
 
 // Collect runs `VBoxControl guestproperty enumerate` and parses the output.
 // Returns nil (no error) when not running on a VirtualBox guest.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if d.Exec == nil {
-		return nil, nil
-	}
 	out, err := d.Exec.Execute(ctx, "VBoxControl", "guestproperty", "enumerate")
 	if err != nil {
 		if collector.Absent(err) {

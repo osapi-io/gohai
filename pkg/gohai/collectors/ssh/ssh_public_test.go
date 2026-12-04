@@ -31,6 +31,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -40,19 +41,15 @@ import (
 	"github.com/stretchr/testify/suite"
 	"golang.org/x/crypto/ssh"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	gohaisssh "github.com/osapi-io/gohai/pkg/gohai/collectors/ssh"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 // dsclHomes is the command line that lists the home of each macOS user.
 const dsclHomes = "dscl . -list /Users NFSHomeDirectory"
-
-var (
-	_ collector.Collector = (*gohaisssh.Linux)(nil)
-	_ collector.Collector = (*gohaisssh.Darwin)(nil)
-)
 
 // encodeSSHPublicKey encodes a crypto public key as an OpenSSH
 // authorized_keys line.
@@ -122,52 +119,47 @@ func (s *SSHPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(gohaisssh.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c gohaisssh.Collector) {
-				_, ok := c.(*gohaisssh.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*ssh.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c gohaisssh.Collector) {
-				_, ok := c.(*gohaisssh.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*ssh.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c gohaisssh.Collector) {
-				_, ok := c.(*gohaisssh.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*ssh.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c gohaisssh.Collector) {
-				_, ok := c.(*gohaisssh.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*ssh.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c gohaisssh.Collector) {
-				_, ok := c.(*gohaisssh.Linux)
-				s.True(ok)
+			detect: "unknown",
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*ssh.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c gohaisssh.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -470,7 +462,7 @@ func (s *SSHPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "darwin: nil Exec, so /etc/passwd gives the homes",
+			name:    "darwin: no commands, so /etc/passwd gives the homes",
 			variant: "darwin",
 			nilExec: true,
 			setupFS: func() avfs.VFS {
@@ -1172,22 +1164,26 @@ func (s *SSHPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c gohaisssh.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = gohaisssh.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				var exec source.Runner = tt.commands.Mock(s.T())
+				exec := tt.commands.Runner(s.T())
 				if tt.nilExec {
-					exec = nil
+					exec = sourcetest.Commands{}.Runner(s.T())
 				}
-				c = &gohaisssh.Linux{FS: tt.setupFS(), Exec: exec}
+				c = gohaisssh.NewWith(
+					source.Sources{Family: family.Debian, FS: tt.setupFS(), Exec: exec},
+				)
 			case "darwin":
-				var exec source.Runner = tt.commands.Mock(s.T())
+				exec := tt.commands.Runner(s.T())
 				if tt.nilExec {
-					exec = nil
+					exec = sourcetest.Commands{}.Runner(s.T())
 				}
-				c = &gohaisssh.Darwin{FS: tt.setupFS(), Exec: exec}
+				c = gohaisssh.NewWith(
+					source.Sources{Family: family.Darwin, FS: tt.setupFS(), Exec: exec},
+				)
 			}
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()

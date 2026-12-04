@@ -28,24 +28,24 @@ import (
 	"github.com/avfs/avfs"
 	"github.com/avfs/avfs/vfs/osfs"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux collects SELinux status on Linux hosts. FS provides file
+// linux collects SELinux status on Linux hosts. FS provides file
 // access (production: real OS FS; tests: avfs memfs). Exec runs
 // sestatus (production: real executor; tests: gomock mock).
-type Linux struct {
+type linux struct {
 	base
 
 	FS   avfs.VFS
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant wired to the real OS filesystem and
+// newLinux returns a Linux variant wired to the real OS filesystem and
 // the production Executor.
-func NewLinux() *Linux {
-	return &Linux{
+func newLinux() *linux {
+	return &linux{
 		FS:   osfs.NewWithNoIdm(),
 		Exec: source.Commands(),
 	}
@@ -61,7 +61,7 @@ const enforcePath = "/sys/fs/selinux/enforce"
 // /etc/selinux/config gives the configured mode and the policy, and
 // sestatus, when it is installed, gives the rest. A sestatus that is
 // installed and fails is an error.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
@@ -82,14 +82,12 @@ func (l *Linux) Collect(
 		return nil, fmt.Errorf("read %s: %w", enforcePath, err)
 	}
 
-	if l.Exec != nil {
-		out, err := l.Exec.Execute(ctx, "sestatus")
-		switch {
-		case err == nil:
-			parseSestatus(out, info)
-		case !collector.Absent(err):
-			return info, fmt.Errorf("sestatus: %w", err)
-		}
+	out, err := l.Exec.Execute(ctx, "sestatus")
+	switch {
+	case err == nil:
+		parseSestatus(out, info)
+	case !collector.Absent(err):
+		return info, fmt.Errorf("sestatus: %w", err)
 	}
 
 	return info, nil

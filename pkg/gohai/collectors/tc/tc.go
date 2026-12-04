@@ -29,7 +29,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -66,11 +67,6 @@ type Info struct {
 	Interfaces []Interface `json:"interfaces"`
 }
 
-// Collector is the public interface every tc variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 // base holds fields shared by every OS variant.
 type base struct{}
 
@@ -81,14 +77,14 @@ func (base) Name() string { return "tc" }
 func (base) Category() collector.Category { return collector.CategoryLinux }
 
 // DefaultEnabled returns false, because tc requires iproute2 and is
-// Linux-specific.
+// linux-specific.
 func (base) DefaultEnabled() bool { return false }
 
 // Dependencies returns no dependencies.
 func (base) Dependencies() []string { return nil }
 
 // New returns the tc collector variant for the detected host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -96,12 +92,12 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return collector.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // parseTCOutput parses `tc -s qdisc show` output. Each qdisc stanza

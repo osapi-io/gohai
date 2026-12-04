@@ -23,34 +23,30 @@ package sysconf
 import (
 	"context"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Darwin collects POSIX sysconf values on macOS. macOS fully supports
+// darwin collects POSIX sysconf values on macOS. macOS fully supports
 // the same four SC_* constants as Linux (CLK_TCK, PAGESIZE,
 // NPROCESSORS_CONF, NPROCESSORS_ONLN), so Darwin delegates to the
 // shared collectSysconf helper, which runs getconf through Exec.
-type Darwin struct {
+type darwin struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands()}
+// newDarwin returns a Darwin variant.
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands()}
 }
 
-// Collect returns the POSIX sysconf values on macOS. With no Exec it
-// gives no fact, as every value comes from getconf.
-func (d *Darwin) Collect(
+// Collect returns the POSIX sysconf values on macOS. Every value comes
+// from getconf.
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if d.Exec == nil {
-		return nil, nil
-	}
-
 	return collector.Result(collectSysconf(ctx, d.Exec))
 }

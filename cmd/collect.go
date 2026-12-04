@@ -29,8 +29,10 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/osapi-io/gohai/internal/catalog"
 	"github.com/osapi-io/gohai/internal/cli"
 	"github.com/osapi-io/gohai/pkg/gohai"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
 func newCollectCommand() *cobra.Command {
@@ -42,7 +44,7 @@ func newCollectCommand() *cobra.Command {
 		noDefaults     bool
 		withTimings    bool
 		categories     []string
-		reg            gohai.Registry
+		reg            *catalog.Registry
 	)
 
 	enabled := newFlagSet()
@@ -140,27 +142,13 @@ func (f *flagSet) values() []string {
 }
 
 // registerCollectorFlags adds a --collector.X and a --no-collector.X flag for
-// each collector of the registry, and returns the registry. A registry that
-// cannot be built is nil, and the command's PreRunE returns its error, so
-// RunE does not run.
+// each built-in collector, and returns the registry of the collectors.
 func registerCollectorFlags(
 	cmd *cobra.Command,
 	enabled *flagSet,
 	disabled *flagSet,
-) gohai.Registry {
-	reg, err := newRegistryFn()
-	if err != nil {
-		// The command is built before it runs, so it reports the error
-		// when it runs.
-		cmd.PreRunE = func(
-			_ *cobra.Command,
-			_ []string,
-		) error {
-			return err
-		}
-
-		return nil
-	}
+) *catalog.Registry {
+	reg := catalog.NewRegistry()
 	names := reg.Names()
 	slices.Sort(names)
 	on := make([]bool, len(names))
@@ -198,9 +186,6 @@ func registerCollectorFlags(
 
 	return reg
 }
-
-// newRegistryFn is gohai.NewRegistry, which a test replaces.
-var newRegistryFn = gohai.NewRegistry
 
 func runCollect(
 	ctx context.Context,
@@ -245,7 +230,11 @@ func runCollect(
 	}
 
 	if len(categories) > 0 {
-		opts = append(opts, gohai.WithCategory(categories...))
+		cats := make([]collector.Category, len(categories))
+		for i, c := range categories {
+			cats[i] = collector.Category(c)
+		}
+		opts = append(opts, gohai.WithCategory(cats...))
 	}
 
 	if withTimings {

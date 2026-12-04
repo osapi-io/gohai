@@ -26,36 +26,33 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/pattern"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/pattern"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Darwin collects memory usage on macOS: the total from sysctl
+// darwin collects memory usage on macOS: the total from sysctl
 // hw.memsize, the page counts from vm_stat, and swap from sysctl
 // vm.swapusage. Available and Used follow gopsutil: Available is the
 // free and inactive pages, and Used is Total less Available.
-type Darwin struct {
+type darwin struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant that runs the host's sysctl and
+// newDarwin returns a Darwin variant that runs the host's sysctl and
 // vm_stat.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands()}
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands()}
 }
 
-// Collect returns the memory Info. With no Exec it gives no fact, as
-// every value comes from sysctl and vm_stat.
-func (d *Darwin) Collect(
+// Collect returns the memory Info. Every value comes from sysctl and
+// vm_stat.
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if d.Exec == nil {
-		return nil, nil
-	}
 	out, err := d.Exec.Execute(ctx, "sysctl", "-n", "hw.memsize")
 	if err != nil {
 		return nil, fmt.Errorf("sysctl hw.memsize: %w", err)

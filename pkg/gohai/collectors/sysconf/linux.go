@@ -27,33 +27,28 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux reads the sysconf values with getconf, as Ohai's sysconf plugin
+// linux reads the sysconf values with getconf, as Ohai's sysconf plugin
 // does.
-type Linux struct {
+type linux struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant that runs the host's getconf.
-func NewLinux() *Linux {
-	return &Linux{Exec: source.Commands()}
+// newLinux returns a Linux variant that runs the host's getconf.
+func newLinux() *linux {
+	return &linux{Exec: source.Commands()}
 }
 
-// Collect returns the sysconf Info. With no Exec it gives no fact, as
-// every value comes from getconf.
-func (l *Linux) Collect(
+// Collect returns the sysconf Info. Every value comes from getconf.
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if l.Exec == nil {
-		return nil, nil
-	}
-
 	return collector.Result(collectSysconf(ctx, l.Exec))
 }
 

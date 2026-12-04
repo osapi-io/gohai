@@ -31,11 +31,12 @@ import (
 	"log"
 
 	"github.com/osapi-io/gohai/pkg/gohai"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
 func main() {
 	g, err := gohai.New(
-		gohai.WithCategory("hardware"),
+		gohai.WithCategory(collector.CategoryHardware),
 		gohai.WithDisabled("disk"),
 	)
 	if err != nil {

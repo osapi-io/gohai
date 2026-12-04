@@ -32,16 +32,12 @@ import (
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/vmware"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-	"github.com/osapi-io/gohai/pkg/gohai/source/mocks"
-)
-
-var (
-	_ collector.Collector = (*vmware.Linux)(nil)
-	_ collector.Collector = (*vmware.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 // vmwareToolboxPath is the command name the collector runs, duplicated to
@@ -115,44 +111,40 @@ func (s *VMwarePublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(vmware.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c vmware.Collector) {
-				_, ok := c.(*vmware.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*vmware.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c vmware.Collector) {
-				_, ok := c.(*vmware.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*vmware.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c vmware.Collector) {
-				_, ok := c.(*vmware.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*vmware.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c vmware.Collector) {
-				_, ok := c.(*vmware.Linux)
-				s.True(ok)
+			detect: "unknown",
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*vmware.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c vmware.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -176,8 +168,8 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
 		variant      string
-		setupLinux   func() *vmware.Linux
-		setupDarwin  func() *vmware.Darwin
+		setupLinux   func() collector.Collector
+		setupDarwin  func() collector.Collector
 		host         string // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
@@ -185,7 +177,7 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 		{
 			name:    "linux: vmware SCSI in /proc/scsi/scsi + tools cmd",
 			variant: "linux",
-			setupLinux: func() *vmware.Linux {
+			setupLinux: func() collector.Collector {
 				f := memfs.New()
 				s.Require().NoError(f.MkdirAll("/proc/scsi", 0o755))
 				s.Require().NoError(f.WriteFile(
@@ -195,7 +187,13 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 					),
 					fs.FileMode(0o444),
 				))
-				return &vmware.Linux{FS: f, Exec: toolboxCommands("", "", nil).Mock(s.T())}
+				return vmware.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     f,
+						Exec:   toolboxCommands("", "", nil).Runner(s.T()),
+					},
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -209,16 +207,19 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 		{
 			name:    "linux: vSphere session JSON sets host_type and host_version",
 			variant: "linux",
-			setupLinux: func() *vmware.Linux {
+			setupLinux: func() collector.Collector {
 				f := memfs.New()
 				s.Require().NoError(f.MkdirAll("/proc/scsi", 0o755))
 				s.Require().NoError(f.WriteFile("/proc/scsi/scsi",
 					[]byte("VMware SCSI\n"),
 					fs.FileMode(0o444)))
-				return &vmware.Linux{
-					FS:   f,
-					Exec: toolboxCommands(`{"version":"7.0.3"}`, "", nil).Mock(s.T()),
-				}
+				return vmware.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     f,
+						Exec:   toolboxCommands(`{"version":"7.0.3"}`, "", nil).Runner(s.T()),
+					},
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -231,11 +232,14 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 		{
 			name:    "linux: /proc/scsi/scsi missing but toolbox-cmd responds",
 			variant: "linux",
-			setupLinux: func() *vmware.Linux {
-				return &vmware.Linux{
-					FS:   memfs.New(),
-					Exec: toolboxCommands("", "", nil).Mock(s.T()),
-				}
+			setupLinux: func() collector.Collector {
+				return vmware.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     memfs.New(),
+						Exec:   toolboxCommands("", "", nil).Runner(s.T()),
+					},
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -248,13 +252,19 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 		{
 			name:    "linux: UpdateInfo failed filtered from stat output",
 			variant: "linux",
-			setupLinux: func() *vmware.Linux {
+			setupLinux: func() collector.Collector {
 				c := toolboxCommands("", "", nil)
 				c.Out[vmwareToolboxPath+" stat hosttime"] = "UpdateInfo failed\n"
-				return &vmware.Linux{
-					FS:   sourcetest.FS(s.T(), map[string]string{"/proc/scsi/scsi": "VMware\n"}),
-					Exec: c.Mock(s.T()),
-				}
+				return vmware.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS: sourcetest.FS(
+							s.T(),
+							map[string]string{"/proc/scsi/scsi": "VMware\n"},
+						),
+						Exec: c.Runner(s.T()),
+					},
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -267,11 +277,17 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 		{
 			name:    "linux: invalid vSphere session JSON still sets host_type",
 			variant: "linux",
-			setupLinux: func() *vmware.Linux {
-				return &vmware.Linux{
-					FS:   sourcetest.FS(s.T(), map[string]string{"/proc/scsi/scsi": "VMware\n"}),
-					Exec: toolboxCommands("not-json", "", nil).Mock(s.T()),
-				}
+			setupLinux: func() collector.Collector {
+				return vmware.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS: sourcetest.FS(
+							s.T(),
+							map[string]string{"/proc/scsi/scsi": "VMware\n"},
+						),
+						Exec: toolboxCommands("not-json", "", nil).Runner(s.T()),
+					},
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -284,27 +300,14 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 		{
 			name:    "linux: no VMware signals returns nil",
 			variant: "linux",
-			setupLinux: func() *vmware.Linux {
+			setupLinux: func() collector.Collector {
 				ctrl := gomock.NewController(s.T())
 				m := mocks.NewMockRunner(ctrl)
 				m.EXPECT().Execute(gomock.Any(), vmwareToolboxPath, "-v").
 					Return(nil, fmt.Errorf("exec: %w", exec.ErrNotFound)).AnyTimes()
-				return &vmware.Linux{FS: memfs.New(), Exec: m}
-			},
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				s.Exactly(nil, got)
-			},
-		},
-		{
-			name:    "linux: a VMware controller but no executor, no fact",
-			variant: "linux",
-			setupLinux: func() *vmware.Linux {
-				f := memfs.New()
-				s.Require().NoError(f.MkdirAll("/proc/scsi", 0o755))
-				s.Require().
-					NoError(f.WriteFile("/proc/scsi/scsi", []byte("VMware SCSI\n"), fs.FileMode(0o444)))
-				return &vmware.Linux{FS: f}
+				return vmware.NewWith(
+					source.Sources{Family: family.Debian, FS: memfs.New(), Exec: m},
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -314,10 +317,16 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 		{
 			name:    "linux: /proc/scsi/scsi that cannot be read is an error",
 			variant: "linux",
-			setupLinux: func() *vmware.Linux {
+			setupLinux: func() collector.Collector {
 				f := memfs.New()
 				s.Require().NoError(f.MkdirAll("/proc/scsi/scsi", 0o755))
-				return &vmware.Linux{FS: f, Exec: toolboxCommands("", "", nil).Mock(s.T())}
+				return vmware.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     f,
+						Exec:   toolboxCommands("", "", nil).Runner(s.T()),
+					},
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.Exactly(nil, got)
@@ -327,12 +336,14 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 		{
 			name:    "linux: vmware-toolbox-cmd -v exits with an error, no fact",
 			variant: "linux",
-			setupLinux: func() *vmware.Linux {
+			setupLinux: func() collector.Collector {
 				ctrl := gomock.NewController(s.T())
 				m := mocks.NewMockRunner(ctrl)
 				m.EXPECT().Execute(gomock.Any(), vmwareToolboxPath, "-v").
 					Return(nil, exitStatusError(1)).AnyTimes()
-				return &vmware.Linux{FS: memfs.New(), Exec: m}
+				return vmware.NewWith(
+					source.Sources{Family: family.Debian, FS: memfs.New(), Exec: m},
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -342,12 +353,14 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 		{
 			name:    "linux: vmware-toolbox-cmd -v that does not finish is an error",
 			variant: "linux",
-			setupLinux: func() *vmware.Linux {
+			setupLinux: func() collector.Collector {
 				ctrl := gomock.NewController(s.T())
 				m := mocks.NewMockRunner(ctrl)
 				m.EXPECT().Execute(gomock.Any(), vmwareToolboxPath, "-v").
 					Return(nil, context.DeadlineExceeded).AnyTimes()
-				return &vmware.Linux{FS: memfs.New(), Exec: m}
+				return vmware.NewWith(
+					source.Sources{Family: family.Debian, FS: memfs.New(), Exec: m},
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.Exactly(nil, got)
@@ -357,19 +370,18 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 		{
 			name:    "linux: a raw session query that does not finish keeps the stats, with the error",
 			variant: "linux",
-			setupLinux: func() *vmware.Linux {
+			setupLinux: func() collector.Collector {
 				f := memfs.New()
 				s.Require().NoError(f.MkdirAll("/proc/scsi", 0o755))
 				s.Require().
 					NoError(f.WriteFile("/proc/scsi/scsi", []byte("VMware SCSI\n"), fs.FileMode(0o444)))
-				return &vmware.Linux{
-					FS: f,
-					Exec: toolboxCommands(
+				return vmware.NewWith(
+					source.Sources{Family: family.Debian, FS: f, Exec: toolboxCommands(
 						`{"version":"7.0.3"}`,
 						"stat raw json session",
 						context.DeadlineExceeded,
-					).Mock(s.T()),
-				}
+					).Runner(s.T())},
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.EqualError(
@@ -386,19 +398,18 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 		{
 			name:    "linux: a raw session query that exits with an error is a desktop guest",
 			variant: "linux",
-			setupLinux: func() *vmware.Linux {
+			setupLinux: func() collector.Collector {
 				f := memfs.New()
 				s.Require().NoError(f.MkdirAll("/proc/scsi", 0o755))
 				s.Require().
 					NoError(f.WriteFile("/proc/scsi/scsi", []byte("VMware SCSI\n"), fs.FileMode(0o444)))
-				return &vmware.Linux{
-					FS: f,
-					Exec: toolboxCommands(
+				return vmware.NewWith(
+					source.Sources{Family: family.Debian, FS: f, Exec: toolboxCommands(
 						`{"version":"7.0.3"}`,
 						"stat raw json session",
 						exitStatusError(1),
-					).Mock(s.T()),
-				}
+					).Runner(s.T())},
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -412,19 +423,18 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 		{
 			name:    "linux: a killed raw session query keeps the stats, not a desktop guest",
 			variant: "linux",
-			setupLinux: func() *vmware.Linux {
+			setupLinux: func() collector.Collector {
 				f := memfs.New()
 				s.Require().NoError(f.MkdirAll("/proc/scsi", 0o755))
 				s.Require().
 					NoError(f.WriteFile("/proc/scsi/scsi", []byte("VMware SCSI\n"), fs.FileMode(0o444)))
-				return &vmware.Linux{
-					FS: f,
-					Exec: toolboxCommands(
+				return vmware.NewWith(
+					source.Sources{Family: family.Debian, FS: f, Exec: toolboxCommands(
 						`{"version":"7.0.3"}`,
 						"stat raw json session",
 						errKilled,
-					).Mock(s.T()),
-				}
+					).Runner(s.T())},
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.ErrorIs(err, errKilled)
@@ -438,12 +448,14 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 		{
 			name:    "linux: a -v that its timeout killed is an error, not a host with no tools",
 			variant: "linux",
-			setupLinux: func() *vmware.Linux {
+			setupLinux: func() collector.Collector {
 				ctrl := gomock.NewController(s.T())
 				m := mocks.NewMockRunner(ctrl)
 				m.EXPECT().Execute(gomock.Any(), vmwareToolboxPath, "-v").
 					Return(nil, errKilled).AnyTimes()
-				return &vmware.Linux{FS: memfs.New(), Exec: m}
+				return vmware.NewWith(
+					source.Sources{Family: family.Debian, FS: memfs.New(), Exec: m},
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.Exactly(nil, got)
@@ -453,19 +465,18 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 		{
 			name:    "linux: a stat that does not finish keeps the earlier stats",
 			variant: "linux",
-			setupLinux: func() *vmware.Linux {
+			setupLinux: func() collector.Collector {
 				f := memfs.New()
 				s.Require().NoError(f.MkdirAll("/proc/scsi", 0o755))
 				s.Require().
 					NoError(f.WriteFile("/proc/scsi/scsi", []byte("VMware SCSI\n"), fs.FileMode(0o444)))
-				return &vmware.Linux{
-					FS: f,
-					Exec: toolboxCommands(
+				return vmware.NewWith(
+					source.Sources{Family: family.Debian, FS: f, Exec: toolboxCommands(
 						`{"version":"7.0.3"}`,
 						"stat speed",
 						errors.New("signal: killed"),
-					).Mock(s.T()),
-				}
+					).Runner(s.T())},
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.EqualError(err, "vmware-toolbox-cmd stat speed: signal: killed")
@@ -478,10 +489,12 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: nil Exec and no /proc/scsi/scsi returns nil",
+			name:    "linux: no commands and no /proc/scsi/scsi returns nil",
 			variant: "linux",
-			setupLinux: func() *vmware.Linux {
-				return &vmware.Linux{FS: memfs.New(), Exec: nil}
+			setupLinux: func() collector.Collector {
+				return vmware.NewWith(
+					source.Sources{Family: family.Debian, FS: memfs.New(), Exec: nil},
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -492,8 +505,14 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 		{
 			name:    "darwin: toolbox-cmd present returns Info",
 			variant: "darwin",
-			setupDarwin: func() *vmware.Darwin {
-				return &vmware.Darwin{Exec: toolboxCommands("", "", nil).Mock(s.T())}
+			setupDarwin: func() collector.Collector {
+				return vmware.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   toolboxCommands("", "", nil).Runner(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -506,12 +525,16 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 		{
 			name:    "darwin: stat command error leaves field empty",
 			variant: "darwin",
-			setupDarwin: func() *vmware.Darwin {
+			setupDarwin: func() collector.Collector {
 				// speed exits with an error, as a stat the guest does not
 				// offer does, so its field is empty.
-				return &vmware.Darwin{
-					Exec: toolboxCommands("", "stat speed", exitStatusError(1)).Mock(s.T()),
-				}
+				return vmware.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   toolboxCommands("", "stat speed", exitStatusError(1)).Runner(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -525,12 +548,14 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 		{
 			name:    "darwin: toolbox-cmd absent returns nil",
 			variant: "darwin",
-			setupDarwin: func() *vmware.Darwin {
+			setupDarwin: func() collector.Collector {
 				ctrl := gomock.NewController(s.T())
 				m := mocks.NewMockRunner(ctrl)
 				m.EXPECT().Execute(gomock.Any(), vmwareToolboxPath, "-v").
 					Return(nil, fmt.Errorf("exec: %w", exec.ErrNotFound)).AnyTimes()
-				return &vmware.Darwin{Exec: m}
+				return vmware.NewWith(
+					source.Sources{Family: family.Darwin, Exec: m, FS: sourcetest.FS(s.T(), nil)},
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -540,12 +565,14 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 		{
 			name:    "darwin: when toolbox-cmd prints nothing returns nil",
 			variant: "darwin",
-			setupDarwin: func() *vmware.Darwin {
+			setupDarwin: func() collector.Collector {
 				ctrl := gomock.NewController(s.T())
 				m := mocks.NewMockRunner(ctrl)
 				m.EXPECT().Execute(gomock.Any(), vmwareToolboxPath, "-v").
 					Return([]byte{}, nil).AnyTimes()
-				return &vmware.Darwin{Exec: m}
+				return vmware.NewWith(
+					source.Sources{Family: family.Darwin, Exec: m, FS: sourcetest.FS(s.T(), nil)},
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -555,12 +582,14 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 		{
 			name:    "darwin: vmware-toolbox-cmd -v that does not finish is an error",
 			variant: "darwin",
-			setupDarwin: func() *vmware.Darwin {
+			setupDarwin: func() collector.Collector {
 				ctrl := gomock.NewController(s.T())
 				m := mocks.NewMockRunner(ctrl)
 				m.EXPECT().Execute(gomock.Any(), vmwareToolboxPath, "-v").
 					Return(nil, context.DeadlineExceeded).AnyTimes()
-				return &vmware.Darwin{Exec: m}
+				return vmware.NewWith(
+					source.Sources{Family: family.Darwin, Exec: m, FS: sourcetest.FS(s.T(), nil)},
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.Exactly(nil, got)
@@ -570,14 +599,12 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 		{
 			name:    "darwin: a stat that does not finish keeps the version",
 			variant: "darwin",
-			setupDarwin: func() *vmware.Darwin {
-				return &vmware.Darwin{
-					Exec: toolboxCommands(
-						`{"version":"7.0.3"}`,
-						"stat hosttime",
-						context.DeadlineExceeded,
-					).Mock(s.T()),
-				}
+			setupDarwin: func() collector.Collector {
+				return vmware.NewWith(source.Sources{Family: family.Darwin, Exec: toolboxCommands(
+					`{"version":"7.0.3"}`,
+					"stat hosttime",
+					context.DeadlineExceeded,
+				).Runner(s.T()), FS: sourcetest.FS(s.T(), nil)})
 			},
 			validateFunc: func(got any, err error) {
 				s.EqualError(err, "vmware-toolbox-cmd stat hosttime: context deadline exceeded")
@@ -589,10 +616,12 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "darwin: nil Exec returns nil",
+			name:    "darwin: no commands returns nil",
 			variant: "darwin",
-			setupDarwin: func() *vmware.Darwin {
-				return &vmware.Darwin{Exec: nil}
+			setupDarwin: func() collector.Collector {
+				return vmware.NewWith(
+					source.Sources{Family: family.Darwin, Exec: nil, FS: sourcetest.FS(s.T(), nil)},
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -620,7 +649,7 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c vmware.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = vmware.NewWith(sourcetest.Host(s.T(), tt.host))

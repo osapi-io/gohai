@@ -31,7 +31,8 @@ import (
 	"encoding/pem"
 	"time"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -70,11 +71,6 @@ type Info struct {
 	Certificates []Certificate `json:"certificates"`
 }
 
-// Collector is the public interface every variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 // base holds the fields every OS variant has in common.
 type base struct{}
 
@@ -92,7 +88,7 @@ func (base) DefaultEnabled() bool { return false }
 func (base) Dependencies() []string { return nil }
 
 // New returns the variant for the host's OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -100,14 +96,14 @@ func New() Collector {
 // src. A Linux host's family decides where its CAs are.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
-	l := NewLinux()
+	l := newLinux()
 	l.Layout = LayoutFor(collector.Family(src))
 
-	return collector.Wire(l, src)
+	return wire.Wire(l, src)
 }
 
 // certs are the certificates of the PEM blocks in data. A block that is

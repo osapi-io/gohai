@@ -30,7 +30,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -43,11 +44,6 @@ type Info struct {
 	Node   *string `json:"node,omitempty"`
 	Java   *string `json:"java,omitempty"`
 	Perl   *string `json:"perl,omitempty"`
-}
-
-// Collector is the public interface every languages variant satisfies.
-type Collector interface {
-	collector.Collector
 }
 
 // base holds fields shared by every OS variant.
@@ -66,7 +62,7 @@ func (base) DefaultEnabled() bool { return false }
 func (base) Dependencies() []string { return nil }
 
 // New returns the languages collector variant for the detected host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -74,12 +70,12 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return collector.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // collectLanguages probes each well-known language runtime and returns
@@ -92,9 +88,6 @@ func collectLanguages(
 	skip func(cmd string) bool,
 ) (*Info, error) {
 	info := &Info{}
-	if exec == nil {
-		return info, nil
-	}
 	var errs []error
 	// run executes one probe. It returns the output, or nil for an absent
 	// runtime, and records any other failure.

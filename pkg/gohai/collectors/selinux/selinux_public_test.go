@@ -33,16 +33,12 @@ import (
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/selinux"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-	"github.com/osapi-io/gohai/pkg/gohai/source/mocks"
-)
-
-var (
-	_ collector.Collector = (*selinux.Linux)(nil)
-	_ collector.Collector = (*selinux.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 // sestatusEnforcing is a minimal sestatus output for an enforcing host.
@@ -84,52 +80,47 @@ func (s *SelinuxPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(selinux.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c selinux.Collector) {
-				_, ok := c.(*selinux.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*selinux.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c selinux.Collector) {
-				_, ok := c.(*selinux.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*selinux.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c selinux.Collector) {
-				_, ok := c.(*selinux.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*selinux.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c selinux.Collector) {
-				_, ok := c.(*selinux.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*selinux.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c selinux.Collector) {
-				_, ok := c.(*selinux.Linux)
-				s.True(ok)
+			detect: "unknown",
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*selinux.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c selinux.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -374,7 +365,7 @@ func (s *SelinuxPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: with a nil executor only the config is read",
+			name:    "linux: with no commands only the config is read",
 			variant: "linux",
 			setupFS: func() avfs.VFS {
 				return sourcetest.FS(s.T(), map[string]string{
@@ -592,18 +583,28 @@ func (s *SelinuxPublicTestSuite) TestCollect() {
 		s.Run(tt.name, func() {
 			ctrl := gomock.NewController(s.T())
 
-			var c selinux.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = selinux.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				l := &selinux.Linux{FS: tt.setupFS()}
-				if tt.setupExec != nil {
-					l.Exec = tt.setupExec(ctrl)
+				src := source.Sources{
+					Family: family.Debian,
+					FS:     tt.setupFS(),
+					Exec:   sourcetest.Commands{}.Runner(s.T()),
 				}
-				c = l
+				if tt.setupExec != nil {
+					src.Exec = tt.setupExec(ctrl)
+				}
+				c = selinux.NewWith(src)
 			case "darwin":
-				c = &selinux.Darwin{}
+				c = selinux.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     sourcetest.FS(s.T(), nil),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 
 			got, err := c.Collect(context.Background(), nil)

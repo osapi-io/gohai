@@ -24,34 +24,31 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux collects traffic-control qdisc configuration on Linux hosts by
+// linux collects traffic-control qdisc configuration on Linux hosts by
 // running `tc -s qdisc show`. A host with no tc, such as one without
 // iproute2's tc package, gives no fact, so its status is absent.
-type Linux struct {
+type linux struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant wired to the production Executor.
-func NewLinux() *Linux {
-	return &Linux{Exec: source.Commands()}
+// newLinux returns a Linux variant wired to the production Executor.
+func newLinux() *linux {
+	return &linux{Exec: source.Commands()}
 }
 
-// Collect runs `tc -s qdisc show` and parses the output. With no Exec, or
-// a host with no tc, it gives no fact. A failed run is an error. A tc
+// Collect runs `tc -s qdisc show` and parses the output. A host with no
+// tc gives no fact. A failed run is an error. A tc
 // that prints no qdiscs gives an empty list.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if l.Exec == nil {
-		return nil, nil
-	}
 	out, err := l.Exec.Execute(ctx, "tc", "-s", "qdisc", "show")
 	if err != nil {
 		if collector.Absent(err) {

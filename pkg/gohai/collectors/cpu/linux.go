@@ -30,11 +30,11 @@ import (
 	"github.com/avfs/avfs"
 	"github.com/avfs/avfs/vfs/osfs"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux collects CPU facts on Linux. /proc/cpuinfo, read through FS, is
+// linux collects CPU facts on Linux. /proc/cpuinfo, read through FS, is
 // the primary source, with the count from /proc/stat when it has no
 // processor blocks. Two extensions go on top:
 //
@@ -43,18 +43,18 @@ import (
 //   - NUMA topology, per-level cache sizes, and (on s390x / ppc64le)
 //     authoritative core/socket/thread counts via `lscpu` (run through
 //     Exec, a source.Runner, so tests can mock the command).
-type Linux struct {
+type linux struct {
 	base
 
 	FS   avfs.VFS
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant wired to production dependencies:
+// newLinux returns a Linux variant wired to production dependencies:
 // the real OS filesystem for sysfs, and a real `os/exec` wrapper for
 // `lscpu`.
-func NewLinux() *Linux {
-	return &Linux{
+func newLinux() *linux {
+	return &linux{
 		FS:   osfs.NewWithNoIdm(),
 		Exec: source.Commands(),
 	}
@@ -62,7 +62,7 @@ func NewLinux() *Linux {
 
 // Collect returns the CPU Info with Linux-specific extensions merged
 // on top of /proc/cpuinfo.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
@@ -92,9 +92,6 @@ func (l *Linux) Collect(
 	}
 	if vulns != nil {
 		info.Vulnerabilities = vulns
-	}
-	if l.Exec == nil {
-		return info, errors.Join(errs...)
 	}
 	out, err := l.Exec.Execute(ctx, "lscpu")
 	switch {

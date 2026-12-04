@@ -23,27 +23,27 @@ package zpools
 import (
 	"context"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Darwin collects ZFS pool status on macOS by running `zpool list`.
+// darwin collects ZFS pool status on macOS by running `zpool list`.
 // OpenZFS is available on macOS via MacPorts or Homebrew, so we run
 // zpool the same as on Linux. When zpool is absent, an empty list is
 // returned without error.
-type Darwin struct {
+type darwin struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant wired to the host's commands.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands()}
+// newDarwin returns a Darwin variant wired to the host's commands.
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands()}
 }
 
 // Collect runs `zpool list` and returns the parsed pool list.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

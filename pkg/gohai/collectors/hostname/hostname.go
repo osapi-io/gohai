@@ -36,7 +36,8 @@ import (
 
 	"github.com/avfs/avfs"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -72,11 +73,6 @@ type Info struct {
 	Domain      string `json:"domain,omitempty"`       // domain portion (e.g., "example.com")
 }
 
-// Collector is the public interface every hostname variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 type base struct{}
 
 func (base) Name() string                 { return "hostname" }
@@ -85,7 +81,7 @@ func (base) DefaultEnabled() bool         { return true }
 func (base) Dependencies() []string       { return nil }
 
 // New returns the hostname variant for the host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -93,12 +89,12 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return collector.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // collectWithExec is the shared Collect body. Linux and Darwin run
@@ -114,21 +110,19 @@ func collectWithExec(
 	short, shortOK := "", false
 	machine, machineOK := "", false
 
-	if exec != nil {
-		out, err := runHostname(ctx, exec, "-s")
-		if err != nil {
-			return nil, err
-		}
-		if trimmed := strings.TrimSpace(string(out)); trimmed != "" {
-			short, shortOK = trimmed, true
-		}
-		out, err = runHostname(ctx, exec)
-		if err != nil {
-			return nil, err
-		}
-		if trimmed := strings.TrimSpace(string(out)); trimmed != "" {
-			machine, machineOK = trimmed, true
-		}
+	out, err := runHostname(ctx, exec, "-s")
+	if err != nil {
+		return nil, err
+	}
+	if trimmed := strings.TrimSpace(string(out)); trimmed != "" {
+		short, shortOK = trimmed, true
+	}
+	out, err = runHostname(ctx, exec)
+	if err != nil {
+		return nil, err
+	}
+	if trimmed := strings.TrimSpace(string(out)); trimmed != "" {
+		machine, machineOK = trimmed, true
 	}
 
 	if !shortOK {

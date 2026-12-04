@@ -25,37 +25,33 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Darwin collects kernel identity on macOS: kern.ostype, kern.osrelease,
+// darwin collects kernel identity on macOS: kern.ostype, kern.osrelease,
 // kern.version and hw.machine through `sysctl -n`, the values that uname(3)
 // reports. It also runs `sysctl -n sysctl.proc_translated` for Rosetta
 // 2 detection (issue #31): a "1" with uname reporting `x86_64` means the
 // process runs translated on Apple Silicon, so Machine is set to `arm64`
 // (the real hardware) and RosettaTranslated is set.
 // Module/kext enumeration now lives in the kernel_modules collector.
-type Darwin struct {
+type darwin struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant wired to the production Executor.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands()}
+// newDarwin returns a Darwin variant wired to the production Executor.
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands()}
 }
 
-// Collect returns kernel Info. With no Exec it gives no fact, as every
-// value comes from sysctl.
-func (d *Darwin) Collect(
+// Collect returns kernel Info. Every value comes from sysctl.
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if d.Exec == nil {
-		return nil, nil
-	}
 	// The four values of uname(3), one to a line, in the order asked.
 	out, err := d.Exec.Execute(ctx, "sysctl", "-n",
 		"kern.ostype", "kern.osrelease", "kern.version", "hw.machine")

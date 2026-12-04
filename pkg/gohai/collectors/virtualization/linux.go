@@ -28,30 +28,30 @@ import (
 	"github.com/avfs/avfs"
 	"github.com/avfs/avfs/vfs/osfs"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/pattern"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/cpu"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/pattern"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux runs the full Ohai-parity detection cascade on Linux. Every
+// linux runs the full Ohai-parity detection cascade on Linux. Every
 // positive hit contributes to Info.Systems. Info.System and Info.Role
 // are the last positive hit, the primary layer of the host.
-type Linux struct {
+type linux struct {
 	base
 
 	FS   avfs.VFS
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant wired to the real OS filesystem and
+// newLinux returns a Linux variant wired to the real OS filesystem and
 // the production Executor.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
 }
 
 // Collect runs the cascade and returns Info.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	prior collector.PriorResults,
 ) (any, error) {
@@ -208,9 +208,6 @@ func detectViaSystemd(
 	exec source.Runner,
 	info *Info,
 ) {
-	if exec == nil {
-		return
-	}
 	for _, mode := range []string{"--vm", "--container"} {
 		out, err := exec.Execute(ctx, "systemd-detect-virt", mode)
 		if err != nil {
@@ -476,9 +473,6 @@ func execBinaryOnPath(
 	exec source.Runner,
 	name string,
 ) bool {
-	if exec == nil {
-		return false
-	}
 	_, err := exec.Execute(ctx, "sh", "-c", pathProbe, "sh", name)
 	return err == nil
 }

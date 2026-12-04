@@ -23,21 +23,18 @@ package uptime_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
 	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/uptime"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-)
-
-var (
-	_ collector.Collector = (*uptime.Linux)(nil)
-	_ collector.Collector = (*uptime.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 type UptimePublicTestSuite struct {
@@ -53,52 +50,47 @@ func (s *UptimePublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(uptime.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c uptime.Collector) {
-				_, ok := c.(*uptime.Darwin)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*uptime.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c uptime.Collector) {
-				_, ok := c.(*uptime.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*uptime.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c uptime.Collector) {
-				_, ok := c.(*uptime.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*uptime.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c uptime.Collector) {
-				_, ok := c.(*uptime.Linux)
-				s.True(ok)
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*uptime.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c uptime.Collector) {
-				_, ok := c.(*uptime.Linux)
-				s.True(ok)
+			detect: "unknown",
+			validateFunc: func(c collector.Collector) {
+				s.Equal("*uptime.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c uptime.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -126,7 +118,6 @@ func (s *UptimePublicTestSuite) TestCollect() {
 		files        map[string]string
 		failRead     []string
 		runner       sourcetest.Commands
-		nilExec      bool
 		now          func() time.Time // the clock of a host row
 		host         string           // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
@@ -299,14 +290,6 @@ func (s *UptimePublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name: "darwin: no Exec gives no fact", variant: "darwin",
-			nilExec: true,
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				s.Exactly(nil, got)
-			},
-		},
-		{
 			name: "darwin: no seconds", variant: "darwin",
 			runner: sourcetest.Commands{Out: map[string]string{"sysctl -n kern.boottime": "nope"}},
 			validateFunc: func(got any, err error) {
@@ -378,7 +361,7 @@ func (s *UptimePublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c uptime.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				src := sourcetest.Host(s.T(), tt.host)
@@ -386,13 +369,22 @@ func (s *UptimePublicTestSuite) TestCollect() {
 				c = uptime.NewWith(src)
 			case "linux":
 				f := sourcetest.FS(s.T(), tt.files)
-				c = &uptime.Linux{FS: sourcetest.FailRead(s.T(), f, tt.failRead...)}
+				c = uptime.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     sourcetest.FailRead(s.T(), f, tt.failRead...),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			case "darwin":
-				d := &uptime.Darwin{Exec: tt.runner.Mock(s.T()), Now: now}
-				if tt.nilExec {
-					d.Exec = nil
-				}
-				c = d
+				c = uptime.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   tt.runner.Runner(s.T()),
+						Now:    now,
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

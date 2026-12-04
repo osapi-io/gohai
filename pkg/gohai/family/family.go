@@ -21,7 +21,8 @@
 // Package family names a host's platform and its platform family, as Chef's
 // Ohai does: the platform is the ID of /etc/os-release with a few IDs
 // remapped, and the family follows from the platform. Collectors pick their
-// variant from Detect, and the platform collector reports Platform and Of.
+// variant from collector.Family, which is the family of their sources, or
+// Detect on the real host. The platform collector reports Platform and Of.
 // osapi names its behaviors' platforms with the same families.
 //
 // One difference from Ohai is on purpose: on macOS the platform and the

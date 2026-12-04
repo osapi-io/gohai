@@ -26,6 +26,7 @@ import (
 	"io"
 	"slices"
 
+	"github.com/osapi-io/gohai/internal/catalog"
 	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/ocsf"
 )
@@ -124,7 +125,7 @@ func WriteOCSF(
 // WriteCollectorList writes the collectors of reg grouped by category.
 func WriteCollectorList(
 	out io.Writer,
-	reg gohai.Registry,
+	reg *catalog.Registry,
 ) error {
 	byCat := map[string][]string{}
 

@@ -27,29 +27,29 @@ import (
 	"github.com/avfs/avfs"
 	"github.com/avfs/avfs/vfs/osfs"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// Linux collects IPC kernel parameters from /proc/sys/kernel/. FS is
+// linux collects IPC kernel parameters from /proc/sys/kernel/. FS is
 // the virtual filesystem the collector reads from. Production uses the
 // real OS FS via avfs/osfs; tests inject an avfs memfs with canned
 // content.
-type Linux struct {
+type linux struct {
 	base
 
 	FS avfs.VFS
 }
 
-// NewLinux returns a Linux variant wired to the real OS filesystem.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm()}
+// newLinux returns a Linux variant wired to the real OS filesystem.
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm()}
 }
 
 // Collect reads the IPC sysctl files under /proc/sys/kernel and returns
 // an Info struct. Missing files yield empty strings for their fields,
 // not an error, since not all kernels expose all parameters. A file that
 // is there and can't be read is an error.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
