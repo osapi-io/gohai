@@ -51,8 +51,8 @@ func Execute(
 	cmd.SetIn(in)
 	cmd.SetOut(out)
 	cmd.SetErr(errOut)
-	if err := cmd.ExecuteContext(ctx); err != nil {
-		_, _ = fmt.Fprintf(errOut, "error: %v\n", err)
+	if c, err := cmd.ExecuteContextC(ctx); err != nil {
+		cli.PrintError(errOut, c, err)
 
 		return 1
 	}
@@ -74,6 +74,7 @@ func newRootCommand() *cobra.Command {
 		},
 	}
 
+	cli.ApplyHelp(cmd)
 	defaultHelp := cmd.HelpFunc()
 	cmd.SetHelpFunc(func(
 		c *cobra.Command,

@@ -32,6 +32,7 @@ import (
 const (
 	ansiReset = "\033[0m"
 	ansiFaint = "\033[0;2m"
+	ansiBold  = "\033[1m"
 )
 
 // rgb returns a 24-bit truecolor foreground escape.
@@ -126,6 +127,24 @@ func Accent(
 	s string,
 ) string {
 	return colorize(w, active.Accent, s)
+}
+
+// Heading returns s, the title of a section such as "Usage:", in bold and
+// the brand accent color. Each heading has the same color.
+func Heading(
+	w io.Writer,
+	s string,
+) string {
+	return colorize(w, ansiBold+active.Accent, s)
+}
+
+// Name returns s, a name that a reader scans for, such as a command or a
+// flag, in bold and the terminal's own color.
+func Name(
+	w io.Writer,
+	s string,
+) string {
+	return colorize(w, ansiBold, s)
 }
 
 // OK returns s in the success color.

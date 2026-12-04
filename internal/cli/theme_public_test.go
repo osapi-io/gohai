@@ -113,6 +113,78 @@ func (s *ThemePublicTestSuite) TestAccent() {
 	}
 }
 
+func (s *ThemePublicTestSuite) TestHeading() {
+	tests := []struct {
+		name         string
+		w            io.Writer
+		validateFunc func(string)
+	}{
+		{
+			name: "a writer with color on gets bold in the lavender accent",
+			w:    cli.Colored(&bytes.Buffer{}, true),
+			validateFunc: func(got string) {
+				s.Equal("\033[1m\033[38;2;180;167;214mhello"+reset, got)
+			},
+		},
+		{
+			name: "a writer with color off gets plain text",
+			w:    cli.Colored(&bytes.Buffer{}, false),
+			validateFunc: func(got string) {
+				s.Equal("hello", got)
+			},
+		},
+		{
+			name: "a writer that Colored did not make gets plain text",
+			w:    &bytes.Buffer{},
+			validateFunc: func(got string) {
+				s.Equal("hello", got)
+			},
+		},
+	}
+
+	for _, tc := range tests {
+		s.Run(tc.name, func() {
+			tc.validateFunc(cli.Heading(tc.w, "hello"))
+		})
+	}
+}
+
+func (s *ThemePublicTestSuite) TestName() {
+	tests := []struct {
+		name         string
+		w            io.Writer
+		validateFunc func(string)
+	}{
+		{
+			name: "a writer with color on gets bold",
+			w:    cli.Colored(&bytes.Buffer{}, true),
+			validateFunc: func(got string) {
+				s.Equal("\033[1mhello"+reset, got)
+			},
+		},
+		{
+			name: "a writer with color off gets plain text",
+			w:    cli.Colored(&bytes.Buffer{}, false),
+			validateFunc: func(got string) {
+				s.Equal("hello", got)
+			},
+		},
+		{
+			name: "a writer that Colored did not make gets plain text",
+			w:    &bytes.Buffer{},
+			validateFunc: func(got string) {
+				s.Equal("hello", got)
+			},
+		},
+	}
+
+	for _, tc := range tests {
+		s.Run(tc.name, func() {
+			tc.validateFunc(cli.Name(tc.w, "hello"))
+		})
+	}
+}
+
 func (s *ThemePublicTestSuite) TestOK() {
 	tests := []struct {
 		name         string
