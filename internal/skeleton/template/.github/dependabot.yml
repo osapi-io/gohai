@@ -1,0 +1,20 @@
+---
+# Dependabot keeps the pins of this module current: the actions of the CI
+# workflow, and the modules of go.mod, gohai with them. Each update waits a
+# few days after its release, so a bad release has time to be pulled.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: "gomod"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+      semver-major-days: 14

@@ -28,6 +28,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -147,6 +148,7 @@ func (s *SkeletonPublicTestSuite) TestWrite() {
 			validateFunc: func(fs avfs.VFS, files []skeleton.File, err error) {
 				s.Require().NoError(err)
 				s.Equal([]string{
+					"/ext/.github/dependabot.yml seeded created",
 					"/ext/.github/workflows/test.yml seeded created",
 					"/ext/.gitignore seeded created",
 					"/ext/.golangci.yml seeded created",
@@ -517,7 +519,7 @@ func (s *SkeletonPublicTestSuite) TestWrite() {
 			opts: raid,
 			wrap: func(fs avfs.VFS) avfs.VFS { return mkdirFail{VFS: fs} },
 			validateFunc: func(_ avfs.VFS, _ []skeleton.File, err error) {
-				s.ErrorContains(err, "make /ext/.github/workflows: read-only")
+				s.ErrorContains(err, "make /ext/.github: read-only")
 			},
 		},
 		{
@@ -526,7 +528,7 @@ func (s *SkeletonPublicTestSuite) TestWrite() {
 			wrap: func(fs avfs.VFS) avfs.VFS { return writeFail{VFS: fs, name: "/ext/go.mod"} },
 			validateFunc: func(_ avfs.VFS, files []skeleton.File, err error) {
 				s.ErrorContains(err, "write /ext/go.mod: disk full")
-				s.Len(files, 5)
+				s.Len(files, 6)
 			},
 		},
 	}
@@ -669,6 +671,7 @@ func (s *SkeletonPublicTestSuite) TestOwnerOf() {
 		"raid_public_test.go":        skeleton.Author,
 		"README.md":                  skeleton.Seeded,
 		".github/workflows/test.yml": skeleton.Seeded,
+		".github/dependabot.yml":     skeleton.Seeded,
 	} {
 		s.Equal(want, skeleton.OwnerOf(path), path)
 	}
@@ -680,6 +683,50 @@ func (s *SkeletonPublicTestSuite) TestOwnerOf() {
 // module, with no change to it: go vet, go test, go tool gohai, and a gohai
 // binary that gohai xbuild builds with the extension. It needs the go
 // command, which runs this test, so -short skips it.
+// TestTemplatePinsAgree keeps the pins of the template with gohai's own:
+// each action of the CI workflow of the template is the one that gohai's
+// workflows use, and its golangci-lint is the version of gohai's go.mod.
+// Dependabot bumps gohai's pins, and the actions of the template with
+// them. It cannot bump the lint of a go run, so this test fails the bump
+// of golangci-lint until the template has the new version too.
+func (s *SkeletonPublicTestSuite) TestTemplatePinsAgree() {
+	host := osfs.NewWithNoIdm()
+	root, err := filepath.Abs("../..")
+	s.Require().NoError(err)
+	uses := regexp.MustCompile(`uses: ([\w.-]+/[\w.-]+)@(\S+ # \S+)`)
+	gohaiPins := map[string]string{}
+	workflows, err := host.ReadDir(filepath.Join(root, ".github", "workflows"))
+	s.Require().NoError(err)
+	files := make([]string, 0, 1+len(workflows))
+	files = append(files, filepath.Join(root, ".github", "actions", "setup", "action.yml"))
+	for _, w := range workflows {
+		files = append(files, filepath.Join(root, ".github", "workflows", w.Name()))
+	}
+	for _, f := range files {
+		b, err := host.ReadFile(f)
+		s.Require().NoError(err)
+		for _, m := range uses.FindAllStringSubmatch(string(b), -1) {
+			gohaiPins[m[1]] = m[2]
+		}
+	}
+	tmpl, err := fs.ReadFile(skeleton.Template(), ".github/workflows/test.yml")
+	s.Require().NoError(err)
+	pins := uses.FindAllStringSubmatch(string(tmpl), -1)
+	s.Require().NotEmpty(pins)
+	for _, m := range pins {
+		s.Equal(gohaiPins[m[1]], m[2], "the pin of %s in the template", m[1])
+	}
+
+	goMod, err := host.ReadFile(filepath.Join(root, "go.mod"))
+	s.Require().NoError(err)
+	want := regexp.MustCompile(`github\.com/golangci/golangci-lint/v2 (v\S+)`).
+		FindStringSubmatch(string(goMod))
+	s.Require().Len(want, 2)
+	got := regexp.MustCompile(`golangci-lint@(v\S+)`).FindStringSubmatch(string(tmpl))
+	s.Require().Len(got, 2)
+	s.Equal(want[1], got[1], "the golangci-lint of the template")
+}
+
 func (s *SkeletonPublicTestSuite) TestInitBuildsAndTests() {
 	if testing.Short() {
 		s.T().Skip("runs the go command on a new module")
@@ -744,6 +791,22 @@ func (s *SkeletonPublicTestSuite) TestInitBuildsAndTests() {
 	}
 	_, err = goIn(dir, check...)
 	s.Require().NoError(err)
+
+	// Each step of the CI workflow of the module passes as init wrote it:
+	// its test, its lint with the lint config of the template, and its
+	// check of the managed files.
+	workflow, err := host.ReadFile(filepath.Join(dir, ".github", "workflows", "test.yml"))
+	s.Require().NoError(err)
+	steps := regexp.MustCompile(`(?m)^\s+run: (.+)$`).FindAllStringSubmatch(string(workflow), -1)
+	s.Require().NotEmpty(steps)
+	for _, step := range steps {
+		cmd := exec.CommandContext(context.Background(), "sh", "-c", step[1])
+		cmd.Dir = dir
+		out, err := cmd.CombinedOutput()
+		s.T().Log(string(out))
+		s.Require().NoError(err, "the CI step %q", step[1])
+	}
+
 	skill := filepath.Join(dir, ".claude", "skills", "gohai", "SKILL.md")
 	b, err := host.ReadFile(skill)
 	s.Require().NoError(err)
