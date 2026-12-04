@@ -20,8 +20,8 @@
 
 // Package main generates pkg/gohai/builtins.gen.go from the Facts struct in
 // pkg/gohai/facts.go. Each Facts field of a collector's *Info type is one
-// built-in collector. Run via `go generate ./pkg/gohai/gen/...` or
+// built-in collector. Run via `go generate ./pkg/gohai/internal/gen/...` or
 // `just generate`.
 package main
 
-//go:generate go run . -facts ../facts.go -out ../builtins.gen.go
+//go:generate go run . -facts ../../facts.go -out ../../builtins.gen.go

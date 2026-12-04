@@ -165,8 +165,8 @@ your collector's `*Info` and a JSON name equal to `Name()`:
 CPU *cpu.Info `json:"cpu,omitempty"`
 ```
 
-Then run `go generate ./pkg/gohai/gen/...` or `just generate`. The generator in
-`pkg/gohai/gen/` reads the `Facts` struct and writes
+Then run `go generate ./pkg/gohai/internal/gen/...` or `just generate`. The
+generator in `pkg/gohai/internal/gen/` reads the `Facts` struct and writes
 `pkg/gohai/builtins.gen.go`: the `builtinCollectors` list, which calls
 `NewWith(src)` for each collector, and the `set()` switch that puts each result
 into its field. Do not edit `builtins.gen.go` by hand.
