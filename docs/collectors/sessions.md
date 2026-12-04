@@ -113,9 +113,12 @@ On Linux:
    `loginctl --no-pager --no-legend --no-ask-password list-sessions` through the
    shared `source.Runner`. It splits each line that is not empty at the
    whitespace into `session_id uid user [seat]`. A seat of `-`, which loginctl
-   prints for a session with no seat, is empty. It adds the result to
-   `logged_in[]`. Empty output means that there are no active sessions. This is
-   a valid result, and the collector does not try utmp in that case.
+   prints for a session with no seat, is empty. systemd 256 and later also list
+   each user's service manager as a session of the class `manager` or
+   `manager-early`. That session is not a login, so the collector skips it. It
+   adds the result to `logged_in[]`. Empty output means that there are no active
+   sessions. This is a valid result, and the collector does not try utmp in that
+   case.
 2. If `loginctl` is missing or fails, the collector reads `/var/run/utmp`. This
    occurs on a host without systemd or in a minimal container without systemd.
    The file is glibc's `utmp(5)`: 384-byte records in the host's byte order, of

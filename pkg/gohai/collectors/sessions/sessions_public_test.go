@@ -211,6 +211,30 @@ func (s *SessionsPublicTestSuite) TestCollect() {
 			},
 		},
 		{
+			// systemd 256 and later print a class, and list each user's
+			// service manager as a session of the class manager.
+			name:    "linux: a manager-class session is not a login",
+			variant: "linux",
+			exec: func(t *testing.T) source.Runner {
+				return sourcetest.Commands{
+					Out: map[string]string{loginctlLine: "" +
+						"  7 1000 erin  seat0 1201 user          tty2 no -\n" +
+						"  8 1000 erin  -     1206 manager       -    no -\n" +
+						"  9 1001 frank -     1310 manager-early -    no -\n" +
+						" 10 1001 frank -     1311 background    -    no -\n"},
+				}.Mock(
+					t,
+				)
+			},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&sessions.Info{LoggedIn: []sessions.Session{
+					{SessionID: "7", UID: "1000", User: "erin", Seat: "seat0"},
+					{SessionID: "10", UID: "1001", User: "frank"},
+				}}, got)
+			},
+		},
+		{
 			name:    "linux: loginctl missing, falls back to utmp",
 			variant: "linux",
 			exec: func(t *testing.T) source.Runner {
@@ -374,59 +398,63 @@ func (s *SessionsPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			// The capture's own ssh login, as loginctl lists it.
+			// The capture's own ssh login is the one session. On systemd
+			// 256 and later, the user's manager-class session is not one.
 			name:    "ubuntu-24.04: the real loginctl list-sessions",
 			variant: "host",
 			host:    "testdata/ubuntu-24.04",
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
-				s.Contains(got.(*sessions.Info).LoggedIn, sessions.Session{
+				s.Equal(&sessions.Info{LoggedIn: []sessions.Session{{
 					SessionID: "1136",
 					UID:       "1000",
 					User:      "redacted1",
-				})
+				}}}, got)
 			},
 		},
 		{
-			// The capture's own ssh login, as loginctl lists it.
+			// The capture's own ssh login is the one session. On systemd
+			// 256 and later, the user's manager-class session is not one.
 			name:    "debian-13: the real loginctl list-sessions",
 			variant: "host",
 			host:    "testdata/debian-13",
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
-				s.Contains(got.(*sessions.Info).LoggedIn, sessions.Session{
+				s.Equal(&sessions.Info{LoggedIn: []sessions.Session{{
 					SessionID: "100",
 					UID:       "1000",
 					User:      "redacted1",
-				})
+				}}}, got)
 			},
 		},
 		{
-			// The capture's own ssh login, as loginctl lists it.
+			// The capture's own ssh login is the one session. On systemd
+			// 256 and later, the user's manager-class session is not one.
 			name:    "fedora-42: the real loginctl list-sessions",
 			variant: "host",
 			host:    "testdata/fedora-42",
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
-				s.Contains(got.(*sessions.Info).LoggedIn, sessions.Session{
+				s.Equal(&sessions.Info{LoggedIn: []sessions.Session{{
 					SessionID: "128",
 					UID:       "1000",
 					User:      "redacted1",
-				})
+				}}}, got)
 			},
 		},
 		{
-			// The capture's own ssh login, as loginctl lists it.
+			// The capture's own ssh login is the one session. On systemd
+			// 256 and later, the user's manager-class session is not one.
 			name:    "opensuse-leap-16.0: the real loginctl list-sessions",
 			variant: "host",
 			host:    "testdata/opensuse-leap-16.0",
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
-				s.Contains(got.(*sessions.Info).LoggedIn, sessions.Session{
+				s.Equal(&sessions.Info{LoggedIn: []sessions.Session{{
 					SessionID: "109",
 					UID:       "1000",
 					User:      "redacted1",
-				})
+				}}}, got)
 			},
 		},
 	}
