@@ -61,6 +61,18 @@ type raidInfo struct {
 	Disks int `json:"disks"`
 }
 
+// runInfo has a field that JSON cannot hold, so it has no schema.
+type runInfo struct {
+	Run func() `json:"run"`
+}
+
+// arrayInfo has the field types that have no type name.
+type arrayInfo struct {
+	Lines  []string          `json:"lines"`
+	Labels map[string]string `json:"labels"`
+	Raid   *raidInfo         `json:"raid"`
+}
+
 // raid is an extension called name, depending on deps.
 func raid(
 	name string,
@@ -85,6 +97,40 @@ func (s *ExtensiontestPublicTestSuite) TestCheck() {
 		{
 			name: "an extension that keeps each rule passes",
 			exts: []collector.Extension{raid("acme.raid", "dmi")},
+		},
+		{
+			name: "a fact with slice, map and pointer fields builds its schema and passes",
+			exts: []collector.Extension{collector.New(
+				"acme.array",
+				collector.CategoryHardware,
+				func(context.Context, source.Sources, collector.PriorResults) (*arrayInfo, error) {
+					return nil, nil
+				},
+			)},
+		},
+		{
+			name: "a fact with no JSON Schema is an error, not a panic",
+			exts: []collector.Extension{collector.New(
+				"acme.run",
+				collector.CategoryHardware,
+				func(context.Context, source.Sources, collector.PriorResults) (*runInfo, error) {
+					return nil, nil
+				},
+			)},
+			want: []string{
+				`acme.run [schema]: extension "acme.run": the fact extensiontest_test.runInfo ` +
+					"has no JSON Schema: unsupported type func()",
+			},
+		},
+		{
+			name: "a nil extension and a typed nil extension are errors, not panics",
+			exts: []collector.Extension{nil, (*collector.Of[raidInfo])(nil)},
+			want: []string{
+				" [collect]: an extension is nil, not the result of collector.New. " +
+					"Fix: Give collector.New the function that reads the fact.",
+				" [collect]: an extension is nil, not the result of collector.New. " +
+					"Fix: Give collector.New the function that reads the fact.",
+			},
 		},
 		{
 			name: "two extensions that depend on each other pass, when both are given",

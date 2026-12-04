@@ -21,8 +21,10 @@
 package skeleton_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -32,6 +34,7 @@ import (
 	"github.com/avfs/avfs/vfs/osfs"
 	"github.com/stretchr/testify/suite"
 
+	gohaicmd "github.com/osapi-io/gohai/cmd"
 	"github.com/osapi-io/gohai/internal/skeleton"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
@@ -276,4 +279,32 @@ func (s *SkeletonPublicTestSuite) TestWriteBuildsAndTests() {
 		s.T().Log(string(out))
 		s.Require().NoError(err)
 	}
+
+	// Build a gohai binary with the new extension, and run what a person
+	// runs next: the rules, a collect, and the schema of its facts, which
+	// builds the schema of the extension's fact.
+	s.T().Setenv("GODEBUG", "")
+	s.T().Setenv("GOWORK", "off")
+	bin := filepath.Join(s.T().TempDir(), "gohai")
+	var errOut bytes.Buffer
+	code := gohaicmd.Execute(context.Background(), []string{
+		"xbuild",
+		"--with", "github.com/osapi-io/gohai=" + root,
+		"--with", "example.com/acme/gohai-raid=" + dir,
+		"-o", bin,
+	}, bytes.NewReader(nil), io.Discard, &errOut)
+	s.T().Log(errOut.String())
+	s.Require().Zero(code)
+	run := func(stdin []byte, args ...string) []byte {
+		cmd := exec.CommandContext(context.Background(), bin, args...)
+		cmd.Stdin = bytes.NewReader(stdin)
+		out, err := cmd.CombinedOutput()
+		s.T().Log(string(out))
+		s.Require().NoError(err, "gohai %v", args)
+
+		return out
+	}
+	s.Contains(string(run(nil, "extension", "validate")), "Each extension passes each rule.")
+	facts := run(nil, "collect", "--no-defaults", "--collector.acme.raid")
+	run(facts, "validate")
 }

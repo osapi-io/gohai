@@ -86,7 +86,10 @@ func ExtensionSchema(
 	if !collector.IsExtensionName(name) {
 		return nil, fmt.Errorf("extension %q: the name is not <vendor>.<name>", name)
 	}
-	s := factschema.Extension(name, e.FactType())
+	s, err := factschema.Extension(name, e.FactType())
+	if err != nil {
+		return nil, fmt.Errorf("extension %q: %w", name, err)
+	}
 	s.ID = jsonschema.ID("https://gohai.dev/schemas/extensions/" + SchemaFileName(name))
 	s.Title = name
 	// A Schema of reflected types has only strings, maps and slices, so it
