@@ -78,6 +78,8 @@ of the CLI.
     gohai mounts the same commands.
   - `validate.go`. `gohai validate`. It validates JSON against the schema of
     `pkg/gohai/validate`, from stdin or from `--file`.
+  - `skill.go`. `gohai skill list`, `get` and `install`, for the skills of
+    `internal/skills`.
   - `version.go`. `gohai version`. The build-time identity, through
     `caarlos0/go-version`.
   - `xbuild.go`. `gohai xbuild`. It builds a gohai binary with extensions
@@ -108,6 +110,11 @@ of the CLI.
     file.
 - **`internal/readlog/`.** The empty host that logs each read, which
   `catalog.Specs` runs the collectors on.
+- **`internal/skills/`.** The agent skills that the binary embeds, in
+  `resources/`, one directory for each skill. `Install` writes them into a
+  repository for each agent tool, with a section between markers in its
+  `CLAUDE.md` or `AGENTS.md`. A skill sends the agent to the commands of the
+  binary, and does not copy their output.
 - **`internal/skeleton/`.** The skeleton of an extension module that
   `gohai extension init` writes.
 - **`internal/xbuild/`.** The build of `gohai xbuild`. It writes a `main.go`

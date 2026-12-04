@@ -354,6 +354,11 @@ its package registers it.
 
 ` + "```bash" + `
 gohai extension spec get
+gohai skill get --name write-an-extension
+gohai skill install
 ` + "```" + `
+
+` + "`gohai skill install`" + ` writes the skills of gohai into this module, for
+an agent.
 `)
 }

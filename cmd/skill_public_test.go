@@ -1,0 +1,233 @@
+// Copyright (c) 2026 John Dewey
+
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to
+// deal in the Software without restriction, including without limitation the
+// rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+// sell copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+
+// The above copyright notice and this permission notice shall be included in
+// all copies or substantial portions of the Software.
+
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+// FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+// DEALINGS IN THE SOFTWARE.
+
+package cmd_test
+
+import (
+	"encoding/json"
+	"errors"
+	"io/fs"
+	"testing"
+	"testing/fstest"
+
+	"github.com/avfs/avfs/vfs/memfs"
+	"github.com/stretchr/testify/suite"
+
+	"github.com/osapi-io/gohai/cmd"
+	"github.com/osapi-io/gohai/internal/skills"
+)
+
+type SkillPublicTestSuite struct {
+	suite.Suite
+}
+
+func TestSkillPublicTestSuite(t *testing.T) {
+	suite.Run(t, new(SkillPublicTestSuite))
+}
+
+// brokenSkills is a directory of skills that cannot be read.
+type brokenSkills struct{}
+
+func (brokenSkills) Open(
+	string,
+) (fs.File, error) {
+	return nil, errors.New("permission denied")
+}
+
+func (s *SkillPublicTestSuite) TestList() {
+	tests := []executeCase{
+		{
+			name: "list has each skill of the binary",
+			args: []string{"skill", "list"},
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				s.Contains(out, "gohai ")
+				s.Contains(out, "write-an-extension")
+			},
+		},
+		{
+			name: "list --json has the description of each skill",
+			args: []string{"skill", "list", "--json"},
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				var got []skills.Skill
+				s.Require().NoError(json.Unmarshal([]byte(out), &got))
+				s.Require().Len(got, 2)
+				s.NotEmpty(got[1].Description)
+			},
+		},
+		{
+			name: "list fails when the skills cannot be read",
+			args: []string{"skill", "list"},
+			setup: func() func() {
+				return cmd.SetSkillsFS(func() fs.FS { return brokenSkills{} })
+			},
+			validateFunc: func(code int, _, errOut string) {
+				s.Equal(1, code)
+				s.Contains(errOut, "list skills: permission denied")
+			},
+		},
+	}
+
+	runExecute(&s.Suite, tests)
+}
+
+func (s *SkillPublicTestSuite) TestGet() {
+	refs := func() func() {
+		return cmd.SetSkillsFS(func() fs.FS {
+			return fstest.MapFS{
+				"write-it/SKILL.md":            {Data: []byte("# Write it\n")},
+				"write-it/references/rules.md": {Data: []byte("# Rules\n")},
+			}
+		})
+	}
+	tests := []executeCase{
+		{
+			name: "get prints the skill as it is",
+			args: []string{"skill", "get", "--name", "write-an-extension"},
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				s.Contains(out, "name: write-an-extension\n")
+				s.Contains(out, "gohai extension spec get --json")
+			},
+		},
+		{
+			name: "get --reference prints a reference file, and --json has its name",
+			args: []string{
+				"skill",
+				"get",
+				"--name",
+				"write-it",
+				"--reference",
+				"references/rules.md",
+				"--json",
+			},
+			setup: refs,
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				s.JSONEq(
+					`{"name":"write-it","reference":"references/rules.md","content":"# Rules\n"}`,
+					out,
+				)
+			},
+		},
+		{
+			name: "get with no --name says where the names are",
+			args: []string{"skill", "get"},
+			validateFunc: func(code int, _, errOut string) {
+				s.Equal(1, code)
+				s.Contains(errOut, "--name is required: gohai skill list shows the skills")
+			},
+		},
+		{
+			name: "get of a skill the binary does not have says where the names are",
+			args: []string{"skill", "get", "--name", "nope"},
+			validateFunc: func(code int, _, errOut string) {
+				s.Equal(1, code)
+				s.Contains(errOut, `skill "nope": not found: gohai skill list shows the skills`)
+			},
+		},
+	}
+
+	runExecute(&s.Suite, tests)
+}
+
+func (s *SkillPublicTestSuite) TestInstall() {
+	host := func(version string) func() func() {
+		return func() func() {
+			fs := memfs.New()
+			restoreFS := cmd.SetHostFS(fs)
+			restoreVersion := cmd.SetGohaiVersionFn(func() string { return version })
+
+			return func() {
+				restoreVersion()
+				restoreFS()
+			}
+		}
+	}
+	tests := []executeCase{
+		{
+			name:  "install writes the skills for claude, with the version of gohai",
+			args:  []string{"skill", "install", "--path", "/repo"},
+			setup: host("v1.21.0"),
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				s.Contains(out, "gohai v1.21.0: 3 files changed")
+				s.Contains(out, ".claude/skills/write-an-extension/SKILL.md")
+				s.Contains(out, "CLAUDE.md")
+			},
+		},
+		{
+			name: "install --json for two tools, from a development build",
+			args: []string{
+				"skill",
+				"install",
+				"--path",
+				"/repo",
+				"--tool",
+				"claude",
+				"--tool",
+				"codex",
+				"--json",
+			},
+			setup: host(""),
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				var got struct {
+					Version string   `json:"version"`
+					Tools   []string `json:"tools"`
+					Changed int      `json:"changed"`
+				}
+				s.Require().NoError(json.Unmarshal([]byte(out), &got))
+				s.Equal("development build", got.Version)
+				s.Equal([]string{"claude", "codex"}, got.Tools)
+				s.Equal(6, got.Changed)
+			},
+		},
+		{
+			name:  "install of an unknown tool names the tools",
+			args:  []string{"skill", "install", "--tool", "vim"},
+			setup: host("v1.21.0"),
+			validateFunc: func(code int, _, errOut string) {
+				s.Equal(1, code)
+				s.Contains(errOut, `--tool "vim": want one of claude, codex`)
+			},
+		},
+		{
+			name: "install fails when the skills cannot be read",
+			args: []string{"skill", "install", "--path", "/repo"},
+			setup: func() func() {
+				restoreHost := host("v1.21.0")()
+				restoreSkills := cmd.SetSkillsFS(func() fs.FS { return brokenSkills{} })
+
+				return func() {
+					restoreSkills()
+					restoreHost()
+				}
+			},
+			validateFunc: func(code int, _, errOut string) {
+				s.Equal(1, code)
+				s.Contains(errOut, "install: install skills for claude")
+			},
+		},
+	}
+
+	runExecute(&s.Suite, tests)
+}
