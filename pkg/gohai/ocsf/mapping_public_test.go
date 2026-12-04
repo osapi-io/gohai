@@ -18,7 +18,7 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-package schemas_test
+package ocsf_test
 
 import (
 	"regexp"
@@ -30,7 +30,7 @@ import (
 	"github.com/stretchr/testify/suite"
 )
 
-type SchemaPublicTestSuite struct {
+type MappingPublicTestSuite struct {
 	suite.Suite
 }
 
@@ -58,9 +58,11 @@ func mappingRows(
 	return rows
 }
 
-func (s *SchemaPublicTestSuite) TestFieldMappingRows() {
+func (s *MappingPublicTestSuite) TestFieldMappingRows() {
 	repo := osfs.New()
-	mapping, err := repo.ReadFile(repo.Join("field-mapping.md"))
+	// schemas is the directory of field-mapping.md, from this package.
+	schemas := repo.Join("..", "..", "..", "schemas")
+	mapping, err := repo.ReadFile(repo.Join(schemas, "field-mapping.md"))
 	s.Require().NoError(err)
 	rows := strconv.Itoa(mappingRows(string(mapping)))
 
@@ -73,7 +75,7 @@ func (s *SchemaPublicTestSuite) TestFieldMappingRows() {
 	}{
 		{
 			name:   "schemas/README.md states the row count of field-mapping.md",
-			page:   "README.md",
+			page:   repo.Join(schemas, "README.md"),
 			stated: `\((\d+) rows\)`,
 			validateFunc: func(m [][]byte) {
 				s.Require().NotNil(m)
@@ -82,7 +84,7 @@ func (s *SchemaPublicTestSuite) TestFieldMappingRows() {
 		},
 		{
 			name:   "CONTRIBUTING.md states the row count of field-mapping.md",
-			page:   repo.Join("..", "CONTRIBUTING.md"),
+			page:   repo.Join(schemas, "..", "CONTRIBUTING.md"),
 			stated: `It has (\d+) rows\.`,
 			validateFunc: func(m [][]byte) {
 				s.Require().NotNil(m)
@@ -101,6 +103,6 @@ func (s *SchemaPublicTestSuite) TestFieldMappingRows() {
 	}
 }
 
-func TestSchemaPublicTestSuite(t *testing.T) {
-	suite.Run(t, new(SchemaPublicTestSuite))
+func TestMappingPublicTestSuite(t *testing.T) {
+	suite.Run(t, new(MappingPublicTestSuite))
 }

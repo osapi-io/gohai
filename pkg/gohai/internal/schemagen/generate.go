@@ -19,7 +19,7 @@
 // DEALINGS IN THE SOFTWARE.
 
 // Package main generates pkg/gohai/validate/gohai.schema.json from gohai.Facts.
-// Run via `go generate ./schemas/gen/...` or `just generate`.
+// Run via `go generate ./pkg/gohai/internal/schemagen/...` or `just generate`.
 package main
 
-//go:generate go run . -out ../../pkg/gohai/validate/gohai.schema.json
+//go:generate go run . -out ../../validate/gohai.schema.json

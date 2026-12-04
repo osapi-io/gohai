@@ -9,7 +9,6 @@ analysis for the 950 JSON fields of gohai.
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `field-mapping.md` | **Source of truth.** The tier mapping of each field (965 rows). `Changed? yes/no` shows which fields need a new name to agree with OCSF/OTel |
 | `ocsf-gaps.md`     | Fields that OCSF does not cover, but that it must cover. These are candidates for upstream PRs to the OCSF schema repo                       |
-| `gen/`             | The generator tool. It reflects `gohai.Facts` into JSON Schema                                                                               |
 | `ocsf-extension/`  | The gohai vendor extension (uid 1337) for the OCSF schema compiler                                                                           |
 | `references/`      | The OCSF JSON + OTel YAML reference files for audits                                                                                         |
 
@@ -39,7 +38,7 @@ from `gohai.Facts`. It contains 157 `$defs`. They cover the `Info` types of all
 To generate the schema again:
 
 ```bash
-just generate          # or: go generate ./schemas/gen/...
+just generate          # or: go generate ./pkg/gohai/internal/schemagen/...
 ```
 
 To validate gohai output against the schema:
