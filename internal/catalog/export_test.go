@@ -29,3 +29,9 @@ var Builtins = builtins
 
 // JSONName exposes jsonName.
 var JSONName = jsonName
+
+// CloneSpecs exposes cloneSpecs.
+var CloneSpecs = cloneSpecs
+
+// HasHTTP exposes hasHTTP.
+var HasHTTP = hasHTTP

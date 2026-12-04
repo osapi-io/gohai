@@ -44,7 +44,6 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/platform"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
-	sourcemocks "github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/pattern"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/registry"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
@@ -240,8 +239,8 @@ func (h *hosts) RoundTrip(
 func (s *GohaiPublicTestSuite) TestBuiltinCollectors() {
 	ctrl := gomock.NewController(s.T())
 	fs := memfs.New()
-	exec := sourcemocks.NewMockRunner(ctrl)
-	resolver := sourcemocks.NewMockResolver(ctrl)
+	exec := mocks.NewMockRunner(ctrl)
+	resolver := mocks.NewMockResolver(ctrl)
 	now := func() time.Time { return time.Unix(42, 0) }
 	sources := map[reflect.Type]any{
 		reflect.TypeFor[avfs.VFS]():         avfs.VFS(fs),

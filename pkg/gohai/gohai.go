@@ -147,10 +147,8 @@ func (g *Gohai) Collect(
 	if len(status) == 0 {
 		facts.Status = nil
 	}
+	// The registry keeps only the results that are not nil.
 	for name, result := range results {
-		if result == nil {
-			continue
-		}
 		err := facts.add(name, result, g.extensions[name])
 		if err == nil {
 			continue

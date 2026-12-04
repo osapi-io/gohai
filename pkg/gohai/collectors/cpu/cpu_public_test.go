@@ -1260,7 +1260,7 @@ Book(s) per drawer:  1
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c collector.Collector
-			var exec source.Runner = tt.runner.Runner(s.T())
+			exec := tt.runner.Runner(s.T())
 			if tt.exec != nil {
 				exec = tt.exec(s.T())
 			}

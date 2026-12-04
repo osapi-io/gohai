@@ -109,6 +109,7 @@ func (s *ExtensionPublicTestSuite) TestNew() {
 			validateFunc: func(o *collector.Of[raidInfo]) {
 				s.Equal("acme.raid", o.Name())
 				s.Equal(reflect.TypeFor[raidInfo](), o.FactType())
+				collector.Seal(o)
 				c := o.NewWith(source.Sources{Family: family.Debian})
 				s.Equal("acme.raid", c.Name())
 				s.Equal(collector.CategoryHardware, c.Category())

@@ -431,7 +431,7 @@ func (s *LinodePublicTestSuite) TestCollect() {
 				Return([]byte(tt.ip), tt.ipErr).
 				AnyTimes()
 
-			var c collector.Collector = linode.NewWith(source.Sources{
+			c := linode.NewWith(source.Sources{
 				FS:     sourcetest.FS(s.T(), tt.files),
 				Exec:   m,
 				Family: cmp.Or(tt.family, family.Debian),

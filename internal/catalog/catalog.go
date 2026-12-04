@@ -104,7 +104,14 @@ func Platforms() []string {
 // changes a result does not change the next one. The error is of the build:
 // the empty host that cannot be made, or a collector that panics.
 func Specs() ([]Spec, error) {
-	specs, err := builtSpecs()
+	return cloneSpecs(builtSpecs())
+}
+
+// cloneSpecs is a deep copy of specs, or err.
+func cloneSpecs(
+	specs []Spec,
+	err error,
+) ([]Spec, error) {
 	if err != nil {
 		return nil, err
 	}
@@ -188,7 +195,7 @@ func buildSpecs(
 // http.RoundTripper: a collector that reads over the network, such as the
 // metadata service of a cloud, as well as the host.
 func hasHTTP(
-	c collector.Collector,
+	c any,
 ) bool {
 	t := reflect.TypeOf(c)
 	if t.Kind() != reflect.Pointer || t.Elem().Kind() != reflect.Struct {
@@ -252,13 +259,10 @@ func factFields() map[string][]Field {
 }
 
 // fieldsOf is the exported fields of the struct t with their JSON names, or
-// nil when t is not a struct or has none.
+// nil when t has none.
 func fieldsOf(
 	t reflect.Type,
 ) []Field {
-	if t.Kind() != reflect.Struct {
-		return nil
-	}
 	var fields []Field
 	for j := range t.NumField() {
 		sf := t.Field(j)

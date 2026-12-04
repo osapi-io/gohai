@@ -300,7 +300,7 @@ func (s *SysconfPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var exec source.Runner = tt.exec.Runner(s.T())
+			exec := tt.exec.Runner(s.T())
 			if tt.nilExec {
 				exec = nil
 			}

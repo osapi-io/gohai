@@ -246,6 +246,36 @@ func (s *CatalogPublicTestSuite) TestBuildSpecs() {
 	}
 }
 
+func (s *CatalogPublicTestSuite) TestCloneSpecs() {
+	got, err := catalog.CloneSpecs([]catalog.Spec{{Name: "a"}}, errors.New("no empty host"))
+	s.Nil(got)
+	s.EqualError(err, "no empty host")
+}
+
+func (s *CatalogPublicTestSuite) TestHasHTTP() {
+	tests := []struct {
+		name         string
+		c            any
+		validateFunc func(bool)
+	}{
+		{
+			name:         "a value that is not a pointer to a struct has no HTTP field",
+			c:            42,
+			validateFunc: func(got bool) { s.False(got) },
+		},
+		{
+			name:         "a collector with no HTTP field reads only the host",
+			c:            catalog.Builtins(source.Sources{Family: family.Debian})[0],
+			validateFunc: func(got bool) { s.False(got) },
+		},
+	}
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			tt.validateFunc(catalog.HasHTTP(tt.c))
+		})
+	}
+}
+
 func (s *CatalogPublicTestSuite) TestRegistry() {
 	reg := catalog.NewRegistry()
 	tests := []struct {
