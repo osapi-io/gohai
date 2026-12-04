@@ -260,7 +260,8 @@ test file keeps its production file.
 - Return early. Do not put the successful path inside conditions.
 - Give an unused parameter the name `_`.
 - Put imports in three groups, with a blank line between them: the standard
-  library, third-party packages, then local packages.
+  library, third-party packages, then local packages. The gci formatter of the
+  lint checks the groups and their order.
 - A package holds one kind of thing, and its name tells what. Do not make a
   package named `util`, `common`, `helpers` or `shared`.
 - The name of a package is the last part of its path. An exported name does not

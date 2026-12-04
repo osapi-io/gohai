@@ -136,15 +136,21 @@ linters:
 
 formatters:
   enable:
+    - gci
     - gofumpt
-    - goimports
     - golines
 
   settings:
-    goimports:
-      # Local packages go in their own, last group.
-      local-prefixes:
-        - github.com/osapi-io/gohai
+    # The three import groups of CONTRIBUTING, in this order. gci sorts
+    # and groups the imports, so goimports, which only split the standard
+    # library from the rest, is not run beside it: the two disagreed on a
+    # commented import.
+    gci:
+      sections:
+        - standard
+        - default
+        - prefix(github.com/osapi-io/gohai)
+      custom-order: true
 
 issues:
   # Defaults truncate: 50 findings per linter, and one per line.
