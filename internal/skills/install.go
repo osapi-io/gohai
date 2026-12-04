@@ -22,6 +22,8 @@ package skills
 
 import (
 	"bytes"
+	// embed gives Section its text, from section.md.
+	_ "embed"
 	"fmt"
 	"io/fs"
 	"maps"
@@ -38,16 +40,20 @@ type Tool struct {
 	Name string
 	// SkillsDir is where the tool reads skills, relative to the repository.
 	SkillsDir string
-	// Instructions is the file that the tool reads in each session, where
-	// gohai keeps a short section that names its skills.
-	Instructions string
+	// Pointer is the file that the tool reads in each session in place of
+	// AGENTS.md, which gets a section that imports AGENTS.md, or "" for a
+	// tool that reads AGENTS.md.
+	Pointer string
 }
 
 // Tools are the tools that gohai installs its skills for, by name.
 var Tools = map[string]Tool{
-	"claude": {Name: "claude", SkillsDir: ".claude/skills", Instructions: "CLAUDE.md"},
-	"codex":  {Name: "codex", SkillsDir: ".agents/skills", Instructions: "AGENTS.md"},
+	"claude": {Name: "claude", SkillsDir: ".claude/skills", Pointer: "CLAUDE.md"},
+	"codex":  {Name: "codex", SkillsDir: ".agents/skills"},
 }
+
+// Instructions is the file of each tool where gohai keeps its section.
+const Instructions = "AGENTS.md"
 
 // ToolNames are the names of Tools, sorted.
 func ToolNames() []string {
@@ -60,7 +66,7 @@ func ToolNames() []string {
 	return names
 }
 
-// Status is what Install did to one file.
+// Status is what Install did to one file, or with check, what it would do.
 type Status string
 
 // The statuses of a file that Install looked at.
@@ -89,46 +95,64 @@ const (
 	endMarker   = "<!-- gohai:end -->"
 )
 
-// section is the section of gohai in the instructions file of a tool.
-func section(
-	version string,
-) string {
-	return beginMarker + `
-## gohai
+// Section is the section of gohai in AGENTS.md, between the markers. It
+// names the commands and the skills, and copies no rule, so it changes
+// only when they move. just test formats section.md as markdown, so a
+// repository that formats its markdown with mdformat does not change it.
+//
+//go:embed section.md
+var Section string
 
-This repository uses gohai (version ` + version + `). Use the gohai skill to read
-the facts of a host, and the write-an-extension skill to write an extension.
-Read the parts and the rules from the binary: ` + "`gohai collector spec get --json`" + `,
-` + "`gohai extension spec get --json`" + ` and ` + "`gohai extension validate --help`" + `.
-Pass ` + "`--json`" + ` to each command. ` + "`gohai skill install`" + ` writes this
-section; edit outside it.
-` + endMarker + "\n"
-}
+// pointer is the section of a Pointer file: an import of AGENTS.md.
+const pointer = beginMarker + "\n\n@" + Instructions + "\n\n" + endMarker + "\n"
 
 // Install writes each skill of src, a directory of skills, into root for
 // each tool, removes the files of an older gohai that this one does not
-// have, and writes the section of gohai in the instructions file of each
-// tool. Run it again after an upgrade of gohai, to make the skills agree
-// with the binary.
+// have, writes the section of gohai in AGENTS.md, and a section that
+// imports AGENTS.md in the Pointer file of each tool that has one. Run it
+// again after an upgrade of gohai, to make the files agree with the
+// binary. With check, Install changes no file, and gives the status that
+// each file would get: each one that is not Unchanged is not current.
 func Install(
 	vfs avfs.VFS,
 	root string,
 	tools []Tool,
 	src fs.FS,
-	version string,
+	check bool,
 ) ([]Result, error) {
+	// An absolute root, so that the path of a file under it, less the
+	// root, is its path in the repository: with root ".", the old files of
+	// .claude were read as claude, and each install removed its skills.
+	abs, err := vfs.Abs(root)
+	if err != nil {
+		return nil, fmt.Errorf("the repository %s: %w", root, err)
+	}
+	root = abs
 	var results []Result
 	for _, tool := range tools {
-		r, err := installSkills(vfs, root, tool, src)
+		r, err := installSkills(vfs, root, tool, src, check)
 		results = append(results, r...)
 		if err != nil {
 			return results, err
 		}
-		status, err := writeSection(vfs, vfs.Join(root, tool.Instructions), version)
+	}
+	if len(tools) == 0 {
+		return results, nil
+	}
+	status, err := writeSection(vfs, vfs.Join(root, Instructions), Section, check)
+	if err != nil {
+		return results, err
+	}
+	results = append(results, Result{Path: Instructions, Status: status})
+	for _, tool := range tools {
+		if tool.Pointer == "" {
+			continue
+		}
+		status, err := writePointer(vfs, vfs.Join(root, tool.Pointer), check)
 		if err != nil {
 			return results, err
 		}
-		results = append(results, Result{Path: tool.Instructions, Status: status})
+		results = append(results, Result{Path: tool.Pointer, Status: status})
 	}
 
 	return results, nil
@@ -141,6 +165,7 @@ func installSkills(
 	root string,
 	tool Tool,
 	src fs.FS,
+	check bool,
 ) ([]Result, error) {
 	var results []Result
 	shipped := map[string]bool{}
@@ -157,7 +182,7 @@ func installSkills(
 		}
 		rel := path.Join(tool.SkillsDir, p)
 		shipped[rel] = true
-		status, err := writeFile(vfs, vfs.Join(root, rel), data)
+		status, err := writeFile(vfs, vfs.Join(root, rel), data, check)
 		if err != nil {
 			return err
 		}
@@ -168,7 +193,14 @@ func installSkills(
 	if err != nil {
 		return results, fmt.Errorf("install skills for %s: %w", tool.Name, err)
 	}
-	removed, err := removeStale(vfs, root, tool, slices.Sorted(maps.Keys(skillDirs)), shipped)
+	removed, err := removeStale(
+		vfs,
+		root,
+		tool,
+		slices.Sorted(maps.Keys(skillDirs)),
+		shipped,
+		check,
+	)
 
 	return append(results, removed...), err
 }
@@ -182,10 +214,16 @@ func removeStale(
 	tool Tool,
 	names []string,
 	shipped map[string]bool,
+	check bool,
 ) ([]Result, error) {
 	var results []Result
 	for _, name := range names {
 		dir := vfs.Join(root, tool.SkillsDir, name)
+		if _, err := vfs.Stat(dir); err != nil {
+			// With check, the directory of a skill that is not installed
+			// is not there, and has no file of an older gohai.
+			continue
+		}
 		err := avfs.WalkDir(vfs, dir, func(p string, d fs.DirEntry, err error) error {
 			if err != nil || d.IsDir() {
 				return err
@@ -194,8 +232,10 @@ func removeStale(
 			if shipped[rel] {
 				return nil
 			}
-			if err := vfs.Remove(p); err != nil {
-				return err
+			if !check {
+				if err := vfs.Remove(p); err != nil {
+					return err
+				}
 			}
 			results = append(results, Result{Path: rel, Status: Removed})
 
@@ -209,11 +249,13 @@ func removeStale(
 	return results, nil
 }
 
-// writeFile writes data to p, and tells what changed.
+// writeFile writes data to p, and tells what changed. With check, it
+// tells what would change, and writes nothing.
 func writeFile(
 	vfs avfs.VFS,
 	p string,
 	data []byte,
+	check bool,
 ) (Status, error) {
 	old, err := vfs.ReadFile(p)
 	if err == nil && bytes.Equal(old, data) {
@@ -222,6 +264,9 @@ func writeFile(
 	status := Updated
 	if err != nil {
 		status = Created
+	}
+	if check {
+		return status, nil
 	}
 	if err := vfs.MkdirAll(vfs.Dir(p), 0o755); err != nil {
 		return "", fmt.Errorf("create %s: %w", vfs.Dir(p), err)
@@ -233,17 +278,18 @@ func writeFile(
 	return status, nil
 }
 
-// writeSection puts the section of gohai in an instructions file: in place
-// of the one between the markers, or after the text when there is none.
+// writeSection puts text, a section between the markers, in an
+// instructions file: in place of the one between the markers, or after
+// the text when there is none.
 func writeSection(
 	vfs avfs.VFS,
 	p string,
-	version string,
+	text string,
+	check bool,
 ) (Status, error) {
-	text := section(version)
 	old, err := vfs.ReadFile(p)
 	if err != nil {
-		return writeFile(vfs, p, []byte(text))
+		return writeFile(vfs, p, []byte(text), check)
 	}
 	content := string(old)
 	begin := strings.Index(content, beginMarker)
@@ -270,5 +316,39 @@ func writeSection(
 		next = content + "\n\n" + text
 	}
 
-	return writeFile(vfs, p, []byte(next))
+	return writeFile(vfs, p, []byte(next), check)
+}
+
+// writePointer puts the section that imports AGENTS.md in the Pointer file
+// p, unless the text of the repository in p already imports it.
+func writePointer(
+	vfs avfs.VFS,
+	p string,
+	check bool,
+) (Status, error) {
+	if old, err := vfs.ReadFile(p); err == nil && importsInstructions(string(old)) {
+		return Unchanged, nil
+	}
+
+	return writeSection(vfs, p, pointer, check)
+}
+
+// importsInstructions tells whether content, outside the section of gohai,
+// has a line that imports AGENTS.md.
+func importsInstructions(
+	content string,
+) bool {
+	if begin, end := strings.Index(content, beginMarker), strings.Index(
+		content,
+		endMarker,
+	); begin >= 0 && end > begin {
+		content = content[:begin] + content[end+len(endMarker):]
+	}
+	for line := range strings.Lines(content) {
+		if strings.TrimSpace(line) == "@"+Instructions {
+			return true
+		}
+	}
+
+	return false
 }

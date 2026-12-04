@@ -15,7 +15,8 @@ script uses the `gohai` CLI.
 
 The gohai binary describes its collectors. Read them from the binary, with
 `--json`. Do not copy them into a page or a skill: a copy is not correct after
-the next release.
+the next release. In a Go module that has gohai as a tool, run each command as
+`go tool gohai`: it is the gohai that `go.mod` requires.
 
 | Command                                    | What it gives                                                              |
 | ------------------------------------------ | -------------------------------------------------------------------------- |

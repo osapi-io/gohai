@@ -16,57 +16,60 @@ has the extension, and `gohai xbuild` builds a gohai binary that has it.
 Decide first. A fact that each host has goes into gohai as a built-in collector,
 not an extension. An extension is for a fact that only one program needs.
 
-The gohai binary has the parts and the rules of an extension. Read them from the
-binary, with `--json`. Do not copy them into a page or a skill: a copy is not
-correct after the next release.
+In the module, run gohai as `go tool gohai`. `go.mod` has gohai as a tool, so
+`go tool gohai` is the gohai that the module requires, and what it prints agrees
+with the code. The gohai binary has the parts and the rules of an extension.
+Read them from the binary, with `--json`. Do not copy them into a page or a
+skill: a copy is not correct after the next release.
 
-| Command                                    | What it gives                                                  |
-| ------------------------------------------ | -------------------------------------------------------------- |
-| `gohai extension spec get --json`          | Each part of an extension, what it does and when to use it     |
-| `gohai extension validate --help`          | Each rule of an extension, with its fix                        |
-| `gohai extension init --help`              | The skeleton that init writes, and its flags                   |
-| `gohai xbuild --help`                      | How to build a gohai binary with the extension                 |
-| `gohai collector list --json`              | The built-in collectors, which an extension can depend on      |
-| `gohai collector get --name <name> --json` | The fields of a built-in, which an extension reads with GetDep |
+| Command                                            | What it gives                                                  |
+| -------------------------------------------------- | -------------------------------------------------------------- |
+| `go tool gohai extension spec get --json`          | Each part of an extension, what it does and when to use it     |
+| `go tool gohai extension validate --help`          | Each rule of an extension and of its code, with its fix        |
+| `gohai extension init --help`                      | The files that init writes, and who owns each one              |
+| `go tool gohai xbuild --help`                      | How to build a gohai binary with the extension                 |
+| `go tool gohai collector list --json`              | The built-in collectors, which an extension can depend on      |
+| `go tool gohai collector get --name <name> --json` | The fields of a built-in, which an extension reads with GetDep |
 
 ## 1. Start the module
 
 ```bash
 gohai extension init <vendor>.<name> --module <module path>
-cd <vendor>-<name> && go mod tidy && go test ./...
+cd <vendor>-<name> && go test ./...
 ```
 
 The name is your organization, a dot, and the fact, such as `acme.raid`. The
-skeleton builds, and its test passes. Its `README.md` has the next commands.
+test passes with no change. init also works in a repository with no `go.mod`,
+and keeps its `README.md` and `AGENTS.md`.
 
 ## 2. Write the read and the fact
 
-Change the read and the fact type of the skeleton to yours. First read the
+Change the read and the fact type of the module to yours. First read the
 `collector.New` and `collector.DependsOn` parts in
-`gohai extension spec get --json`: they say how a read reads the host, what it
-returns for a host that does not have the fact, and how it reads a built-in
-fact. `gohai collector get --name <name> --json` gives the fields of a built-in.
+`go tool gohai extension spec get --json`: they say how a read reads the host,
+what it returns for a host that does not have the fact, and how it reads a
+built-in fact.
 
 ## 3. Test it on a fake host
 
-Change the test of the skeleton to your fact, with a row for each host that the
-read meets. Give the fake host through `sourcetest`, as the skeleton does. Keep
-its `TestRules`, which calls `extensiontest.Check`. Then run:
+Change the test to your fact, with a row for each host that the read meets. Give
+the fake host through `sourcetest`. Keep `TestRules`, which calls
+`extensiontest.Check`: it checks the rules of the extension and of its code, and
+gives the file, the line and the fix of each problem. Then run:
 
 ```bash
 go test ./...
 ```
 
-## 4. Build gohai with it, and check it
+Fix each problem, and run it again until it passes.
+
+## 4. Build gohai with it, and run it
 
 ```bash
-gohai xbuild --with <module path>=. -o ./gohai
-./gohai extension validate --json
-./gohai collect --no-defaults --collector.<vendor>.<name> --pretty | ./gohai validate
+go tool gohai xbuild --with <module path>=. -o bin/gohai
+bin/gohai extension validate --json
+bin/gohai collect --no-defaults --collector.<vendor>.<name> --pretty | bin/gohai validate
 ```
-
-Fix each problem that `extension validate` gives, build again, and run it again
-until it exits 0.
 
 ## 5. Read the fact in a program
 
@@ -77,5 +80,18 @@ extension, typed, with no string key:
 info, err := raid.Raid.From(facts)
 ```
 
-`gohai extension spec get --json` tells what `From` gives back after a JSON
-round trip.
+`go tool gohai extension spec get --json` tells what `From` gives back after a
+JSON round trip.
+
+## 6. Upgrade gohai
+
+Change the version of gohai in `go.mod`, then write the skills and the gohai
+section again:
+
+```bash
+go get github.com/osapi-io/gohai@<version>
+go tool gohai skill install --tool claude --tool codex
+```
+
+CI runs `go tool gohai skill install --tool claude --tool codex --check`, which
+fails when they do not agree with the gohai of `go.mod`.

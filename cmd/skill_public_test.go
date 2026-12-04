@@ -149,10 +149,26 @@ func (s *SkillPublicTestSuite) TestGet() {
 	runExecute(&s.Suite, tests)
 }
 
+// skillFile is the SKILL.md of the embedded skill name.
+func skillFile(
+	name string,
+) string {
+	b, err := fs.ReadFile(skills.Embedded(), name+"/SKILL.md")
+	if err != nil {
+		return err.Error()
+	}
+
+	return string(b)
+}
+
 func (s *SkillPublicTestSuite) TestInstall() {
-	host := func(version string) func() func() {
+	host := func(version string, files ...string) func() func() {
 		return func() func() {
 			fs := memfs.New()
+			for i := 0; i+1 < len(files); i += 2 {
+				s.Require().NoError(fs.MkdirAll(fs.Dir(files[i]), 0o755))
+				s.Require().NoError(fs.WriteFile(files[i], []byte(files[i+1]), 0o644))
+			}
 			restoreFS := cmd.SetHostFS(fs)
 			restoreVersion := cmd.SetGohaiVersionFn(func() string { return version })
 
@@ -169,8 +185,9 @@ func (s *SkillPublicTestSuite) TestInstall() {
 			setup: host("v1.21.0"),
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
-				s.Contains(out, "gohai v1.21.0: 3 files changed")
+				s.Contains(out, "gohai v1.21.0: 4 files changed")
 				s.Contains(out, ".claude/skills/write-an-extension/SKILL.md")
+				s.Contains(out, "AGENTS.md")
 				s.Contains(out, "CLAUDE.md")
 			},
 		},
@@ -199,6 +216,44 @@ func (s *SkillPublicTestSuite) TestInstall() {
 				s.Equal("development build", got.Version)
 				s.Equal([]string{"claude", "codex"}, got.Tools)
 				s.Equal(6, got.Changed)
+			},
+		},
+		{
+			name:  "install --check of a repository with no skills lists them, and fails",
+			args:  []string{"skill", "install", "--path", "/repo", "--check"},
+			setup: host("v1.21.0"),
+			validateFunc: func(code int, out, errOut string) {
+				s.Equal(1, code)
+				s.Contains(out, "gohai v1.21.0: 4 files not current")
+				s.Contains(out, "AGENTS.md")
+				s.Contains(
+					errOut,
+					"4 files do not agree with gohai v1.21.0: run gohai skill install",
+				)
+			},
+		},
+		{
+			name: "install --check of a repository whose files are current passes",
+			args: []string{"skill", "install", "--path", "/repo", "--check", "--tool", "codex"},
+			setup: host(
+				"v1.21.0",
+				"/repo/.agents/skills/gohai/SKILL.md", skillFile("gohai"),
+				"/repo/.agents/skills/write-an-extension/SKILL.md", skillFile("write-an-extension"),
+				"/repo/AGENTS.md", skills.Section,
+			),
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				s.Contains(out, "gohai v1.21.0: 0 files not current")
+			},
+		},
+		{
+			name:  "install that cannot print its files is an error",
+			args:  []string{"skill", "install", "--path", "/repo"},
+			out:   failWriter{},
+			setup: host("v1.21.0"),
+			validateFunc: func(code int, _, errOut string) {
+				s.Equal(1, code)
+				s.Contains(errOut, "broken pipe")
 			},
 		},
 		{

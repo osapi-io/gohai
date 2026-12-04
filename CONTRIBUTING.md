@@ -112,9 +112,13 @@ of the CLI.
   `catalog.Specs` runs the collectors on.
 - **`internal/skills/`.** The agent skills that the binary embeds, in
   `resources/`, one directory for each skill. `Install` writes them into a
-  repository for each agent tool, with a section between markers in its
-  `CLAUDE.md` or `AGENTS.md`. A skill sends the agent to the commands of the
-  binary, and does not copy their output.
+  repository for each agent tool, and the gohai section of `AGENTS.md`, from
+  `section.md`, between markers. For Claude Code it also writes a section in
+  `CLAUDE.md` that imports `AGENTS.md`. With check, `Install` writes nothing and
+  gives what is not current, for `gohai skill install --check`. A skill sends
+  the agent to the commands of the binary, and does not copy their output.
+  `section.md` is formatted by `just test`, so a repository that formats its
+  markdown with mdformat does not change the section.
 - **`internal/skeleton/`.** The extension module that `gohai extension init`
   writes. `template/` holds its files. gosod renders each `.tmpl` file as a
   `text/template`, and the Go files end in `.tmpl`, so the gohai module does not

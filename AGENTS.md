@@ -43,8 +43,9 @@ A reviewer returns a collector that does not follow them.
 
 The skills of gohai are in the binary, under `internal/skills/resources/`.
 `gohai skill list` lists them, `gohai skill get --name <skill>` prints one, and
-`gohai skill install` writes them into a repository for Claude Code or Codex.
-Each skill sends the agent to the commands of the binary, such as
+`gohai skill install` writes them into a repository for Claude Code or Codex,
+with the gohai section of `AGENTS.md`, from `internal/skills/section.md`. Each
+skill sends the agent to the commands of the binary, such as
 `gohai extension spec get --json`. Do not copy the output of a command into a
 skill.
 
