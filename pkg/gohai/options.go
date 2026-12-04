@@ -56,7 +56,8 @@ func WithSources(
 }
 
 // WithExtension registers e, an extension that collector.New made, next to
-// the built-in collectors. gohai.New refuses a nil e, a name that is not
+// the built-in collectors, for this Gohai only. Register adds an extension
+// to each Gohai instead, from the init of its module. gohai.New refuses a nil e, a name that is not
 // <vendor>.<name> in lower case, such as "acme.raid", a category that is
 // not one of the collector.Category constants, and a name that is already
 // registered. e reads the host of WithSources, as the built-ins do, and it

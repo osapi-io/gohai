@@ -6,10 +6,18 @@ only your program needs. A fact that each host has goes into gohai as a built-in
 collector: [adding-a-collector.md](adding-a-collector.md) has the steps for
 that.
 
+An extension is Go code that you compile in. There are two ways to compile it
+in:
+
+- **In your own program.** Your program imports the module of the extension and
+  calls `gohai.New`.
+- **In a gohai binary.** `gohai xbuild` builds the gohai CLI with the extension.
+  [Build a gohai binary with it](#build-a-gohai-binary-with-it) has the steps.
+
 [`examples/extension`](../examples/extension/main.go) is a complete program. Its
-`motd` package is the extension, with a test on a fake host. Its `main.go` runs
-the extension, reads the fact, and checks the facts against the schema of the
-extension.
+`motd` package is the extension, with a test on a fake host. The `init` of the
+package registers the extension. Its `main.go` runs the extension, reads the
+fact, and checks the facts against the schema of the extension.
 
 ## Write the extension
 
@@ -78,18 +86,41 @@ the example does this. To test the function alone, give the fake host to
 
 ## Register it and read the fact
 
+Register the extension in the `init` of its package, with `gohai.Register`:
+
 ```go
-raid := acmeraid.New()
-g, err := gohai.New(gohai.WithDefaults(), gohai.WithExtension(raid))
-facts, err := g.Collect(ctx)
-info, err := raid.From(facts)
+var Raid = collector.New("acme.raid", collector.CategoryHardware, collect)
+
+func init() {
+	gohai.Register(Raid)
+}
 ```
+
+Then each `gohai.New` in a binary that imports the package has the extension. A
+gohai binary that `gohai xbuild` built has it too, with no other code. Read the
+fact with the extension:
+
+```go
+g, err := gohai.New(gohai.WithDefaults())
+facts, err := g.Collect(ctx)
+info, err := acmeraid.Raid.From(facts)
+```
+
+`gohai.Register` is the one global state of gohai, as `sql.Register` is the one
+of `database/sql`. An import that registers is how a binary gets a module that
+no code names. `Register` runs in `init`, so it returns no error. `gohai.New`
+checks each registered extension, and returns the error. `gohai.Extensions`
+gives the registered extensions.
+
+To add an extension to one `Gohai` only, give it to `gohai.WithExtension`, and
+do not register it. A registered extension that you also give to
+`gohai.WithExtension` is added one time.
 
 `From` gives the fact as a `*Info`. It gives `nil` and no error when the run has
 no fact, and an error when the fact does not decode as an `Info`. `From` reads
-by the key of the extension. Thus the extension that you registered and a new
-one from `acmeraid.New()` give the same fact. No caller reads the fact by a
-string.
+by the key of the extension. Thus the extension that you registered and a
+different one with the same name and the same `T` give the same fact. No caller
+reads the fact by a string.
 
 The facts of a run keep the fact of an extension as JSON. Thus `From` gives a
 copy of the value that the collect function returned, after a JSON round trip.
@@ -173,3 +204,31 @@ With the flag, or with `WithExtensionSchemas`, the check is strict:
   `validate.ErrNoExtensionSchema`.
 
 Without the flag, an extension fact passes with each value.
+
+## Build a gohai binary with it
+
+Go cannot load a module into a binary that runs. Thus `gohai xbuild` builds a
+new gohai binary with the extensions compiled in, as `xcaddy` does for Caddy. It
+needs the `go` command on `PATH`:
+
+```bash
+gohai xbuild --with github.com/acme/gohai-raid@v1.2.0 -o ./gohai
+```
+
+Give `--with` for each package whose `init` registers an extension:
+
+| `--with`              | What the binary builds from                      |
+| --------------------- | ------------------------------------------------ |
+| `<package>`           | The latest version of the module of the package  |
+| `<package>@<version>` | That version of the module                       |
+| `<package>=<dir>`     | The module in `dir`, such as one that you change |
+
+`xbuild` writes a `main.go` that imports gohai and each package, and a `go.mod`.
+Then it runs `go mod tidy` and `go build`. The binary has each extension in
+`gohai collect`. `--dir <dir>` writes the source in `dir` and keeps it, so that
+you can read why a build failed.
+
+The binary builds from the version of the gohai that runs `xbuild`. A
+development build of gohai does not know its version. For that build, give
+`--with github.com/osapi-io/gohai@<version>`, or
+`--with github.com/osapi-io/gohai=<dir>` for a checkout of gohai.

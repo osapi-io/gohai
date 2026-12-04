@@ -1,0 +1,130 @@
+// Copyright (c) 2026 John Dewey
+
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to
+// deal in the Software without restriction, including without limitation the
+// rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+// sell copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+
+// The above copyright notice and this permission notice shall be included in
+// all copies or substantial portions of the Software.
+
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+// FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+// DEALINGS IN THE SOFTWARE.
+
+package cmd
+
+import (
+	"fmt"
+	"runtime/debug"
+
+	"github.com/spf13/cobra"
+
+	"github.com/osapi-io/gohai/internal/cli"
+	"github.com/osapi-io/gohai/internal/xbuild"
+)
+
+// xbuildRunner is the runner of the go command for gohai xbuild, which a
+// test replaces.
+var xbuildRunner = xbuild.Toolchain()
+
+// readBuildInfo is debug.ReadBuildInfo, which a test replaces.
+var readBuildInfo = debug.ReadBuildInfo
+
+func newXbuildCommand() *cobra.Command {
+	var (
+		withs  []string
+		output string
+		dir    string
+	)
+	cmd := &cobra.Command{
+		Use:   "xbuild",
+		Short: "Build a gohai binary with extensions compiled in",
+		Long: `An extension is a Go module whose init calls gohai.Register. xbuild writes
+a main.go that imports gohai and each extension, and runs the go command to
+build it, so the go command must be on PATH. The binary that it builds has
+each extension in collect, validate and gohai extension list.
+
+Give --with for each package whose init registers an extension:
+
+  <package>            the latest version of its module
+  <package>@<version>  that version of its module
+  <package>=<dir>      the module in dir, such as one that you change
+
+The binary builds from the version of this gohai. A development build of
+gohai does not know its version: give --with github.com/osapi-io/gohai@<version>
+or --with github.com/osapi-io/gohai=<dir>.`,
+		Example: `  gohai xbuild --with github.com/acme/gohai-raid@v1.2.0
+  gohai xbuild --with github.com/acme/gohai-raid=../gohai-raid -o ./gohai
+  gohai xbuild --with github.com/acme/gohai-raid --dir ./build`,
+		Args:          cobra.NoArgs,
+		SilenceUsage:  true,
+		SilenceErrors: true,
+		RunE: func(
+			c *cobra.Command,
+			_ []string,
+		) error {
+			opts := xbuild.Options{Version: gohaiVersion(), Output: output, Dir: dir}
+			for _, s := range withs {
+				w, err := xbuild.ParseWith(s)
+				if err != nil {
+					return err
+				}
+				opts.With = append(opts.With, w)
+			}
+			if err := xbuild.Build(c.Context(), hostFS, xbuildRunner, opts); err != nil {
+				return fmt.Errorf("xbuild: %w", err)
+			}
+			out := c.OutOrStdout()
+			cli.Print(out, cli.Success(out, "built "+output))
+			cli.Print(out, cli.Mute(out, "Run "+output+" extension list to see its extensions."))
+
+			return nil
+		},
+	}
+	cmd.Flags().StringArrayVar(
+		&withs,
+		"with",
+		nil,
+		"A package whose init registers an extension: <package>, <package>@<version> or <package>=<dir> (repeatable)",
+	)
+	cmd.Flags().StringVarP(&output, "output", "o", "gohai", "The path of the binary to write")
+	cmd.Flags().StringVar(
+		&dir,
+		"dir",
+		"",
+		"Write the source of the binary in this directory, and keep it (default: a temporary directory)",
+	)
+
+	return cmd
+}
+
+// gohaiVersion is the module version of the gohai that runs: the version of
+// a release, or of the gohai module in the build information of a binary
+// that go install or gohai xbuild built. It is "" for a development build,
+// and for a gohai that a replace directive points to a directory.
+func gohaiVersion() string {
+	if v := xbuild.Version(version); v != "" {
+		return v
+	}
+	info, ok := readBuildInfo()
+	if !ok {
+		return ""
+	}
+	if info.Main.Path == xbuild.Module {
+		return xbuild.Version(info.Main.Version)
+	}
+	for _, d := range info.Deps {
+		if d.Path == xbuild.Module && d.Replace == nil {
+			return xbuild.Version(d.Version)
+		}
+	}
+
+	return ""
+}

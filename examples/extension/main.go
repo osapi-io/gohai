@@ -18,8 +18,9 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-// Run gohai with an extension of your own, read its fact typed, and check
-// its facts against the schema of the extension, as gohai validate does.
+// Run gohai with an extension of your own, which its package registers, read
+// its fact typed, and check its facts against the schema of the extension,
+// as gohai validate does.
 //
 //	go run .
 package main
@@ -36,10 +37,10 @@ import (
 )
 
 func main() {
-	m := motd.New()
-	ext := gohai.WithExtension(m)
+	// The import of motd registered the extension, so New has it.
+	m := motd.Motd
 
-	g, err := gohai.New(ext, gohai.WithCollectors("example.motd"))
+	g, err := gohai.New(gohai.WithCollectors(m.Name()))
 	if err != nil {
 		log.Fatalf("building gohai: %v", err)
 	}

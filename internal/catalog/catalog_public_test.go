@@ -305,6 +305,25 @@ func (s *CatalogPublicTestSuite) TestRegistry() {
 				s.Empty(reg.CategoryOf("nope"))
 			},
 		},
+		{
+			name: "a registered extension is in it, with its category",
+			validateFunc: func() {
+				ext := collector.New(
+					"acme.raid",
+					collector.CategoryHardware,
+					func(context.Context, source.Sources, collector.PriorResults) (*struct{}, error) {
+						return nil, nil
+					},
+				)
+				defer catalog.SetExtensionsFn(func() []collector.Extension {
+					return []collector.Extension{ext}
+				})()
+				got := catalog.NewRegistry()
+				s.Contains(got.Names(), "acme.raid")
+				s.Contains(got.NamesInCategory("hardware"), "acme.raid")
+				s.Equal("hardware", got.CategoryOf("acme.raid"))
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {

@@ -1,0 +1,301 @@
+// Copyright (c) 2026 John Dewey
+
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to
+// deal in the Software without restriction, including without limitation the
+// rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+// sell copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+
+// The above copyright notice and this permission notice shall be included in
+// all copies or substantial portions of the Software.
+
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+// FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+// DEALINGS IN THE SOFTWARE.
+
+// Package xbuild builds a gohai binary with extensions compiled in, for
+// gohai xbuild. Go cannot load a module into a binary that runs, so xbuild
+// writes the source of a new binary and runs the go command: a main.go that
+// imports gohai's cmd and blank-imports each extension, whose init calls
+// gohai.Register, and a go.mod that requires them. It is not part of the SDK.
+package xbuild
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/avfs/avfs"
+
+	"github.com/osapi-io/gohai/pkg/gohai/source"
+)
+
+// Module is the module path of gohai. A With of it gives the gohai that the
+// binary builds from, and is not an extension.
+const Module = "github.com/osapi-io/gohai"
+
+// semver is the form of a module version, such as v1.21.0 or a
+// pseudo-version.
+const semver = `^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$`
+
+// With is one --with: a package to compile in, at a version or from a
+// directory on this host.
+type With struct {
+	// Package is the import path, such as github.com/acme/gohai-raid. Its
+	// init registers the extension. For Module, it is gohai itself.
+	Package string `json:"package"`
+	// Version is the version of the module of Package, such as v1.2.0.
+	// Empty is the latest, unless Dir is set.
+	Version string `json:"version,omitempty"`
+	// Dir is a directory that holds the module of Package, for an extension
+	// that is not published, or that you change. Its go.mod names the
+	// module.
+	Dir string `json:"dir,omitempty"`
+}
+
+// ParseWith is the With of s: <package>, <package>@<version> or
+// <package>=<dir>.
+func ParseWith(
+	s string,
+) (With, error) {
+	if pkg, dir, ok := strings.Cut(s, "="); ok {
+		if pkg == "" || dir == "" || strings.Contains(pkg, "@") {
+			return With{}, fmt.Errorf(
+				"--with %q: want <package>=<dir>, with no version: the directory is the version",
+				s,
+			)
+		}
+
+		return With{Package: pkg, Dir: dir}, nil
+	}
+	pkg, ver, ok := strings.Cut(s, "@")
+	if pkg == "" || (ok && ver == "") {
+		return With{}, fmt.Errorf(
+			"--with %q: want <package>, <package>@<version> or <package>=<dir>",
+			s,
+		)
+	}
+
+	return With{Package: pkg, Version: ver}, nil
+}
+
+// Version is v as a module version, such as v1.21.0 for 1.21.0, or "" when v
+// is not one, such as (devel) or the version of a snapshot build.
+func Version(
+	v string,
+) string {
+	if v != "" && !strings.HasPrefix(v, "v") {
+		v = "v" + v
+	}
+	re, err := regexp.Compile(semver)
+	if err != nil || !re.MatchString(v) {
+		return ""
+	}
+
+	return v
+}
+
+// Options is what Build builds.
+type Options struct {
+	// With are the --with of the build. A With of Module sets the gohai
+	// that the binary builds from.
+	With []With
+	// Version is the version of gohai that runs xbuild, or "" for a
+	// development build. The binary builds from it, unless a With of
+	// Module says otherwise.
+	Version string
+	// Output is the path of the binary to write.
+	Output string
+	// Dir is the directory to write the source of the binary in, which
+	// Build keeps, so that a person can read why a build failed. Empty is a
+	// new temporary directory, which Build removes.
+	Dir string
+}
+
+// ErrNoVersion is the error of a build from a development build of gohai,
+// which does not know its version, with no With of Module.
+var ErrNoVersion = errors.New(
+	"this gohai is a development build, so it does not know its version: " +
+		"give --with " + Module + "@<version> or --with " + Module + "=<dir>",
+)
+
+// Build writes the source of a gohai binary with the extensions of o in a
+// directory of fs, and runs the go command through
+// run to build it at o.Output. It reads the go.mod of each With with a
+// Dir from fs. The go command must be on PATH.
+func Build(
+	ctx context.Context,
+	fs avfs.VFS,
+	run source.Runner,
+	o Options,
+) (err error) {
+	gohai := With{Package: Module, Version: o.Version}
+	var exts []With
+	for _, w := range o.With {
+		if w.Package == Module {
+			gohai = w
+
+			continue
+		}
+		exts = append(exts, w)
+	}
+	if gohai.Version == "" && gohai.Dir == "" {
+		return ErrNoVersion
+	}
+	if len(exts) == 0 {
+		return errors.New("no extension: give --with <package> for each extension")
+	}
+	if _, err := run.Execute(ctx, "go", "version"); err != nil {
+		return fmt.Errorf(
+			"gohai xbuild runs the go command: install Go from https://go.dev/dl and put it on PATH: %w",
+			err,
+		)
+	}
+	edits, gets, err := requirements(fs, append([]With{gohai}, exts...))
+	if err != nil {
+		return err
+	}
+	// go -C runs in the build directory, so a relative output would land
+	// there, and be removed with it.
+	out, err := fs.Abs(o.Output)
+	if err != nil {
+		return fmt.Errorf("the output %s: %w", o.Output, err)
+	}
+
+	dir := o.Dir
+	if dir == "" {
+		if dir, err = fs.MkdirTemp("", "gohai-xbuild-"); err != nil {
+			return fmt.Errorf("make the build directory: %w", err)
+		}
+		defer func() {
+			if rerr := fs.RemoveAll(dir); rerr != nil && err == nil {
+				err = fmt.Errorf("remove the build directory: %w", rerr)
+			}
+		}()
+	} else if err := fs.MkdirAll(dir, 0o755); err != nil {
+		return fmt.Errorf("make the build directory: %w", err)
+	}
+	if err := fs.WriteFile(fs.Join(dir, "main.go"), mainFile(exts), 0o644); err != nil {
+		return fmt.Errorf("write main.go: %w", err)
+	}
+
+	steps := [][]string{{"mod", "init", "gohai-xbuild"}}
+	if len(edits) > 0 {
+		steps = append(steps, append([]string{"mod", "edit"}, edits...))
+	}
+	if len(gets) > 0 {
+		steps = append(steps, append([]string{"get"}, gets...))
+	}
+	steps = append(steps,
+		[]string{"mod", "tidy"},
+		[]string{"build", "-o", out, "."},
+	)
+	for _, step := range steps {
+		args := append([]string{"-C", dir}, step...)
+		if _, err := run.Execute(ctx, "go", args...); err != nil {
+			return fmt.Errorf("go %s: %w", strings.Join(step, " "), err)
+		}
+	}
+
+	return nil
+}
+
+// requirements are the flags of go mod edit, which require and replace each
+// With that has a Dir, and the arguments of go get, for each With that has
+// none.
+func requirements(
+	fs avfs.VFS,
+	withs []With,
+) (edits []string, gets []string, err error) {
+	for _, w := range withs {
+		if w.Dir == "" {
+			arg := w.Package
+			if w.Version != "" {
+				arg += "@" + w.Version
+			}
+			gets = append(gets, arg)
+
+			continue
+		}
+		mod, err := modulePath(fs, w.Dir)
+		if err != nil {
+			return nil, nil, fmt.Errorf("--with %s=%s: %w", w.Package, w.Dir, err)
+		}
+		if w.Package != mod && !strings.HasPrefix(w.Package, mod+"/") {
+			return nil, nil, fmt.Errorf(
+				"--with %s=%s: the module of the directory is %s, which does not hold %s",
+				w.Package, w.Dir, mod, w.Package,
+			)
+		}
+		abs, err := fs.Abs(w.Dir)
+		if err != nil {
+			return nil, nil, fmt.Errorf("--with %s=%s: %w", w.Package, w.Dir, err)
+		}
+		edit := []string{"-require=" + mod + "@v0.0.0", "-replace=" + mod + "=" + abs}
+		if !slices.Contains(edits, edit[1]) {
+			edits = append(edits, edit...)
+		}
+	}
+
+	return edits, gets, nil
+}
+
+// modulePath is the module path in the go.mod of dir.
+func modulePath(
+	fs avfs.VFS,
+	dir string,
+) (string, error) {
+	b, err := fs.ReadFile(fs.Join(dir, "go.mod"))
+	if err != nil {
+		return "", fmt.Errorf("read the go.mod of the module: %w", err)
+	}
+	for line := range strings.Lines(string(b)) {
+		if mod, ok := strings.CutPrefix(strings.TrimSpace(line), "module "); ok {
+			return strings.Trim(strings.TrimSpace(mod), `"`), nil
+		}
+	}
+
+	return "", errors.New("the go.mod has no module line")
+}
+
+// mainFile is the main.go of the binary: the main of gohai, and a blank
+// import of each extension, so that its init registers it.
+func mainFile(
+	exts []With,
+) []byte {
+	var b strings.Builder
+	b.WriteString(`// Command gohai is gohai with extensions, which gohai xbuild built.
+package main
+
+import (
+	"context"
+	"os"
+	"os/signal"
+	"syscall"
+
+	"github.com/osapi-io/gohai/cmd"
+`)
+	b.WriteString("\n")
+	for _, w := range exts {
+		fmt.Fprintf(&b, "\t_ %q\n", w.Package)
+	}
+	b.WriteString(`)
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	code := cmd.Execute(ctx, os.Args[1:], os.Stdin, os.Stdout, os.Stderr)
+	stop()
+	os.Exit(code)
+}
+`)
+
+	return []byte(b.String())
+}

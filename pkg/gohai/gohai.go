@@ -66,7 +66,7 @@ func newWith(
 	if err := registerBuiltins(g.registry, builtins(cfg.sources)); err != nil {
 		return nil, err
 	}
-	extensions, err := registerExtensions(g.registry, cfg.extensions, cfg.sources)
+	extensions, err := registerExtensions(g.registry, extensionsOf(cfg), cfg.sources)
 	if err != nil {
 		return nil, err
 	}
