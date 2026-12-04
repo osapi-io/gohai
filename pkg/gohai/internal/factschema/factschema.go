@@ -24,6 +24,7 @@
 package factschema
 
 import (
+	"fmt"
 	"reflect"
 	"strings"
 
@@ -33,18 +34,25 @@ import (
 // Extension is the JSON Schema of t, the type of the fact of the extension
 // called name. Each type that it defines has the name of the extension in
 // front, such as AcmeRaidInfo for the Info of acme.raid, so the types do not
-// meet a built-in type or the type of another extension.
+// meet a built-in type or the type of another extension. A type that JSON
+// cannot hold, such as a func or a chan field, is an error: the reflector
+// panics on it, and Extension gives the panic as the error.
 func Extension(
 	name string,
 	t reflect.Type,
-) *jsonschema.Schema {
+) (s *jsonschema.Schema, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			s, err = nil, fmt.Errorf("the fact %s has no JSON Schema: %v", t, r)
+		}
+	}()
 	r := &jsonschema.Reflector{Namer: namer(name)}
 
-	return r.ReflectFromType(t)
+	return r.ReflectFromType(t), nil
 }
 
 // title is word with its first letter in upper case. word is not empty: it
-// is a part of an extension's name, or the name of a type.
+// is a part of an extension's name, or the name of a named type.
 func title(
 	word string,
 ) string {
@@ -52,7 +60,8 @@ func title(
 }
 
 // namer names each schema type of the extension called name with its name
-// in front.
+// in front. An unnamed type, such as []string, a map, a pointer or a struct
+// with no name, gets no name, so the reflector puts its schema inline.
 func namer(
 	name string,
 ) func(reflect.Type) string {
@@ -64,6 +73,10 @@ func namer(
 	}
 
 	return func(t reflect.Type) string {
+		if t.Name() == "" {
+			return ""
+		}
+
 		return prefix.String() + title(t.Name())
 	}
 }

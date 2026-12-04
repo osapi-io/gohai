@@ -56,6 +56,17 @@ func newRaid(
 	)
 }
 
+// arrayInfo is a fact with the field types that have no type name: a
+// slice, a map, a pointer and a struct with no name.
+type arrayInfo struct {
+	Lines  []string          `json:"lines"`
+	Labels map[string]string `json:"labels"`
+	Raid   *raidInfo         `json:"raid"`
+	Spare  struct {
+		Slot int `json:"slot"`
+	} `json:"spare"`
+}
+
 type ExtensionPublicTestSuite struct {
 	suite.Suite
 }
@@ -101,6 +112,40 @@ func (s *ExtensionPublicTestSuite) TestExtensionSchema() {
 				s.Contains(doc.Defs, "AcmeRaidRaidInfo")
 				s.Equal(byte('\n'), b[len(b)-1])
 				s.NoError(validate.Compile(b))
+			},
+		},
+		{
+			name: "a fact with slice, map, pointer and unnamed struct fields has a schema",
+			ext: collector.New(
+				"acme.array",
+				collector.CategoryMisc,
+				func(context.Context, source.Sources, collector.PriorResults) (*arrayInfo, error) {
+					return &arrayInfo{Lines: []string{"md0"}}, nil
+				},
+			),
+			validateFunc: func(b []byte, err error) {
+				s.Require().NoError(err)
+				s.Require().NoError(validate.Compile(b))
+				s.Contains(string(b), "AcmeArrayArrayInfo")
+				s.Contains(string(b), "AcmeArrayRaidInfo")
+			},
+		},
+		{
+			name: "a fact with a field that JSON cannot hold is an error, not a panic",
+			ext: collector.New(
+				"acme.run",
+				collector.CategoryMisc,
+				func(context.Context, source.Sources, collector.PriorResults) (*struct {
+					Run func() `json:"run"`
+				}, error,
+				) {
+					return nil, nil
+				},
+			),
+			validateFunc: func(b []byte, err error) {
+				s.Nil(b)
+				s.ErrorContains(err, `extension "acme.run": the fact`)
+				s.ErrorContains(err, "unsupported type func()")
 			},
 		},
 		{
