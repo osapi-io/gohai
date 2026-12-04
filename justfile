@@ -33,9 +33,11 @@ fetch:
     echo "$sha" > .just/remote/VERSION
     echo "osapi-justfiles $sha"
 
-# The checks of `just test`, which CI also reads (`just go-ci-checks`): a check
-# added here runs on a laptop and in CI, with no change to the workflow.
-go_slow_checks := "go-fmt-check go-vet go-generate-check go-dead-check go-fips-check fixtures-test"
+# The checks of this repository, after the shared checks of the go module.
+# `just test` runs them, and CI reads them (`just go-ci-checks`): a check added
+# here runs on a laptop and in CI, with no change to the workflow. A shared
+# check that the go module adds later runs here too.
+go_extra_slow_checks := "go-generate-check go-fips-check fixtures-test"
 
 # Fail when a test reaches an algorithm that FIPS 140-3 does not approve
 #
