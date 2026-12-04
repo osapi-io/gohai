@@ -29,8 +29,8 @@ import (
 )
 
 // Linux collects traffic-control qdisc configuration on Linux hosts by
-// running `tc -s qdisc show`. If tc is absent, it returns an empty list,
-// not all kernels have iproute2 installed.
+// running `tc -s qdisc show`. A host with no tc, such as one without
+// iproute2's tc package, gives no fact, so its status is absent.
 type Linux struct {
 	base
 
@@ -42,19 +42,20 @@ func NewLinux() *Linux {
 	return &Linux{Exec: source.Commands()}
 }
 
-// Collect runs `tc -s qdisc show` and parses the output. A host with no
-// tc gives no interfaces, and a failed run is an error.
+// Collect runs `tc -s qdisc show` and parses the output. With no Exec, or
+// a host with no tc, it gives no fact. A failed run is an error. A tc
+// that prints no qdiscs gives an empty list.
 func (l *Linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
 	if l.Exec == nil {
-		return &Info{Interfaces: []Interface{}}, nil
+		return nil, nil
 	}
 	out, err := l.Exec.Execute(ctx, "tc", "-s", "qdisc", "show")
 	if err != nil {
 		if collector.Absent(err) {
-			return &Info{Interfaces: []Interface{}}, nil
+			return nil, nil
 		}
 		return nil, fmt.Errorf("tc -s qdisc show: %w", err)
 	}
