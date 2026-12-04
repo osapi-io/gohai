@@ -610,7 +610,7 @@ python3-serial	3.5-2	all	installed	pyserial - module encapsulating access for th
 python3-service-identity	24.1.0-1	all	installed	Service identity verification for pyOpenSSL (Python 3 module)	52
 python3-setuptools	68.1.2-2ubuntu1.2	all	installed	Python3 Distutils Enhancements	2232
 python3-six	1.16.0-4	all	installed	Python 2 and 3 compatibility library	59
-python3-software-properties	192.0.2.8	all	installed	manage the repositories that you install software from	130
+python3-software-properties	0.99.49.4	all	installed	manage the repositories that you install software from	130
 python3-systemd	235-1build4	arm64	installed	Python 3 bindings for systemd	409
 python3-twisted	24.3.0-1ubuntu0.2	all	installed	Event-based framework for internet applications	12959
 python3-typing-extensions	4.10.0-1	all	installed	Backported and Experimental Type Hints for Python	361
@@ -639,7 +639,7 @@ sgml-base	1.31	all	installed	SGML infrastructure and SGML catalog file support	6
 shared-mime-info	2.4-4	arm64	installed	FreeDesktop.org shared MIME database and spec	2908
 shim-signed	1.58+15.8-0ubuntu1	arm64	installed	Secure Boot chain-loading bootloader (Microsoft-signed binary)	4741
 snapd	2.77.1+ubuntu24.04	arm64	installed	Daemon and tooling that enable snap packages	111100
-software-properties-common	192.0.2.8	all	installed	manage the repositories that you install software from (common)	192
+software-properties-common	0.99.49.4	all	installed	manage the repositories that you install software from (common)	192
 sosreport	4.11.2-0ubuntu0~24.04.1	arm64	installed	Set of tools to gather troubleshooting data from a system	2386
 squashfs-tools	1:4.6.1-1build1	arm64	installed	Tool to create and append to squashfs filesystems	561
 ssh-import-id	5.11-0ubuntu2.24.04.1	all	installed	securely retrieve an SSH public key and install it locally	50
@@ -681,7 +681,7 @@ udev	255.4-1ubuntu8.18	arm64	installed	/dev/ and hotplug management daemon	11236
 udisks2	2.10.1-6ubuntu1.5	arm64	installed	D-Bus service to access and manipulate storage devices	1364
 ufw	0.36.2-6	all	installed	program for managing a Netfilter firewall	849
 update-manager-core	1:24.04.12	all	installed	manage release upgrades	124
-update-notifier-common	192.0.2.9	all	installed	Files shared between update-notifier and other packages	1515
+update-notifier-common	3.192.68.2	all	installed	Files shared between update-notifier and other packages	1515
 usb-modeswitch	2.6.1-3ubuntu3	arm64	installed	mode switching tool for controlling "flip flop" USB devices	138
 usb-modeswitch-data	20191128-6	all	installed	mode switching data for usb-modeswitch	84
 usb.ids	2024.03.18-1	all	installed	USB ID Repository	724

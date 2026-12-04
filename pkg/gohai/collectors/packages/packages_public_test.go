@@ -1337,6 +1337,13 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 					Description:    "GNU Bourne Again SHell",
 					Size:           2044 * 1024,
 				}, info.Packages[i])
+				// A version shaped like an address stays as the host wrote it.
+				v := slices.IndexFunc(
+					info.Packages,
+					func(p packages.Package) bool { return p.Name == "update-notifier-common" },
+				)
+				s.Require().GreaterOrEqual(v, 0)
+				s.Equal("3.192.68.2", info.Packages[v].Version)
 			},
 		},
 		{
@@ -1360,6 +1367,13 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 					Description:    "GNU Bourne Again SHell",
 					Size:           7359 * 1024,
 				}, info.Packages[i])
+				// A version shaped like an address stays as the host wrote it.
+				v := slices.IndexFunc(
+					info.Packages,
+					func(p packages.Package) bool { return p.Name == "socat" },
+				)
+				s.Require().GreaterOrEqual(v, 0)
+				s.Equal("1.8.0.3-1+deb13u1", info.Packages[v].Version)
 			},
 		},
 		{
@@ -1383,6 +1397,13 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 					Description:    "The GNU Bourne Again shell",
 					Size:           8610926,
 				}, info.Packages[i])
+				// A version shaped like an address stays as the host wrote it.
+				v := slices.IndexFunc(
+					info.Packages,
+					func(p packages.Package) bool { return p.Name == "dnf5" },
+				)
+				s.Require().GreaterOrEqual(v, 0)
+				s.Equal("5.2.12.0-1.fc42", info.Packages[v].Version)
 			},
 		},
 		{
