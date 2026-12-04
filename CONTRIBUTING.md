@@ -584,22 +584,21 @@ stderr in the error. A collector that runs commands (sysctl, sw_vers,
 lsb_release, loginctl, lscpu, kextstat and others) holds the Runner as a struct
 field.
 
-**Struct for each OS, with FS and Runner:**
+**Struct for each OS, with a Runner:**
 
 ```go
-type Darwin struct {
+type darwin struct {
     base
-    FS   avfs.VFS
     Exec source.Runner
 }
 
-func NewDarwin() *Darwin {
-    return &Darwin{
-        FS:   osfs.NewWithNoIdm(),
-        Exec: source.Commands(),
-    }
+func newDarwin() *darwin {
+    return &darwin{Exec: source.Commands()}
 }
 ```
+
+`NewWith` sets the fields from the sources. A variant is not exported, so a test
+does not make one directly.
 
 **Test shape (gomock):**
 
@@ -610,12 +609,16 @@ mockExec.EXPECT().
     Execute(gomock.Any(), "sw_vers", "-productVersionExtra").
     Return([]byte("(a)\n"), nil)
 
-c := &platform.Darwin{FS: memfs.New(), Exec: mockExec}
+c := platform.NewWith(source.Sources{
+    Family: family.Darwin,
+    FS:     memfs.New(),
+    Exec:   mockExec,
+})
 ```
 
-To make the mocks again, run `go generate ./pkg/gohai/source/...`, then commit
-them. The pinned tool is `go.uber.org/mock`, the maintained fork of the archived
-`golang/mock`.
+To make the mocks again, run `go generate ./pkg/gohai/internal/mocks/...`, then
+commit them. The pinned tool is `go.uber.org/mock`, the maintained fork of the
+archived `golang/mock`.
 
 ### Migration status
 

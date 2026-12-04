@@ -324,6 +324,8 @@ func registerExtensions(
 				c.Category(),
 			)
 		}
+		// collector.New returns an extensionCollector, whose Validate method
+		// reports a nil collect function. The interface stays sealed.
 		if v, ok := c.(interface{ Validate() error }); ok {
 			if err := v.Validate(); err != nil {
 				return nil, fmt.Errorf("extension %q: %w", name, err)
