@@ -46,5 +46,7 @@ func (s *ExtensionPublicTestSuite) TestExtensionChecks() {
 		s.NotEmpty(c.Requires)
 		s.NotEmpty(c.Fix)
 	}
-	s.Equal([]string{"name", "category", "collect", "dependency", "fact", spec.RuleSchema}, rules)
+	s.Equal([]string{
+		"name", "category", "collect", "dependency", "panic", "host", "fact", spec.RuleSchema,
+	}, rules)
 }

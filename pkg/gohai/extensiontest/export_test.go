@@ -20,7 +20,11 @@
 
 package extensiontest
 
-import "github.com/osapi-io/gohai/pkg/gohai/collector"
+import (
+	"github.com/avfs/avfs"
+
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+)
 
 // SetRegistered makes the registered extensions that Problems reads list,
 // and returns a func that puts gohai.Extensions back.
@@ -30,4 +34,15 @@ func SetRegistered(
 	registeredFn = func() []collector.Extension { return list }
 
 	return func() { registeredFn = gohaiExtensions }
+}
+
+// SetSourceFS replaces the file system that Check reads the code from, and
+// returns a func that puts it back.
+func SetSourceFS(
+	vfs avfs.VFS,
+) func() {
+	old := sourceFS
+	sourceFS = vfs
+
+	return func() { sourceFS = old }
 }

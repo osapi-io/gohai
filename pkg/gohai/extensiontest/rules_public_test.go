@@ -351,6 +351,8 @@ func (s *RulesPublicTestSuite) TestRules() {
 		extensiontest.RuleCategory,
 		extensiontest.RuleCollect,
 		extensiontest.RuleDependency,
+		extensiontest.RulePanic,
+		extensiontest.RuleHost,
 		extensiontest.RuleFact,
 	}, names)
 }

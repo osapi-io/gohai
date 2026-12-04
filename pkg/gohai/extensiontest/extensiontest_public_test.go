@@ -22,9 +22,12 @@ package extensiontest_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"testing"
 
+	"github.com/avfs/avfs"
+	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
@@ -54,6 +57,17 @@ func (r *recorder) Errorf(
 	args ...any,
 ) {
 	r.errors = append(r.errors, fmt.Sprintf(format, args...))
+}
+
+// readFail is a file system whose ReadFile fails.
+type readFail struct {
+	avfs.VFS
+}
+
+func (readFail) ReadFile(
+	string,
+) ([]byte, error) {
+	return nil, errors.New("bad sector")
 }
 
 // raidInfo is the fact of the test extensions.
@@ -154,6 +168,48 @@ func (s *ExtensiontestPublicTestSuite) TestCheck() {
 		s.Run(tt.name, func() {
 			r := &recorder{TB: s.T()}
 			extensiontest.Check(r, tt.exts...)
+			s.Equal(tt.want, r.errors)
+		})
+	}
+}
+
+func (s *ExtensiontestPublicTestSuite) TestCheckReadsTheCode() {
+	tests := []struct {
+		name  string
+		files map[string]string
+		wrap  func(avfs.VFS) avfs.VFS
+		want  []string
+	}{
+		{
+			name:  "a panic in the code of the package fails the test, with its place and fix",
+			files: map[string]string{"raid.go": "package raid\n\nfunc f() {\n\tpanic(1)\n}\n"},
+			want: []string{
+				"raid.go:4:2 [panic]: it calls panic. Fix: Return an error from collect. " +
+					"Handle the error of a Compile or a Parse, or compile a pattern in a test.",
+			},
+		},
+		{
+			name:  "code that cannot be read is an error of the test",
+			files: map[string]string{"raid.go": "package raid\n"},
+			wrap:  func(fs avfs.VFS) avfs.VFS { return readFail{VFS: fs} },
+			want:  []string{"read the code of .: bad sector"},
+		},
+	}
+
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			var fs avfs.VFS = memfs.New()
+			s.Require().NoError(fs.MkdirAll("/m", 0o755))
+			s.Require().NoError(fs.Chdir("/m"))
+			for p, body := range tt.files {
+				s.Require().NoError(fs.WriteFile("/m/"+p, []byte(body), 0o644))
+			}
+			if tt.wrap != nil {
+				fs = tt.wrap(fs)
+			}
+			defer extensiontest.SetSourceFS(fs)()
+			r := &recorder{TB: s.T()}
+			extensiontest.Check(r)
 			s.Equal(tt.want, r.errors)
 		})
 	}

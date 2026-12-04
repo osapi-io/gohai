@@ -1,0 +1,235 @@
+// Copyright (c) 2026 John Dewey
+
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to
+// deal in the Software without restriction, including without limitation the
+// rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+// sell copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+
+// The above copyright notice and this permission notice shall be included in
+// all copies or substantial portions of the Software.
+
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+// FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+// DEALINGS IN THE SOFTWARE.
+
+package extensiontest_test
+
+import (
+	"errors"
+	"io/fs"
+	"testing"
+
+	"github.com/avfs/avfs"
+	"github.com/avfs/avfs/vfs/memfs"
+	"github.com/stretchr/testify/suite"
+
+	"github.com/osapi-io/gohai/pkg/gohai/extensiontest"
+)
+
+type SourcePublicTestSuite struct {
+	suite.Suite
+}
+
+func TestSourcePublicTestSuite(t *testing.T) {
+	suite.Run(t, new(SourcePublicTestSuite))
+}
+
+// statFail is a file system whose Stat fails, as a walk of a directory
+// that is not there does.
+type statFail struct {
+	avfs.VFS
+}
+
+func (statFail) Lstat(
+	string,
+) (fs.FileInfo, error) {
+	return nil, errors.New("no such directory")
+}
+
+// absFail is a file system with no working directory.
+type absFail struct {
+	avfs.VFS
+}
+
+func (absFail) Abs(
+	string,
+) (string, error) {
+	return "", errors.New("no working directory")
+}
+
+func (s *SourcePublicTestSuite) TestSourceProblems() {
+	// found is each problem as its place, rule and message.
+	found := func(ps []extensiontest.Problem) []string {
+		out := make([]string, 0, len(ps))
+		for _, p := range ps {
+			s.NotEmpty(p.Fix)
+			out = append(out, p.Position+" "+p.Rule+": "+p.Message)
+		}
+
+		return out
+	}
+	tests := []struct {
+		name         string
+		files        map[string]string
+		wrap         func(avfs.VFS) avfs.VFS
+		validateFunc func([]extensiontest.Problem, error)
+	}{
+		{
+			name: "code that reads the host through src has no problem",
+			files: map[string]string{"/m/raid.go": `package raid
+
+import (
+	"os"
+	"strings"
+)
+
+func f() string {
+	_ = os.Getenv("HOME")
+	_ = Mustard()
+
+	return strings.ToUpper("a")
+}
+
+func Mustard() int { return Must() }
+
+func Must() int { return 0 }
+`},
+			validateFunc: func(ps []extensiontest.Problem, err error) {
+				s.Require().NoError(err)
+				s.Empty(ps)
+			},
+		},
+		{
+			name: "a panic and each helper that panics are problems",
+			files: map[string]string{"/m/raid.go": `package raid
+
+import (
+	"regexp"
+	tt "text/template"
+)
+
+func f() {
+	panic("no")
+}
+
+var (
+	r = regexp.MustCompile("a")
+	t = tt.Must(tt.New("a").Parse(""))
+	n = MustParse("a")
+)
+`},
+			validateFunc: func(ps []extensiontest.Problem, err error) {
+				s.Require().NoError(err)
+				s.Equal([]string{
+					"raid.go:9:2 panic: it calls panic.",
+					"raid.go:13:6 panic: it calls regexp.MustCompile, a helper that panics.",
+					"raid.go:14:6 panic: it calls tt.Must, a helper that panics.",
+					"raid.go:15:6 panic: it calls MustParse, a helper that panics.",
+				}, found(ps))
+			},
+		},
+		{
+			name: "each read of the host around src is a problem",
+			files: map[string]string{"/m/raid.go": `package raid
+
+import (
+	"io/ioutil"
+	"net/http"
+	goos "os"
+	"os/exec"
+	"time"
+)
+
+func f() {
+	_, _ = goos.ReadFile("/etc/hosts")
+	_, _ = ioutil.ReadFile("/etc/hosts")
+	_, _ = http.Get("http://example.invalid")
+	_ = http.DefaultClient
+	_ = time.Now()
+	_ = exec.Command("true")
+}
+`},
+			validateFunc: func(ps []extensiontest.Problem, err error) {
+				s.Require().NoError(err)
+				s.Equal([]string{
+					"raid.go:7:2 host: it imports os/exec, which reads the host around src.",
+					"raid.go:12:9 host: it uses goos.ReadFile, which reads the host around src.",
+					"raid.go:13:9 host: it uses ioutil.ReadFile, which reads the host around src.",
+					"raid.go:14:9 host: it uses http.Get, which reads the host around src.",
+					"raid.go:15:6 host: it uses http.DefaultClient, which reads the host around src.",
+					"raid.go:16:6 host: it uses time.Now, which reads the host around src.",
+				}, found(ps))
+			},
+		},
+		{
+			name: "a package under the directory is read, and tests, generated code and other modules are not",
+			files: map[string]string{
+				"/m/raid.go":         "package raid\n",
+				"/m/raid_test.go":    "package raid\n\nfunc f() { panic(1) }\n",
+				"/m/README.md":       "panic(1)\n",
+				"/m/disk/disk.go":    "package disk\n\nfunc f() { panic(1) }\n",
+				"/m/mocks/mock.go":   "// Code generated by MockGen. DO NOT EDIT.\n\npackage mocks\n\nfunc f() { panic(1) }\n",
+				"/m/testdata/x.go":   "package x\n\nfunc f() { panic(1) }\n",
+				"/m/_old/x.go":       "package x\n\nfunc f() { panic(1) }\n",
+				"/m/.cache/x.go":     "package x\n\nfunc f() { panic(1) }\n",
+				"/m/vendor/x/x.go":   "package x\n\nfunc f() { panic(1) }\n",
+				"/m/examples/go.mod": "module example\n",
+				"/m/examples/x.go":   "package x\n\nfunc f() { panic(1) }\n",
+			},
+			validateFunc: func(ps []extensiontest.Problem, err error) {
+				s.Require().NoError(err)
+				s.Equal([]string{"disk/disk.go:3:12 panic: it calls panic."}, found(ps))
+			},
+		},
+		{
+			name:  "code that does not parse is an error",
+			files: map[string]string{"/m/raid.go": "package raid\n\nfunc {\n"},
+			validateFunc: func(_ []extensiontest.Problem, err error) {
+				s.ErrorContains(err, "read the code of /m: raid.go:3:6")
+			},
+		},
+		{
+			name:  "code that cannot be read is an error",
+			files: map[string]string{"/m/raid.go": "package raid\n"},
+			wrap:  func(fs avfs.VFS) avfs.VFS { return readFail{VFS: fs} },
+			validateFunc: func(_ []extensiontest.Problem, err error) {
+				s.ErrorContains(err, "read the code of /m: bad sector")
+			},
+		},
+		{
+			name: "a directory with no absolute path is an error",
+			wrap: func(fs avfs.VFS) avfs.VFS { return absFail{VFS: fs} },
+			validateFunc: func(_ []extensiontest.Problem, err error) {
+				s.ErrorContains(err, "read the code of /m: no working directory")
+			},
+		},
+		{
+			name: "a directory that cannot be walked is an error",
+			wrap: func(fs avfs.VFS) avfs.VFS { return statFail{VFS: fs} },
+			validateFunc: func(_ []extensiontest.Problem, err error) {
+				s.ErrorContains(err, "read the code of /m: no such directory")
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			var fs avfs.VFS = memfs.New()
+			s.Require().NoError(fs.MkdirAll("/m", 0o755))
+			for p, body := range tt.files {
+				s.Require().NoError(fs.MkdirAll(fs.Dir(p), 0o755))
+				s.Require().NoError(fs.WriteFile(p, []byte(body), 0o644))
+			}
+			if tt.wrap != nil {
+				fs = tt.wrap(fs)
+			}
+			tt.validateFunc(extensiontest.SourceProblems(fs, "/m"))
+		})
+	}
+}

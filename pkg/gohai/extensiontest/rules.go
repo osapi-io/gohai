@@ -84,6 +84,16 @@ func Rules() []Rule {
 			Fix:      "Name a collector that gohai collector list or gohai extension list shows in collector.DependsOn, or remove the dependency.",
 		},
 		{
+			Rule:     RulePanic,
+			Requires: "The code of the extension that is not a test calls no panic and no helper that panics, such as regexp.MustCompile. go test checks the code with extensiontest.Check.",
+			Fix:      "Return an error from collect. Handle the error of a Compile or a Parse, or compile a pattern in a test.",
+		},
+		{
+			Rule:     RuleHost,
+			Requires: "The code of the extension that is not a test reads the host only through src: no file read of os, no os/exec, no default client of net/http, and no time.Now. Then a test can give it a fake host. go test checks the code with extensiontest.Check.",
+			Fix:      "Read a file through src.FS, run a command through src.Exec, send a request through src.HTTP, and read the clock through src.Now.",
+		},
+		{
 			Rule:     RuleFact,
 			Requires: "The fact is a struct that has a JSON Schema, and each exported field, also in a nested struct, has a json tag that is not json:\"-\": From gives the fact after a JSON round trip.",
 			Fix:      "Give each exported field of the fact a tag such as json:\"disks\", and keep a value that JSON cannot hold out of the fact.",
@@ -93,10 +103,14 @@ func Rules() []Rule {
 
 // Problem is a rule that an extension breaks.
 type Problem struct {
+	// Extension is the name of the extension, for a rule of an extension.
 	Extension string `json:"extension"`
-	Rule      string `json:"rule"`
-	Message   string `json:"message"`
-	Fix       string `json:"fix"`
+	// Position is the file, line and column of the code, for a rule of the
+	// code, such as raid.go:12:2.
+	Position string `json:"position,omitempty"`
+	Rule     string `json:"rule"`
+	Message  string `json:"message"`
+	Fix      string `json:"fix"`
 }
 
 // Problems are the rules of Rules that exts break, in the

@@ -137,6 +137,15 @@ func TestRules(t *testing.T) {
 The rules are those of `gohai extension validate`. Thus `go test` finds a broken
 rule before you build a gohai binary.
 
+`Check` also reads the code of the package of the test, and of the packages
+under it, with `extensiontest.SourceProblems`. `go test` runs a test in the
+directory of its package. The code that is not a test must not call `panic` or a
+helper that panics, such as `regexp.MustCompile`. It must read the host only
+through `src`: no file read of `os`, no `os/exec`, no default client of
+`net/http`, and no `time.Now`. Each problem has its file and line, and its fix.
+These rules come from gohai, not from the lint config of the module, so a module
+that changes its `.golangci.yml` still keeps them.
+
 ## Register it and read the fact
 
 Register the extension in the `init` of its package, with `gohai.Register`:
