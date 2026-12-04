@@ -425,7 +425,13 @@ checkout of gohai, or --gohai-version for a release, such as v1.21.0.`,
 			cli.Print(out, "")
 			cli.Print(out, "Next:")
 			cli.Print(out, "  cd "+dir+" && go test ./...")
-			cli.Print(out, "  go tool gohai xbuild --with "+module+"=. -o bin/gohai")
+			// A module that uses a checkout of gohai needs the same checkout
+			// for xbuild, which cannot fetch a development build.
+			with := ""
+			if gohaiDir != "" {
+				with = "--with github.com/osapi-io/gohai=" + gohaiDir + " "
+			}
+			cli.Print(out, "  go tool gohai xbuild "+with+"--with "+module+"=. -o bin/gohai")
 
 			return nil
 		},
