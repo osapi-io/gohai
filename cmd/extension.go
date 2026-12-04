@@ -404,13 +404,19 @@ checkout of gohai, or --gohai-version for a release, such as v1.21.0.`,
 			// gohai is a tool of the module, so the gohai of go.mod writes the
 			// files that it manages: the skills, and its section of AGENTS.md
 			// and CLAUDE.md. go mod tidy first gives go.sum for it.
-			for _, step := range initSteps {
+			for i, step := range initSteps {
 				args := append([]string{"-C", dir}, step...)
 				if _, err := xbuildRunner.Execute(c.Context(), "go", args...); err != nil {
+					rest := make([]string, 0, len(initSteps)-i)
+					for _, r := range initSteps[i:] {
+						rest = append(rest, "go "+strings.Join(r, " "))
+					}
+
 					return fmt.Errorf(
-						"init wrote the files, but go %s failed: run it in %s again: %w",
+						"init wrote the files, but go %s failed: in %s, run %s: %w",
 						strings.Join(step, " "),
 						dir,
+						strings.Join(rest, ", then "),
 						err,
 					)
 				}

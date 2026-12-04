@@ -523,7 +523,8 @@ func (s *ExtensionPublicTestSuite) TestInit() {
 				s.Equal(1, code)
 				s.Contains(
 					errOut,
-					"init wrote the files, but go mod tidy failed: run it in /ext again",
+					"init wrote the files, but go mod tidy failed: in /ext, run go mod tidy, "+
+						"then go tool gohai skill install --tool claude --tool codex",
 				)
 				s.Contains(errOut, "no network")
 				s.Contains(read("/ext/raid.go"), "package raid")
