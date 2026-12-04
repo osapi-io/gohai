@@ -25,7 +25,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -188,6 +190,81 @@ type Facts struct {
 	// errs is the error value of each collector that has one, which Err
 	// returns. It is not in the JSON, because the text is in Errors.
 	errs map[string]error
+
+	// ext is the fact of each extension (see WithExtension) that gave one,
+	// by its name. A fact from Collect is the extension's *T. A fact read
+	// back from JSON is its json.RawMessage, which collector.Of.From
+	// decodes. MarshalJSON writes each one beside the built-ins, under its
+	// name.
+	ext map[string]any
+}
+
+// Fact is the fact of the extension k, and true, or false when these facts
+// have none. Read it typed with the From of the extension's collector.Of:
+// Fact is what From reads.
+func (f *Facts) Fact(
+	k collector.Key,
+) (any, bool) {
+	v, ok := f.ext[k.Name()]
+
+	return v, ok
+}
+
+// factsJSON is Facts with no methods, so MarshalJSON and UnmarshalJSON can
+// use the default encoding of its fields.
+type factsJSON Facts
+
+// MarshalJSON encodes f with the fact of each extension beside the
+// built-ins, under its name, such as "acme.raid". The names are in order.
+func (f *Facts) MarshalJSON() ([]byte, error) {
+	b, err := json.Marshal((*factsJSON)(f))
+	if err != nil || len(f.ext) == 0 {
+		return b, err
+	}
+	names := slices.Sorted(maps.Keys(f.ext))
+	var buf bytes.Buffer
+	buf.Write(b[:len(b)-1])
+	for _, name := range names {
+		v, err := json.Marshal(f.ext[name])
+		if err != nil {
+			return nil, fmt.Errorf("encode extension %q: %w", name, err)
+		}
+		// Facts always has collect_time, so a field comes before this one.
+		// A name has only lower case letters, digits, '.', '_' and '-', so
+		// Quote is its JSON string.
+		buf.WriteByte(',')
+		buf.WriteString(strconv.Quote(name))
+		buf.WriteByte(':')
+		buf.Write(v)
+	}
+	buf.WriteByte('}')
+
+	return buf.Bytes(), nil
+}
+
+// UnmarshalJSON decodes the facts that MarshalJSON encoded. A key that is
+// the name of an extension keeps its value, so collector.Of.From reads it.
+func (f *Facts) UnmarshalJSON(
+	b []byte,
+) error {
+	var keys map[string]json.RawMessage
+	if err := json.Unmarshal(b, &keys); err != nil {
+		return err
+	}
+	if err := json.Unmarshal(b, (*factsJSON)(f)); err != nil {
+		return err
+	}
+	for k, v := range keys {
+		if !collector.IsExtensionName(k) {
+			continue
+		}
+		if f.ext == nil {
+			f.ext = make(map[string]any)
+		}
+		f.ext[k] = v
+	}
+
+	return nil
 }
 
 // Err is the error of the collector named name in the run that made these
@@ -269,7 +346,7 @@ func (f *Facts) PrettyJSON() ([]byte, error) {
 func (f *Facts) Flat() (map[string]any, error) {
 	var generic map[string]any
 
-	b, err := json.Marshal(f)
+	b, err := f.MarshalJSON()
 	if err == nil {
 		dec := json.NewDecoder(bytes.NewReader(b))
 		dec.UseNumber()
@@ -301,10 +378,11 @@ func (f *Facts) String() string {
 	return fmt.Sprintf("Facts{%d collectors, took %s}", f.countPopulated(), f.CollectDuration)
 }
 
-// countPopulated returns how many collector fields are non-nil. A collector
-// field is each pointer field of Facts whose JSON name does not start with
-// "_", which marks the run's own data, such as _timings. Reflection keeps
-// the count in step with the fields, so a new collector is counted.
+// countPopulated returns how many collectors have a fact: each collector
+// field that is non-nil, and each extension fact. A collector field is each
+// pointer field of Facts whose JSON name does not start with "_", which
+// marks the run's own data, such as _timings. Reflection keeps the count in
+// step with the fields, so a new collector is counted.
 func (f *Facts) countPopulated() int {
 	v := reflect.ValueOf(f).Elem()
 	t := v.Type()
@@ -320,7 +398,7 @@ func (f *Facts) countPopulated() int {
 		}
 	}
 
-	return n
+	return n + len(f.ext)
 }
 
 // flattenMap is in with one dot-separated key for each value. A map's entries

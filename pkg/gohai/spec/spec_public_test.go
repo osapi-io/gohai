@@ -76,6 +76,34 @@ func (s *SpecPublicTestSuite) TestProblems() {
 			},
 		},
 		{
+			name: "when an extension is <vendor>.<name> in lower case it breaks no rule",
+			specs: []gohai.CollectorSpec{
+				{Name: "acme.raid", Category: "misc", Fields: fields, Extension: true},
+			},
+			validateFunc: func(rules []string) {
+				s.Empty(rules)
+			},
+		},
+		{
+			name: "when the name of an extension is not <vendor>.<name> in lower case",
+			specs: []gohai.CollectorSpec{
+				{Name: "raid", Category: "misc", Fields: fields, Extension: true},
+				{Name: "Acme.raid", Category: "misc", Fields: fields, Extension: true},
+			},
+			validateFunc: func(rules []string) {
+				s.Equal([]string{spec.RuleName, spec.RuleName}, rules)
+			},
+		},
+		{
+			name: "when the fact type of an extension has no fields",
+			specs: []gohai.CollectorSpec{
+				{Name: "acme.count", Category: "misc", Extension: true},
+			},
+			validateFunc: func(rules []string) {
+				s.Equal([]string{spec.RuleFacts}, rules)
+			},
+		},
+		{
 			name:  "when the category is not one of the categories",
 			specs: []gohai.CollectorSpec{{Name: "a", Category: "kitchen", Fields: fields}},
 			validateFunc: func(rules []string) {

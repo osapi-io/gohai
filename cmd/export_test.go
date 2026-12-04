@@ -50,7 +50,7 @@ func SetBuildInfo(
 // SetNewRegistryFn replaces how the collect command builds the registry, and
 // returns a func that puts it back.
 func SetNewRegistryFn(
-	fn func() (gohai.Registry, error),
+	fn func(...gohai.Option) (gohai.Registry, error),
 ) func() {
 	old := newRegistryFn
 	newRegistryFn = fn
@@ -61,7 +61,7 @@ func SetNewRegistryFn(
 // SetCollectorsFn replaces how the collector commands get the list of
 // collectors, and returns a func that puts it back.
 func SetCollectorsFn(
-	fn func() ([]gohai.CollectorSpec, error),
+	fn func(...gohai.Option) ([]gohai.CollectorSpec, error),
 ) func() {
 	old := collectorsFn
 	collectorsFn = fn

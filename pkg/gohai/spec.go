@@ -62,6 +62,9 @@ type CollectorSpec struct {
 	// HTTP, such as the metadata service of a cloud. Empty for a collector
 	// that reads only the host.
 	Network string `json:"network,omitempty"`
+	// Extension is true for a collector that WithExtension added, not a
+	// built-in. Its Constructor is empty, because its own package names it.
+	Extension bool `json:"extension,omitempty"`
 }
 
 // Field is one field of a collector's facts.
@@ -92,22 +95,73 @@ func SpecPlatforms() []string {
 }
 
 // Collectors are the built-in collectors, in the order that gohai runs
-// them. The reads come from running each collector on an empty host of each
-// platform, so they are always what the code does. The list is built once,
-// on the first call, and each call returns its own deep copy, so a caller
-// that changes a result does not change the next one. The error is of the
-// build: the empty host that cannot be made, or a collector that panics.
-func Collectors() ([]CollectorSpec, error) {
+// them, then each extension that WithExtension gives, in the order of the
+// options. The reads come from running each collector on an empty host of
+// each platform, so they are always what the code does. The built-in list
+// is built once, on the first call, and each call returns its own deep
+// copy, so a caller that changes a result does not change the next one. The
+// error is of the build: the empty host that cannot be made, or a collector
+// that panics. It reads only the options that add collectors.
+func Collectors(
+	opts ...Option,
+) ([]CollectorSpec, error) {
+	var cfg config
+	for _, opt := range opts {
+		opt(&cfg)
+	}
 	specs, err := collectorSpecs()
 	if err != nil {
 		return nil, err
 	}
-	out := make([]CollectorSpec, len(specs))
+	out := make([]CollectorSpec, len(specs), len(specs)+len(cfg.extensions))
 	for i, c := range specs {
 		out[i] = c.clone()
 	}
+	for _, e := range cfg.extensions {
+		spec, err := extensionSpec(e)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, spec)
+	}
 
 	return out, nil
+}
+
+// extensionSpec is the spec of the extension e. Its fields are those of its
+// fact type, and its reads come from a copy of it on the empty host of each
+// platform, so e keeps its own sources.
+func extensionSpec(
+	e collector.Extension,
+) (CollectorSpec, error) {
+	spec := CollectorSpec{
+		Name:           e.Name(),
+		Category:       string(e.Category()),
+		DefaultEnabled: e.DefaultEnabled(),
+		Dependencies:   append([]string{}, e.Dependencies()...),
+		Package:        packageOf(e),
+		Extension:      true,
+		Fields:         fieldsOf(e.FactType()),
+	}
+	if collector.HasHTTP(e) {
+		spec.Network = "the metadata service of " + e.Name() + ", over HTTP"
+	}
+	for _, platform := range SpecPlatforms() {
+		src, log, err := readlogSourcesFn(platform)
+		if err != nil {
+			return CollectorSpec{}, fmt.Errorf("build the spec of extension %q: %w", e.Name(), err)
+		}
+		if err := readsOf(collector.Wire(copyOf(e), src)); err != nil {
+			return CollectorSpec{}, fmt.Errorf("build the spec of extension %q: %w", e.Name(), err)
+		}
+		spec.Reads = append(spec.Reads, Reads{
+			Platform: platform,
+			Files:    log.Files(),
+			Commands: log.Commands(),
+		})
+	}
+
+	return spec, nil
 }
 
 // clone is c with copies of its slices.
@@ -226,18 +280,30 @@ func factFields() map[string][]Field {
 		if t.Kind() != reflect.Struct || name == "-" {
 			continue
 		}
-		var fields []Field
-		for j := range t.NumField() {
-			sf := t.Field(j)
-			if !sf.IsExported() || jsonName(sf) == "-" {
-				continue
-			}
-			fields = append(fields, Field{Name: jsonName(sf), Type: sf.Type.String()})
-		}
-		out[name] = fields
+		out[name] = fieldsOf(t)
 	}
 
 	return out
+}
+
+// fieldsOf is the exported fields of the struct t with their JSON names, or
+// nil when t is not a struct or has none.
+func fieldsOf(
+	t reflect.Type,
+) []Field {
+	if t.Kind() != reflect.Struct {
+		return nil
+	}
+	var fields []Field
+	for j := range t.NumField() {
+		sf := t.Field(j)
+		if !sf.IsExported() || jsonName(sf) == "-" {
+			continue
+		}
+		fields = append(fields, Field{Name: jsonName(sf), Type: sf.Type.String()})
+	}
+
+	return fields
 }
 
 // jsonName is the JSON name of f.
@@ -309,6 +375,16 @@ func CollectorTerms() []Term {
 			Name: "builtinCollectors",
 			Does: "Registers the collector, built with NewWith(src), in pkg/gohai/builtins.gen.go, which go generate writes from Facts. Do not edit it by hand.",
 			When: "For each built-in collector. gohai collector list then shows it, and gohai collector get shows what it reads on each platform.",
+		},
+		{
+			Name: "collector.Of[T]",
+			Does: "Makes a collector of a program that uses gohai an extension. Embed it, with collector.NewOf[T](\"<vendor>.<name>\"). It gives Name, DefaultEnabled, Dependencies and From, which reads the fact back as a *T from the facts of a run or from their JSON.",
+			When: "For a collector that is not built in to gohai, such as one that a program ships with no source. Write Category and Collect, which returns a *T. It has no Facts field and no line in builtinCollectors.",
+		},
+		{
+			Name: "gohai.WithExtension(c)",
+			Does: "Registers the extension c next to the built-ins, for gohai.New, gohai.NewRegistry, gohai.Collectors and gohai.Schema. Its fact is in the JSON of the facts under its name.",
+			When: "In the program that uses the extension. Check it with spec.Problems on gohai.Collectors, and check its facts with validate.JSONWith and gohai.Schema.",
 		},
 	}
 }

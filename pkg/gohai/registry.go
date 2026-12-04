@@ -44,11 +44,21 @@ type builtinRegistry struct {
 	reg *registry.Registry
 }
 
-// NewRegistry returns a Registry of the built-in collectors, or the error of
-// a built-in collector that does not register.
-func NewRegistry() (Registry, error) {
+// NewRegistry returns a Registry of the built-in collectors and of each
+// extension that WithExtension gives, or the error of a collector that does
+// not register. It reads only the options that add collectors.
+func NewRegistry(
+	opts ...Option,
+) (Registry, error) {
+	var cfg config
+	for _, opt := range opts {
+		opt(&cfg)
+	}
 	r := registry.NewRegistry()
 	if err := registerBuiltins(r, source.Sources{}); err != nil {
+		return nil, err
+	}
+	if _, err := registerExtensions(r, cfg.extensions, source.Sources{}); err != nil {
 		return nil, err
 	}
 

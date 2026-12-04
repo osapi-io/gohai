@@ -101,7 +101,7 @@ func (s *CollectorPublicTestSuite) TestNewCollectorCommand() {
 			name: "collector validate fails when the collectors cannot be listed",
 			args: []string{"collector", "validate"},
 			setup: func() func() {
-				return cmd.SetCollectorsFn(func() ([]gohai.CollectorSpec, error) {
+				return cmd.SetCollectorsFn(func(...gohai.Option) ([]gohai.CollectorSpec, error) {
 					return nil, errors.New("the empty host cannot be made")
 				})
 			},
@@ -162,7 +162,7 @@ func (s *CollectorPublicTestSuite) TestWriteCollectorList() {
 			name: "collector list fails when the collectors cannot be listed",
 			args: []string{"collector", "list"},
 			setup: func() func() {
-				return cmd.SetCollectorsFn(func() ([]gohai.CollectorSpec, error) {
+				return cmd.SetCollectorsFn(func(...gohai.Option) ([]gohai.CollectorSpec, error) {
 					return nil, errors.New("the empty host cannot be made")
 				})
 			},
@@ -238,7 +238,7 @@ func (s *CollectorPublicTestSuite) TestWriteCollector() {
 			name: "collector get fails when the collectors cannot be listed",
 			args: []string{"collector", "get", "--name", "uptime"},
 			setup: func() func() {
-				return cmd.SetCollectorsFn(func() ([]gohai.CollectorSpec, error) {
+				return cmd.SetCollectorsFn(func(...gohai.Option) ([]gohai.CollectorSpec, error) {
 					return nil, errors.New("the empty host cannot be made")
 				})
 			},

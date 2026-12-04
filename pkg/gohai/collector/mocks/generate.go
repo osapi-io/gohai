@@ -20,7 +20,8 @@
 
 // Package mocks holds gomock-generated mocks for the collector package.
 // Generated files (*.gen.go) are checked in and regenerated via
-// `go generate ./internal/collector/...`.
+// `go generate ./pkg/gohai/collector/...`.
 package mocks
 
 //go:generate go tool go.uber.org/mock/mockgen -source=../collector.go -destination=collector.gen.go -package=mocks
+//go:generate go tool go.uber.org/mock/mockgen -source=../extension.go -destination=extension.gen.go -package=mocks

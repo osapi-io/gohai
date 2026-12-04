@@ -24,6 +24,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"slices"
 	"sync"
 	"time"
@@ -38,6 +39,7 @@ type Gohai struct {
 	registry    *registry.Registry
 	selected    []collector.Collector
 	withTimings bool
+	extensions  map[string]collector.Extension
 }
 
 // New constructs a Gohai instance with the given options.
@@ -56,6 +58,11 @@ func New(
 	if err := registerBuiltins(g.registry, cfg.sources); err != nil {
 		return nil, err
 	}
+	extensions, err := registerExtensions(g.registry, cfg.extensions, cfg.sources)
+	if err != nil {
+		return nil, err
+	}
+	g.extensions = extensions
 
 	sel, err := selectCollectors(g.registry, cfg)
 	if err != nil {
@@ -139,6 +146,21 @@ func (g *Gohai) Collect(
 		// A collector that gives a type its Facts field doesn't hold would
 		// lose its fact with no word, so the mismatch is its error.
 		mismatch := fmt.Errorf("gave a %T, which its Facts field does not hold", result)
+		if ext, ok := g.extensions[name]; ok {
+			if reflect.TypeOf(result) == reflect.PointerTo(ext.FactType()) {
+				if facts.ext == nil {
+					facts.ext = make(map[string]any)
+				}
+				facts.ext[name] = result
+
+				continue
+			}
+			mismatch = fmt.Errorf(
+				"gave a %T, not the *%s of its collector.Of",
+				result,
+				ext.FactType(),
+			)
+		}
 		if facts.Errors == nil {
 			facts.Errors = make(map[string]string)
 		}
@@ -275,6 +297,42 @@ func registerBuiltins(
 	}
 
 	return nil
+}
+
+// registerExtensions gives a copy of each extension the sources of src and
+// registers it, so the caller's value does not change. It returns each extension by its name, or an error for a name that is
+// not <vendor>.<name>, a Name method that does not give the name of its
+// collector.Of, a name already registered, or a source field of the wrong
+// type.
+func registerExtensions(
+	reg *registry.Registry,
+	extensions []collector.Extension,
+	src source.Sources,
+) (map[string]collector.Extension, error) {
+	names := make(map[string]collector.Extension, len(extensions))
+	for _, c := range extensions {
+		name := c.Name()
+		if !collector.IsExtensionName(name) {
+			return nil, fmt.Errorf(
+				"extension %q: want a name of the form <vendor>.<name>, in lower case",
+				name,
+			)
+		}
+		if own := c.Key().Name(); own != name {
+			return nil, fmt.Errorf(
+				"extension %q: its collector.Of has the name %q, which From reads: remove its Name method",
+				name,
+				own,
+			)
+		}
+		c = collector.Wire(copyOf(c), src)
+		if err := reg.Register(c); err != nil {
+			return nil, fmt.Errorf("register extension %q: %w", name, err)
+		}
+		names[name] = c
+	}
+
+	return names, nil
 }
 
 // builtinCollectorsFn is builtinCollectors, which a test replaces.
