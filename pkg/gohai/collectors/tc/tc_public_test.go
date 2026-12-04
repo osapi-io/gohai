@@ -134,6 +134,26 @@ func (s *TCPublicTestSuite) TestNew() {
 }
 
 func (s *TCPublicTestSuite) TestCollect() {
+	// realQDiscs checks a real host's tc output: lo, the uplink and
+	// docker0, each with one root qdisc, and the uplink's counters.
+	realQDiscs := func(
+		uplink string,
+		stats *tc.Stats,
+	) func(any, error) {
+		return func(got any, err error) {
+			s.Require().NoError(err)
+			info := got.(*tc.Info)
+			s.Require().Len(info.Interfaces, 3)
+			s.Equal("lo", info.Interfaces[0].Name)
+			s.Equal("docker0", info.Interfaces[2].Name)
+			s.Equal("noqueue", info.Interfaces[0].QDiscs[0].Kind)
+			q := info.Interfaces[1].QDiscs
+			s.Require().Len(q, 1)
+			s.Equal(uplink, q[0].Kind)
+			s.Equal("root", q[0].Parent)
+			s.Equal(stats, q[0].Stats)
+		}
+	}
 	tests := []struct {
 		name         string
 		variant      string
@@ -397,7 +417,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			},
 		},
 		{
-			name:    "linux: no tc on the host, empty list",
+			name:    "linux: no tc on the host gives no fact",
 			variant: "linux",
 			exec: sourcetest.Commands{
 				Err: map[string]error{tcLine: fmt.Errorf("exec tc: %w", exec.ErrNotFound)},
@@ -406,9 +426,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
-				info, ok := got.(*tc.Info)
-				s.Require().True(ok)
-				s.Equal([]tc.Interface{}, info.Interfaces)
+				s.Exactly(nil, got)
 			},
 		},
 		{
@@ -425,14 +443,12 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			},
 		},
 		{
-			name:    "linux: nil Exec returns empty list",
+			name:    "linux: nil Exec gives no fact",
 			variant: "linux",
 			exec:    nil,
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
-				info, ok := got.(*tc.Info)
-				s.Require().True(ok)
-				s.Equal([]tc.Interface{}, info.Interfaces)
+				s.Exactly(nil, got)
 			},
 		},
 		{
@@ -507,6 +523,35 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 				s.Require().ErrorIs(err, collector.ErrUnsupported)
 				s.Exactly(nil, got)
 			},
+		},
+		{
+			name:    "fedora-42: no tc on the real host gives no fact",
+			variant: "host",
+			host:    "testdata/fedora-42",
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Exactly(nil, got)
+			},
+		},
+		{
+			name:    "debian-13: the real tc -s qdisc show",
+			variant: "host",
+			host:    "testdata/debian-13",
+			validateFunc: realQDiscs("fq_codel", &tc.Stats{
+				SentBytes:   392163171,
+				SentPackets: 1367421,
+				Requeues:    1,
+			}),
+		},
+		{
+			name:    "opensuse-leap-16.0: the real tc -s qdisc show",
+			variant: "host",
+			host:    "testdata/opensuse-leap-16.0",
+			validateFunc: realQDiscs("pfifo_fast", &tc.Stats{
+				SentBytes:   401804546,
+				SentPackets: 1445411,
+				Requeues:    3,
+			}),
 		},
 		{
 			name:    "ubuntu-24.04: the real tc -s qdisc show",

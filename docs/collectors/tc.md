@@ -125,9 +125,11 @@ On Linux:
    collector converts it to bytes. A value that does not parse is 0. The
    collector skips the other lines, such as blank lines and the per-kind lines
    that `tc` prints after `backlog`.
-7. If `tc` is missing, the collector returns an empty list, not an error. If
-   `tc` fails, the collector returns the error. Minimal container images and
-   non-Linux kernels without iproute2 often have no `tc`.
+7. If `tc` is missing, the collector gives no fact, and its status is
+   `absent`. Minimal container images and hosts without iproute2's `tc`
+   package, such as Fedora 42 by default, have no `tc`. If `tc` fails, the
+   collector returns the error. A `tc` that prints no qdiscs gives an empty
+   list.
 
 The interfaces are in the order of their first line in the `tc` output. This
 order is the same as the internal order of the kernel.
