@@ -279,14 +279,11 @@ func (c *metadata) Collect(
 
 // detectProvider checks /etc/passwd for the "dhc-user" account that
 // Dreamhost shipped in their pre-2016 OpenStack images. Matches
-// Ohai's openstack_provider. With no filesystem, or no passwd to read,
-// the provider is OpenStack.
+// Ohai's openstack_provider. With no passwd to read, the provider is
+// OpenStack.
 func detectProvider(
 	fs avfs.VFS,
 ) string {
-	if fs == nil {
-		return providerOpenStack
-	}
 	b, err := fs.ReadFile(passwdPath)
 	if err != nil {
 		return providerOpenStack

@@ -183,52 +183,47 @@ field of its name, no schema property or no docs page.
 ## Step 5: tests (100% coverage, one test file)
 
 **One file only**: `<name>_public_test.go`. Do not split into
-`linux_public_test.go` or `darwin_public_test.go` files. The test reaches the
-unexported variants through `export_test.go`, which gives each an exported alias
-for the tests only:
+`linux_public_test.go` or `darwin_public_test.go` files. The test builds each
+variant with `NewWith`, as a caller does. The family of `src` selects the
+variant, and a fake gives each source that the variant reads. Do not add an
+alias of a variant in `export_test.go`. Use `export_test.go` only for a helper
+that `NewWith` cannot reach, such as a limit or a timeout that a row must make
+short.
 
-```go
-package cpu
-
-type (
-    Darwin = darwin
-    Linux  = linux
-)
-
-var (
-    NewDarwin = newDarwin
-    NewLinux  = newLinux
-)
-```
+A source that a row leaves zero is the real host's, so give each one that the
+variant reads: `sourcetest.FS(s.T(), nil)` is a host with no files, and
+`sourcetest.Commands{}.Runner(s.T())` is a host with no commands. A variant
+always has its sources, so it does not check them for nil.
 
 The file must have these contents, in this order:
 
-1. Compile-time interface asserts at the top:
-   ```go
-   var (
-       _ collector.Collector = (*cpu.Linux)(nil)
-       _ collector.Collector = (*cpu.Darwin)(nil)
-   )
-   ```
-2. `TestNew`. It gives `NewWith` a `source.Sources` with a `Family`, and calls
-   `New` one time. It asserts that the factory returns the correct concrete type
-   for each OS. It also asserts `Name()` / `DefaultEnabled()` /
-   `Dependencies()`. It is table-driven.
-3. `TestCollect`. **One** table-driven method, with a
+1. `TestNew`. It gives `NewWith` a `source.Sources` with a `Family`, and calls
+   `New` one time. It asserts the variant that the factory selects for each OS,
+   by its type name: `s.Equal("*cpu.darwin", fmt.Sprintf("%T", c))`. It also
+   asserts `Name()` / `DefaultEnabled()` / `Dependencies()`. It is table-driven.
+2. `TestCollect`. **One** table-driven method, with a
    `variant: "linux" | "darwin"` column. Each row gives its files and its
-   command output. The loop makes the correct struct for each OS:
+   command output. The loop builds the collector for each OS:
    ```go
    switch tt.variant {
    case "linux":
-       c = &cpu.Linux{FS: sourcetest.FS(s.T(), tt.files), Exec: tt.runner.Runner(s.T())}
+       c = cpu.NewWith(source.Sources{
+           Family: family.Debian,
+           FS:     sourcetest.FS(s.T(), tt.files),
+           Exec:   tt.runner.Runner(s.T()),
+       })
    case "darwin":
-       c = &cpu.Darwin{Exec: tt.runner.Runner(s.T())}
+       c = cpu.NewWith(source.Sources{
+           Family: family.Darwin,
+           FS:     sourcetest.FS(s.T(), nil),
+           Exec:   tt.runner.Runner(s.T()),
+       })
    }
    ```
    `tt.runner` is a `sourcetest.Commands`: its `Out` and `Err` maps answer a
    command line, such as `"sysctl -n hw.logicalcpu"`. `Runner` makes the
    `source.Runner` that answers them. Never write a runner by hand.
-4. Optional: separate test methods for public helper functions that are really
+3. Optional: separate test methods for public helper functions that are really
    pure and independent (`TestHumanDuration`, `TestBytesToString`,
    `TestNeighFamily`). These are permitted because the helper has its own
    contract. **Do not** make `TestReadX` methods that test bridge code that

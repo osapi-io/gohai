@@ -20,8 +20,17 @@
 
 package alibaba
 
-// The variants of the collector, for the tests. A caller builds the
-// collector with New or NewWith.
-type (
-	Metadata = metadata
+import (
+	"time"
+
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
+
+// SetTimeout sets the walk timeout of c, a collector that NewWith made,
+// so a test can end a walk that does not finish. Zero is WalkTimeout.
+func SetTimeout(
+	c collector.Collector,
+	d time.Duration,
+) {
+	c.(*metadata).Timeout = d
+}

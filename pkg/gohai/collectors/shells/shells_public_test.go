@@ -22,6 +22,7 @@ package shells_test
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -31,13 +32,9 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/shells"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*shells.Linux)(nil)
-	_ collector.Collector = (*shells.Darwin)(nil)
 )
 
 type ShellsPublicTestSuite struct {
@@ -59,42 +56,35 @@ func (s *ShellsPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin + wires FS",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*shells.Darwin)
-				s.True(ok)
-				s.NotNil(func() avfs.VFS { return shells.NewDarwin().FS }())
+				s.Equal("*shells.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux + wires FS",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*shells.Linux)
-				s.True(ok)
-				s.NotNil(func() avfs.VFS { return shells.NewLinux().FS }())
+				s.Equal("*shells.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*shells.Linux)
-				s.True(ok)
+				s.Equal("*shells.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*shells.Linux)
-				s.True(ok)
+				s.Equal("*shells.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*shells.Linux)
-				s.True(ok)
+				s.Equal("*shells.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
@@ -383,9 +373,21 @@ func (s *ShellsPublicTestSuite) TestCollect() {
 			case "host":
 				c = shells.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &shells.Linux{FS: tt.setupFS()}
+				c = shells.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     tt.setupFS(),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			case "darwin":
-				c = &shells.Darwin{FS: tt.setupFS()}
+				c = shells.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     tt.setupFS(),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

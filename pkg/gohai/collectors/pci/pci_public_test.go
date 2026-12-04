@@ -22,6 +22,7 @@ package pci_test
 
 import (
 	"context"
+	"fmt"
 	"runtime"
 	"testing"
 
@@ -30,13 +31,9 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/pci"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*pci.Linux)(nil)
-	_ collector.Collector = (*pci.Darwin)(nil)
 )
 
 type PCIPublicTestSuite struct {
@@ -58,24 +55,21 @@ func (s *PCIPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*pci.Darwin)
-				s.True(ok)
+				s.Equal("*pci.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*pci.Linux)
-				s.True(ok)
+				s.Equal("*pci.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*pci.Linux)
-				s.True(ok)
+				s.Equal("*pci.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
@@ -83,7 +77,7 @@ func (s *PCIPublicTestSuite) TestNew() {
 			real: true,
 			validateFunc: func(c collector.Collector) {
 				// New picks the variant for the host the test runs on.
-				_, darwin := c.(*pci.Darwin)
+				darwin := fmt.Sprintf("%T", c) == "*pci.darwin"
 				s.Equal(runtime.GOOS == "darwin", darwin)
 			},
 		},
@@ -312,12 +306,22 @@ func (s *PCIPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c collector.Collector = &pci.Darwin{}
+			c := pci.NewWith(
+				source.Sources{
+					Family: family.Darwin,
+					FS:     sourcetest.FS(s.T(), nil),
+					Exec:   sourcetest.Commands{}.Runner(s.T()),
+				},
+			)
 			switch tt.variant {
 			case "linux":
-				c = &pci.Linux{
-					FS: sourcetest.Links(s.T(), sourcetest.FS(s.T(), tt.files), tt.links),
-				}
+				c = pci.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     sourcetest.Links(s.T(), sourcetest.FS(s.T(), tt.files), tt.links),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			case "host":
 				c = pci.NewWith(sourcetest.Host(s.T(), tt.host))
 			}

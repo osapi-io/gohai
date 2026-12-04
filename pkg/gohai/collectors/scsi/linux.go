@@ -47,9 +47,6 @@ func (l *linux) Collect(
 	_ collector.PriorResults,
 ) (any, error) {
 	info := &Info{Devices: map[string]Device{}}
-	if l.Exec == nil {
-		return info, nil
-	}
 	out, err := l.Exec.Execute(ctx, "lsscsi")
 	if err != nil {
 		if collector.Absent(err) {

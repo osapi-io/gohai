@@ -49,9 +49,6 @@ func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if d.Exec == nil {
-		return &Info{PS: []string{}}, nil
-	}
 	out, err := d.Exec.Execute(ctx, "ps", "-ef")
 	if collector.Absent(err) {
 		return &Info{PS: []string{}}, nil

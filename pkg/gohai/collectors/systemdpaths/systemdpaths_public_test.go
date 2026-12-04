@@ -33,13 +33,9 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/systemdpaths"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*systemdpaths.Linux)(nil)
-	_ collector.Collector = (*systemdpaths.Darwin)(nil)
 )
 
 // The command lines that the rows answer, as sourcetest.Commands keys them.
@@ -66,40 +62,35 @@ func (s *SystemdPathsPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*systemdpaths.Darwin)
-				s.True(ok)
+				s.Equal("*systemdpaths.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*systemdpaths.Linux)
-				s.True(ok)
+				s.Equal("*systemdpaths.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*systemdpaths.Linux)
-				s.True(ok)
+				s.Equal("*systemdpaths.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*systemdpaths.Linux)
-				s.True(ok)
+				s.Equal("*systemdpaths.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*systemdpaths.Linux)
-				s.True(ok)
+				s.Equal("*systemdpaths.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
@@ -287,9 +278,9 @@ user-runtime: /run/user/1000
 			},
 		},
 		{
-			name:    "linux: nil Exec yields empty paths, no error",
+			name:    "linux: no commands yields empty paths, no error",
 			variant: "linux",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*systemdpaths.Info)
@@ -341,9 +332,21 @@ user-runtime: /run/user/1000
 			case "host":
 				c = systemdpaths.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &systemdpaths.Linux{Exec: tt.exec(s.T())}
+				c = systemdpaths.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						Exec:   tt.exec(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			case "darwin":
-				c = systemdpaths.NewDarwin()
+				c = systemdpaths.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     sourcetest.FS(s.T(), nil),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

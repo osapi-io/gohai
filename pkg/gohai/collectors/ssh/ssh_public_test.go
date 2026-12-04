@@ -31,6 +31,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -42,17 +43,13 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	gohaisssh "github.com/osapi-io/gohai/pkg/gohai/collectors/ssh"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 // dsclHomes is the command line that lists the home of each macOS user.
 const dsclHomes = "dscl . -list /Users NFSHomeDirectory"
-
-var (
-	_ collector.Collector = (*gohaisssh.Linux)(nil)
-	_ collector.Collector = (*gohaisssh.Darwin)(nil)
-)
 
 // encodeSSHPublicKey encodes a crypto public key as an OpenSSH
 // authorized_keys line.
@@ -128,40 +125,35 @@ func (s *SSHPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*gohaisssh.Darwin)
-				s.True(ok)
+				s.Equal("*ssh.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*gohaisssh.Linux)
-				s.True(ok)
+				s.Equal("*ssh.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*gohaisssh.Linux)
-				s.True(ok)
+				s.Equal("*ssh.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*gohaisssh.Linux)
-				s.True(ok)
+				s.Equal("*ssh.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*gohaisssh.Linux)
-				s.True(ok)
+				s.Equal("*ssh.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
@@ -470,7 +462,7 @@ func (s *SSHPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "darwin: nil Exec, so /etc/passwd gives the homes",
+			name:    "darwin: no commands, so /etc/passwd gives the homes",
 			variant: "darwin",
 			nilExec: true,
 			setupFS: func() avfs.VFS {
@@ -1179,15 +1171,19 @@ func (s *SSHPublicTestSuite) TestCollect() {
 			case "linux":
 				exec := tt.commands.Runner(s.T())
 				if tt.nilExec {
-					exec = nil
+					exec = sourcetest.Commands{}.Runner(s.T())
 				}
-				c = &gohaisssh.Linux{FS: tt.setupFS(), Exec: exec}
+				c = gohaisssh.NewWith(
+					source.Sources{Family: family.Debian, FS: tt.setupFS(), Exec: exec},
+				)
 			case "darwin":
 				exec := tt.commands.Runner(s.T())
 				if tt.nilExec {
-					exec = nil
+					exec = sourcetest.Commands{}.Runner(s.T())
 				}
-				c = &gohaisssh.Darwin{FS: tt.setupFS(), Exec: exec}
+				c = gohaisssh.NewWith(
+					source.Sources{Family: family.Darwin, FS: tt.setupFS(), Exec: exec},
+				)
 			}
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()

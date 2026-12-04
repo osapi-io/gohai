@@ -47,9 +47,6 @@ func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if l.Exec == nil {
-		return &Info{Paths: make(map[string]string)}, nil
-	}
 	out, err := l.Exec.Execute(ctx, "systemd-path")
 	if err != nil {
 		if collector.Absent(err) {

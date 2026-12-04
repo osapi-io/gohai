@@ -77,9 +77,6 @@ func run(
 	exec source.Runner,
 	sep string,
 ) (*Info, error) {
-	if exec == nil {
-		return &Info{Params: make(map[string]string)}, nil
-	}
 	out, err := exec.Execute(ctx, "sysctl", "-a")
 	switch {
 	case err == nil:

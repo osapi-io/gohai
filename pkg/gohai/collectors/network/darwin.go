@@ -51,16 +51,13 @@ func newDarwin() *darwin {
 	return &darwin{Exec: source.Commands()}
 }
 
-// Collect returns network Info. With no Exec it gives no fact, as every
-// value comes from ifconfig and netstat. A host with no netstat has no
+// Collect returns network Info. Every value comes from ifconfig and
+// netstat. A host with no netstat has no
 // counters and no routes; a netstat that runs and fails is an error.
 func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if d.Exec == nil {
-		return nil, nil
-	}
 	out, err := d.Exec.Execute(ctx, "ifconfig", "-a", "-v")
 	if err != nil {
 		return nil, fmt.Errorf("ifconfig -a -v: %w", err)

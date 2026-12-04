@@ -43,8 +43,6 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
-var _ collector.Collector = (*ec2.Metadata)(nil)
-
 func ec2Prior() collector.PriorResults {
 	return collector.PriorResults{
 		"dmi": &dmi.Info{BIOS: &dmi.BIOS{Manufacturer: "Amazon EC2"}},
@@ -271,7 +269,6 @@ func (s *EC2PublicTestSuite) TestNew() {
 				s.Equal(collector.CategoryCloud, c.Category())
 				s.False(c.DefaultEnabled())
 				s.Equal([]string{"dmi"}, c.Dependencies())
-				s.NotNil(c.(*ec2.Metadata).FS)
 			},
 		},
 	}
@@ -925,7 +922,7 @@ func (s *EC2PublicTestSuite) TestCollect() {
 				prior = ec2Prior()
 			}
 			if tt.timeout > 0 {
-				c.(*ec2.Metadata).Timeout = tt.timeout
+				ec2.SetTimeout(c, tt.timeout)
 			}
 			out, err := c.Collect(ctx, prior)
 			if tt.wantErr != "" {

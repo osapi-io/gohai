@@ -33,14 +33,10 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/hostnamectl"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*hostnamectl.Linux)(nil)
-	_ collector.Collector = (*hostnamectl.Darwin)(nil)
 )
 
 type HostnamectlPublicTestSuite struct {
@@ -77,40 +73,35 @@ func (s *HostnamectlPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*hostnamectl.Darwin)
-				s.True(ok)
+				s.Equal("*hostnamectl.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*hostnamectl.Linux)
-				s.True(ok)
+				s.Equal("*hostnamectl.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*hostnamectl.Linux)
-				s.True(ok)
+				s.Equal("*hostnamectl.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*hostnamectl.Linux)
-				s.True(ok)
+				s.Equal("*hostnamectl.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*hostnamectl.Linux)
-				s.True(ok)
+				s.Equal("*hostnamectl.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
@@ -370,9 +361,9 @@ func (s *HostnamectlPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: nil Exec gives no fact",
+			name:    "linux: no commands gives no fact",
 			variant: "linux",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				s.Nil(got)
@@ -484,9 +475,21 @@ func (s *HostnamectlPublicTestSuite) TestCollect() {
 			case "host":
 				c = hostnamectl.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &hostnamectl.Linux{Exec: tt.exec(s.T())}
+				c = hostnamectl.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						Exec:   tt.exec(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			case "darwin":
-				c = hostnamectl.NewDarwin()
+				c = hostnamectl.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     sourcetest.FS(s.T(), nil),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

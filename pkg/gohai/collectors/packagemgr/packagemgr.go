@@ -75,7 +75,7 @@ func NewWith(
 
 // firstFound is the first of names that the host's shell finds on its
 // PATH, and its path: `sh -c "command -v <name>"`, the POSIX form of
-// Ohai's `which`. Both are "" when exec is nil or none is found. A
+// Ohai's `which`. Both are "" when none is found. A
 // `command -v` exits 1 for a name it doesn't find; any other failure,
 // such as a done ctx, is an error.
 func firstFound(
@@ -83,9 +83,6 @@ func firstFound(
 	exec source.Runner,
 	names ...string,
 ) (string, string, error) {
-	if exec == nil {
-		return "", "", nil
-	}
 	for _, n := range names {
 		out, err := exec.Execute(ctx, "sh", "-c", "command -v "+n)
 		if err != nil {

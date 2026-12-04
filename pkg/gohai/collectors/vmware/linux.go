@@ -82,14 +82,10 @@ func (l *linux) isVMwareGuest(
 ) (bool, error) {
 	b, err := l.FS.ReadFile(procScsiPath)
 	if err == nil && strings.Contains(string(b), "VMware") {
-		return l.Exec != nil, nil
+		return true, nil
 	}
 	if err != nil && !collector.Absent(err) {
 		return false, fmt.Errorf("read %s: %w", procScsiPath, err)
 	}
-	if l.Exec == nil {
-		return false, nil
-	}
-
 	return probeToolbox(ctx, l.Exec)
 }

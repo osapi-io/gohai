@@ -42,8 +42,7 @@ import (
 type linux struct {
 	base
 
-	// FS is where the collector looks for the daemons' sockets. A nil FS
-	// skips that check, and only the text of virsh's error decides.
+	// FS is where the collector looks for the daemons' sockets.
 	FS   avfs.VFS
 	Exec source.Runner
 }
@@ -61,10 +60,6 @@ func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if l.Exec == nil {
-		return nil, nil
-	}
-
 	// Probe: virsh absent or the daemon down gives no fact; any other
 	// failure, such as no permission on the daemon's socket, is an error.
 	verOut, err := l.virsh(ctx, "version")
@@ -149,11 +144,8 @@ func (l *linux) noHypervisor(
 }
 
 // noDaemonSocket reports whether none of daemonSockets is on the host. It
-// is false when the FS is nil, or when a socket cannot be checked.
+// is false when a socket cannot be checked.
 func (l *linux) noDaemonSocket() bool {
-	if l.FS == nil {
-		return false
-	}
 	for _, path := range daemonSockets {
 		if _, err := l.FS.Stat(path); !collector.Absent(err) {
 			return false

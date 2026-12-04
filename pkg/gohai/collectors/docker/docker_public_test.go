@@ -33,13 +33,10 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/docker"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-)
-
-var (
-	_ collector.Collector = (*docker.Linux)(nil)
-	_ collector.Collector = (*docker.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 // canned output constants.
@@ -178,40 +175,35 @@ func (s *DockerPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*docker.Darwin)
-				s.True(ok)
+				s.Equal("*docker.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*docker.Linux)
-				s.True(ok)
+				s.Equal("*docker.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*docker.Linux)
-				s.True(ok)
+				s.Equal("*docker.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*docker.Linux)
-				s.True(ok)
+				s.Equal("*docker.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*docker.Linux)
-				s.True(ok)
+				s.Equal("*docker.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
@@ -429,15 +421,6 @@ func (s *DockerPublicTestSuite) TestCollect() {
 			exec:    buildMock(s.T(), nil, context.Canceled, nil, nil, nil, nil),
 			validateFunc: func(got any, err error) {
 				s.ErrorIs(err, context.Canceled)
-				s.Exactly(nil, got)
-			},
-		},
-		{
-			name:    "linux: nil Exec returns nil",
-			variant: "linux",
-			exec:    nil,
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
 				s.Exactly(nil, got)
 			},
 		},
@@ -726,24 +709,27 @@ func (s *DockerPublicTestSuite) TestCollect() {
 				s.Exactly(nil, got)
 			},
 		},
-		{
-			name:    "darwin: nil Exec returns nil",
-			variant: "darwin",
-			exec:    nil,
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				s.Exactly(nil, got)
-			},
-		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c collector.Collector
 			switch tt.variant {
 			case "linux":
-				c = &docker.Linux{Exec: tt.exec}
+				c = docker.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						Exec:   tt.exec,
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			case "darwin":
-				c = &docker.Darwin{Exec: tt.exec}
+				c = docker.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   tt.exec,
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

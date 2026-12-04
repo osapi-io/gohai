@@ -23,19 +23,16 @@ package load_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/load"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*load.Linux)(nil)
-	_ collector.Collector = (*load.Darwin)(nil)
 )
 
 type LoadPublicTestSuite struct {
@@ -56,40 +53,35 @@ func (s *LoadPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*load.Darwin)
-				s.True(ok)
+				s.Equal("*load.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*load.Linux)
-				s.True(ok)
+				s.Equal("*load.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*load.Linux)
-				s.True(ok)
+				s.Equal("*load.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*load.Linux)
-				s.True(ok)
+				s.Equal("*load.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*load.Linux)
-				s.True(ok)
+				s.Equal("*load.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
@@ -121,17 +113,12 @@ func (s *LoadPublicTestSuite) TestCollect() {
 			s.Exactly(nil, got)
 		}
 	}
-	noFact := func(got any, err error) {
-		s.Require().NoError(err)
-		s.Exactly(nil, got)
-	}
 	tests := []struct {
 		name         string
 		variant      string
 		host         string // a real host, as sourcetest.Host reads it
 		files        map[string]string
 		runner       sourcetest.Commands
-		nilExec      bool
 		validateFunc func(any, error)
 	}{
 		{
@@ -176,12 +163,6 @@ func (s *LoadPublicTestSuite) TestCollect() {
 				Out: map[string]string{"sysctl -n vm.loadavg": "{ 1.50 }\n"},
 			},
 			validateFunc: fails("no load averages"),
-		},
-		{
-			name:         "darwin: no Exec gives no fact",
-			variant:      "darwin",
-			nilExec:      true,
-			validateFunc: noFact,
 		},
 		{
 			name:    "darwin: sysctl fails",
@@ -244,13 +225,21 @@ func (s *LoadPublicTestSuite) TestCollect() {
 			case "host":
 				c = load.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &load.Linux{FS: sourcetest.FS(s.T(), tt.files)}
+				c = load.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     sourcetest.FS(s.T(), tt.files),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			case "darwin":
-				d := &load.Darwin{Exec: tt.runner.Runner(s.T())}
-				if tt.nilExec {
-					d.Exec = nil
-				}
-				c = d
+				c = load.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   tt.runner.Runner(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

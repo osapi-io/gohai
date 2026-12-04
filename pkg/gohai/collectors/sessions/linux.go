@@ -59,15 +59,13 @@ func (l *linux) Collect(
 	_ collector.PriorResults,
 ) (any, error) {
 	var loginctlErr error
-	if l.Exec != nil {
-		out, err := l.Exec.Execute(ctx,
-			"loginctl", "--no-pager", "--no-legend", "--no-ask-password", "list-sessions")
-		if err == nil {
-			return &Info{LoggedIn: parseLoginctlSessions(out)}, nil
-		}
-		if !collector.Absent(err) {
-			loginctlErr = fmt.Errorf("loginctl list-sessions: %w", err)
-		}
+	out, err := l.Exec.Execute(ctx,
+		"loginctl", "--no-pager", "--no-legend", "--no-ask-password", "list-sessions")
+	if err == nil {
+		return &Info{LoggedIn: parseLoginctlSessions(out)}, nil
+	}
+	if !collector.Absent(err) {
+		loginctlErr = fmt.Errorf("loginctl list-sessions: %w", err)
 	}
 	ss, err := readUtmp(l.FS, utmpPath, linuxUtmp)
 	switch {

@@ -22,6 +22,7 @@ package rootgroup_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/avfs/avfs/vfs/memfs"
@@ -29,13 +30,9 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/rootgroup"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*rootgroup.Linux)(nil)
-	_ collector.Collector = (*rootgroup.Darwin)(nil)
 )
 
 type RootGroupPublicTestSuite struct {
@@ -57,40 +54,35 @@ func (s *RootGroupPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*rootgroup.Darwin)
-				s.True(ok)
+				s.Equal("*rootgroup.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*rootgroup.Linux)
-				s.True(ok)
+				s.Equal("*rootgroup.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*rootgroup.Linux)
-				s.True(ok)
+				s.Equal("*rootgroup.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*rootgroup.Linux)
-				s.True(ok)
+				s.Equal("*rootgroup.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*rootgroup.Linux)
-				s.True(ok)
+				s.Equal("*rootgroup.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
@@ -220,9 +212,21 @@ func (s *RootGroupPublicTestSuite) TestCollect() {
 			case "host":
 				c = rootgroup.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "darwin":
-				c = &rootgroup.Darwin{FS: sourcetest.FS(s.T(), tt.files)}
+				c = rootgroup.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     sourcetest.FS(s.T(), tt.files),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			default:
-				c = &rootgroup.Linux{FS: sourcetest.FS(s.T(), tt.files)}
+				c = rootgroup.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     sourcetest.FS(s.T(), tt.files),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

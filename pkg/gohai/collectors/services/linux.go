@@ -61,13 +61,8 @@ func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if l.Exec == nil {
+	if _, err := l.FS.Stat(systemdRun); err != nil {
 		return &Info{Services: []Service{}}, nil
-	}
-	if l.FS != nil {
-		if _, err := l.FS.Stat(systemdRun); err != nil {
-			return &Info{Services: []Service{}}, nil
-		}
 	}
 	out, err := l.Exec.Execute(
 		ctx,

@@ -33,14 +33,10 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/gpu"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*gpu.Linux)(nil)
-	_ collector.Collector = (*gpu.Darwin)(nil)
 )
 
 type GPUPublicTestSuite struct {
@@ -77,24 +73,21 @@ func (s *GPUPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*gpu.Darwin)
-				s.True(ok)
+				s.Equal("*gpu.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*gpu.Linux)
-				s.True(ok)
+				s.Equal("*gpu.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*gpu.Linux)
-				s.True(ok)
+				s.Equal("*gpu.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
@@ -298,9 +291,9 @@ func (s *GPUPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "darwin: nil Exec yields empty",
+			name:    "darwin: no commands yields empty",
 			variant: "darwin",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*gpu.Info)
@@ -318,13 +311,23 @@ func (s *GPUPublicTestSuite) TestCollect() {
 				if tt.fs != nil {
 					vfs = tt.fs(vfs)
 				}
-				c = &gpu.Linux{FS: vfs}
+				c = gpu.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     vfs,
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			case "darwin":
-				d := &gpu.Darwin{}
-				if tt.exec != nil {
-					d.Exec = tt.exec(s.T())
+				src := source.Sources{
+					Family: family.Darwin,
+					FS:     sourcetest.FS(s.T(), nil),
+					Exec:   sourcetest.Commands{}.Runner(s.T()),
 				}
-				c = d
+				if tt.exec != nil {
+					src.Exec = tt.exec(s.T())
+				}
+				c = gpu.NewWith(src)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

@@ -57,10 +57,6 @@ func (d *darwin) Collect(
 	_ collector.PriorResults,
 ) (any, error) {
 	info := &Info{}
-	if d.Exec == nil {
-		return info, nil
-	}
-
 	var wg sync.WaitGroup
 	var hwOut, storageOut, powerOut []byte
 	var hwErr, storageErr, powerErr error

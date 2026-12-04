@@ -22,6 +22,7 @@ package virtualization_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/avfs/avfs"
@@ -31,13 +32,9 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/cpu"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/virtualization"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*virtualization.Linux)(nil)
-	_ collector.Collector = (*virtualization.Darwin)(nil)
 )
 
 type VirtualizationPublicTestSuite struct {
@@ -143,40 +140,35 @@ func (s *VirtualizationPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*virtualization.Darwin)
-				s.True(ok)
+				s.Equal("*virtualization.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*virtualization.Linux)
-				s.True(ok)
+				s.Equal("*virtualization.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*virtualization.Linux)
-				s.True(ok)
+				s.Equal("*virtualization.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*virtualization.Linux)
-				s.True(ok)
+				s.Equal("*virtualization.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*virtualization.Linux)
-				s.True(ok)
+				s.Equal("*virtualization.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
@@ -1241,12 +1233,12 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: nil Exec, no exec-based detections file-based still work",
+			name:    "linux: no commands, so only the file-based detections run",
 			variant: "linux",
 			fs: func() avfs.VFS {
 				return sourcetest.FS(s.T(), map[string]string{"/.dockerenv": ""})
 			},
-			exec: func(*testing.T) source.Runner { return nil },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -1476,7 +1468,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "darwin: nil Exec no exec detections file-based still works",
+			name:    "darwin: no commands, so only the file-based detections run",
 			variant: "darwin",
 			fs: func() avfs.VFS {
 				return sourcetest.FS(
@@ -1484,7 +1476,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 					map[string]string{"/Applications/VMware Fusion.app": ""},
 				)
 			},
-			exec: func(*testing.T) source.Runner { return nil },
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*virtualization.Info)
@@ -1556,9 +1548,13 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			case "host":
 				c = virtualization.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &virtualization.Linux{FS: tt.fs(), Exec: tt.exec(s.T())}
+				c = virtualization.NewWith(
+					source.Sources{Family: family.Debian, FS: tt.fs(), Exec: tt.exec(s.T())},
+				)
 			case "darwin":
-				c = &virtualization.Darwin{FS: tt.fs(), Exec: tt.exec(s.T())}
+				c = virtualization.NewWith(
+					source.Sources{Family: family.Darwin, FS: tt.fs(), Exec: tt.exec(s.T())},
+				)
 			}
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()

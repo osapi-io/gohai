@@ -50,9 +50,6 @@ func (l *linux) Collect(
 	_ collector.PriorResults,
 ) (any, error) {
 	info := &Info{Macros: map[string]string{}}
-	if l.Exec == nil {
-		return info, nil
-	}
 	out, err := l.Exec.Execute(ctx, "rpm", "--showrc")
 	if err != nil {
 		// rpm is not installed, so the host is not RPM-based: the source

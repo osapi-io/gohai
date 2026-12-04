@@ -247,7 +247,7 @@ func applyDetail(
 
 // collectArrays builds the full Array list by parsing /proc/mdstat and
 // running `mdadm --detail` for each array. fs is the host's filesystem;
-// exec runs its commands, and a nil exec skips --detail. A missing /proc/mdstat or a
+// exec runs its commands. A missing /proc/mdstat or a
 // host with no mdadm gives the mdstat view. A --detail that fails for one
 // array, such as an inactive one, is that array's DetailError, so the
 // other arrays keep their facts. A failed /proc/mdstat read or a done ctx
@@ -282,18 +282,16 @@ func collectArrays(
 	var errs []error
 	for _, name := range names {
 		arr := devices[name]
-		if exec != nil {
-			detail, execErr := exec.Execute(ctx, "mdadm", "--detail", "/dev/"+name)
-			switch {
-			case execErr == nil:
-				applyDetail(arr, detail)
-			case ctx.Err() != nil:
-				return nil, fmt.Errorf("mdadm --detail /dev/%s: %w", name, ctx.Err())
-			case !collector.Absent(execErr):
-				err := fmt.Errorf("mdadm --detail /dev/%s: %w", name, execErr)
-				arr.DetailError = err.Error()
-				errs = append(errs, err)
-			}
+		detail, execErr := exec.Execute(ctx, "mdadm", "--detail", "/dev/"+name)
+		switch {
+		case execErr == nil:
+			applyDetail(arr, detail)
+		case ctx.Err() != nil:
+			return nil, fmt.Errorf("mdadm --detail /dev/%s: %w", name, ctx.Err())
+		case !collector.Absent(execErr):
+			err := fmt.Errorf("mdadm --detail /dev/%s: %w", name, execErr)
+			arr.DetailError = err.Error()
+			errs = append(errs, err)
 		}
 		arrays = append(arrays, *arr)
 	}

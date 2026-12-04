@@ -33,13 +33,9 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/tc"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*tc.Linux)(nil)
-	_ collector.Collector = (*tc.Darwin)(nil)
 )
 
 // tcOut is representative `tc -s qdisc show` output.
@@ -74,40 +70,35 @@ func (s *TCPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*tc.Darwin)
-				s.True(ok)
+				s.Equal("*tc.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*tc.Linux)
-				s.True(ok)
+				s.Equal("*tc.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*tc.Linux)
-				s.True(ok)
+				s.Equal("*tc.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*tc.Linux)
-				s.True(ok)
+				s.Equal("*tc.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*tc.Linux)
-				s.True(ok)
+				s.Equal("*tc.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
@@ -443,7 +434,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			},
 		},
 		{
-			name:    "linux: nil Exec gives no fact",
+			name:    "linux: no commands gives no fact",
 			variant: "linux",
 			exec:    nil,
 			validateFunc: func(got any, err error) {
@@ -587,9 +578,21 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			case "host":
 				c = tc.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &tc.Linux{Exec: tt.exec}
+				c = tc.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						Exec:   tt.exec,
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			case "darwin":
-				c = tc.NewDarwin()
+				c = tc.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     sourcetest.FS(s.T(), nil),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

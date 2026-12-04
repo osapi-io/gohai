@@ -88,9 +88,6 @@ func collectLanguages(
 	skip func(cmd string) bool,
 ) (*Info, error) {
 	info := &Info{}
-	if exec == nil {
-		return info, nil
-	}
 	var errs []error
 	// run executes one probe. It returns the output, or nil for an absent
 	// runtime, and records any other failure.

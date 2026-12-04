@@ -41,8 +41,6 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
-var _ collector.Collector = (*alibaba.Metadata)(nil)
-
 func aliPrior() collector.PriorResults {
 	return collector.PriorResults{
 		"dmi": &dmi.Info{Product: &dmi.Product{VendorName: "Alibaba Cloud"}},
@@ -674,7 +672,7 @@ func (s *AlibabaPublicTestSuite) TestCollect() {
 				prior = aliPrior()
 			}
 			if tt.timeout > 0 {
-				c.(*alibaba.Metadata).Timeout = tt.timeout
+				alibaba.SetTimeout(c, tt.timeout)
 			}
 			out, err := c.Collect(ctx, prior)
 			if tt.wantErr != "" {

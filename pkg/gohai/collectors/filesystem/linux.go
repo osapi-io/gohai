@@ -73,10 +73,6 @@ func (l *linux) Collect(
 		return nil, err
 	}
 	info := &Info{Mounts: mounts}
-	if l.Exec == nil {
-		return info, nil
-	}
-
 	// lsblk enrichment is best-effort, and a failure is not fatal.
 	out, err := l.Exec.Execute(ctx,
 		"lsblk", "-J", "-p", "-o", "NAME,UUID,LABEL,FSTYPE,MOUNTPOINT,PARTUUID,PARTLABEL")
@@ -110,20 +106,18 @@ func (l *linux) Collect(
 
 	// Btrfs allocation enrichment: only mounts identified as btrfs
 	// AND carrying a UUID (lsblk-derived) are eligible. Pure sysfs
-	// reads via FS; nil FS or missing /sys/fs/btrfs paths skip cleanly.
+	// reads via FS; missing /sys/fs/btrfs paths skip cleanly.
 	// A counter that cannot be read or parsed keeps the facts with the
 	// error, so the status is partial.
 	var errs []error
-	if l.FS != nil {
-		for i := range info.Mounts {
-			m := &info.Mounts[i]
-			if m.Type == "btrfs" && m.UUID != "" {
-				btrfs, err := readBtrfsInfo(l.FS, m.UUID)
-				if err != nil {
-					errs = append(errs, fmt.Errorf("btrfs %s: %w", m.UUID, err))
-				}
-				m.Btrfs = btrfs
+	for i := range info.Mounts {
+		m := &info.Mounts[i]
+		if m.Type == "btrfs" && m.UUID != "" {
+			btrfs, err := readBtrfsInfo(l.FS, m.UUID)
+			if err != nil {
+				errs = append(errs, fmt.Errorf("btrfs %s: %w", m.UUID, err))
 			}
+			m.Btrfs = btrfs
 		}
 	}
 	return info, errors.Join(errs...)
@@ -153,9 +147,6 @@ func (l *linux) mounts(
 			Type: f[2], Opts: strings.Split(f[3], ","),
 		}
 		mounts = append(mounts, m)
-	}
-	if l.Exec == nil {
-		return mounts, nil
 	}
 	// -a: without it, df leaves out some real filesystems, such as udev
 	// on /dev. A pseudo filesystem prints "-" and stays without sizes.

@@ -32,14 +32,10 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/languages"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*languages.Linux)(nil)
-	_ collector.Collector = (*languages.Darwin)(nil)
 )
 
 type LanguagesPublicTestSuite struct {
@@ -183,40 +179,35 @@ func (s *LanguagesPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*languages.Darwin)
-				s.True(ok)
+				s.Equal("*languages.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*languages.Linux)
-				s.True(ok)
+				s.Equal("*languages.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*languages.Linux)
-				s.True(ok)
+				s.Equal("*languages.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*languages.Linux)
-				s.True(ok)
+				s.Equal("*languages.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*languages.Linux)
-				s.True(ok)
+				s.Equal("*languages.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
@@ -273,17 +264,6 @@ func (s *LanguagesPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: nil Exec returns empty Info",
-			variant: "linux",
-			exec:    nil,
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				info, ok := got.(*languages.Info)
-				s.Require().True(ok)
-				s.Equal(languages.Info{}, *info)
-			},
-		},
-		{
 			name:    "darwin: all runtimes present",
 			variant: "darwin",
 			exec:    buildFullMock(s.T()),
@@ -305,17 +285,6 @@ func (s *LanguagesPublicTestSuite) TestCollect() {
 			name:    "darwin: no runtimes present, all nil",
 			variant: "darwin",
 			exec:    buildAbsentMock(s.T()),
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				info, ok := got.(*languages.Info)
-				s.Require().True(ok)
-				s.Equal(languages.Info{}, *info)
-			},
-		},
-		{
-			name:    "darwin: nil Exec returns empty Info",
-			variant: "darwin",
-			exec:    nil,
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*languages.Info)
@@ -660,9 +629,21 @@ func (s *LanguagesPublicTestSuite) TestCollect() {
 			case "host":
 				c = languages.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &languages.Linux{Exec: tt.exec}
+				c = languages.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						Exec:   tt.exec,
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			case "darwin":
-				c = &languages.Darwin{Exec: tt.exec}
+				c = languages.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   tt.exec,
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			}
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()

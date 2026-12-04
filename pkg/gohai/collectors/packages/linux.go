@@ -52,15 +52,11 @@ func newLinux() *linux {
 // package list. It returns an empty list when the query tool is not on
 // the host, and the error when the tool fails. A family with neither
 // dpkg nor rpm, such as Alpine or Arch, is not supported: it returns
-// collector.ErrUnsupported, not an empty list. With no Exec there is no
-// fact.
+// collector.ErrUnsupported, not an empty list.
 func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if l.Exec == nil {
-		return nil, nil
-	}
 	switch l.Manager {
 	case "rpm":
 		return collector.Result(collectRPM(ctx, l.Exec))

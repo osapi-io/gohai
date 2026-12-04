@@ -23,6 +23,7 @@ package fips_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/avfs/avfs"
@@ -30,13 +31,9 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/fips"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*fips.Linux)(nil)
-	_ collector.Collector = (*fips.Darwin)(nil)
 )
 
 type FIPSPublicTestSuite struct {
@@ -57,40 +54,35 @@ func (s *FIPSPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*fips.Darwin)
-				s.True(ok)
+				s.Equal("*fips.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*fips.Linux)
-				s.True(ok)
+				s.Equal("*fips.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*fips.Linux)
-				s.True(ok)
+				s.Equal("*fips.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*fips.Linux)
-				s.True(ok)
+				s.Equal("*fips.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*fips.Linux)
-				s.True(ok)
+				s.Equal("*fips.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
@@ -341,9 +333,21 @@ func (s *FIPSPublicTestSuite) TestCollect() {
 			case "host":
 				c = fips.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &fips.Linux{FS: tt.setupFS()}
+				c = fips.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     tt.setupFS(),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			case "darwin":
-				c = fips.NewDarwin()
+				c = fips.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     sourcetest.FS(s.T(), nil),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

@@ -34,13 +34,9 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/users"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*users.Linux)(nil)
-	_ collector.Collector = (*users.Darwin)(nil)
 )
 
 const passwdFixture = `# comment
@@ -78,24 +74,21 @@ func (s *UsersPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*users.Darwin)
-				s.True(ok)
+				s.Equal("*users.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*users.Linux)
-				s.True(ok)
+				s.Equal("*users.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*users.Linux)
-				s.True(ok)
+				s.Equal("*users.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
@@ -427,7 +420,7 @@ func (s *UsersPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: nil Exec: no current user",
+			name:    "linux: no commands: no current user",
 			variant: "linux",
 			files:   map[string]string{"/etc/passwd": "root:x:0:0:root:/root:/bin/sh\n"},
 			nilExec: true,
@@ -691,7 +684,7 @@ func (s *UsersPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "darwin: nil Exec",
+			name:    "darwin: no commands",
 			variant: "darwin",
 			files:   map[string]string{"/etc/passwd": "root:*:0:0::/var/root:/bin/sh\n"},
 			nilExec: true,
@@ -798,28 +791,22 @@ func (s *UsersPublicTestSuite) TestCollect() {
 			}
 			exec := r.Runner(s.T())
 			if tt.nilExec {
-				exec = nil
+				exec = sourcetest.Commands{}.Runner(s.T())
 			}
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = users.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &users.Linux{
-					FS: sourcetest.FailRead(
-						s.T(),
-						sourcetest.FS(s.T(), tt.files),
-						tt.failRead...),
-					Exec: exec,
-				}
+				c = users.NewWith(source.Sources{Family: family.Debian, FS: sourcetest.FailRead(
+					s.T(),
+					sourcetest.FS(s.T(), tt.files),
+					tt.failRead...), Exec: exec})
 			case "darwin":
-				c = &users.Darwin{
-					FS: sourcetest.FailRead(
-						s.T(),
-						sourcetest.FS(s.T(), tt.files),
-						tt.failRead...),
-					Exec: exec,
-				}
+				c = users.NewWith(source.Sources{Family: family.Darwin, FS: sourcetest.FailRead(
+					s.T(),
+					sourcetest.FS(s.T(), tt.files),
+					tt.failRead...), Exec: exec})
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

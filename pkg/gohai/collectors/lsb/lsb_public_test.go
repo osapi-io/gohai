@@ -33,14 +33,10 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/lsb"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*lsb.Linux)(nil)
-	_ collector.Collector = (*lsb.Darwin)(nil)
 )
 
 type LSBPublicTestSuite struct {
@@ -76,40 +72,35 @@ func (s *LSBPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*lsb.Darwin)
-				s.True(ok)
+				s.Equal("*lsb.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*lsb.Linux)
-				s.True(ok)
+				s.Equal("*lsb.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*lsb.Linux)
-				s.True(ok)
+				s.Equal("*lsb.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*lsb.Linux)
-				s.True(ok)
+				s.Equal("*lsb.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*lsb.Linux)
-				s.True(ok)
+				s.Equal("*lsb.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
@@ -218,9 +209,9 @@ Codename:	noble
 			},
 		},
 		{
-			name:    "linux: nil Exec gives no fact",
+			name:    "linux: no commands gives no fact",
 			variant: "linux",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				s.Nil(got)
@@ -303,9 +294,21 @@ Codename:	noble
 			case "host":
 				c = lsb.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &lsb.Linux{Exec: tt.exec(s.T())}
+				c = lsb.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						Exec:   tt.exec(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			case "darwin":
-				c = lsb.NewDarwin()
+				c = lsb.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     sourcetest.FS(s.T(), nil),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

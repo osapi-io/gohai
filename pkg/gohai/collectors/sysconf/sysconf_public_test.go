@@ -23,6 +23,7 @@ package sysconf_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/avfs/avfs/vfs/memfs"
@@ -30,13 +31,9 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/sysconf"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*sysconf.Linux)(nil)
-	_ collector.Collector = (*sysconf.Darwin)(nil)
 )
 
 type SysconfPublicTestSuite struct {
@@ -58,40 +55,35 @@ func (s *SysconfPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*sysconf.Darwin)
-				s.True(ok)
+				s.Equal("*sysconf.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*sysconf.Linux)
-				s.True(ok)
+				s.Equal("*sysconf.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*sysconf.Linux)
-				s.True(ok)
+				s.Equal("*sysconf.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*sysconf.Linux)
-				s.True(ok)
+				s.Equal("*sysconf.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*sysconf.Linux)
-				s.True(ok)
+				s.Equal("*sysconf.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
@@ -152,7 +144,7 @@ func (s *SysconfPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: no Exec gives no fact",
+			name:    "linux: no commands gives no fact",
 			variant: "linux",
 			nilExec: true,
 			validateFunc: func(got any, err error) {
@@ -161,7 +153,7 @@ func (s *SysconfPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "darwin: no Exec gives no fact",
+			name:    "darwin: no commands gives no fact",
 			variant: "darwin",
 			nilExec: true,
 			validateFunc: func(got any, err error) {
@@ -302,16 +294,28 @@ func (s *SysconfPublicTestSuite) TestCollect() {
 		s.Run(tt.name, func() {
 			exec := tt.exec.Runner(s.T())
 			if tt.nilExec {
-				exec = nil
+				exec = sourcetest.Commands{}.Runner(s.T())
 			}
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = sysconf.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "darwin":
-				c = &sysconf.Darwin{Exec: exec}
+				c = sysconf.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   exec,
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			default:
-				c = &sysconf.Linux{Exec: exec}
+				c = sysconf.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						Exec:   exec,
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			}
 			got, err := c.Collect(context.Background(), nil)
 			tt.validateFunc(got, err)

@@ -132,9 +132,6 @@ func (c *host) Collect(
 		return nil, ctx.Err()
 	}
 	info := &Info{}
-	if c.Exec == nil {
-		return info, nil
-	}
 	out, err := c.Exec.Execute(ctx, "ip", "-o", "-4", "addr", "show")
 	if collector.Absent(err) {
 		return info, nil
@@ -191,14 +188,11 @@ func inLinodeDomain(
 }
 
 // aptNamesLinode reports whether /etc/apt/sources.list or a file in
-// /etc/apt/sources.list.d contains "linode". A file that cannot be read,
-// or no filesystem, is no signal.
+// /etc/apt/sources.list.d contains "linode". A file that cannot be read
+// is no signal.
 func aptNamesLinode(
 	fs avfs.VFS,
 ) bool {
-	if fs == nil {
-		return false
-	}
 	paths := []string{aptSourcesPath}
 	if entries, err := fs.ReadDir(aptSourcesDir); err == nil {
 		for _, e := range entries {

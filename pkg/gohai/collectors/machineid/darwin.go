@@ -45,15 +45,12 @@ func newDarwin() *darwin {
 	return &darwin{Exec: source.Commands()}
 }
 
-// Collect returns the machine ID. With no Exec, or with no
-// IOPlatformUUID in ioreg's output, it gives no fact.
+// Collect returns the machine ID. With no IOPlatformUUID in ioreg's
+// output, it gives no fact.
 func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if d.Exec == nil {
-		return nil, nil
-	}
 	out, err := d.Exec.Execute(ctx, "ioreg", "-rd1", "-c", "IOPlatformExpertDevice")
 	if err != nil {
 		return nil, fmt.Errorf("ioreg IOPlatformExpertDevice: %w", err)

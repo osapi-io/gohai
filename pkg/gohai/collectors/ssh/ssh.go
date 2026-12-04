@@ -326,9 +326,6 @@ func keyFiles(
 	ctx context.Context,
 	exec source.Runner,
 ) []string {
-	if exec == nil {
-		return defaultKeyFiles
-	}
 	out, err := exec.Execute(ctx, "sshd", "-T")
 	if err != nil {
 		return defaultKeyFiles

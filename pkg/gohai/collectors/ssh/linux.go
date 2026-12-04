@@ -76,15 +76,13 @@ func (l *linux) Collect(
 
 // homes is the home of each user of `getent passwd`, which has the users
 // of LDAP and sssd when their service lists them, or of /etc/passwd when
-// there is no Exec or getent fails.
+// getent fails.
 func (l *linux) homes(
 	ctx context.Context,
 ) ([]home, error) {
-	if l.Exec != nil {
-		if out, err := l.Exec.Execute(ctx, "getent", "passwd"); err == nil {
-			if homes := parsePasswd(out); len(homes) > 0 {
-				return homes, nil
-			}
+	if out, err := l.Exec.Execute(ctx, "getent", "passwd"); err == nil {
+		if homes := parsePasswd(out); len(homes) > 0 {
+			return homes, nil
 		}
 	}
 

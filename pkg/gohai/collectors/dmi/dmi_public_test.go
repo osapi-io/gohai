@@ -22,6 +22,7 @@ package dmi_test
 
 import (
 	"context"
+	"fmt"
 	"io/fs"
 	"testing"
 
@@ -29,13 +30,9 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*dmi.Linux)(nil)
-	_ collector.Collector = (*dmi.Darwin)(nil)
 )
 
 type DMIPublicTestSuite struct {
@@ -56,16 +53,14 @@ func (s *DMIPublicTestSuite) TestNew() {
 			name:   "linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*dmi.Linux)
-				s.True(ok)
+				s.Equal("*dmi.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*dmi.Darwin)
-				s.True(ok)
+				s.Equal("*dmi.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 	}
@@ -299,13 +294,25 @@ func (s *DMIPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c collector.Collector = &dmi.Darwin{}
+			c := dmi.NewWith(
+				source.Sources{
+					Family: family.Darwin,
+					FS:     sourcetest.FS(s.T(), nil),
+					Exec:   sourcetest.Commands{}.Runner(s.T()),
+				},
+			)
 			switch tt.variant {
 			case "host":
 				c = dmi.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				vfs := sourcetest.FailRead(s.T(), sourcetest.FS(s.T(), tt.files), tt.fail...)
-				c = &dmi.Linux{FS: sourcetest.ReadError(vfs, fs.ErrPermission, tt.denied...)}
+				c = dmi.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     sourcetest.ReadError(vfs, fs.ErrPermission, tt.denied...),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

@@ -141,9 +141,6 @@ func collectPools(
 	ctx context.Context,
 	exec source.Runner,
 ) (*Info, error) {
-	if exec == nil {
-		return &Info{Pools: []Pool{}}, nil
-	}
 	out, err := exec.Execute(ctx, "zpool", zpoolArgs...)
 	if err != nil {
 		// zpool is not installed: ZFS is not on this host.

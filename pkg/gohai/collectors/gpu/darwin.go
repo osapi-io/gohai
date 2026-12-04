@@ -53,9 +53,6 @@ func (d *darwin) Collect(
 	_ collector.PriorResults,
 ) (any, error) {
 	info := &Info{}
-	if d.Exec == nil {
-		return info, nil
-	}
 	out, err := d.Exec.Execute(ctx, "system_profiler", "SPDisplaysDataType", "-json")
 	if collector.Absent(err) {
 		return info, nil

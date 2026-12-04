@@ -58,7 +58,7 @@ func newDarwin() *darwin {
 
 // Collect lists the brew formulae and the brew casks, with one brew
 // call for each, and parses the output. Returns an empty list (not an
-// error) if Homebrew is absent. With no Exec there is no fact.
+// error) if Homebrew is absent.
 //
 // The two calls are separate because brew stops a combined list at the
 // first cask that it refuses to load, such as a cask from an untrusted
@@ -73,9 +73,6 @@ func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if d.Exec == nil {
-		return nil, nil
-	}
 	name, prefix := d.brewCommand(ctx)
 	info := &Info{Packages: []Package{}}
 	read := false
@@ -124,11 +121,9 @@ func (d *darwin) brewCommand(
 // findBrew returns the first of brewPaths that exists, or brew, which the
 // PATH finds.
 func (d *darwin) findBrew() string {
-	if d.FS != nil {
-		for _, path := range brewPaths {
-			if _, err := d.FS.Stat(path); err == nil {
-				return path
-			}
+	for _, path := range brewPaths {
+		if _, err := d.FS.Stat(path); err == nil {
+			return path
 		}
 	}
 

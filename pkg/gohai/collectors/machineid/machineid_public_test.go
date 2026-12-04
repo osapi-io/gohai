@@ -23,6 +23,7 @@ package machineid_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"runtime"
 	"testing"
@@ -32,13 +33,9 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/machineid"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*machineid.Linux)(nil)
-	_ collector.Collector = (*machineid.Darwin)(nil)
 )
 
 type MachineIDPublicTestSuite struct {
@@ -60,40 +57,35 @@ func (s *MachineIDPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*machineid.Darwin)
-				s.True(ok)
+				s.Equal("*machineid.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*machineid.Linux)
-				s.True(ok)
+				s.Equal("*machineid.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*machineid.Linux)
-				s.True(ok)
+				s.Equal("*machineid.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*machineid.Linux)
-				s.True(ok)
+				s.Equal("*machineid.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*machineid.Linux)
-				s.True(ok)
+				s.Equal("*machineid.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
@@ -101,7 +93,7 @@ func (s *MachineIDPublicTestSuite) TestNew() {
 			real: true,
 			validateFunc: func(c collector.Collector) {
 				// New picks the variant for the host the test runs on.
-				_, darwin := c.(*machineid.Darwin)
+				darwin := fmt.Sprintf("%T", c) == "*machineid.darwin"
 				s.Equal(runtime.GOOS == "darwin", darwin)
 			},
 		},
@@ -148,7 +140,6 @@ func (s *MachineIDPublicTestSuite) TestCollect() {
 		failRead []string
 		denied   []string
 		runner   sourcetest.Commands
-		nilExec  bool
 
 		validateFunc func(any, error)
 	}{
@@ -239,11 +230,6 @@ func (s *MachineIDPublicTestSuite) TestCollect() {
 			validateFunc: noFact,
 		},
 		{
-			name: "darwin: no Exec gives no fact", variant: "darwin",
-			nilExec:      true,
-			validateFunc: noFact,
-		},
-		{
 			name: "darwin: ioreg fails", variant: "darwin",
 			runner:       sourcetest.Commands{Err: map[string]error{ioregLine: errors.New("boom")}},
 			validateFunc: fails("ioreg IOPlatformExpertDevice: boom"),
@@ -331,19 +317,21 @@ func (s *MachineIDPublicTestSuite) TestCollect() {
 			case "host":
 				c = machineid.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &machineid.Linux{
-					FS: sourcetest.ReadError(
+				c = machineid.NewWith(
+					source.Sources{Family: family.Debian, FS: sourcetest.ReadError(
 						sourcetest.FailRead(s.T(), sourcetest.FS(s.T(), tt.files), tt.failRead...),
 						fs.ErrPermission,
 						tt.denied...,
-					),
-				}
+					), Exec: sourcetest.Commands{}.Runner(s.T())},
+				)
 			case "darwin":
-				d := &machineid.Darwin{Exec: tt.runner.Runner(s.T())}
-				if tt.nilExec {
-					d.Exec = nil
-				}
-				c = d
+				c = machineid.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   tt.runner.Runner(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

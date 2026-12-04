@@ -35,13 +35,9 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/sessions"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*sessions.Linux)(nil)
-	_ collector.Collector = (*sessions.Darwin)(nil)
 )
 
 // The command lines that the rows answer, as sourcetest.Commands keys them.
@@ -81,40 +77,35 @@ func (s *SessionsPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*sessions.Darwin)
-				s.True(ok)
+				s.Equal("*sessions.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*sessions.Linux)
-				s.True(ok)
+				s.Equal("*sessions.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*sessions.Linux)
-				s.True(ok)
+				s.Equal("*sessions.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*sessions.Linux)
-				s.True(ok)
+				s.Equal("*sessions.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*sessions.Linux)
-				s.True(ok)
+				s.Equal("*sessions.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
@@ -258,9 +249,9 @@ func (s *SessionsPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: nil Exec, utmp path direct",
+			name:    "linux: no commands, utmp path direct",
 			variant: "linux",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			files:   utmp,
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -356,7 +347,7 @@ func (s *SessionsPublicTestSuite) TestCollect() {
 		{
 			name:    "linux: a utmp file that cannot be read is an error",
 			variant: "linux",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			dirs:    []string{"/var/run/utmp"},
 			validateFunc: func(got any, err error) {
 				s.Exactly(nil, got)
@@ -469,9 +460,17 @@ func (s *SessionsPublicTestSuite) TestCollect() {
 			case "host":
 				c = sessions.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &sessions.Linux{Exec: tt.exec(s.T()), FS: fs}
+				c = sessions.NewWith(
+					source.Sources{Family: family.Debian, Exec: tt.exec(s.T()), FS: fs},
+				)
 			case "darwin":
-				c = &sessions.Darwin{FS: fs}
+				c = sessions.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     fs,
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

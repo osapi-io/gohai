@@ -47,15 +47,12 @@ func newDarwin() *darwin {
 	return &darwin{Exec: source.Commands()}
 }
 
-// Collect returns the memory Info. With no Exec it gives no fact, as
-// every value comes from sysctl and vm_stat.
+// Collect returns the memory Info. Every value comes from sysctl and
+// vm_stat.
 func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if d.Exec == nil {
-		return nil, nil
-	}
 	out, err := d.Exec.Execute(ctx, "sysctl", "-n", "hw.memsize")
 	if err != nil {
 		return nil, fmt.Errorf("sysctl hw.memsize: %w", err)

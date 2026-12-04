@@ -88,9 +88,6 @@ func (l *linux) Collect(
 	ifs = applyOpenVZAliasMerge(l.FS, ifs)
 	applyNICStats(l.FS, ifs)
 	info := &Info{Interfaces: ifs}
-	if l.Exec == nil {
-		return info, nil
-	}
 	// A read after the interfaces that fails keeps the facts of the others:
 	// the result is partial, with each failure joined.
 	var errs []error
@@ -815,22 +812,17 @@ var iffFlags = map[string]uint64{
 func (l *linux) interfaces(
 	ctx context.Context,
 ) ([]Interface, error) {
-	if l.FS == nil {
-		return nil, fmt.Errorf("network: no filesystem")
-	}
 	entries, err := l.FS.ReadDir(sysClassNet)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", sysClassNet, err)
 	}
 	addrs := map[string][]Address{}
-	if l.Exec != nil {
-		out, err := l.Exec.Execute(ctx, "ip", "-o", "addr", "show")
-		switch {
-		case err == nil:
-			addrs = parseIPAddr(out)
-		case !collector.Absent(err):
-			return nil, fmt.Errorf("ip -o addr show: %w", err)
-		}
+	out, err := l.Exec.Execute(ctx, "ip", "-o", "addr", "show")
+	switch {
+	case err == nil:
+		addrs = parseIPAddr(out)
+	case !collector.Absent(err):
+		return nil, fmt.Errorf("ip -o addr show: %w", err)
 	}
 	counters, err := readNetDev(l.FS)
 	if err != nil {

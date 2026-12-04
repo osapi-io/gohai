@@ -68,9 +68,6 @@ func (l *linux) Collect(
 	if err != nil {
 		return nil, err
 	}
-	if l.Exec == nil {
-		return info, nil
-	}
 	// resolvectl answers only while systemd-resolved runs, and the
 	// service's runtime directory exists only then. Without it, the host
 	// has no per-link resolvers, which is not a failed read.

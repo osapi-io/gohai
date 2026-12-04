@@ -41,6 +41,7 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/network"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
@@ -48,11 +49,6 @@ import (
 
 // errAbsent is the error of a command that is not on the host.
 var errAbsent = fmt.Errorf("exec: %w", exec.ErrNotFound)
-
-var (
-	_ collector.Collector = (*network.Linux)(nil)
-	_ collector.Collector = (*network.Darwin)(nil)
-)
 
 type NetworkPublicTestSuite struct {
 	suite.Suite
@@ -73,40 +69,35 @@ func (s *NetworkPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*network.Darwin)
-				s.True(ok)
+				s.Equal("*network.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*network.Linux)
-				s.True(ok)
+				s.Equal("*network.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*network.Linux)
-				s.True(ok)
+				s.Equal("*network.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*network.Linux)
-				s.True(ok)
+				s.Equal("*network.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*network.Linux)
-				s.True(ok)
+				s.Equal("*network.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
@@ -114,7 +105,7 @@ func (s *NetworkPublicTestSuite) TestNew() {
 			real: true,
 			validateFunc: func(c collector.Collector) {
 				// New picks the variant for the host the test runs on.
-				_, darwin := c.(*network.Darwin)
+				darwin := fmt.Sprintf("%T", c) == "*network.darwin"
 				s.Equal(runtime.GOOS == "darwin", darwin)
 			},
 		},
@@ -434,19 +425,9 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 		// links are symbolic links in that fs, each path to its target.
 		links        map[string]string
 		runner       *sourcetest.Commands
-		nilExec      bool
 		host         string // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
-		{
-			name:    "darwin: no Exec gives no fact",
-			variant: "darwin",
-			nilExec: true,
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				s.Exactly(nil, got)
-			},
-		},
 		{
 			name:       "linux: addresses parsed into family/prefixlen/netmask/scope/broadcast",
 			ifsFn:      canonicalInterfaces,
@@ -1723,7 +1704,7 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:       "nil Exec: the interfaces of sysfs, and no routes",
+			name:       "no commands: the interfaces of sysfs, and no routes",
 			ifsFn:      canonicalInterfaces,
 			countersFn: zeroCounters,
 			fs:         sourcetest.FS(s.T(), nil),
@@ -1734,16 +1715,6 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 				s.Len(i.Interfaces, 2)
 				s.Empty(i.Routes)
 				s.Empty(i.Neighbours)
-			},
-		},
-		{
-			name:       "nil FS: an error",
-			ifsFn:      canonicalInterfaces,
-			countersFn: zeroCounters,
-			fs:         nil,
-			exec:       nil,
-			validateFunc: func(_ any, err error) {
-				s.ErrorContains(err, "no filesystem")
 			},
 		},
 		{
@@ -2620,12 +2591,25 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 				return
 			}
 			if tt.runner != nil {
-				var c collector.Collector = &network.Darwin{Exec: tt.runner.Runner(s.T())}
+				c := network.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   tt.runner.Runner(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 				if tt.variant == "linux" {
-					c = &network.Linux{
-						FS:   sourcetest.Links(s.T(), sourcetest.FS(s.T(), tt.files), tt.links),
-						Exec: tt.runner.Runner(s.T()),
-					}
+					c = network.NewWith(
+						source.Sources{
+							Family: family.Debian,
+							FS: sourcetest.Links(
+								s.T(),
+								sourcetest.FS(s.T(), tt.files),
+								tt.links,
+							),
+							Exec: tt.runner.Runner(s.T()),
+						},
+					)
 				}
 				tt.validateFunc(c.Collect(context.Background(), nil))
 
@@ -2651,11 +2635,13 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 				if ifsErr != nil {
 					r.Err = map[string]error{"ifconfig -a -v": ifsErr}
 				}
-				d := &network.Darwin{Exec: r.Runner(s.T())}
-				if tt.nilExec {
-					d.Exec = nil
-				}
-				c = d
+				c = network.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   r.Runner(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			default:
 				if tt.fs != nil && ifsErr == nil {
 					writeSysfs(
@@ -2683,9 +2669,8 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 						AnyTimes()
 					exec = mock
 				}
-				l := &network.Linux{FS: tt.fs, Exec: exec}
-				l.SetEthtoolBudget(tt.budget)
-				c = l
+				c = network.NewWith(source.Sources{Family: family.Debian, FS: tt.fs, Exec: exec})
+				network.SetEthtoolBudget(c, tt.budget)
 			}
 			ctx := tt.ctx
 			if ctx == nil {

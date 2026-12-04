@@ -93,9 +93,6 @@ func (l *linux) Collect(
 	if vulns != nil {
 		info.Vulnerabilities = vulns
 	}
-	if l.Exec == nil {
-		return info, errors.Join(errs...)
-	}
 	out, err := l.Exec.Execute(ctx, "lscpu")
 	switch {
 	case collector.Absent(err):

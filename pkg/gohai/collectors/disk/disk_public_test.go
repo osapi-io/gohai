@@ -23,6 +23,7 @@ package disk_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"testing"
 
@@ -30,13 +31,9 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/disk"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*disk.Linux)(nil)
-	_ collector.Collector = (*disk.Darwin)(nil)
 )
 
 type DiskPublicTestSuite struct {
@@ -57,40 +54,35 @@ func (s *DiskPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*disk.Darwin)
-				s.True(ok)
+				s.Equal("*disk.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*disk.Linux)
-				s.True(ok)
+				s.Equal("*disk.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*disk.Linux)
-				s.True(ok)
+				s.Equal("*disk.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*disk.Linux)
-				s.True(ok)
+				s.Equal("*disk.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*disk.Linux)
-				s.True(ok)
+				s.Equal("*disk.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
@@ -123,7 +115,6 @@ func (s *DiskPublicTestSuite) TestCollect() {
 		variant      string
 		files        map[string]string
 		runner       sourcetest.Commands
-		nilExec      bool
 		host         string // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
@@ -205,15 +196,6 @@ func (s *DiskPublicTestSuite) TestCollect() {
 				s.Equal(&disk.Info{Devices: []disk.Device{{
 					Name: "disk0", WriteCount: 20,
 				}}}, got)
-			},
-		},
-		{
-			name:    "darwin: no Exec gives no devices",
-			variant: "darwin",
-			nilExec: true,
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				s.Equal(&disk.Info{Devices: []disk.Device{}}, got)
 			},
 		},
 		{
@@ -327,13 +309,21 @@ func (s *DiskPublicTestSuite) TestCollect() {
 			case "host":
 				c = disk.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &disk.Linux{FS: sourcetest.FS(s.T(), tt.files)}
+				c = disk.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     sourcetest.FS(s.T(), tt.files),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			case "darwin":
-				d := &disk.Darwin{Exec: tt.runner.Runner(s.T())}
-				if tt.nilExec {
-					d.Exec = nil
-				}
-				c = d
+				c = disk.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   tt.runner.Runner(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

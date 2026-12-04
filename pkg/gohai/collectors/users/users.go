@@ -117,16 +117,13 @@ func readPOSIX(
 // setCurrentUser sets CurrentUser to the effective user: the name that
 // `id -un` gives when info.Passwd has it, else the first name, in sorted
 // order, of the users whose UID is the one `id -u` gives, so that two names
-// on one UID give the same answer each run. It stays empty when exec is nil,
-// when id fails, or when no user has the UID.
+// on one UID give the same answer each run. It stays empty when id fails,
+// or when no user has the UID.
 func setCurrentUser(
 	ctx context.Context,
 	exec source.Runner,
 	info *Info,
 ) {
-	if exec == nil {
-		return
-	}
 	if out, err := exec.Execute(ctx, "id", "-un"); err == nil {
 		if name := strings.TrimSpace(string(out)); name != "" {
 			if _, ok := info.Passwd[name]; ok {

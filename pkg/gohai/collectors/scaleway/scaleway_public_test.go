@@ -27,7 +27,6 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
@@ -71,7 +70,6 @@ func TestScalewayPublicTestSuite(t *testing.T) {
 }
 
 func (s *ScalewayPublicTestSuite) TestNew() {
-	fs := memfs.New()
 	tests := []struct {
 		name         string
 		c            collector.Collector
@@ -85,13 +83,6 @@ func (s *ScalewayPublicTestSuite) TestNew() {
 				s.Equal("cloud", string(c.Category()))
 				s.False(c.DefaultEnabled())
 				s.Equal([]string{"dmi"}, c.Dependencies())
-			},
-		},
-		{
-			name: "NewWith: reads the filesystem that it is given",
-			c:    scaleway.NewWith(source.Sources{FS: fs, Family: family.Debian}),
-			validateFunc: func(c collector.Collector) {
-				s.Same(fs, c.(*scaleway.Metadata).FS)
 			},
 		},
 	}

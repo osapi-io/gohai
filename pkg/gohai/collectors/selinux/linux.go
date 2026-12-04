@@ -82,14 +82,12 @@ func (l *linux) Collect(
 		return nil, fmt.Errorf("read %s: %w", enforcePath, err)
 	}
 
-	if l.Exec != nil {
-		out, err := l.Exec.Execute(ctx, "sestatus")
-		switch {
-		case err == nil:
-			parseSestatus(out, info)
-		case !collector.Absent(err):
-			return info, fmt.Errorf("sestatus: %w", err)
-		}
+	out, err := l.Exec.Execute(ctx, "sestatus")
+	switch {
+	case err == nil:
+		parseSestatus(out, info)
+	case !collector.Absent(err):
+		return info, fmt.Errorf("sestatus: %w", err)
 	}
 
 	return info, nil

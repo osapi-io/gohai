@@ -153,14 +153,12 @@ of the CLI.
     the `(d *darwin) Collect(ctx)` method. **No build tag.**
   - `debian.go` / `rhel.go`. Add these only when a distribution is really
     different. They use the same pattern, and the `NewWith` switch selects them.
-  - `export_test.go`. An exported alias of each variant and of its constructor,
-    such as `type Linux = linux`, for the test only.
   - `<name>_public_test.go`. The **only** test file of the tests themselves. At
-    the top, it has the compile-time `collector.Collector` asserts. It has
-    `TestNew` for the factory selection. It has one table-driven `TestCollect`.
-    Each row has a `variant: "linux" | "darwin" | "host"` column. A `linux` or
-    `darwin` row makes the correct struct for that OS. A `host` row gives the
-    real output of a captured host to `NewWith`
+    the top, it has `TestNew` for the factory selection. It has one table-driven
+    `TestCollect`. Each row has a `variant: "linux" | "darwin" | "host"` column.
+    A `linux` or `darwin` row builds the collector with `NewWith`, with the
+    family of that OS and a fake for each source that it reads. A `host` row
+    gives the real output of a captured host to `NewWith`
     ([Real-host fixtures](#real-host-fixtures)). It can also have separate test
     methods for public helpers that are really pure, for example
     `TestHumanDuration` and `TestBytesToString`. There are no
@@ -430,7 +428,9 @@ package is counted.
   cases are rows in one table, not different methods.
 - `export_test.go` gives external tests access to unexported symbols, through an
   alias or a setter. Do not use an alias to test again what the test of the
-  caller already reaches. Use it for a helper that has its own contract.
+  caller already reaches. Use it for a helper that has its own contract. A
+  collector has no alias of its variants: its test builds each variant with
+  `NewWith` and the family of the OS.
 
 External tests in this repository are in a `_test` package next to the code that
 they test. Tables have `validateFunc` callbacks. The setter form is
@@ -547,16 +547,16 @@ at build time, such as the schema generator. Do not call `os.ReadFile` or
 **Struct shape for each OS:**
 
 ```go
-type Linux struct {
+type linux struct {
     base
     FS avfs.VFS
 }
 
-func NewLinux() *Linux {
-    return &Linux{FS: osfs.NewWithNoIdm()}
+func newLinux() *linux {
+    return &linux{}
 }
 
-func (l *Linux) Collect(ctx context.Context) (any, error) {
+func (l *linux) Collect(ctx context.Context) (any, error) {
     b, err := l.FS.ReadFile("/etc/shells")
     // ...
 }
@@ -568,8 +568,8 @@ func (l *Linux) Collect(ctx context.Context) (any, error) {
 f := memfs.New()
 _ = f.MkdirAll("/etc", 0o755)          // memfs requires the directory
 _ = f.WriteFile("/etc/shells", canned, 0o644)
-c := &shells.Linux{FS: f}
-got, err := c.Collect(ctx)
+c := shells.NewWith(source.Sources{Family: family.Debian, FS: f})
+got, err := c.Collect(ctx, nil)
 ```
 
 The reference implementation is `pkg/gohai/collectors/shells/`.

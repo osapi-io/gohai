@@ -97,10 +97,6 @@ func cascadeDarwin(
 		addSystem(info, "vmware", "host", false)
 	}
 
-	if exec == nil {
-		return
-	}
-
 	// 5-9. Fan out the three slow execs. `ioreg -n pci1ab8,4000` targets
 	// the Parallels PCI node directly instead of dumping the full I/O
 	// registry: the same semantic as Ohai's `ioreg -l | grep`, ~7x faster.

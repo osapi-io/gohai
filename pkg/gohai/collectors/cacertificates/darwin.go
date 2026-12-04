@@ -57,9 +57,6 @@ func (d *darwin) Collect(
 	_ collector.PriorResults,
 ) (any, error) {
 	info := &Info{Certificates: []Certificate{}}
-	if d.Exec == nil {
-		return info, nil
-	}
 	for _, k := range keychains {
 		out, err := d.Exec.Execute(ctx, "security", "find-certificate", "-a", "-p", k.Path)
 		if collector.Absent(err) {

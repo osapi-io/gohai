@@ -23,6 +23,7 @@ package kernel_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/avfs/avfs"
@@ -36,11 +37,6 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*kernel.Linux)(nil)
-	_ collector.Collector = (*kernel.Darwin)(nil)
 )
 
 type KernelPublicTestSuite struct {
@@ -123,8 +119,7 @@ func rosetta(
 
 func (s *KernelPublicTestSuite) TestNew() {
 	isLinux := func(c collector.Collector) {
-		_, linux := c.(*kernel.Linux)
-		s.True(linux)
+		s.Equal("*kernel.linux", fmt.Sprintf("%T", c))
 	}
 	tests := []struct {
 		name         string
@@ -135,8 +130,7 @@ func (s *KernelPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, darwin := c.(*kernel.Darwin)
-				s.True(darwin)
+				s.Equal("*kernel.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{name: "debian dispatches to Linux", detect: "debian", validateFunc: isLinux},
@@ -205,7 +199,6 @@ func (s *KernelPublicTestSuite) TestCollect() {
 		files        func() map[string]string
 		failRead     []string
 		answers      []answer
-		nilExec      bool
 		validateFunc func(any, error)
 	}{
 		{
@@ -295,33 +288,12 @@ func (s *KernelPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "when the kernel has no arch and there is no Exec, the machine is empty",
-			variant: "linux",
-			files:   ubuntu,
-			nilExec: true,
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				i := got.(*kernel.Info)
-				s.Equal("Linux", i.Name)
-				s.Empty(i.Machine)
-			},
-		},
-		{
 			name:    "when uname -m fails, it is an error",
 			variant: "linux",
 			files:   ubuntu,
 			answers: []answer{{args: []string{"uname", "-m"}, err: errors.New("no uname")}},
 			validateFunc: func(_ any, err error) {
 				s.ErrorContains(err, "uname -m")
-			},
-		},
-		{
-			name:    "when there is no Exec, there is no fact",
-			variant: "darwin",
-			nilExec: true,
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				s.Exactly(nil, got)
 			},
 		},
 		{
@@ -482,20 +454,21 @@ func (s *KernelPublicTestSuite) TestCollect() {
 			case "host":
 				c = kernel.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				l := &kernel.Linux{
-					FS:   sourcetest.FailRead(s.T(), s.hostFS(tt.files()), tt.failRead...),
-					Exec: s.exec(tt.answers...),
-				}
-				if tt.nilExec {
-					l.Exec = nil
-				}
-				c = l
+				c = kernel.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     sourcetest.FailRead(s.T(), s.hostFS(tt.files()), tt.failRead...),
+						Exec:   s.exec(tt.answers...),
+					},
+				)
 			case "darwin":
-				d := &kernel.Darwin{Exec: s.exec(tt.answers...)}
-				if tt.nilExec {
-					d.Exec = nil
-				}
-				c = d
+				c = kernel.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   s.exec(tt.answers...),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

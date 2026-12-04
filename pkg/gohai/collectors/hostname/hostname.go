@@ -110,21 +110,19 @@ func collectWithExec(
 	short, shortOK := "", false
 	machine, machineOK := "", false
 
-	if exec != nil {
-		out, err := runHostname(ctx, exec, "-s")
-		if err != nil {
-			return nil, err
-		}
-		if trimmed := strings.TrimSpace(string(out)); trimmed != "" {
-			short, shortOK = trimmed, true
-		}
-		out, err = runHostname(ctx, exec)
-		if err != nil {
-			return nil, err
-		}
-		if trimmed := strings.TrimSpace(string(out)); trimmed != "" {
-			machine, machineOK = trimmed, true
-		}
+	out, err := runHostname(ctx, exec, "-s")
+	if err != nil {
+		return nil, err
+	}
+	if trimmed := strings.TrimSpace(string(out)); trimmed != "" {
+		short, shortOK = trimmed, true
+	}
+	out, err = runHostname(ctx, exec)
+	if err != nil {
+		return nil, err
+	}
+	if trimmed := strings.TrimSpace(string(out)); trimmed != "" {
+		machine, machineOK = trimmed, true
 	}
 
 	if !shortOK {

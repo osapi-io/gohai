@@ -63,9 +63,6 @@ func (d *darwin) Collect(
 	if err != nil {
 		return nil, err
 	}
-	if d.Exec == nil {
-		return info, nil
-	}
 	out, err := d.Exec.Execute(ctx, "scutil", "--dns")
 	if collector.Absent(err) {
 		return info, nil

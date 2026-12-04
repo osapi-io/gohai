@@ -33,13 +33,9 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/scsi"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*scsi.Linux)(nil)
-	_ collector.Collector = (*scsi.Darwin)(nil)
 )
 
 // The command lines that the rows answer, as sourcetest.Commands keys them.
@@ -66,24 +62,21 @@ func (s *SCSIPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*scsi.Darwin)
-				s.True(ok)
+				s.Equal("*scsi.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*scsi.Linux)
-				s.True(ok)
+				s.Equal("*scsi.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*scsi.Linux)
-				s.True(ok)
+				s.Equal("*scsi.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
@@ -212,9 +205,9 @@ malformed
 			},
 		},
 		{
-			name:    "linux: nil Exec yields empty info",
+			name:    "linux: no commands yields empty info",
 			variant: "linux",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*scsi.Info)
@@ -289,9 +282,21 @@ malformed
 			var c collector.Collector
 			switch tt.variant {
 			case "linux":
-				c = &scsi.Linux{Exec: tt.exec(s.T())}
+				c = scsi.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						Exec:   tt.exec(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			case "darwin":
-				c = &scsi.Darwin{}
+				c = scsi.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     sourcetest.FS(s.T(), nil),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

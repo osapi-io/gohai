@@ -48,9 +48,6 @@ func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if l.Exec == nil {
-		return &Info{PS: []string{}}, nil
-	}
 	out, err := l.Exec.Execute(ctx, "ps", "-ef")
 	if collector.Absent(err) {
 		return &Info{PS: []string{}}, nil

@@ -51,9 +51,6 @@ func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if l.Exec == nil {
-		return nil, nil
-	}
 	out, err := l.Exec.Execute(ctx, "hostnamectl")
 	if collector.Absent(err) || noSystemd(err) {
 		return nil, nil

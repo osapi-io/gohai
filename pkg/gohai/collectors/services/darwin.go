@@ -53,9 +53,6 @@ func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if d.Exec == nil {
-		return &Info{Services: []Service{}}, nil
-	}
 	out, err := d.Exec.Execute(ctx, "launchctl", "print", "system")
 	if err != nil {
 		// A host with no launchctl has no services to list. Any other

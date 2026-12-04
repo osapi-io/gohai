@@ -23,6 +23,7 @@ package interrupts_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"strings"
 	"testing"
@@ -33,13 +34,9 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/interrupts"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*interrupts.Linux)(nil)
-	_ collector.Collector = (*interrupts.Darwin)(nil)
 )
 
 // twoCPUInterrupts is a typical 2-CPU /proc/interrupts excerpt containing
@@ -70,40 +67,35 @@ func (s *InterruptsPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*interrupts.Darwin)
-				s.True(ok)
+				s.Equal("*interrupts.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*interrupts.Linux)
-				s.True(ok)
+				s.Equal("*interrupts.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*interrupts.Linux)
-				s.True(ok)
+				s.Equal("*interrupts.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*interrupts.Linux)
-				s.True(ok)
+				s.Equal("*interrupts.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*interrupts.Linux)
-				s.True(ok)
+				s.Equal("*interrupts.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
@@ -475,9 +467,21 @@ func (s *InterruptsPublicTestSuite) TestCollect() {
 			case "host":
 				c = interrupts.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &interrupts.Linux{FS: tt.setupFS()}
+				c = interrupts.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     tt.setupFS(),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			case "darwin":
-				c = interrupts.NewDarwin()
+				c = interrupts.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     sourcetest.FS(s.T(), nil),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

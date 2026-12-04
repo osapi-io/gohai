@@ -35,14 +35,10 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/kernelmodules"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*kernelmodules.Linux)(nil)
-	_ collector.Collector = (*kernelmodules.Darwin)(nil)
 )
 
 type KernelModulesPublicTestSuite struct {
@@ -106,24 +102,21 @@ func (s *KernelModulesPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*kernelmodules.Darwin)
-				s.True(ok)
+				s.Equal("*kernelmodules.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*kernelmodules.Linux)
-				s.True(ok)
+				s.Equal("*kernelmodules.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*kernelmodules.Linux)
-				s.True(ok)
+				s.Equal("*kernelmodules.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
@@ -334,9 +327,9 @@ func (s *KernelModulesPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "darwin: nil Exec gives no fact",
+			name:    "darwin: no commands gives no fact",
 			variant: "darwin",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				s.Exactly(nil, got)
@@ -420,13 +413,23 @@ func (s *KernelModulesPublicTestSuite) TestCollect() {
 			case "host":
 				c = kernelmodules.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &kernelmodules.Linux{FS: tt.fs}
+				c = kernelmodules.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     tt.fs,
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			case "darwin":
-				d := &kernelmodules.Darwin{}
-				if tt.exec != nil {
-					d.Exec = tt.exec(s.T())
+				src := source.Sources{
+					Family: family.Darwin,
+					FS:     sourcetest.FS(s.T(), nil),
+					Exec:   sourcetest.Commands{}.Runner(s.T()),
 				}
-				c = d
+				if tt.exec != nil {
+					src.Exec = tt.exec(s.T())
+				}
+				c = kernelmodules.NewWith(src)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

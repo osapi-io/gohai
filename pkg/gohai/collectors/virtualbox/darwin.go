@@ -49,9 +49,6 @@ func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if d.Exec == nil {
-		return nil, nil
-	}
 	out, err := d.Exec.Execute(ctx, "VBoxControl", "guestproperty", "enumerate")
 	if err != nil {
 		if collector.Absent(err) {

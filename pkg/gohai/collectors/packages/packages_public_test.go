@@ -36,14 +36,10 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/packages"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*packages.Linux)(nil)
-	_ collector.Collector = (*packages.Darwin)(nil)
 )
 
 type PackagesPublicTestSuite struct {
@@ -65,80 +61,63 @@ func (s *PackagesPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*packages.Darwin)
-				s.True(ok)
+				s.Equal("*packages.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				l, ok := c.(*packages.Linux)
-				s.True(ok)
-				s.Equal("dpkg", l.Manager)
+				s.Equal("*packages.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				l, ok := c.(*packages.Linux)
-				s.True(ok)
-				s.Equal("rpm", l.Manager)
+				s.Equal("*packages.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				l, ok := c.(*packages.Linux)
-				s.True(ok)
-				s.Equal("", l.Manager)
+				s.Equal("*packages.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "fedora dispatches to Linux with rpm",
 			detect: "fedora",
 			validateFunc: func(c collector.Collector) {
-				l, ok := c.(*packages.Linux)
-				s.True(ok)
-				s.Equal("rpm", l.Manager)
+				s.Equal("*packages.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "suse dispatches to Linux with rpm",
 			detect: "suse",
 			validateFunc: func(c collector.Collector) {
-				l, ok := c.(*packages.Linux)
-				s.True(ok)
-				s.Equal("rpm", l.Manager)
+				s.Equal("*packages.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "amazon dispatches to Linux with rpm",
 			detect: "amazon",
 			validateFunc: func(c collector.Collector) {
-				l, ok := c.(*packages.Linux)
-				s.True(ok)
-				s.Equal("rpm", l.Manager)
+				s.Equal("*packages.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "alpine dispatches to Linux with no database",
 			detect: "alpine",
 			validateFunc: func(c collector.Collector) {
-				l, ok := c.(*packages.Linux)
-				s.True(ok)
-				s.Equal("", l.Manager)
+				s.Equal("*packages.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				l, ok := c.(*packages.Linux)
-				s.True(ok)
-				s.Equal("", l.Manager)
+				s.Equal("*packages.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
@@ -146,7 +125,7 @@ func (s *PackagesPublicTestSuite) TestNew() {
 			real: true,
 			validateFunc: func(c collector.Collector) {
 				// New picks the variant for the host the test runs on.
-				_, darwin := c.(*packages.Darwin)
+				darwin := fmt.Sprintf("%T", c) == "*packages.darwin"
 				s.Equal(runtime.GOOS == "darwin", darwin)
 			},
 		},
@@ -192,9 +171,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 		exec    func(*testing.T) source.Runner
 		// files are the files of the Darwin variant's host, such as a brew
 		// executable at one of its install paths.
-		files map[string]string
-		// noManager runs the Linux variant with no package manager.
-		noManager    bool
+		files        map[string]string
 		host         string // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
@@ -564,16 +541,6 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 						PackageManager: "rpm",
 					},
 				}, info.Packages)
-			},
-		},
-		{
-			name:    "linux: nil Exec gives no fact",
-			variant: "linux",
-			detect:  "debian",
-			exec:    func(*testing.T) source.Runner { return nil },
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				s.Exactly(nil, got)
 			},
 		},
 		{
@@ -1301,20 +1268,10 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "darwin: nil Exec gives no fact",
-			variant: "darwin",
-			exec:    func(*testing.T) source.Runner { return nil },
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				s.Exactly(nil, got)
-			},
-		},
-		{
-			name:      "linux: with no package manager, packages are unsupported",
-			variant:   "linux",
-			detect:    "debian",
-			exec:      func(*testing.T) source.Runner { return source.Commands() },
-			noManager: true,
+			name:    "linux: with no package manager, packages are unsupported",
+			variant: "linux",
+			detect:  "arch",
+			exec:    func(*testing.T) source.Runner { return sourcetest.Commands{}.Runner(s.T()) },
 			validateFunc: func(got any, err error) {
 				s.ErrorIs(err, collector.ErrUnsupported)
 				s.Exactly(nil, got)
@@ -1439,19 +1396,19 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "linux":
-				src := source.Sources{Family: tt.detect, FS: memfs.New()}
-				l, ok := packages.NewWith(src).(*packages.Linux)
-				s.Require().True(ok)
-				l.Exec = tt.exec(s.T())
-				if tt.noManager {
-					l.Manager = ""
-				}
-				c = l
+				c = packages.NewWith(source.Sources{
+					Family: tt.detect,
+					FS:     memfs.New(),
+					Exec:   tt.exec(s.T()),
+				})
 			case "darwin":
-				c = &packages.Darwin{
-					FS:   sourcetest.FS(s.T(), tt.files),
-					Exec: tt.exec(s.T()),
-				}
+				c = packages.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     sourcetest.FS(s.T(), tt.files),
+						Exec:   tt.exec(s.T()),
+					},
+				)
 			case "host":
 				c = packages.NewWith(sourcetest.Host(s.T(), tt.host))
 			}

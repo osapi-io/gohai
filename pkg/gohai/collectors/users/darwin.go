@@ -61,13 +61,10 @@ func (d *darwin) Collect(
 	// A read that fails keeps what the others read: the result is partial,
 	// with each failure joined.
 	info, err := readPOSIX(d.FS)
-	errs := []error{err}
-	if d.Exec != nil {
-		errs = append(errs, d.applyDscl(ctx, info))
-	}
+	dsclErr := d.applyDscl(ctx, info)
 	setCurrentUser(ctx, d.Exec, info)
 
-	return info, errors.Join(errs...)
+	return info, errors.Join(err, dsclErr)
 }
 
 // applyDscl puts the users and groups of the directory service in info,

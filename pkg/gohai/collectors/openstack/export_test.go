@@ -25,9 +25,3 @@ const (
 	MaxWalkDepth    = maxWalkDepth
 	MaxWalkRequests = maxWalkRequests
 )
-
-// The variants of the collector, for the tests. A caller builds the
-// collector with New or NewWith.
-type (
-	Metadata = metadata
-)

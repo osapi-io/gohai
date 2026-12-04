@@ -37,14 +37,10 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/mdadm"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*mdadm.Linux)(nil)
-	_ collector.Collector = (*mdadm.Darwin)(nil)
 )
 
 // mdstatRaid1 is a minimal /proc/mdstat with one RAID-1 array.
@@ -127,40 +123,35 @@ func (s *MdadmPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*mdadm.Darwin)
-				s.True(ok)
+				s.Equal("*mdadm.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*mdadm.Linux)
-				s.True(ok)
+				s.Equal("*mdadm.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*mdadm.Linux)
-				s.True(ok)
+				s.Equal("*mdadm.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*mdadm.Linux)
-				s.True(ok)
+				s.Equal("*mdadm.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*mdadm.Linux)
-				s.True(ok)
+				s.Equal("*mdadm.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
@@ -168,7 +159,7 @@ func (s *MdadmPublicTestSuite) TestNew() {
 			real: true,
 			validateFunc: func(c collector.Collector) {
 				// New picks the variant for the host the test runs on.
-				_, darwin := c.(*mdadm.Darwin)
+				darwin := fmt.Sprintf("%T", c) == "*mdadm.darwin"
 				s.Equal(runtime.GOOS == "darwin", darwin)
 			},
 		},
@@ -498,7 +489,7 @@ func (s *MdadmPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: nil Exec skips mdadm --detail enrichment",
+			name:    "linux: no commands skips mdadm --detail enrichment",
 			variant: "linux",
 			setupFS: func() avfs.VFS {
 				f := memfs.New()
@@ -590,15 +581,25 @@ func (s *MdadmPublicTestSuite) TestCollect() {
 			case "host":
 				c = mdadm.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				lc := &mdadm.Linux{FS: tt.setupFS()}
+				src := source.Sources{
+					Family: family.Debian,
+					FS:     tt.setupFS(),
+					Exec:   sourcetest.Commands{}.Runner(s.T()),
+				}
 				if tt.setupEx != nil {
 					if m := tt.setupEx(s.T()); m != nil {
-						lc.Exec = m
+						src.Exec = m
 					}
 				}
-				c = lc
+				c = mdadm.NewWith(src)
 			case "darwin":
-				c = mdadm.NewDarwin()
+				c = mdadm.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     sourcetest.FS(s.T(), nil),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()

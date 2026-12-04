@@ -21,6 +21,7 @@
 package cacertificates_test
 
 import (
+	"cmp"
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
@@ -30,6 +31,7 @@ import (
 	"encoding/hex"
 	"encoding/pem"
 	"errors"
+	"fmt"
 	"math/big"
 	"strings"
 	"testing"
@@ -39,13 +41,9 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/cacertificates"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*cacertificates.Linux)(nil)
-	_ collector.Collector = (*cacertificates.Darwin)(nil)
 )
 
 type CACertificatesPublicTestSuite struct {
@@ -97,23 +95,21 @@ func (s *CACertificatesPublicTestSuite) TestNew() {
 			name:   "when the host is macOS",
 			family: "darwin",
 			validateFunc: func(c collector.Collector) {
-				s.IsType(&cacertificates.Darwin{}, c)
+				s.Equal("*cacertificates.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "when the host is Debian",
 			family: "debian",
 			validateFunc: func(c collector.Collector) {
-				s.Require().IsType(&cacertificates.Linux{}, c)
-				s.Equal(cacertificates.LayoutFor("debian"), c.(*cacertificates.Linux).Layout)
+				s.Equal("*cacertificates.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "when the host is Red Hat",
 			family: "rhel",
 			validateFunc: func(c collector.Collector) {
-				s.Require().IsType(&cacertificates.Linux{}, c)
-				s.Equal(cacertificates.LayoutFor("rhel"), c.(*cacertificates.Linux).Layout)
+				s.Equal("*cacertificates.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
@@ -129,8 +125,6 @@ func (s *CACertificatesPublicTestSuite) TestNew() {
 		})
 	}
 	s.NotNil(cacertificates.New())
-	s.Equal(cacertificates.LayoutFor("rhel"), cacertificates.NewLinux().Layout)
-	s.NotNil(cacertificates.NewDarwin().Exec)
 }
 
 func (s *CACertificatesPublicTestSuite) TestLayoutFor() {
@@ -207,7 +201,6 @@ func (s *CACertificatesPublicTestSuite) TestCollect() {
 		files        map[string]string
 		links        map[string]string
 		runner       sourcetest.Commands
-		nilExec      bool
 		validateFunc func(any, error)
 	}{
 		{
@@ -516,15 +509,6 @@ func (s *CACertificatesPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "when the Darwin variant has no Exec, there are no CAs",
-			variant: "darwin",
-			nilExec: true,
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				s.Equal([]cacertificates.Certificate{}, got.(*cacertificates.Info).Certificates)
-			},
-		},
-		{
 			name:    "when the host has no security command, there are no CAs",
 			variant: "darwin",
 			runner:  sourcetest.Commands{},
@@ -596,13 +580,18 @@ func (s *CACertificatesPublicTestSuite) TestCollect() {
 				if tt.links != nil {
 					fs = sourcetest.Links(s.T(), fs, tt.links)
 				}
-				c = &cacertificates.Linux{FS: fs, Layout: cacertificates.LayoutFor(tt.layout)}
+				// The family of the host picks the layout. No family is RHEL's.
+				c = cacertificates.NewWith(source.Sources{
+					Family: cmp.Or(tt.layout, family.RHEL),
+					FS:     fs,
+					Exec:   sourcetest.Commands{}.Runner(s.T()),
+				})
 			case "darwin":
-				d := &cacertificates.Darwin{Exec: tt.runner.Runner(s.T())}
-				if tt.nilExec {
-					d.Exec = nil
-				}
-				c = d
+				c = cacertificates.NewWith(source.Sources{
+					Family: family.Darwin,
+					Exec:   tt.runner.Runner(s.T()),
+					FS:     sourcetest.FS(s.T(), nil),
+				})
 			}
 
 			tt.validateFunc(c.Collect(context.Background(), collector.PriorResults{}))

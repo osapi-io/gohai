@@ -66,10 +66,8 @@ func (d *darwin) Collect(
 		OS: family.Darwin, Name: family.Darwin, Family: family.Darwin,
 		CPUArchitecture: arch,
 	}
-	if d.Exec != nil {
-		if err := applySwVers(ctx, d.Exec, info); err != nil {
-			return nil, err
-		}
+	if err := applySwVers(ctx, d.Exec, info); err != nil {
+		return nil, err
 	}
 	return info, nil
 }

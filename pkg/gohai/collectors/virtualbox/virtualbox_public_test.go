@@ -33,13 +33,9 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/virtualbox"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*virtualbox.Linux)(nil)
-	_ collector.Collector = (*virtualbox.Darwin)(nil)
 )
 
 // canonical VBoxControl guestproperty enumerate output from a real VirtualBox
@@ -76,32 +72,28 @@ func (s *VirtualBoxPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*virtualbox.Darwin)
-				s.True(ok)
+				s.Equal("*virtualbox.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*virtualbox.Linux)
-				s.True(ok)
+				s.Equal("*virtualbox.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*virtualbox.Linux)
-				s.True(ok)
+				s.Equal("*virtualbox.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*virtualbox.Linux)
-				s.True(ok)
+				s.Equal("*virtualbox.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
@@ -207,9 +199,9 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: nil Exec returns nil",
+			name:    "linux: no commands returns nil",
 			variant: "linux",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				s.Exactly(nil, got)
@@ -304,9 +296,9 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "darwin: nil Exec returns nil",
+			name:    "darwin: no commands returns nil",
 			variant: "darwin",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				s.Exactly(nil, got)
@@ -318,9 +310,21 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "linux":
-				c = &virtualbox.Linux{Exec: tt.exec(s.T())}
+				c = virtualbox.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						Exec:   tt.exec(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			case "darwin":
-				c = &virtualbox.Darwin{Exec: tt.exec(s.T())}
+				c = virtualbox.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   tt.exec(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

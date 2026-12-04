@@ -80,11 +80,9 @@ func clockZone(
 	now func() time.Time,
 ) (string, int) {
 	t := now()
-	if fs != nil {
-		if data, err := fs.ReadFile(localtimePath); err == nil {
-			if loc, err := time.LoadLocationFromTZData("localtime", data); err == nil {
-				return t.In(loc).Zone()
-			}
+	if data, err := fs.ReadFile(localtimePath); err == nil {
+		if loc, err := time.LoadLocationFromTZData("localtime", data); err == nil {
+			return t.In(loc).Zone()
 		}
 	}
 

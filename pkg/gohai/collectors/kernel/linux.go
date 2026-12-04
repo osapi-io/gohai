@@ -94,16 +94,12 @@ func (l *linux) Collect(
 }
 
 // machine is the hardware architecture: /proc/sys/kernel/arch, or uname -m
-// on a kernel without it. With no Exec, a kernel without arch gives an
-// empty machine.
+// on a kernel without it.
 func (l *linux) machine(
 	ctx context.Context,
 ) (string, error) {
 	if b, err := l.FS.ReadFile(procArch); err == nil && field(b) != "" {
 		return field(b), nil
-	}
-	if l.Exec == nil {
-		return "", nil
 	}
 	out, err := l.Exec.Execute(ctx, "uname", "-m")
 	if err != nil {

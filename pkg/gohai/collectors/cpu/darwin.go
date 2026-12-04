@@ -51,15 +51,11 @@ func newDarwin() *darwin {
 }
 
 // Collect returns the CPU Info: one entry, for the package, as gopsutil
-// gave it on macOS. With no Exec it gives no fact, as every value comes
-// from sysctl.
+// gave it on macOS. Every value comes from sysctl.
 func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if d.Exec == nil {
-		return nil, nil
-	}
 	out, err := d.Exec.Execute(ctx, "sysctl", "-n", "hw.logicalcpu")
 	if err != nil {
 		return nil, fmt.Errorf("sysctl hw.logicalcpu: %w", err)

@@ -44,16 +44,11 @@ func newLinux() *linux {
 	return &linux{Exec: source.Commands()}
 }
 
-// Collect returns the sysconf Info. With no Exec it gives no fact, as
-// every value comes from getconf.
+// Collect returns the sysconf Info. Every value comes from getconf.
 func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if l.Exec == nil {
-		return nil, nil
-	}
-
 	return collector.Result(collectSysconf(ctx, l.Exec))
 }
 

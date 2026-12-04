@@ -42,16 +42,13 @@ func newLinux() *linux {
 	return &linux{Exec: source.Commands()}
 }
 
-// Collect runs `tc -s qdisc show` and parses the output. With no Exec, or
-// a host with no tc, it gives no fact. A failed run is an error. A tc
+// Collect runs `tc -s qdisc show` and parses the output. A host with no
+// tc gives no fact. A failed run is an error. A tc
 // that prints no qdiscs gives an empty list.
 func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if l.Exec == nil {
-		return nil, nil
-	}
 	out, err := l.Exec.Execute(ctx, "tc", "-s", "qdisc", "show")
 	if err != nil {
 		if collector.Absent(err) {

@@ -39,8 +39,6 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
-var _ collector.Collector = (*azure.Metadata)(nil)
-
 const cannedResponse = `{
   "compute": {
     "vmId": "abcd-1234",
@@ -208,7 +206,6 @@ func (s *AzurePublicTestSuite) TestNew() {
 				s.Equal(collector.CategoryCloud, c.Category())
 				s.False(c.DefaultEnabled())
 				s.Equal([]string{"dmi"}, c.Dependencies())
-				s.NotNil(c.(*azure.Metadata).FS)
 			},
 		},
 	}

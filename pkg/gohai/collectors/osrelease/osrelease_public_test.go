@@ -22,6 +22,7 @@ package osrelease_test
 
 import (
 	"context"
+	"fmt"
 	"io/fs"
 	"runtime"
 	"testing"
@@ -32,13 +33,9 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/osrelease"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*osrelease.Linux)(nil)
-	_ collector.Collector = (*osrelease.Darwin)(nil)
 )
 
 type OSReleasePublicTestSuite struct {
@@ -60,40 +57,35 @@ func (s *OSReleasePublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*osrelease.Darwin)
-				s.True(ok)
+				s.Equal("*osrelease.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*osrelease.Linux)
-				s.True(ok)
+				s.Equal("*osrelease.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*osrelease.Linux)
-				s.True(ok)
+				s.Equal("*osrelease.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*osrelease.Linux)
-				s.True(ok)
+				s.Equal("*osrelease.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*osrelease.Linux)
-				s.True(ok)
+				s.Equal("*osrelease.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
@@ -101,7 +93,7 @@ func (s *OSReleasePublicTestSuite) TestNew() {
 			real: true,
 			validateFunc: func(c collector.Collector) {
 				// New picks the variant for the host the test runs on.
-				_, darwin := c.(*osrelease.Darwin)
+				darwin := fmt.Sprintf("%T", c) == "*osrelease.darwin"
 				s.Equal(runtime.GOOS == "darwin", darwin)
 			},
 		},
@@ -334,9 +326,21 @@ VARIANT_ID=workstation
 						NoError(f.WriteFile("/etc/os-release", []byte(tt.content), fs.FileMode(0o644)))
 					vfs = f
 				}
-				c = &osrelease.Linux{FS: vfs}
+				c = osrelease.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     vfs,
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			case "darwin":
-				c = osrelease.NewDarwin()
+				c = osrelease.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     sourcetest.FS(s.T(), nil),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			case "host":
 				c = osrelease.NewWith(sourcetest.Host(s.T(), tt.host))
 			}

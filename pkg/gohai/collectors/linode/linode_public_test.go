@@ -27,7 +27,6 @@ import (
 	"os/exec"
 	"testing"
 
-	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
@@ -71,22 +70,6 @@ func (s *LinodePublicTestSuite) TestNew() {
 				s.Equal(collector.CategoryCloud, c.Category())
 				s.False(c.DefaultEnabled())
 				s.Equal([]string{"dmi", "hostname"}, c.Dependencies())
-				s.NotNil(c.(*linode.Host).FS)
-				s.NotNil(c.(*linode.Host).Exec)
-			},
-		},
-		{
-			name: "NewWith reads through the given sources",
-			collector: func() collector.Collector {
-				return linode.NewWith(source.Sources{
-					FS:     memfs.New(),
-					Exec:   mocks.NewMockRunner(gomock.NewController(s.T())),
-					Family: family.Debian,
-				})
-			},
-			validateFunc: func(c collector.Collector) {
-				s.IsType(&memfs.MemFS{}, c.(*linode.Host).FS)
-				s.IsType(&mocks.MockRunner{}, c.(*linode.Host).Exec)
 			},
 		},
 	}
@@ -105,8 +88,8 @@ func (s *LinodePublicTestSuite) TestCollect() {
 		prior        collector.PriorResults
 		ip           string // the output of ip -o -4 addr show
 		ipErr        error
-		nilExec      bool
-		nilFS        bool
+		noIP         bool
+		noFiles      bool
 		validateFunc func(any, error)
 	}{
 		{
@@ -122,12 +105,12 @@ func (s *LinodePublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:  "with no Exec, a Linode has no addresses",
+			name:  "with no ip command, a Linode has no addresses",
 			files: map[string]string{"/etc/apt/sources.list": ubuntuApt},
 			prior: collector.PriorResults{
 				"hostname": &hostname.Info{FQDN: "myhost.members.linode.com"},
 			},
-			nilExec: true,
+			noIP: true,
 			validateFunc: func(out any, err error) {
 				s.Require().NoError(err)
 				s.Equal(&linode.Info{}, out)
@@ -305,8 +288,8 @@ func (s *LinodePublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:  "with no FS, apt is no signal",
-			nilFS: true,
+			name:    "with no files, apt is no signal",
+			noFiles: true,
 			prior: collector.PriorResults{
 				"hostname": &hostname.Info{FQDN: "host.example.com"},
 			},
@@ -436,11 +419,19 @@ func (s *LinodePublicTestSuite) TestCollect() {
 				Exec:   m,
 				Family: cmp.Or(tt.family, family.Debian),
 			})
-			if tt.nilExec {
-				c = &linode.Host{FS: sourcetest.FS(s.T(), tt.files)}
+			if tt.noIP {
+				c = linode.NewWith(source.Sources{
+					FS:     sourcetest.FS(s.T(), tt.files),
+					Exec:   sourcetest.Commands{}.Runner(s.T()),
+					Family: family.Debian,
+				})
 			}
-			if tt.nilFS {
-				c = &linode.Host{Exec: m}
+			if tt.noFiles {
+				c = linode.NewWith(source.Sources{
+					FS:     sourcetest.FS(s.T(), nil),
+					Exec:   m,
+					Family: family.Debian,
+				})
 			}
 			out, err := c.Collect(context.Background(), tt.prior)
 			tt.validateFunc(out, err)

@@ -34,14 +34,10 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/command"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*command.Linux)(nil)
-	_ collector.Collector = (*command.Darwin)(nil)
 )
 
 type CommandPublicTestSuite struct {
@@ -78,40 +74,35 @@ func (s *CommandPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*command.Darwin)
-				s.True(ok)
+				s.Equal("*command.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*command.Linux)
-				s.True(ok)
+				s.Equal("*command.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*command.Linux)
-				s.True(ok)
+				s.Equal("*command.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*command.Linux)
-				s.True(ok)
+				s.Equal("*command.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*command.Linux)
-				s.True(ok)
+				s.Equal("*command.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
@@ -364,9 +355,9 @@ user      1234     1  0 10:01 pts/0    00:00:00 bash
 			},
 		},
 		{
-			name:    "linux: nil Exec yields empty slice, no error",
+			name:    "linux: no commands yields empty slice, no error",
 			variant: "linux",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*command.Info)
@@ -414,9 +405,9 @@ user      1234     1  0 10:01 pts/0    00:00:00 bash
 			},
 		},
 		{
-			name:    "darwin: nil Exec yields empty slice, no error",
+			name:    "darwin: no commands yields empty slice, no error",
 			variant: "darwin",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*command.Info)
@@ -486,9 +477,21 @@ user      1234     1  0 10:01 pts/0    00:00:00 bash
 			case "host":
 				c = command.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &command.Linux{Exec: tt.exec(s.T())}
+				c = command.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						Exec:   tt.exec(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			case "darwin":
-				c = &command.Darwin{Exec: tt.exec(s.T())}
+				c = command.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   tt.exec(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

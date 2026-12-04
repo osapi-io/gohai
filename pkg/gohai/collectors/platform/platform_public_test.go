@@ -23,6 +23,7 @@ package platform_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"runtime"
 	"strings"
 	"testing"
@@ -33,13 +34,9 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/platform"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*platform.Linux)(nil)
-	_ collector.Collector = (*platform.Darwin)(nil)
 )
 
 // The command lines that the rows answer, as sourcetest.Commands keys them.
@@ -77,40 +74,35 @@ func (s *PlatformPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*platform.Darwin)
-				s.True(ok)
+				s.Equal("*platform.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*platform.Linux)
-				s.True(ok)
+				s.Equal("*platform.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*platform.Linux)
-				s.True(ok)
+				s.Equal("*platform.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*platform.Linux)
-				s.True(ok)
+				s.Equal("*platform.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*platform.Linux)
-				s.True(ok)
+				s.Equal("*platform.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
@@ -118,7 +110,7 @@ func (s *PlatformPublicTestSuite) TestNew() {
 			real: true,
 			validateFunc: func(c collector.Collector) {
 				// New picks the variant for the host the test runs on.
-				_, darwin := c.(*platform.Darwin)
+				darwin := fmt.Sprintf("%T", c) == "*platform.darwin"
 				s.Equal(runtime.GOOS == "darwin", darwin)
 			},
 		},
@@ -594,7 +586,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:      "linux: nil FS reads nothing",
+			name:      "linux: no files read nothing",
 			variant:   "linux",
 			osRelease: "ID=almalinux\nVERSION_ID=9.3\n",
 			fs:        nil,
@@ -875,9 +867,9 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "darwin: nil Exec, no version or build",
+			name:    "darwin: no commands, no version or build",
 			variant: "darwin",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*platform.Info)
@@ -969,13 +961,23 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "linux":
-				l := &platform.Linux{FS: tt.fs}
-				if tt.exec != nil {
-					l.Exec = tt.exec(s.T())
+				src := source.Sources{
+					Family: family.Debian,
+					FS:     tt.fs,
+					Exec:   sourcetest.Commands{}.Runner(s.T()),
 				}
-				c = l
+				if tt.exec != nil {
+					src.Exec = tt.exec(s.T())
+				}
+				c = platform.NewWith(src)
 			case "darwin":
-				c = &platform.Darwin{Exec: tt.exec(s.T())}
+				c = platform.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   tt.exec(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			case "host":
 				c = platform.NewWith(sourcetest.Host(s.T(), tt.host))
 			}

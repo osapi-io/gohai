@@ -32,13 +32,10 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/hardware"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-)
-
-var (
-	_ collector.Collector = (*hardware.Linux)(nil)
-	_ collector.Collector = (*hardware.Darwin)(nil)
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 const hwJSONAppleSilicon = `{
@@ -176,24 +173,21 @@ func (s *HardwarePublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*hardware.Darwin)
-				s.True(ok)
+				s.Equal("*hardware.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*hardware.Linux)
-				s.True(ok)
+				s.Equal("*hardware.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*hardware.Linux)
-				s.True(ok)
+				s.Equal("*hardware.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
@@ -482,9 +476,9 @@ func (s *HardwarePublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "darwin: nil Exec yields empty",
+			name:    "darwin: no commands yields empty",
 			variant: "darwin",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*hardware.Info)
@@ -600,9 +594,21 @@ func (s *HardwarePublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "darwin":
-				c = &hardware.Darwin{Exec: tt.exec(s.T())}
+				c = hardware.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   tt.exec(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			case "linux":
-				c = &hardware.Linux{}
+				c = hardware.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     sourcetest.FS(s.T(), nil),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

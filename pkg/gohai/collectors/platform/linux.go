@@ -66,9 +66,6 @@ func (l *linux) Collect(
 		return nil, err
 	}
 	info := &Info{OS: "linux", CPUArchitecture: arch}
-	if l.FS == nil {
-		return info, nil
-	}
 	for _, step := range []func(avfs.VFS, *Info) error{
 		readOSRelease,
 		applyRedhatReleaseSupplement,

@@ -77,15 +77,13 @@ func (d *darwin) Collect(
 
 // homes is the home of each user from `dscl . -list /Users
 // NFSHomeDirectory`, which a user that is not root can run. It is the
-// users of /etc/passwd when there is no Exec or dscl fails.
+// users of /etc/passwd when dscl fails.
 func (d *darwin) homes(
 	ctx context.Context,
 ) ([]home, error) {
-	if d.Exec != nil {
-		out, err := d.Exec.Execute(ctx, "dscl", ".", "-list", "/Users", "NFSHomeDirectory")
-		if err == nil {
-			return dsclHomes(out), nil
-		}
+	out, err := d.Exec.Execute(ctx, "dscl", ".", "-list", "/Users", "NFSHomeDirectory")
+	if err == nil {
+		return dsclHomes(out), nil
 	}
 
 	return passwdHomes(d.FS)

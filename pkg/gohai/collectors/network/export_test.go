@@ -17,26 +17,19 @@
 // LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
-
 package network
 
-import "time"
+import (
+	"time"
 
-// SetEthtoolBudget sets the bound of l's ethtool runs together, for a test.
-func (l *Linux) SetEthtoolBudget(
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+)
+
+// SetEthtoolBudget sets how long the ethtool reads of c, a Linux collector
+// that NewWith made, may run in all, so a test can end them early.
+func SetEthtoolBudget(
+	c collector.Collector,
 	budget time.Duration,
 ) {
-	l.ethtoolBudget = budget
+	c.(*linux).ethtoolBudget = budget
 }
-
-// The variants of the collector, for the tests. A caller builds the
-// collector with New or NewWith.
-type (
-	Darwin = darwin
-	Linux  = linux
-)
-
-var (
-	NewDarwin = newDarwin
-	NewLinux  = newLinux
-)

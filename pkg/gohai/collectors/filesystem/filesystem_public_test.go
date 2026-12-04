@@ -23,6 +23,7 @@ package filesystem_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strconv"
 	"testing"
@@ -34,14 +35,10 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/filesystem"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*filesystem.Linux)(nil)
-	_ collector.Collector = (*filesystem.Darwin)(nil)
 )
 
 type FilesystemPublicTestSuite struct {
@@ -163,40 +160,35 @@ func (s *FilesystemPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*filesystem.Darwin)
-				s.True(ok)
+				s.Equal("*filesystem.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*filesystem.Linux)
-				s.True(ok)
+				s.Equal("*filesystem.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*filesystem.Linux)
-				s.True(ok)
+				s.Equal("*filesystem.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*filesystem.Linux)
-				s.True(ok)
+				s.Equal("*filesystem.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*filesystem.Linux)
-				s.True(ok)
+				s.Equal("*filesystem.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
@@ -439,11 +431,11 @@ func (s *FilesystemPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: nil Exec, extension skipped cleanly",
+			name:    "linux: no commands, extension skipped cleanly",
 			variant: "linux",
 			mounts:  baseMounts,
 			out:     baseDF,
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				i, ok := got.(*filesystem.Info)
@@ -851,15 +843,6 @@ func (s *FilesystemPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "darwin: no Exec gives no fact",
-			variant: "darwin",
-			exec:    func(*testing.T) source.Runner { return nil },
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				s.Exactly(nil, got)
-			},
-		},
-		{
 			name:    "darwin: APFS root populated",
 			variant: "darwin",
 			out:     darwinOut,
@@ -1049,15 +1032,17 @@ func (s *FilesystemPublicTestSuite) TestCollect() {
 						exec = mock
 					}
 				}
-				c = &filesystem.Linux{FS: fs, Exec: exec}
+				c = filesystem.NewWith(source.Sources{Family: family.Debian, FS: fs, Exec: exec})
 			case "darwin":
-				d := &filesystem.Darwin{
-					Exec: sourcetest.Commands{Out: tt.out, Err: tt.errs}.Runner(s.T()),
+				src := source.Sources{
+					Family: family.Darwin,
+					Exec:   sourcetest.Commands{Out: tt.out, Err: tt.errs}.Runner(s.T()),
+					FS:     sourcetest.FS(s.T(), nil),
 				}
 				if tt.exec != nil {
-					d.Exec = tt.exec(s.T())
+					src.Exec = tt.exec(s.T())
 				}
-				c = d
+				c = filesystem.NewWith(src)
 			}
 			ctx := tt.ctx
 			if ctx == nil {

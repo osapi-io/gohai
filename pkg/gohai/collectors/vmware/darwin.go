@@ -50,9 +50,6 @@ func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if d.Exec == nil {
-		return nil, nil
-	}
 	guest, err := probeToolbox(ctx, d.Exec)
 	if err != nil || !guest {
 		return nil, err

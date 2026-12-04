@@ -325,17 +325,14 @@ var machineArch = map[string]string{
 }
 
 // unameArch is the Go name of the host's architecture, from `uname -m`.
-// A machine name with no Go name is reported as uname gives it. When exec
-// is nil, uname is not on the host or prints nothing, it is the binary's
+// A machine name with no Go name is reported as uname gives it. When
+// uname is not on the host or prints nothing, it is the binary's
 // architecture. A uname that runs and fails is an error, as the binary's
 // architecture can differ from the host's.
 func unameArch(
 	ctx context.Context,
 	exec source.Runner,
 ) (string, error) {
-	if exec == nil {
-		return goArch, nil
-	}
 	out, err := exec.Execute(ctx, "uname", "-m")
 	if collector.Absent(err) {
 		return goArch, nil
@@ -362,11 +359,9 @@ func darwinArch(
 	ctx context.Context,
 	exec source.Runner,
 ) (string, error) {
-	if exec != nil {
-		if out, err := exec.Execute(ctx, "sysctl", "-n", "hw.optional.arm64"); err == nil &&
-			strings.TrimSpace(string(out)) == "1" {
-			return "arm64", nil
-		}
+	if out, err := exec.Execute(ctx, "sysctl", "-n", "hw.optional.arm64"); err == nil &&
+		strings.TrimSpace(string(out)) == "1" {
+		return "arm64", nil
 	}
 
 	return unameArch(ctx, exec)

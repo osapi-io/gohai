@@ -33,13 +33,9 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/sysctl"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*sysctl.Linux)(nil)
-	_ collector.Collector = (*sysctl.Darwin)(nil)
 )
 
 // The command lines that the rows answer, as sourcetest.Commands keys them.
@@ -83,40 +79,35 @@ func (s *SysctlPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*sysctl.Darwin)
-				s.True(ok)
+				s.Equal("*sysctl.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*sysctl.Linux)
-				s.True(ok)
+				s.Equal("*sysctl.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*sysctl.Linux)
-				s.True(ok)
+				s.Equal("*sysctl.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*sysctl.Linux)
-				s.True(ok)
+				s.Equal("*sysctl.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*sysctl.Linux)
-				s.True(ok)
+				s.Equal("*sysctl.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
@@ -370,9 +361,9 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 			},
 		},
 		{
-			name:    "linux: nil Exec yields empty params, no error",
+			name:    "linux: no commands yields empty params, no error",
 			variant: "linux",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*sysctl.Info)
@@ -420,9 +411,9 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 			},
 		},
 		{
-			name:    "darwin: nil Exec yields empty params, no error",
+			name:    "darwin: no commands yields empty params, no error",
 			variant: "darwin",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*sysctl.Info)
@@ -513,9 +504,21 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 			case "host":
 				c = sysctl.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &sysctl.Linux{Exec: tt.exec(s.T())}
+				c = sysctl.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						Exec:   tt.exec(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			case "darwin":
-				c = &sysctl.Darwin{Exec: tt.exec(s.T())}
+				c = sysctl.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   tt.exec(s.T()),
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

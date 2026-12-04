@@ -33,14 +33,10 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/cpu"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*cpu.Linux)(nil)
-	_ collector.Collector = (*cpu.Darwin)(nil)
 )
 
 type CPUPublicTestSuite struct {
@@ -109,40 +105,35 @@ func (s *CPUPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*cpu.Darwin)
-				s.True(ok)
+				s.Equal("*cpu.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*cpu.Linux)
-				s.True(ok)
+				s.Equal("*cpu.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*cpu.Linux)
-				s.True(ok)
+				s.Equal("*cpu.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*cpu.Linux)
-				s.True(ok)
+				s.Equal("*cpu.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*cpu.Linux)
-				s.True(ok)
+				s.Equal("*cpu.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
@@ -266,7 +257,7 @@ func (s *CPUPublicTestSuite) TestCollect() {
 		{
 			name:    "linux: a sysfs speed that is not a number is partial, with the cpuinfo speed",
 			variant: "linux",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			fs: sourcetest.FS(s.T(), map[string]string{
 				"/proc/cpuinfo": "processor\t: 0\ncpu MHz\t: 1200\n",
 				"/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq": "soon\n",
@@ -284,7 +275,7 @@ func (s *CPUPublicTestSuite) TestCollect() {
 		{
 			name:    "linux: a sysfs speed and core id that cannot be read are partial, with the cpuinfo facts",
 			variant: "linux",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			fs: sourcetest.ReadError(
 				sourcetest.FS(s.T(), map[string]string{
 					"/proc/cpuinfo": "processor\t: 0\ncpu MHz\t: 1200\n",
@@ -309,7 +300,7 @@ func (s *CPUPublicTestSuite) TestCollect() {
 		{
 			name:    "linux: no processor blocks and a /proc/stat that cannot be read is partial, with count 0",
 			variant: "linux",
-			exec:    func(*testing.T) source.Runner { return nil },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
 			fs: sourcetest.ReadError(
 				sourcetest.FS(s.T(), map[string]string{
 					"/proc/cpuinfo": "\n",
@@ -323,15 +314,6 @@ func (s *CPUPublicTestSuite) TestCollect() {
 				i, ok := got.(*cpu.Info)
 				s.Require().True(ok)
 				s.Equal(0, i.Count)
-			},
-		},
-		{
-			name:    "darwin: no Exec gives no fact",
-			variant: "darwin",
-			exec:    func(*testing.T) source.Runner { return nil },
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				s.Exactly(nil, got)
 			},
 		},
 		{
@@ -1278,9 +1260,15 @@ Book(s) per drawer:  1
 						s.Require().NoError(fs.WriteFile(path, []byte(content), 0o644))
 					}
 				}
-				c = &cpu.Linux{FS: fs, Exec: exec}
+				c = cpu.NewWith(source.Sources{Family: family.Debian, FS: fs, Exec: exec})
 			case "darwin":
-				c = &cpu.Darwin{Exec: exec}
+				c = cpu.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   exec,
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

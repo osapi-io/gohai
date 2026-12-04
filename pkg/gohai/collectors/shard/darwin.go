@@ -50,9 +50,8 @@ func newDarwin() *darwin {
 
 // Collect derives the shard seed. On macOS, Ohai uses
 // hardware["serial_number"] and hardware["platform_UUID"]. We read
-// the same sources via system_profiler and ioreg. With no Exec, or with
-// a command that is not on the host, the seed comes from the inputs that
-// remain. A command that is there and fails, or whose output does not
+// the same sources via system_profiler and ioreg. With a command that is
+// not on the host, the seed comes from the inputs that remain. A command that is there and fails, or whose output does not
 // parse, is an error and gives no seed: a seed from fewer inputs moves the
 // host to a different shard, which is worse than no seed.
 func (d *darwin) Collect(
@@ -62,9 +61,6 @@ func (d *darwin) Collect(
 	machinename, err := getMachineName(prior)
 	if err != nil {
 		return nil, err
-	}
-	if d.Exec == nil {
-		return newInfo(machinename, "", ""), nil
 	}
 	serial, serialErr := readDarwinSerial(ctx, d.Exec)
 	uuid, uuidErr := readDarwinUUID(ctx, d.Exec)

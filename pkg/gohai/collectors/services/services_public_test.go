@@ -35,14 +35,10 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/services"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*services.Linux)(nil)
-	_ collector.Collector = (*services.Darwin)(nil)
 )
 
 // systemctlOut is a representative `systemctl list-units --type=service
@@ -90,41 +86,35 @@ func (s *ServicesPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin, with a runner",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				d, ok := c.(*services.Darwin)
-				s.Require().True(ok)
-				s.NotNil(d.Exec)
+				s.Equal("*services.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*services.Linux)
-				s.True(ok)
+				s.Equal("*services.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*services.Linux)
-				s.True(ok)
+				s.Equal("*services.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*services.Linux)
-				s.True(ok)
+				s.Equal("*services.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*services.Linux)
-				s.True(ok)
+				s.Equal("*services.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
@@ -471,7 +461,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: nil Exec returns empty list",
+			name:    "linux: no commands returns empty list",
 			variant: "linux",
 			exec:    nil,
 			validateFunc: func(got any, err error) {
@@ -693,16 +683,6 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "darwin: no executor is an empty list",
-			variant: "darwin",
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				info, ok := got.(*services.Info)
-				s.Require().True(ok)
-				s.Equal([]services.Service{}, info.Services)
-			},
-		},
-		{
 			name:    "ubuntu-24.04: the real systemctl list-units and list-unit-files",
 			variant: "host",
 			host:    "testdata/ubuntu-24.04",
@@ -832,9 +812,15 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 				if !tt.noSystemd {
 					s.Require().NoError(fs.MkdirAll("/run/systemd/system", 0o755))
 				}
-				c = &services.Linux{FS: fs, Exec: tt.exec}
+				c = services.NewWith(source.Sources{Family: family.Debian, FS: fs, Exec: tt.exec})
 			case "darwin":
-				c = &services.Darwin{Exec: tt.exec}
+				c = services.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						Exec:   tt.exec,
+						FS:     sourcetest.FS(s.T(), nil),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

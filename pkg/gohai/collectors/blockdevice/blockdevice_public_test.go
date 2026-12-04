@@ -22,19 +22,16 @@ package blockdevice_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/blockdevice"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*blockdevice.Linux)(nil)
-	_ collector.Collector = (*blockdevice.Darwin)(nil)
 )
 
 type BlockDevicePublicTestSuite struct {
@@ -55,40 +52,35 @@ func (s *BlockDevicePublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*blockdevice.Darwin)
-				s.True(ok)
+				s.Equal("*blockdevice.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*blockdevice.Linux)
-				s.True(ok)
+				s.Equal("*blockdevice.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*blockdevice.Linux)
-				s.True(ok)
+				s.Equal("*blockdevice.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*blockdevice.Linux)
-				s.True(ok)
+				s.Equal("*blockdevice.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*blockdevice.Linux)
-				s.True(ok)
+				s.Equal("*blockdevice.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
@@ -517,9 +509,21 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 					s.Require().NoError(f.MkdirAll(dir, 0o755))
 				}
 				sourcetest.FailRead(s.T(), f, tt.failRead...)
-				c = &blockdevice.Linux{FS: sourcetest.Links(s.T(), f, tt.links)}
+				c = blockdevice.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     sourcetest.Links(s.T(), f, tt.links),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			case "darwin":
-				c = blockdevice.NewDarwin()
+				c = blockdevice.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     sourcetest.FS(s.T(), nil),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

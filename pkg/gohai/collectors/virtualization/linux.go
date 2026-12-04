@@ -208,9 +208,6 @@ func detectViaSystemd(
 	exec source.Runner,
 	info *Info,
 ) {
-	if exec == nil {
-		return
-	}
 	for _, mode := range []string{"--vm", "--container"} {
 		out, err := exec.Execute(ctx, "systemd-detect-virt", mode)
 		if err != nil {
@@ -476,9 +473,6 @@ func execBinaryOnPath(
 	exec source.Runner,
 	name string,
 ) bool {
-	if exec == nil {
-		return false
-	}
 	_, err := exec.Execute(ctx, "sh", "-c", pathProbe, "sh", name)
 	return err == nil
 }

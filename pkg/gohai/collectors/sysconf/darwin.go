@@ -42,15 +42,11 @@ func newDarwin() *darwin {
 	return &darwin{Exec: source.Commands()}
 }
 
-// Collect returns the POSIX sysconf values on macOS. With no Exec it
-// gives no fact, as every value comes from getconf.
+// Collect returns the POSIX sysconf values on macOS. Every value comes
+// from getconf.
 func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if d.Exec == nil {
-		return nil, nil
-	}
-
 	return collector.Result(collectSysconf(ctx, d.Exec))
 }

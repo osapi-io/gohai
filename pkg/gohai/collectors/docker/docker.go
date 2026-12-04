@@ -191,9 +191,6 @@ func collectDocker(
 	ctx context.Context,
 	exec source.Runner,
 ) (*Info, error) {
-	if exec == nil {
-		return nil, nil
-	}
 	versionOut, err := exec.Execute(ctx, "docker", "version", "--format", "{{.Server.Version}}")
 	if err != nil {
 		if collector.Absent(err) {

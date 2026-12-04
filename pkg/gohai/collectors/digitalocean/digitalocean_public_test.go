@@ -38,8 +38,6 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
-var _ collector.Collector = (*digitalocean.Metadata)(nil)
-
 // doPrior returns a prior-results map whose dmi bios vendor matches
 // DigitalOcean, so Collect will proceed past the gate.
 func doPrior() collector.PriorResults {

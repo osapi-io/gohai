@@ -22,6 +22,7 @@ package livepatch_test
 
 import (
 	"context"
+	"fmt"
 	"io/fs"
 	"testing"
 
@@ -32,13 +33,9 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/livepatch"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-var (
-	_ collector.Collector = (*livepatch.Linux)(nil)
-	_ collector.Collector = (*livepatch.Darwin)(nil)
 )
 
 // fsWith builds a memfs with the given path→content entries.
@@ -75,40 +72,35 @@ func (s *LivepatchPublicTestSuite) TestNew() {
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*livepatch.Darwin)
-				s.True(ok)
+				s.Equal("*livepatch.darwin", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*livepatch.Linux)
-				s.True(ok)
+				s.Equal("*livepatch.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*livepatch.Linux)
-				s.True(ok)
+				s.Equal("*livepatch.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*livepatch.Linux)
-				s.True(ok)
+				s.Equal("*livepatch.linux", fmt.Sprintf("%T", c))
 			},
 		},
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
-				_, ok := c.(*livepatch.Linux)
-				s.True(ok)
+				s.Equal("*livepatch.linux", fmt.Sprintf("%T", c))
 			},
 		},
 	}
@@ -374,9 +366,21 @@ func (s *LivepatchPublicTestSuite) TestCollect() {
 			case "host":
 				c = livepatch.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = &livepatch.Linux{FS: tt.setupFS()}
+				c = livepatch.NewWith(
+					source.Sources{
+						Family: family.Debian,
+						FS:     tt.setupFS(),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			case "darwin":
-				c = &livepatch.Darwin{}
+				c = livepatch.NewWith(
+					source.Sources{
+						Family: family.Darwin,
+						FS:     sourcetest.FS(s.T(), nil),
+						Exec:   sourcetest.Commands{}.Runner(s.T()),
+					},
+				)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})
