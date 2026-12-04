@@ -72,6 +72,16 @@ func (v vfsFail) WriteFile(
 	return v.VFS.WriteFile(name, data, perm)
 }
 
+func (v vfsFail) Abs(
+	path string,
+) (string, error) {
+	if v.fail["Abs"] == path {
+		return "", errors.New("no working directory")
+	}
+
+	return v.VFS.Abs(path)
+}
+
 func (v vfsFail) Remove(
 	name string,
 ) error {
@@ -96,6 +106,7 @@ func statuses(
 
 func (s *InstallPublicTestSuite) TestInstall() {
 	claude := []skills.Tool{skills.Tools["claude"]}
+	codex := []skills.Tool{skills.Tools["codex"]}
 	read := func(fs avfs.VFS, p string) string {
 		b, err := fs.ReadFile(p)
 		s.Require().NoError(err)
@@ -108,6 +119,8 @@ func (s *InstallPublicTestSuite) TestInstall() {
 		src          fs.FS
 		files        map[string]string
 		fail         map[string]string
+		check        bool
+		root         string
 		validateFunc func(fs avfs.VFS, results []skills.Result, err error)
 	}{
 		{
@@ -121,17 +134,20 @@ func (s *InstallPublicTestSuite) TestInstall() {
 					".claude/skills/read-it/SKILL.md":             skills.Created,
 					".claude/skills/write-it/SKILL.md":            skills.Created,
 					".claude/skills/write-it/references/rules.md": skills.Created,
+					"AGENTS.md": skills.Created,
 					"CLAUDE.md": skills.Created,
 				}, statuses(results))
-				md := read(fs, "/repo/CLAUDE.md")
-				s.True(strings.HasPrefix(md, "<!-- gohai:begin -->\n## gohai\n"))
-				s.Contains(md, "(version v1.21.0)")
-				s.Contains(md, "`gohai extension validate --help`")
+				s.Equal(skills.Section, read(fs, "/repo/AGENTS.md"))
+				s.Contains(read(fs, "/repo/AGENTS.md"), "`go tool gohai extension spec get`")
+				s.Equal(
+					"<!-- gohai:begin -->\n\n@AGENTS.md\n\n<!-- gohai:end -->\n",
+					read(fs, "/repo/CLAUDE.md"),
+				)
 			},
 		},
 		{
 			name:  "for codex, it writes the skills of .agents and AGENTS.md",
-			tools: []skills.Tool{skills.Tools["codex"]},
+			tools: codex,
 			src:   fstest.MapFS{"read-it/SKILL.md": {Data: []byte("# Read it\n")}},
 			validateFunc: func(_ avfs.VFS, results []skills.Result, err error) {
 				s.Require().NoError(err)
@@ -149,17 +165,19 @@ func (s *InstallPublicTestSuite) TestInstall() {
 				"/repo/.claude/skills/read-it/SKILL.md": "# Read it\n",
 				"/repo/.claude/skills/read-it/old.md":   "old\n",
 				"/repo/.claude/skills/mine/SKILL.md":    "# Mine\n",
-				"/repo/CLAUDE.md":                       "# Repo\n\n<!-- gohai:begin -->\nold\n<!-- gohai:end -->\nAfter.\n",
+				"/repo/AGENTS.md":                       "# Repo\n\n<!-- gohai:begin -->\nold\n<!-- gohai:end -->\nAfter.\n",
+				"/repo/CLAUDE.md":                       "<!-- gohai:begin -->\n\n@AGENTS.md\n\n<!-- gohai:end -->\n",
 			},
 			validateFunc: func(fs avfs.VFS, results []skills.Result, err error) {
 				s.Require().NoError(err)
 				s.Equal(map[string]skills.Status{
 					".claude/skills/read-it/SKILL.md": skills.Unchanged,
 					".claude/skills/read-it/old.md":   skills.Removed,
-					"CLAUDE.md":                       skills.Updated,
+					"AGENTS.md":                       skills.Updated,
+					"CLAUDE.md":                       skills.Unchanged,
 				}, statuses(results))
-				md := read(fs, "/repo/CLAUDE.md")
-				s.True(strings.HasPrefix(md, "# Repo\n\n<!-- gohai:begin -->\n## gohai\n"))
+				md := read(fs, "/repo/AGENTS.md")
+				s.True(strings.HasPrefix(md, "# Repo\n\n<!-- gohai:begin -->\n\n## gohai\n"))
 				s.True(strings.HasSuffix(md, "<!-- gohai:end -->\nAfter.\n"))
 				s.Equal("# Mine\n", read(fs, "/repo/.claude/skills/mine/SKILL.md"))
 			},
@@ -176,14 +194,14 @@ func (s *InstallPublicTestSuite) TestInstall() {
 		},
 		{
 			name:  "the section goes after the text of a file that ends in a newline",
-			tools: claude,
+			tools: codex,
 			src:   fstest.MapFS{},
-			files: map[string]string{"/repo/CLAUDE.md": "# Repo\n"},
+			files: map[string]string{"/repo/AGENTS.md": "# Repo\n"},
 			validateFunc: func(fs avfs.VFS, _ []skills.Result, err error) {
 				s.Require().NoError(err)
 				s.True(
 					strings.HasPrefix(
-						read(fs, "/repo/CLAUDE.md"),
+						read(fs, "/repo/AGENTS.md"),
 						"# Repo\n\n<!-- gohai:begin -->",
 					),
 				)
@@ -191,14 +209,14 @@ func (s *InstallPublicTestSuite) TestInstall() {
 		},
 		{
 			name:  "the section goes after the text of a file with no newline at its end",
-			tools: claude,
+			tools: codex,
 			src:   fstest.MapFS{},
-			files: map[string]string{"/repo/CLAUDE.md": "# Repo"},
+			files: map[string]string{"/repo/AGENTS.md": "# Repo"},
 			validateFunc: func(fs avfs.VFS, _ []skills.Result, err error) {
 				s.Require().NoError(err)
 				s.True(
 					strings.HasPrefix(
-						read(fs, "/repo/CLAUDE.md"),
+						read(fs, "/repo/AGENTS.md"),
 						"# Repo\n\n<!-- gohai:begin -->",
 					),
 				)
@@ -206,32 +224,32 @@ func (s *InstallPublicTestSuite) TestInstall() {
 		},
 		{
 			name:  "a begin marker with no end marker is an error, and the file stays",
-			tools: claude,
+			tools: codex,
 			src:   fstest.MapFS{},
-			files: map[string]string{"/repo/CLAUDE.md": "# Repo\n\n<!-- gohai:begin -->\nold\n"},
+			files: map[string]string{"/repo/AGENTS.md": "# Repo\n\n<!-- gohai:begin -->\nold\n"},
 			validateFunc: func(fs avfs.VFS, _ []skills.Result, err error) {
 				s.ErrorContains(
 					err,
-					"/repo/CLAUDE.md has one of <!-- gohai:begin --> and <!-- gohai:end -->",
+					"/repo/AGENTS.md has one of <!-- gohai:begin --> and <!-- gohai:end -->",
 				)
-				s.Equal("# Repo\n\n<!-- gohai:begin -->\nold\n", read(fs, "/repo/CLAUDE.md"))
+				s.Equal("# Repo\n\n<!-- gohai:begin -->\nold\n", read(fs, "/repo/AGENTS.md"))
 			},
 		},
 		{
 			name:  "an end marker with no begin marker is an error",
-			tools: claude,
+			tools: codex,
 			src:   fstest.MapFS{},
-			files: map[string]string{"/repo/CLAUDE.md": "# Repo\n<!-- gohai:end -->\n"},
+			files: map[string]string{"/repo/AGENTS.md": "# Repo\n<!-- gohai:end -->\n"},
 			validateFunc: func(_ avfs.VFS, _ []skills.Result, err error) {
 				s.ErrorContains(err, "or the end first")
 			},
 		},
 		{
 			name:  "an end marker before the begin marker is an error",
-			tools: claude,
+			tools: codex,
 			src:   fstest.MapFS{},
 			files: map[string]string{
-				"/repo/CLAUDE.md": "<!-- gohai:end -->\n# Repo\n<!-- gohai:begin -->\n",
+				"/repo/AGENTS.md": "<!-- gohai:end -->\n# Repo\n<!-- gohai:begin -->\n",
 			},
 			validateFunc: func(_ avfs.VFS, _ []skills.Result, err error) {
 				s.ErrorContains(err, "correct the markers or remove them")
@@ -239,12 +257,114 @@ func (s *InstallPublicTestSuite) TestInstall() {
 		},
 		{
 			name:  "the section is the whole of an empty file",
-			tools: claude,
+			tools: codex,
 			src:   fstest.MapFS{},
-			files: map[string]string{"/repo/CLAUDE.md": ""},
+			files: map[string]string{"/repo/AGENTS.md": ""},
 			validateFunc: func(fs avfs.VFS, _ []skills.Result, err error) {
 				s.Require().NoError(err)
-				s.True(strings.HasPrefix(read(fs, "/repo/CLAUDE.md"), "<!-- gohai:begin -->"))
+				s.True(strings.HasPrefix(read(fs, "/repo/AGENTS.md"), "<!-- gohai:begin -->"))
+			},
+		},
+		{
+			name:  "a CLAUDE.md that imports AGENTS.md stays as it is",
+			tools: claude,
+			src:   fstest.MapFS{},
+			files: map[string]string{"/repo/CLAUDE.md": "# Repo\n\n@AGENTS.md\n"},
+			validateFunc: func(fs avfs.VFS, results []skills.Result, err error) {
+				s.Require().NoError(err)
+				s.Equal(skills.Unchanged, statuses(results)["CLAUDE.md"])
+				s.Equal("# Repo\n\n@AGENTS.md\n", read(fs, "/repo/CLAUDE.md"))
+			},
+		},
+		{
+			name:  "a CLAUDE.md with its own text gets the section that imports AGENTS.md",
+			tools: claude,
+			src:   fstest.MapFS{},
+			files: map[string]string{"/repo/CLAUDE.md": "# Repo\n"},
+			validateFunc: func(fs avfs.VFS, results []skills.Result, err error) {
+				s.Require().NoError(err)
+				s.Equal(skills.Updated, statuses(results)["CLAUDE.md"])
+				s.Equal(
+					"# Repo\n\n<!-- gohai:begin -->\n\n@AGENTS.md\n\n<!-- gohai:end -->\n",
+					read(fs, "/repo/CLAUDE.md"),
+				)
+			},
+		},
+		{
+			name:  "a CLAUDE.md with a broken section is an error",
+			tools: claude,
+			src:   fstest.MapFS{},
+			files: map[string]string{"/repo/CLAUDE.md": "<!-- gohai:begin -->\n"},
+			validateFunc: func(_ avfs.VFS, _ []skills.Result, err error) {
+				s.ErrorContains(err, "/repo/CLAUDE.md has one of")
+			},
+		},
+		{
+			name:  "check gives what would change, and changes no file",
+			tools: claude,
+			src:   fstest.MapFS{"read-it/SKILL.md": {Data: []byte("# Read it, new\n")}},
+			files: map[string]string{
+				"/repo/.claude/skills/read-it/SKILL.md": "# Read it\n",
+				"/repo/.claude/skills/read-it/old.md":   "old\n",
+				"/repo/AGENTS.md":                       "# Repo\n",
+			},
+			check: true,
+			validateFunc: func(fs avfs.VFS, results []skills.Result, err error) {
+				s.Require().NoError(err)
+				s.Equal(map[string]skills.Status{
+					".claude/skills/read-it/SKILL.md": skills.Updated,
+					".claude/skills/read-it/old.md":   skills.Removed,
+					"AGENTS.md":                       skills.Updated,
+					"CLAUDE.md":                       skills.Created,
+				}, statuses(results))
+				s.Equal("# Read it\n", read(fs, "/repo/.claude/skills/read-it/SKILL.md"))
+				s.Equal("old\n", read(fs, "/repo/.claude/skills/read-it/old.md"))
+				s.Equal("# Repo\n", read(fs, "/repo/AGENTS.md"))
+				_, statErr := fs.Stat("/repo/CLAUDE.md")
+				s.Error(statErr)
+			},
+		},
+		{
+			name:  "check of a skill that is not installed has no file of an older gohai",
+			tools: codex,
+			src:   fstest.MapFS{"read-it/SKILL.md": {Data: []byte("# Read it\n")}},
+			check: true,
+			validateFunc: func(_ avfs.VFS, results []skills.Result, err error) {
+				s.Require().NoError(err)
+				s.Equal(map[string]skills.Status{
+					".agents/skills/read-it/SKILL.md": skills.Created,
+					"AGENTS.md":                       skills.Created,
+				}, statuses(results))
+			},
+		},
+		{
+			name:  "a second install in the working directory keeps the skills that it wrote",
+			tools: claude,
+			root:  ".",
+			src:   fstest.MapFS{"read-it/SKILL.md": {Data: []byte("# Read it\n")}},
+			files: map[string]string{"/repo/.claude/skills/read-it/SKILL.md": "# Read it\n"},
+			validateFunc: func(fs avfs.VFS, results []skills.Result, err error) {
+				s.Require().NoError(err)
+				s.Equal(skills.Unchanged, statuses(results)[".claude/skills/read-it/SKILL.md"])
+				s.NotContains(statuses(results), "claude/skills/read-it/SKILL.md")
+				s.Equal("# Read it\n", read(fs, "/repo/.claude/skills/read-it/SKILL.md"))
+			},
+		},
+		{
+			name:  "a repository with no absolute path is an error",
+			tools: claude,
+			src:   fstest.MapFS{},
+			fail:  map[string]string{"Abs": "/repo"},
+			validateFunc: func(_ avfs.VFS, _ []skills.Result, err error) {
+				s.ErrorContains(err, "the repository /repo: no working directory")
+			},
+		},
+		{
+			name: "no tool writes nothing",
+			src:  fstest.MapFS{"read-it/SKILL.md": {Data: []byte("# Read it\n")}},
+			validateFunc: func(_ avfs.VFS, results []skills.Result, err error) {
+				s.Require().NoError(err)
+				s.Empty(results)
 			},
 		},
 		{
@@ -285,6 +405,15 @@ func (s *InstallPublicTestSuite) TestInstall() {
 			name:  "an instructions file that cannot be written is an error",
 			tools: claude,
 			src:   fstest.MapFS{},
+			fail:  map[string]string{"WriteFile": "/repo/AGENTS.md"},
+			validateFunc: func(_ avfs.VFS, _ []skills.Result, err error) {
+				s.ErrorContains(err, "write /repo/AGENTS.md: disk full")
+			},
+		},
+		{
+			name:  "a CLAUDE.md that cannot be written is an error",
+			tools: claude,
+			src:   fstest.MapFS{},
 			fail:  map[string]string{"WriteFile": "/repo/CLAUDE.md"},
 			validateFunc: func(_ avfs.VFS, _ []skills.Result, err error) {
 				s.ErrorContains(err, "write /repo/CLAUDE.md: disk full")
@@ -310,8 +439,13 @@ func (s *InstallPublicTestSuite) TestInstall() {
 				s.Require().NoError(mem.MkdirAll(mem.Dir(p), 0o755))
 				s.Require().NoError(mem.WriteFile(p, []byte(body), 0o644))
 			}
+			s.Require().NoError(mem.Chdir("/repo"))
 			vfs := avfs.VFS(vfsFail{VFS: mem, fail: tt.fail})
-			results, err := skills.Install(vfs, "/repo", tt.tools, tt.src, "v1.21.0")
+			root := "/repo"
+			if tt.root != "" {
+				root = tt.root
+			}
+			results, err := skills.Install(vfs, root, tt.tools, tt.src, tt.check)
 			tt.validateFunc(vfs, results, err)
 		})
 	}

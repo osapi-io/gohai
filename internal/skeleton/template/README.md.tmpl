@@ -38,3 +38,13 @@ its package registers it.
 go tool gohai extension spec get
 go tool gohai skill get --name write-an-extension
 ```
+
+## Upgrade gohai
+
+```bash
+go get github.com/osapi-io/gohai@<version>
+go tool gohai skill install --tool claude --tool codex
+```
+
+`go tool gohai skill install` writes the skills and the gohai section of
+`AGENTS.md` and `CLAUDE.md` again. CI runs it with `--check`.

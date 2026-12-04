@@ -48,8 +48,14 @@ init writes three kinds of file, and prints which each one is:
 
 Thus init also works in a repository that has a `README.md` or an `AGENTS.md`,
 and keeps them. init runs `go mod tidy` and `go tool gohai skill install` in the
-module, so the go command must be on PATH. Run `go tool gohai skill install`
-again after you upgrade gohai.
+module, so the go command must be on PATH.
+
+The gohai section of `AGENTS.md` names the commands and the skills, and copies
+no rule. `CLAUDE.md` gets a section that imports `AGENTS.md`, unless it already
+imports it. After you change the version of gohai in `go.mod`, run
+`go tool gohai skill install --tool claude --tool codex` again. The CI workflow
+runs it with `--check`, which changes no file and fails when a managed file does
+not agree with the gohai of `go.mod`.
 
 The files come from `internal/skeleton/template/` in gohai. Each `.tmpl` file is
 a Go `text/template` that [gosod](https://github.com/leaanthony/gosod) renders

@@ -544,6 +544,33 @@ func (s *SkeletonPublicTestSuite) TestInitBuildsAndTests() {
 	s.Require().NoError(err)
 	s.Contains(string(agents), "the gohai extension acme.thing")
 	s.Contains(string(agents), "<!-- gohai:begin -->")
+	claude, err := host.ReadFile(filepath.Join(dir, "CLAUDE.md"))
+	s.Require().NoError(err)
+	s.Contains(string(claude), "@AGENTS.md")
+
+	// The managed files agree with the gohai of go.mod, until a person
+	// changes one.
+	check := []string{
+		"tool",
+		"gohai",
+		"skill",
+		"install",
+		"--tool",
+		"claude",
+		"--tool",
+		"codex",
+		"--check",
+	}
+	_, err = goIn(dir, check...)
+	s.Require().NoError(err)
+	skill := filepath.Join(dir, ".claude", "skills", "gohai", "SKILL.md")
+	b, err := host.ReadFile(skill)
+	s.Require().NoError(err)
+	s.Require().NoError(host.WriteFile(skill, append(b, "\nA change.\n"...), 0o644))
+	out, err := goIn(dir, check...)
+	s.Require().Error(err)
+	s.Contains(out, ".claude/skills/gohai/SKILL.md")
+	s.Require().NoError(host.WriteFile(skill, b, 0o644))
 
 	// A copy of the module with a panic in its code fails go test: the
 	// rule of extensiontest.Check, whatever the lint config.
@@ -568,7 +595,7 @@ func (s *SkeletonPublicTestSuite) TestInitBuildsAndTests() {
 		[]byte("package thing\n\nfunc oops() {\n\tpanic(\"no\")\n}\n"),
 		0o644,
 	))
-	out, err := goIn(broken, "test", "./...")
+	out, err = goIn(broken, "test", "./...")
 	s.Require().Error(err)
 	s.Contains(out, "oops.go:4:2 [panic]: it calls panic.")
 

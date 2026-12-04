@@ -136,6 +136,7 @@ func newSkillGetCommand() *cobra.Command {
 type installed struct {
 	Version string          `json:"version"`
 	Tools   []string        `json:"tools"`
+	Check   bool            `json:"check"`
 	Changed int             `json:"changed"`
 	Files   []skills.Result `json:"files"`
 }
@@ -144,22 +145,31 @@ func newSkillInstallCommand() *cobra.Command {
 	var (
 		root   string
 		tools  []string
+		check  bool
 		asJSON bool
 	)
 	cmd := &cobra.Command{
 		Use:   "install",
 		Short: "Install the skills of this binary into a repository",
-		Long: `It writes the skills of this binary for each --tool, and a short section,
-with the names of the skills, in the instructions file of that tool:
-CLAUDE.md or AGENTS.md. It does not change the text outside the gohai section.
+		Long: `It writes the skills of this binary for each --tool, and the gohai section
+of AGENTS.md, which names the commands and the skills. For claude, it also
+writes a section in CLAUDE.md that imports AGENTS.md, unless CLAUDE.md
+already imports it. It does not change the text outside the gohai sections.
 
 Run it again after you upgrade gohai. It writes the skills again to agree with
-the binary, and removes the files that an older gohai installed.`,
+the binary, and removes the files that an older gohai installed. In a module
+that has gohai as a tool, run it as go tool gohai skill install, so the skills
+agree with the gohai of go.mod.
+
+With --check, it changes no file. It lists each file that is not current, and
+exits 1 when there is one: run it in CI after a change of the version of gohai.`,
 		Example: "  gohai skill install\n" +
 			"  gohai skill install --tool claude --tool codex\n" +
-			"  gohai skill install --path ./repo --json",
-		Args:         cobra.NoArgs,
-		SilenceUsage: true,
+			"  gohai skill install --path ./repo --json\n" +
+			"  go tool gohai skill install --tool claude --tool codex --check",
+		Args:          cobra.NoArgs,
+		SilenceUsage:  true,
+		SilenceErrors: true,
 		RunE: func(
 			c *cobra.Command,
 			_ []string,
@@ -183,17 +193,29 @@ the binary, and removes the files that an older gohai installed.`,
 			if version == "" {
 				version = "development build"
 			}
-			results, err := skills.Install(hostFS, root, chosen, skillsFS(), version)
+			results, err := skills.Install(hostFS, root, chosen, skillsFS(), check)
 			if err != nil {
 				return fmt.Errorf("install: %w", err)
 			}
-
-			return writeInstalled(c.OutOrStdout(), installed{
+			in := installed{
 				Version: version,
 				Tools:   tools,
+				Check:   check,
 				Changed: changed(results),
 				Files:   results,
-			}, asJSON)
+			}
+			if err := writeInstalled(c.OutOrStdout(), in, asJSON); err != nil {
+				return err
+			}
+			if check && in.Changed > 0 {
+				return fmt.Errorf(
+					"%d files do not agree with gohai %s: run gohai skill install",
+					in.Changed,
+					version,
+				)
+			}
+
+			return nil
 		},
 	}
 	cmd.Flags().StringVar(&root, "path", ".", "The repository to install into")
@@ -203,6 +225,12 @@ the binary, and removes the files that an older gohai installed.`,
 		nil,
 		"The agent tool to install for: "+strings.Join(skills.ToolNames(), ", ")+
 			" (repeatable; default claude)",
+	)
+	cmd.Flags().BoolVar(
+		&check,
+		"check",
+		false,
+		"Change no file: list each file that is not current, and exit 1 when there is one",
 	)
 	cmd.Flags().BoolVar(&asJSON, "json", false, "Print JSON")
 
@@ -232,7 +260,11 @@ func writeInstalled(
 		return writeJSON(out, in)
 	}
 	w := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
-	_, _ = fmt.Fprintf(w, "gohai %s: %d files changed\n\n", in.Version, in.Changed)
+	verb := "changed"
+	if in.Check {
+		verb = "not current"
+	}
+	_, _ = fmt.Fprintf(w, "gohai %s: %d files %s\n\n", in.Version, in.Changed, verb)
 	_, _ = fmt.Fprintln(w, "FILE\tSTATUS")
 	for _, r := range in.Files {
 		_, _ = fmt.Fprintf(w, "%s\t%s\n", r.Path, r.Status)

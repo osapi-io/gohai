@@ -267,9 +267,10 @@ Each example is a standalone Go program that you can read and run.
   registers it with `gohai.Register`, reads its fact typed, and builds a gohai
   binary with it with `gohai xbuild`.
 - Agent skills, in the binary. `gohai skill list` lists them, and
-  `gohai skill install` writes them into a repository for Claude Code or Codex.
-  Each sends the agent to the commands that describe gohai, such as
-  `gohai collector spec get` and `gohai extension spec get`.
+  `gohai skill install` writes them into a repository for Claude Code or Codex,
+  with the gohai section of `AGENTS.md`. `gohai skill install --check` fails
+  when they are not current. Each sends the agent to the commands that describe
+  gohai, such as `gohai collector spec get` and `gohai extension spec get`.
 - [Contributing](CONTRIBUTING.md). The prerequisites, the setup, the tests and
   the commit conventions.
 - [Collector methodology](docs/methodology.md). How to select a library, how to
