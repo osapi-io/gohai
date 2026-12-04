@@ -21,6 +21,9 @@
 package gohai
 
 import (
+	"errors"
+	"fmt"
+	"reflect"
 	"slices"
 	"sync"
 
@@ -46,9 +49,12 @@ var registered struct {
 //
 // It is the one global state of gohai, as sql.Register is the one of
 // database/sql: an import that registers is how a binary gets a module with
-// no code that names it. Register runs in init, so it returns no error.
-// New checks a registered extension as it checks one of WithExtension, and
-// returns the error. Register keeps e once: another call with e, or
+// no code that names it. Register runs in init, so it returns no error, and
+// gohai code does not panic. New returns the error instead, and names
+// Register as its cause: for a nil extension, and for two registered
+// extensions with one name, such as two modules that use one name. New
+// checks the rest of a registered extension as it checks one of
+// WithExtension. Register keeps e once: another call with e, or
 // WithExtension(e) for a registered e, adds nothing. It is safe to call
 // from more than one goroutine.
 func Register(
@@ -56,10 +62,36 @@ func Register(
 ) {
 	registered.Lock()
 	defer registered.Unlock()
-	if slices.Contains(registered.list, e) {
+	if e != nil && slices.Contains(registered.list, e) {
 		return
 	}
 	registered.list = append(registered.list, e)
+}
+
+// checkRegistered is the error of the extensions that Register got, or
+// nil: a nil extension, or two extensions with one name. Register cannot
+// return it, so New does, with Register as the cause.
+func checkRegistered(
+	list []collector.Extension,
+) error {
+	seen := map[string]bool{}
+	for _, e := range list {
+		if e == nil || reflect.ValueOf(e).IsNil() {
+			return errors.New(
+				"gohai.Register got a nil extension, not the result of collector.New",
+			)
+		}
+		if seen[e.Name()] {
+			return fmt.Errorf(
+				"gohai.Register got two extensions named %q: "+
+					"two modules in this binary register one name, and each needs its own",
+				e.Name(),
+			)
+		}
+		seen[e.Name()] = true
+	}
+
+	return nil
 }
 
 // Extensions are the extensions that Register got, in the order of the
