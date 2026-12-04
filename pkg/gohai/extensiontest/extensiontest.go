@@ -18,19 +18,21 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-// Package extensiontest checks an extension in its own go test, with the
-// rules of gohai.ExtensionRules, which gohai extension validate applies. An
-// extension module calls Check from a test, so a broken rule fails go test
-// before a gohai binary is built.
+// Package extensiontest has the rules of an extension, which
+// gohai extension validate applies, and checks an extension in its own go
+// test with them. An extension module calls Check from a test, so a broken
+// rule fails go test before a gohai binary is built.
+//
+// The rules are here, not in package gohai, so that the SDK that runs
+// facts stays small: an author needs gohai.Register and collector.New, and
+// only a check needs the rules. The gohai CLI reads them from here too, so
+// they have one source.
 package extensiontest
 
 import (
-	"reflect"
 	"testing"
 
-	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
-	"github.com/osapi-io/gohai/pkg/gohai/validate"
 )
 
 // Check fails t with one error for each rule that exts break, with its fix:
@@ -40,25 +42,15 @@ import (
 //	}
 //
 // A dependency of an extension can be a built-in collector, another of
-// exts, or an extension that gohai.Register got. Check also builds the
-// schema of each fact, as gohai validate does in a binary with the
+// exts, or an extension that gohai.Register got. The fact rule also builds
+// the schema of each fact, as gohai validate does in a binary with the
 // extension, so a fact whose schema does not build fails here first.
 func Check(
 	t testing.TB,
 	exts ...collector.Extension,
 ) {
 	t.Helper()
-	for _, p := range gohai.CheckExtensions(exts...) {
+	for _, p := range Problems(exts...) {
 		t.Errorf("%s [%s]: %s Fix: %s", p.Extension, p.Rule, p.Message, p.Fix)
-	}
-	// The name and collect rules above report a nil extension and a bad
-	// name, which have no schema.
-	for _, e := range exts {
-		if e == nil || reflect.ValueOf(e).IsNil() || !collector.IsExtensionName(e.Name()) {
-			continue
-		}
-		if _, err := validate.ExtensionSchema(e); err != nil {
-			t.Errorf("%s [schema]: %v", e.Name(), err)
-		}
 	}
 }

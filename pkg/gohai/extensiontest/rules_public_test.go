@@ -18,7 +18,7 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-package gohai_test
+package extensiontest_test
 
 import (
 	"context"
@@ -26,17 +26,42 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/extensiontest"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-type CheckPublicTestSuite struct {
+// extInfo is the fact of the test extensions of the rules.
+type extInfo struct {
+	Disks int     `json:"disks"`
+	Ratio float64 `json:"ratio,omitempty"`
+}
+
+// newRaid is an extension called name whose fact is what read gives.
+func newRaid(
+	name string,
+	read collector.CollectFunc[extInfo],
+	opts ...collector.Option,
+) *collector.Of[extInfo] {
+	return collector.New(name, collector.CategoryMisc, read, opts...)
+}
+
+// giving is a collect function that gives out and err.
+func giving(
+	out *extInfo,
+	err error,
+) collector.CollectFunc[extInfo] {
+	return func(context.Context, source.Sources, collector.PriorResults) (*extInfo, error) {
+		return out, err
+	}
+}
+
+type RulesPublicTestSuite struct {
 	suite.Suite
 }
 
-func TestCheckPublicTestSuite(t *testing.T) {
-	suite.Run(t, new(CheckPublicTestSuite))
+func TestRulesPublicTestSuite(t *testing.T) {
+	suite.Run(t, new(RulesPublicTestSuite))
 }
 
 // untagged is a fact with fields that From cannot give back.
@@ -54,7 +79,7 @@ type private struct {
 
 // rules is the rule of each problem.
 func rules(
-	problems []gohai.ExtensionProblem,
+	problems []extensiontest.Problem,
 ) []string {
 	out := make([]string, 0, len(problems))
 	for _, p := range problems {
@@ -64,20 +89,20 @@ func rules(
 	return out
 }
 
-func (s *CheckPublicTestSuite) TestCheckExtensions() {
+func (s *RulesPublicTestSuite) TestProblems() {
 	none := giving(nil, nil)
 	tests := []struct {
 		name         string
 		registered   []collector.Extension
 		exts         func() []collector.Extension
-		validateFunc func([]gohai.ExtensionProblem)
+		validateFunc func([]extensiontest.Problem)
 	}{
 		{
 			name: "an extension that keeps each rule has no problem",
 			exts: func() []collector.Extension {
 				return []collector.Extension{newRaid("acme.raid", none, collector.DependsOn("dmi"))}
 			},
-			validateFunc: func(got []gohai.ExtensionProblem) {
+			validateFunc: func(got []extensiontest.Problem) {
 				s.Nil(got)
 			},
 		},
@@ -86,11 +111,11 @@ func (s *CheckPublicTestSuite) TestCheckExtensions() {
 			exts: func() []collector.Extension {
 				return []collector.Extension{newRaid("Raid", none)}
 			},
-			validateFunc: func(got []gohai.ExtensionProblem) {
+			validateFunc: func(got []extensiontest.Problem) {
 				s.Require().Len(got, 1)
-				s.Equal(gohai.ExtensionProblem{
+				s.Equal(extensiontest.Problem{
 					Extension: "Raid",
-					Rule:      gohai.RuleExtensionName,
+					Rule:      extensiontest.RuleName,
 					Message:   `the name "Raid" is not <vendor>.<name> in lower case.`,
 					Fix:       "Give collector.New a name of your organization, a dot and the fact, such as acme.raid.",
 				}, got[0])
@@ -101,8 +126,8 @@ func (s *CheckPublicTestSuite) TestCheckExtensions() {
 			exts: func() []collector.Extension {
 				return []collector.Extension{newRaid("acme.raid", none), newRaid("acme.raid", none)}
 			},
-			validateFunc: func(got []gohai.ExtensionProblem) {
-				s.Equal([]string{gohai.RuleExtensionName}, rules(got))
+			validateFunc: func(got []extensiontest.Problem) {
+				s.Equal([]string{extensiontest.RuleName}, rules(got))
 				s.Equal("2 extensions have the name acme.raid.", got[0].Message)
 			},
 		},
@@ -111,8 +136,8 @@ func (s *CheckPublicTestSuite) TestCheckExtensions() {
 			exts: func() []collector.Extension {
 				return []collector.Extension{collector.New("acme.raid", "disks", none)}
 			},
-			validateFunc: func(got []gohai.ExtensionProblem) {
-				s.Equal([]string{gohai.RuleExtensionCategory}, rules(got))
+			validateFunc: func(got []extensiontest.Problem) {
+				s.Equal([]string{extensiontest.RuleCategory}, rules(got))
 			},
 		},
 		{
@@ -120,20 +145,20 @@ func (s *CheckPublicTestSuite) TestCheckExtensions() {
 			exts: func() []collector.Extension {
 				return []collector.Extension{newRaid("acme.raid", nil)}
 			},
-			validateFunc: func(got []gohai.ExtensionProblem) {
-				s.Equal([]string{gohai.RuleExtensionCollect}, rules(got))
+			validateFunc: func(got []extensiontest.Problem) {
+				s.Equal([]string{extensiontest.RuleCollect}, rules(got))
 			},
 		},
 		{
 			name: "a nil extension breaks the collect rule",
 			exts: func() []collector.Extension {
-				var nilRaid *collector.Of[raidInfo]
+				var nilRaid *collector.Of[extInfo]
 
 				return []collector.Extension{nil, nilRaid}
 			},
-			validateFunc: func(got []gohai.ExtensionProblem) {
+			validateFunc: func(got []extensiontest.Problem) {
 				s.Equal(
-					[]string{gohai.RuleExtensionCollect, gohai.RuleExtensionCollect},
+					[]string{extensiontest.RuleCollect, extensiontest.RuleCollect},
 					rules(got),
 				)
 				s.Contains(got[0].Message, "an extension is nil")
@@ -146,9 +171,9 @@ func (s *CheckPublicTestSuite) TestCheckExtensions() {
 					newRaid("acme.raid", none, collector.DependsOn("acme.raid", "nope")),
 				}
 			},
-			validateFunc: func(got []gohai.ExtensionProblem) {
+			validateFunc: func(got []extensiontest.Problem) {
 				s.Equal(
-					[]string{gohai.RuleExtensionDependency, gohai.RuleExtensionDependency},
+					[]string{extensiontest.RuleDependency, extensiontest.RuleDependency},
 					rules(got),
 				)
 				s.Equal("the extension depends on itself.", got[0].Message)
@@ -163,7 +188,7 @@ func (s *CheckPublicTestSuite) TestCheckExtensions() {
 					newRaid("acme.raid", none, collector.DependsOn("acme.cache")),
 				}
 			},
-			validateFunc: func(got []gohai.ExtensionProblem) {
+			validateFunc: func(got []extensiontest.Problem) {
 				s.Nil(got)
 			},
 		},
@@ -176,11 +201,11 @@ func (s *CheckPublicTestSuite) TestCheckExtensions() {
 					newRaid("acme.c", none, collector.DependsOn("acme.b", "acme.a")),
 				}
 			},
-			validateFunc: func(got []gohai.ExtensionProblem) {
+			validateFunc: func(got []extensiontest.Problem) {
 				s.Equal([]string{
-					gohai.RuleExtensionDependency,
-					gohai.RuleExtensionDependency,
-					gohai.RuleExtensionDependency,
+					extensiontest.RuleDependency,
+					extensiontest.RuleDependency,
+					extensiontest.RuleDependency,
 				}, rules(got))
 				s.Equal(
 					"the dependencies make a cycle: acme.a -> acme.b -> acme.c -> acme.a.",
@@ -205,7 +230,7 @@ func (s *CheckPublicTestSuite) TestCheckExtensions() {
 					),
 				}
 			},
-			validateFunc: func(got []gohai.ExtensionProblem) {
+			validateFunc: func(got []extensiontest.Problem) {
 				s.Nil(got)
 			},
 		},
@@ -220,8 +245,8 @@ func (s *CheckPublicTestSuite) TestCheckExtensions() {
 					},
 				)}
 			},
-			validateFunc: func(got []gohai.ExtensionProblem) {
-				s.Equal([]string{gohai.RuleExtensionFact}, rules(got))
+			validateFunc: func(got []extensiontest.Problem) {
+				s.Equal([]string{extensiontest.RuleFact}, rules(got))
 				s.Equal("the fact int is a int, not a struct.", got[0].Message)
 			},
 		},
@@ -238,19 +263,19 @@ func (s *CheckPublicTestSuite) TestCheckExtensions() {
 					),
 				}
 			},
-			validateFunc: func(got []gohai.ExtensionProblem) {
+			validateFunc: func(got []extensiontest.Problem) {
 				s.Equal([]string{
-					gohai.RuleExtensionFact,
-					gohai.RuleExtensionFact,
-					gohai.RuleExtensionFact,
+					extensiontest.RuleFact,
+					extensiontest.RuleFact,
+					extensiontest.RuleFact,
 				}, rules(got))
 				s.Contains(
 					got[0].Message,
-					"the field Disks of gohai_test.untagged has no JSON name",
+					"the field Disks of extensiontest_test.untagged has no JSON name",
 				)
 				s.Contains(
 					got[1].Message,
-					"the field Secret of gohai_test.untagged has the tag json:\"-\"",
+					"the field Secret of extensiontest_test.untagged has the tag json:\"-\"",
 				)
 				s.Contains(got[2].Message, "the field Ratio")
 			},
@@ -259,14 +284,14 @@ func (s *CheckPublicTestSuite) TestCheckExtensions() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			defer gohai.SetRegistered(tt.registered...)()
-			tt.validateFunc(gohai.CheckExtensions(tt.exts()...))
+			defer extensiontest.SetRegistered(tt.registered...)()
+			tt.validateFunc(extensiontest.Problems(tt.exts()...))
 		})
 	}
 }
 
-func (s *CheckPublicTestSuite) TestExtensionRules() {
-	got := gohai.ExtensionRules()
+func (s *RulesPublicTestSuite) TestRules() {
+	got := extensiontest.Rules()
 	names := make([]string, 0, len(got))
 	for _, r := range got {
 		s.NotEmpty(r.Requires)
@@ -274,10 +299,10 @@ func (s *CheckPublicTestSuite) TestExtensionRules() {
 		names = append(names, r.Rule)
 	}
 	s.Equal([]string{
-		gohai.RuleExtensionName,
-		gohai.RuleExtensionCategory,
-		gohai.RuleExtensionCollect,
-		gohai.RuleExtensionDependency,
-		gohai.RuleExtensionFact,
+		extensiontest.RuleName,
+		extensiontest.RuleCategory,
+		extensiontest.RuleCollect,
+		extensiontest.RuleDependency,
+		extensiontest.RuleFact,
 	}, names)
 }

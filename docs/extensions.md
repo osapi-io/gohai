@@ -222,10 +222,10 @@ commands with it. Each command takes `--json`:
 | `gohai extension validate`              | Checks each extension against the rules, prints each fix, and exits 1        |
 | `gohai extension validate --schema dir` | Also checks that each schema file is the schema of the extension of its name |
 
-`gohai.CheckExtensions` does the same checks in Go, and `gohai.ExtensionRules`
+`extensiontest.Problems` does the same checks in Go, and `extensiontest.Rules`
 gives the rules. The rules are the checks of `gohai.New`, and one more: the fact
-is a struct whose exported fields each have a JSON name, because `From` gives
-the fact after a JSON round trip.
+is a struct that has a JSON Schema, and whose exported fields each have a JSON
+name, because `From` gives the fact after a JSON round trip.
 
 A binary that has the extension also checks its fact with `gohai validate`. It
 validates each extension fact against the schema of the extension of the binary,

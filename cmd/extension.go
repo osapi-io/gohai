@@ -37,6 +37,7 @@ import (
 	"github.com/osapi-io/gohai/internal/spec"
 	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/extensiontest"
 	"github.com/osapi-io/gohai/pkg/gohai/validate"
 )
 
@@ -212,7 +213,7 @@ func newExtensionValidateCommand(
 			_ []string,
 		) error {
 			exts := extensionsFn()
-			problems := gohai.CheckExtensions(exts...)
+			problems := extensiontest.Problems(exts...)
 			if len(schemas) > 0 {
 				files, err := validate.LoadExtensionSchemas(hostFS, schemas...)
 				if err != nil {
@@ -246,15 +247,15 @@ func newExtensionValidateCommand(
 func schemaProblems(
 	files map[string][]byte,
 	exts []collector.Extension,
-) []gohai.ExtensionProblem {
+) []extensiontest.Problem {
 	byName := map[string]collector.Extension{}
 	for _, e := range exts {
 		byName[e.Name()] = e
 	}
-	var out []gohai.ExtensionProblem
+	var out []extensiontest.Problem
 	for _, name := range slices.Sorted(maps.Keys(files)) {
 		problem := func(message string) {
-			out = append(out, gohai.ExtensionProblem{
+			out = append(out, extensiontest.Problem{
 				Extension: name,
 				Rule:      spec.RuleSchema,
 				Message:   message,
@@ -283,12 +284,12 @@ func schemaProblems(
 
 func writeExtensionProblems(
 	out io.Writer,
-	problems []gohai.ExtensionProblem,
+	problems []extensiontest.Problem,
 	asJSON bool,
 ) error {
 	if asJSON {
 		if problems == nil {
-			problems = []gohai.ExtensionProblem{}
+			problems = []extensiontest.Problem{}
 		}
 		if err := writeJSON(out, problems); err != nil {
 			return err

@@ -105,9 +105,9 @@ of the CLI.
     and `Problems`, which checks the specs of `catalog.Specs` against the
     checks.
   - `extension_spec.go` and `extension.go`. `ExtensionSpec`, and
-    `ExtensionChecks`: the rules of `gohai.ExtensionRules`, which the SDK holds
-    so that the test of an extension checks them too, and the rule of a schema
-    file.
+    `ExtensionChecks`: the rules of `extensiontest.Rules`, which the public
+    `extensiontest` package holds so that the test of an extension checks them
+    too, and the rule of a schema file.
 - **`internal/readlog/`.** The empty host that logs each read, which
   `catalog.Specs` runs the collectors on.
 - **`internal/skills/`.** The agent skills that the binary embeds, in
@@ -136,11 +136,10 @@ of the CLI.
     built-in collector list and the setter of each `Facts` field.
   - `options.go`. The functional options (`WithEnabled`, `WithDisabled`,
     `WithCollectors`, `WithSources`, `WithExtension`).
-  - `check.go`. `CheckExtensions` and `ExtensionRules`: the rules of an
-    extension, which `gohai extension validate` checks.
-  - `register.go`. `Register`, which an extension calls from `init`, and
-    `Extensions`. It is the one global state of gohai, as `sql.Register` is of
-    `database/sql`.
+  - `register.go`. `Register`, which an extension calls from `init`,
+    `Extensions`, and `BuiltinNames`, the names of the built-in collectors that
+    an extension can depend on. `Register` is the one global state of gohai, as
+    `sql.Register` is of `database/sql`.
 - **`pkg/gohai/collector/`.** The public contract of a collector.
   - `collector.go`. The `Collector` interface, `Category`, `Status`, `Result`,
     `GetDep`, and the errors `ErrUnsupported`, `ErrDependencyFailed` and
@@ -159,9 +158,11 @@ of the CLI.
   `Host` gives the sources of a captured host. `Commands` holds the command
   output of a table row, and its `Runner` is a `source.Runner` that answers it.
   Its helpers stop a test through `testing.TB`.
-- **`pkg/gohai/extensiontest/`.** `Check`, which an extension calls from its own
-  test. It fails the test with one error for each rule of `gohai.ExtensionRules`
-  that the extension breaks, with its fix.
+- **`pkg/gohai/extensiontest/`.** The rules of an extension: `Rules`, and
+  `Problems`, which `gohai extension validate` reports. `Check`, which an
+  extension calls from its own test, fails the test with one error for each rule
+  that the extension breaks, with its fix. The rules are here, not in package
+  `gohai`, so that the SDK that runs facts stays small.
 - **`pkg/gohai/validate/`.** The JSON Schema of the facts, embedded from
   `gohai.schema.json`. `Schema` returns it, and `JSON` validates a document.
   `just go-generate-check` fails when the schema, or a mock, differs from what

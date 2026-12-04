@@ -30,6 +30,7 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
 type RegisterPublicTestSuite struct {
@@ -262,4 +263,11 @@ func (s *RegisterPublicTestSuite) TestExtensions() {
 			tt.validateFunc(gohai.Extensions())
 		})
 	}
+}
+
+func (s *RegisterPublicTestSuite) TestBuiltinNames() {
+	got := gohai.BuiltinNames()
+	s.Contains(got, "platform")
+	s.Contains(got, "cpu")
+	s.Len(got, len(gohai.BuiltinCollectors(source.Sources{})))
 }

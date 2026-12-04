@@ -28,6 +28,8 @@ import (
 	"sync"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
 // registered holds the extensions that Register got, in the order of the
@@ -113,6 +115,21 @@ func extensionsOf(
 		if !slices.Contains(out, e) {
 			out = append(out, e)
 		}
+	}
+
+	return out
+}
+
+// BuiltinNames are the names of the built-in collectors, in the order of
+// the catalog. An extension can depend on one of them. extensiontest reads
+// them to check the dependencies of an extension.
+func BuiltinNames() []string {
+	// Each collector is built for one family, so nothing reads the host.
+	src := source.Sources{Family: family.Debian}
+	cs := builtinCollectors(src)
+	out := make([]string, 0, len(cs))
+	for _, c := range cs {
+		out = append(out, c.Name())
 	}
 
 	return out
