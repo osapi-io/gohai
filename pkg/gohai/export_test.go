@@ -22,7 +22,6 @@ package gohai
 
 import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
-	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
 // Register exposes the private registry to external tests so a test
@@ -73,13 +72,6 @@ func (f *Facts) Set(
 	f.set(name, result)
 }
 
-// SetBuiltinCollectorsFn replaces the built-in collectors that New
-// registers, and returns a func that puts them back.
-func SetBuiltinCollectorsFn(
-	fn func(source.Sources) []collector.Collector,
-) func() {
-	old := builtinCollectorsFn
-	builtinCollectorsFn = fn
-
-	return func() { builtinCollectorsFn = old }
-}
+// NewWith exposes newWith, so a test gives gohai its own built-in
+// collectors.
+var NewWith = newWith

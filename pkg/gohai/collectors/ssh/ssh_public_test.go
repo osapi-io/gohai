@@ -158,7 +158,7 @@ func (s *SSHPublicTestSuite) TestNew() {
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
+			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*gohaisssh.Linux)
 				s.True(ok)

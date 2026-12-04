@@ -204,10 +204,10 @@ The file must have these contents, in this order:
        _ collector.Collector = (*cpu.Darwin)(nil)
    )
    ```
-2. `TestNew`. It gives `NewWith` a `source.Sources` with a `Family`, or replaces
-   `platform.Detect` (a `var` that tests can replace) for `New`. It asserts that
-   the factory returns the correct concrete type for each OS. It also asserts
-   `Name()` / `DefaultEnabled()` / `Dependencies()`. It is table-driven.
+2. `TestNew`. It gives `NewWith` a `source.Sources` with a `Family`, and calls
+   `New` one time. It asserts that the factory returns the correct concrete type
+   for each OS. It also asserts `Name()` / `DefaultEnabled()` /
+   `Dependencies()`. It is table-driven.
 3. `TestCollect`. **One** table-driven method, with a
    `variant: "linux" | "darwin"` column. Each row gives its files and its
    command output. The loop makes the correct struct for each OS:

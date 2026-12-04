@@ -90,7 +90,7 @@ func (s *ProcessPublicTestSuite) TestNew() {
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
+			detect: "unknown",
 			validateFunc: func(c process.Collector) {
 				_, ok := c.(*process.Linux)
 				s.True(ok)

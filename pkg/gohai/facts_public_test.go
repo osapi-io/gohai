@@ -489,10 +489,9 @@ func (s *FactsPublicTestSuite) TestErr() {
 		s.Run(tt.name, func() {
 			// No built-in collectors, so a row can register one of their
 			// names, such as platform, for a fact that Facts holds.
-			defer gohai.SetBuiltinCollectorsFn(
+			g, err := gohai.NewWith(
 				func(source.Sources) []collector.Collector { return nil },
-			)()
-			g, err := gohai.New()
+			)
 			s.Require().NoError(err)
 			for _, c := range tt.collectors(gomock.NewController(s.T())) {
 				s.Require().NoError(g.Register(c))

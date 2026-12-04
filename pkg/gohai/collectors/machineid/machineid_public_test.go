@@ -90,7 +90,7 @@ func (s *MachineIDPublicTestSuite) TestNew() {
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
+			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*machineid.Linux)
 				s.True(ok)

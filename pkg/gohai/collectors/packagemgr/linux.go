@@ -42,7 +42,7 @@ func newLinux() *linux {
 }
 
 // Collect identifies the package manager. Checks distros whose
-// platform.Detect return values don't fall into the debian/rhel
+// family.Detect return values don't fall into the debian/rhel
 // families: zypper (SUSE), pacman (Arch), apk (Alpine),
 // xbps-install (Void), emerge (Gentoo). Empty Name + Path if none
 // found (likely a minimal image).

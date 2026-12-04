@@ -33,7 +33,6 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/languages"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
-	"github.com/osapi-io/gohai/pkg/gohai/internal/platform"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
@@ -175,9 +174,6 @@ func buildSingleMock(
 }
 
 func (s *LanguagesPublicTestSuite) TestNew() {
-	orig := platform.Detect
-	defer func() { platform.Detect = orig }()
-
 	tests := []struct {
 		name         string
 		detect       string
@@ -217,17 +213,17 @@ func (s *LanguagesPublicTestSuite) TestNew() {
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
+			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*languages.Linux)
 				s.True(ok)
 			},
 		},
 	}
+	s.NotNil(languages.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			platform.Detect = func() string { return tt.detect }
-			c := languages.New()
+			c := languages.NewWith(source.Sources{Family: tt.detect})
 			s.Equal("languages", c.Name())
 			s.Equal("software", string(c.Category()))
 			s.False(c.DefaultEnabled())

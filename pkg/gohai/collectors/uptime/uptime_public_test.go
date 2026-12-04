@@ -89,7 +89,7 @@ func (s *UptimePublicTestSuite) TestNew() {
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
+			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*uptime.Linux)
 				s.True(ok)

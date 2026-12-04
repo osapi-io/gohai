@@ -34,7 +34,6 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/hostnamectl"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
-	"github.com/osapi-io/gohai/pkg/gohai/internal/platform"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
@@ -69,9 +68,6 @@ func hostnamectlExec(
 }
 
 func (s *HostnamectlPublicTestSuite) TestNew() {
-	orig := platform.Detect
-	defer func() { platform.Detect = orig }()
-
 	tests := []struct {
 		name         string
 		detect       string
@@ -111,17 +107,17 @@ func (s *HostnamectlPublicTestSuite) TestNew() {
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
+			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*hostnamectl.Linux)
 				s.True(ok)
 			},
 		},
 	}
+	s.NotNil(hostnamectl.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			platform.Detect = func() string { return tt.detect }
-			c := hostnamectl.New()
+			c := hostnamectl.NewWith(source.Sources{Family: tt.detect})
 			s.Equal("hostnamectl", c.Name())
 			s.Equal("linux", string(c.Category()))
 			s.False(c.DefaultEnabled())

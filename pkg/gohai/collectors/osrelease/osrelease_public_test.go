@@ -90,7 +90,7 @@ func (s *OSReleasePublicTestSuite) TestNew() {
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
+			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*osrelease.Linux)
 				s.True(ok)

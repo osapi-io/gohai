@@ -508,9 +508,9 @@ func (s *GohaiPublicTestSuite) TestRegisterBuiltins() {
 		s.Run(tt.name, func() {
 			reg := registry.NewRegistry()
 			if tt.registered {
-				s.Require().NoError(gohai.RegisterBuiltins(reg, src))
+				s.Require().NoError(gohai.RegisterBuiltins(reg, gohai.BuiltinCollectors(src)))
 			}
-			tt.validateFunc(gohai.RegisterBuiltins(reg, src))
+			tt.validateFunc(gohai.RegisterBuiltins(reg, gohai.BuiltinCollectors(src)))
 		})
 	}
 }
@@ -738,10 +738,10 @@ func (s *GohaiPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			if tt.builtins != nil {
-				defer gohai.SetBuiltinCollectorsFn(tt.builtins)()
-			}
 			g, err := gohai.New(tt.opts...)
+			if tt.builtins != nil {
+				g, err = gohai.NewWith(tt.builtins, tt.opts...)
+			}
 			s.Require().NoError(err)
 			if tt.inject != nil {
 				for _, c := range tt.inject(gomock.NewController(s.T())) {
@@ -985,7 +985,9 @@ func (s *GohaiPublicTestSuite) TestNew() {
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			if tt.builtins != nil {
-				defer gohai.SetBuiltinCollectorsFn(tt.builtins)()
+				tt.validateFunc(gohai.NewWith(tt.builtins, tt.opts...))
+
+				return
 			}
 			tt.validateFunc(gohai.New(tt.opts...))
 		})

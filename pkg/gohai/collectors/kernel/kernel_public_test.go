@@ -34,7 +34,6 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/kernel"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
-	"github.com/osapi-io/gohai/pkg/gohai/internal/platform"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
@@ -123,9 +122,6 @@ func rosetta(
 }
 
 func (s *KernelPublicTestSuite) TestNew() {
-	orig := platform.Detect
-	defer func() { platform.Detect = orig }()
-
 	isLinux := func(c collector.Collector) {
 		_, linux := c.(*kernel.Linux)
 		s.True(linux)
@@ -145,12 +141,12 @@ func (s *KernelPublicTestSuite) TestNew() {
 		},
 		{name: "debian dispatches to Linux", detect: "debian", validateFunc: isLinux},
 		{name: "rhel dispatches to Linux", detect: "rhel", validateFunc: isLinux},
-		{name: "unknown dispatches to Linux", detect: "", validateFunc: isLinux},
+		{name: "unknown dispatches to Linux", detect: "unknown", validateFunc: isLinux},
 	}
+	s.NotNil(kernel.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			platform.Detect = func() string { return tt.detect }
-			c := kernel.New()
+			c := kernel.NewWith(source.Sources{Family: tt.detect})
 			s.Equal("kernel", c.Name())
 			s.Equal("system", string(c.Category()))
 			s.True(c.DefaultEnabled())

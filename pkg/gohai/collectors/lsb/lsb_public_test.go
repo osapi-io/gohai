@@ -34,7 +34,6 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/lsb"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
-	"github.com/osapi-io/gohai/pkg/gohai/internal/platform"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
@@ -68,9 +67,6 @@ func lsbReleaseExec(
 }
 
 func (s *LSBPublicTestSuite) TestNew() {
-	orig := platform.Detect
-	defer func() { platform.Detect = orig }()
-
 	tests := []struct {
 		name         string
 		detect       string
@@ -110,17 +106,17 @@ func (s *LSBPublicTestSuite) TestNew() {
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
+			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*lsb.Linux)
 				s.True(ok)
 			},
 		},
 	}
+	s.NotNil(lsb.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			platform.Detect = func() string { return tt.detect }
-			c := lsb.New()
+			c := lsb.NewWith(source.Sources{Family: tt.detect})
 			s.Equal("lsb", c.Name())
 			s.Equal("linux", string(c.Category()))
 			s.True(c.DefaultEnabled())

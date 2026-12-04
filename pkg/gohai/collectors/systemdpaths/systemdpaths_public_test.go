@@ -96,7 +96,7 @@ func (s *SystemdPathsPublicTestSuite) TestNew() {
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
+			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*systemdpaths.Linux)
 				s.True(ok)

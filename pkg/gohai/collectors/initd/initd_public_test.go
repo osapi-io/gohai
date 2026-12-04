@@ -31,7 +31,7 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/initd"
-	"github.com/osapi-io/gohai/pkg/gohai/internal/platform"
+	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
@@ -49,9 +49,6 @@ func TestInitdPublicTestSuite(t *testing.T) {
 }
 
 func (s *InitdPublicTestSuite) TestNew() {
-	orig := platform.Detect
-	defer func() { platform.Detect = orig }()
-
 	tests := []struct {
 		name         string
 		detect       string
@@ -91,17 +88,17 @@ func (s *InitdPublicTestSuite) TestNew() {
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
+			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*initd.Linux)
 				s.True(ok)
 			},
 		},
 	}
+	s.NotNil(initd.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			platform.Detect = func() string { return tt.detect }
-			c := initd.New()
+			c := initd.NewWith(source.Sources{Family: tt.detect})
 			s.Equal("init", c.Name())
 			s.Equal("system", string(c.Category()))
 			s.True(c.DefaultEnabled())

@@ -34,7 +34,6 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/cpu"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
-	"github.com/osapi-io/gohai/pkg/gohai/internal/platform"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
@@ -101,9 +100,6 @@ func lscpuExec(
 }
 
 func (s *CPUPublicTestSuite) TestNew() {
-	orig := platform.Detect
-	defer func() { platform.Detect = orig }()
-
 	tests := []struct {
 		name         string
 		detect       string
@@ -143,17 +139,17 @@ func (s *CPUPublicTestSuite) TestNew() {
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
+			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*cpu.Linux)
 				s.True(ok)
 			},
 		},
 	}
+	s.NotNil(cpu.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			platform.Detect = func() string { return tt.detect }
-			c := cpu.New()
+			c := cpu.NewWith(source.Sources{Family: tt.detect})
 			s.Equal("cpu", c.Name())
 			s.Equal("hardware", string(c.Category()))
 			s.True(c.DefaultEnabled())

@@ -87,7 +87,7 @@ func (s *RootGroupPublicTestSuite) TestNew() {
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
+			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*rootgroup.Linux)
 				s.True(ok)

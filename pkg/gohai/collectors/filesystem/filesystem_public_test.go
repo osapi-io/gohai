@@ -35,7 +35,6 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/filesystem"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
-	"github.com/osapi-io/gohai/pkg/gohai/internal/platform"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
@@ -155,9 +154,6 @@ func lsblkZFSExec(
 }
 
 func (s *FilesystemPublicTestSuite) TestNew() {
-	orig := platform.Detect
-	defer func() { platform.Detect = orig }()
-
 	tests := []struct {
 		name         string
 		detect       string
@@ -197,17 +193,17 @@ func (s *FilesystemPublicTestSuite) TestNew() {
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
+			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*filesystem.Linux)
 				s.True(ok)
 			},
 		},
 	}
+	s.NotNil(filesystem.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			platform.Detect = func() string { return tt.detect }
-			c := filesystem.New()
+			c := filesystem.NewWith(source.Sources{Family: tt.detect})
 			s.Equal("filesystem", c.Name())
 			s.Equal("hardware", string(c.Category()))
 			s.True(c.DefaultEnabled())

@@ -30,7 +30,7 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/disk"
-	"github.com/osapi-io/gohai/pkg/gohai/internal/platform"
+	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
@@ -48,9 +48,6 @@ func TestDiskPublicTestSuite(t *testing.T) {
 }
 
 func (s *DiskPublicTestSuite) TestNew() {
-	orig := platform.Detect
-	defer func() { platform.Detect = orig }()
-
 	tests := []struct {
 		name         string
 		detect       string
@@ -90,17 +87,17 @@ func (s *DiskPublicTestSuite) TestNew() {
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
+			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*disk.Linux)
 				s.True(ok)
 			},
 		},
 	}
+	s.NotNil(disk.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			platform.Detect = func() string { return tt.detect }
-			c := disk.New()
+			c := disk.NewWith(source.Sources{Family: tt.detect})
 			s.Equal("disk", c.Name())
 			s.Equal("hardware", string(c.Category()))
 			s.True(c.DefaultEnabled())

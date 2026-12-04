@@ -22,7 +22,6 @@ package collector
 
 import (
 	"github.com/osapi-io/gohai/pkg/gohai/family"
-	"github.com/osapi-io/gohai/pkg/gohai/internal/platform"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -36,8 +35,8 @@ func IsDarwin(
 
 // Family is src's family. When src names none, it is the family of src.FS's
 // /etc/os-release, so that a fake filesystem and the variant agree. With no
-// FS either, it is the real host's, through platform.Detect, which a test
-// can swap.
+// FS either, it is the real host's, through family.Detect. A test names the
+// family in src.
 func Family(
 	src source.Sources,
 ) string {
@@ -47,6 +46,6 @@ func Family(
 	case src.FS != nil:
 		return family.FromFS(src.FS)
 	default:
-		return platform.Detect()
+		return family.Detect()
 	}
 }

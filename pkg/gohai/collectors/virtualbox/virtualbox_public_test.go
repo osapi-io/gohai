@@ -98,7 +98,7 @@ func (s *VirtualBoxPublicTestSuite) TestNew() {
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
+			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*virtualbox.Linux)
 				s.True(ok)

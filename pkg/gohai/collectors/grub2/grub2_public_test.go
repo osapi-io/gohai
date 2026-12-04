@@ -30,7 +30,7 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/grub2"
-	"github.com/osapi-io/gohai/pkg/gohai/internal/platform"
+	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
@@ -56,9 +56,6 @@ func TestGrub2PublicTestSuite(t *testing.T) {
 }
 
 func (s *Grub2PublicTestSuite) TestNew() {
-	orig := platform.Detect
-	defer func() { platform.Detect = orig }()
-
 	tests := []struct {
 		name         string
 		detect       string
@@ -98,17 +95,17 @@ func (s *Grub2PublicTestSuite) TestNew() {
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
+			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*grub2.Linux)
 				s.True(ok)
 			},
 		},
 	}
+	s.NotNil(grub2.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			platform.Detect = func() string { return tt.detect }
-			c := grub2.New()
+			c := grub2.NewWith(source.Sources{Family: tt.detect})
 			s.Equal("grub2", c.Name())
 			s.Equal("linux", string(c.Category()))
 			s.False(c.DefaultEnabled())

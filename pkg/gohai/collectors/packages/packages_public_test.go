@@ -134,7 +134,7 @@ func (s *PackagesPublicTestSuite) TestNew() {
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
+			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
 				l, ok := c.(*packages.Linux)
 				s.True(ok)

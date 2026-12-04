@@ -105,7 +105,7 @@ func (s *ShardPublicTestSuite) TestNew() {
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
+			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*shard.Linux)
 				s.True(ok)

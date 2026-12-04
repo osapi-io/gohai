@@ -143,7 +143,7 @@ func (s *VMwarePublicTestSuite) TestNew() {
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
+			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*vmware.Linux)
 				s.True(ok)

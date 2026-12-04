@@ -46,6 +46,14 @@ type Gohai struct {
 func New(
 	opts ...Option,
 ) (*Gohai, error) {
+	return newWith(builtinCollectors, opts...)
+}
+
+// newWith is New with builtins as the built-in collectors.
+func newWith(
+	builtins func(source.Sources) []collector.Collector,
+	opts ...Option,
+) (*Gohai, error) {
 	var cfg config
 	for _, opt := range opts {
 		opt(&cfg)
@@ -55,7 +63,7 @@ func New(
 	// once, not once for each collector.
 	cfg.sources.Family = collector.Family(cfg.sources)
 	g := &Gohai{registry: registry.NewRegistry()}
-	if err := registerBuiltins(g.registry, cfg.sources); err != nil {
+	if err := registerBuiltins(g.registry, builtins(cfg.sources)); err != nil {
 		return nil, err
 	}
 	extensions, err := registerExtensions(g.registry, cfg.extensions, cfg.sources)
@@ -274,9 +282,9 @@ func disabledDependency(
 // caller returns it.
 func registerBuiltins(
 	reg *registry.Registry,
-	src source.Sources,
+	builtins []collector.Collector,
 ) error {
-	for _, c := range builtinCollectorsFn(src) {
+	for _, c := range builtins {
 		if err := reg.Register(c); err != nil {
 			return fmt.Errorf("register built-in collector %q: %w", c.Name(), err)
 		}
@@ -322,6 +330,3 @@ func registerExtensions(
 
 	return names, nil
 }
-
-// builtinCollectorsFn is builtinCollectors, which a test replaces.
-var builtinCollectorsFn = builtinCollectors

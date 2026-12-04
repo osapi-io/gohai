@@ -29,7 +29,7 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
-	"github.com/osapi-io/gohai/pkg/gohai/internal/platform"
+	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
@@ -69,13 +69,10 @@ func (s *DMIPublicTestSuite) TestNew() {
 			},
 		},
 	}
+	s.NotNil(dmi.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			orig := platform.Detect
-			platform.Detect = func() string { return tt.detect }
-			defer func() { platform.Detect = orig }()
-
-			c := dmi.New()
+			c := dmi.NewWith(source.Sources{Family: tt.detect})
 			s.Equal("dmi", c.Name())
 			s.Equal("hardware", string(c.Category()))
 			s.False(c.DefaultEnabled())

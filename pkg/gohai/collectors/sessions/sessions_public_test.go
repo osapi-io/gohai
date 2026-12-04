@@ -111,7 +111,7 @@ func (s *SessionsPublicTestSuite) TestNew() {
 		},
 		{
 			name:   "unknown dispatches to Linux",
-			detect: "",
+			detect: "unknown",
 			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*sessions.Linux)
 				s.True(ok)

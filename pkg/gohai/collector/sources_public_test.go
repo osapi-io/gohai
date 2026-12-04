@@ -28,7 +28,6 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
-	"github.com/osapi-io/gohai/pkg/gohai/internal/platform"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -37,9 +36,6 @@ type SourcesPublicTestSuite struct {
 }
 
 func (s *SourcesPublicTestSuite) TestFamily() {
-	orig := platform.Detect
-	defer func() { platform.Detect = orig }()
-	platform.Detect = func() string { return family.Debian }
 	fedora := memfs.New()
 	s.Require().NoError(fedora.MkdirAll("/etc", 0o755))
 	s.Require().NoError(fedora.WriteFile("/etc/os-release", []byte("ID=fedora\n"), 0o644))
@@ -67,7 +63,7 @@ func (s *SourcesPublicTestSuite) TestFamily() {
 			name: "when src names none, the host's",
 			src:  source.Sources{},
 			validateFunc: func(got string) {
-				s.Equal(family.Debian, got)
+				s.Equal(family.Detect(), got)
 			},
 		},
 		{
@@ -93,50 +89,35 @@ func (s *SourcesPublicTestSuite) TestFamily() {
 }
 
 func (s *SourcesPublicTestSuite) TestIsDarwin() {
-	orig := platform.Detect
-	defer func() { platform.Detect = orig }()
 	tests := []struct {
 		name         string
 		src          source.Sources
-		host         string
 		validateFunc func(got bool)
 	}{
 		{
 			name: "when src names darwin",
 			src:  source.Sources{Family: family.Darwin},
-			host: family.Debian,
 			validateFunc: func(got bool) {
 				s.True(got)
 			},
 		},
 		{
-			name: "when src names a Linux family on a macOS host",
+			name: "when src names a Linux family",
 			src:  source.Sources{Family: family.RHEL},
-			host: family.Darwin,
 			validateFunc: func(got bool) {
 				s.False(got)
 			},
 		},
 		{
-			name: "when src names none, the host's is darwin",
+			name: "when src names none, the host's",
 			src:  source.Sources{},
-			host: family.Darwin,
 			validateFunc: func(got bool) {
-				s.True(got)
+				s.Equal(family.Detect() == family.Darwin, got)
 			},
 		},
 		{
-			name: "when src names none, the host's is Linux",
-			src:  source.Sources{},
-			host: family.Debian,
-			validateFunc: func(got bool) {
-				s.False(got)
-			},
-		},
-		{
-			name: "when the filesystem has no os-release, not the host's darwin",
+			name: "when the filesystem has no os-release, not darwin",
 			src:  source.Sources{FS: memfs.New()},
-			host: family.Darwin,
 			validateFunc: func(got bool) {
 				s.False(got)
 			},
@@ -144,7 +125,6 @@ func (s *SourcesPublicTestSuite) TestIsDarwin() {
 	}
 	for _, tc := range tests {
 		s.Run(tc.name, func() {
-			platform.Detect = func() string { return tc.host }
 			tc.validateFunc(collector.IsDarwin(tc.src))
 		})
 	}

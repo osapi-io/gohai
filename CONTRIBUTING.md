@@ -172,10 +172,6 @@ of the CLI.
     `gohai.Facts`.
   - `factschema/`. The JSON Schema of the fact of an extension, which
     `validate.ExtensionSchema` gives.
-  - `platform/`. `Detect()`, a `var` that tests can replace, which is
-    `family.Detect` on a real host. `NewWith` uses it only when `src` has no
-    family and no filesystem. With a filesystem, the family is that of its
-    `/etc/os-release`.
   - `wire/`. `Wire` sets the `FS`, `Exec`, `Now`, `Resolver`, `HTTP` and
     `Family` fields of a built-in variant from the sources. `CheckSources`
     reports a field with one of those names and another type, and the registry
