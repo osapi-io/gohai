@@ -29,15 +29,15 @@ import (
 	"github.com/osapi-io/gohai/internal/spec"
 )
 
-type SpecPublicTestSuite struct {
+type CollectorPublicTestSuite struct {
 	suite.Suite
 }
 
-func TestSpecPublicTestSuite(t *testing.T) {
-	suite.Run(t, new(SpecPublicTestSuite))
+func TestCollectorPublicTestSuite(t *testing.T) {
+	suite.Run(t, new(CollectorPublicTestSuite))
 }
 
-func (s *SpecPublicTestSuite) TestProblems() {
+func (s *CollectorPublicTestSuite) TestProblems() {
 	fields := []catalog.Field{{Name: "x", Type: "string"}}
 	builtins, err := catalog.Specs()
 	s.Require().NoError(err)
@@ -122,7 +122,7 @@ func (s *SpecPublicTestSuite) TestProblems() {
 
 	// Each check is a rule that Problems applies, and each rule has
 	// a check: the cases above trigger every one.
-	for _, c := range spec.Checks() {
+	for _, c := range spec.CollectorChecks() {
 		s.Run("a case triggers the rule "+c.Rule, func() {
 			s.NotEmpty(c.Requires)
 			s.True(seen[c.Rule])

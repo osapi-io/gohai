@@ -259,10 +259,13 @@ func factFields() map[string][]Field {
 }
 
 // fieldsOf is the exported fields of the struct t with their JSON names, or
-// nil when t has none.
+// nil when t has none or is not a struct.
 func fieldsOf(
 	t reflect.Type,
 ) []Field {
+	if t.Kind() != reflect.Struct {
+		return nil
+	}
 	var fields []Field
 	for j := range t.NumField() {
 		sf := t.Field(j)

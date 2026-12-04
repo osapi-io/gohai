@@ -24,6 +24,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 
 	"github.com/avfs/avfs"
@@ -48,9 +49,11 @@ func newValidateCommand() *cobra.Command {
 Reads from --file or stdin. Exits 0 if valid, 1 if invalid.
 
 The facts of an extension (a key such as acme.raid) pass with any value,
-unless --extension-schemas gives the schema of each extension. Then each
-extension fact is checked against its schema, and an extension fact with no
-schema fails. A program writes the schema of its extension with
+unless the binary has an extension, such as one that gohai xbuild built, or
+--extension-schemas gives the schema of an extension. Then each extension
+fact is checked against its schema, and an extension fact with no schema
+fails. A --extension-schemas file replaces the schema of the extension of
+its name in the binary. A program writes the schema of its extension with
 validate.WriteExtensionSchema.
 
 Examples:
@@ -113,11 +116,18 @@ func runValidate(
 	}
 
 	var opts []validate.Option
+	schemas, err := compiledSchemas()
+	if err != nil {
+		return err
+	}
 	if len(extensionSchemas) > 0 {
-		schemas, err := validate.LoadExtensionSchemas(hostFS, extensionSchemas...)
+		files, err := validate.LoadExtensionSchemas(hostFS, extensionSchemas...)
 		if err != nil {
 			return err
 		}
+		maps.Copy(schemas, files)
+	}
+	if len(schemas) > 0 {
 		opts = append(opts, validate.WithExtensionSchemas(schemas))
 	}
 
@@ -133,6 +143,21 @@ func runValidate(
 	cli.Print(out, cli.Success(out, "schema valid"))
 
 	return nil
+}
+
+// compiledSchemas is the schema of each extension of the binary, by name,
+// such as one that gohai xbuild built.
+func compiledSchemas() (map[string][]byte, error) {
+	schemas := map[string][]byte{}
+	for _, e := range extensionsFn() {
+		b, err := validate.ExtensionSchema(e)
+		if err != nil {
+			return nil, fmt.Errorf("the schema of the extensions of this binary: %w", err)
+		}
+		schemas[e.Name()] = b
+	}
+
+	return schemas, nil
 }
 
 // hostFS is the file system that validate reads --file from.

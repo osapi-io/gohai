@@ -19,6 +19,22 @@ in:
 package registers the extension. Its `main.go` runs the extension, reads the
 fact, and checks the facts against the schema of the extension.
 
+## Start an extension
+
+`gohai extension init` writes the skeleton of an extension module:
+
+```bash
+gohai extension init acme.raid --module github.com/acme/gohai-raid
+```
+
+It writes a `go.mod` that requires the version of the gohai that runs it, the
+extension with `collector.New` and `gohai.Register`, a test on a fake host, and
+a `README.md`. The extension reads a file and gives its lines as the fact, so
+the skeleton builds and its test passes. Change its read and its fact to yours.
+
+`gohai extension spec get` prints each part of an extension, what it does and
+when to use it.
+
 ## Write the extension
 
 `collector.New` makes an extension. Give it the name, the category and the
@@ -174,11 +190,33 @@ has no extensions. It accepts each value under a key of the form
 `gohai validate` with no extra step. To check the fact of an extension, give its
 schema, as the next section tells.
 
+## Check the extension
+
+A gohai binary that has the extension describes and checks it, as it does the
+built-in collectors. Build the binary with `gohai xbuild`, then run these
+commands with it. Each command takes `--json`:
+
+| Command                                 | What it does                                                                 |
+| --------------------------------------- | ---------------------------------------------------------------------------- |
+| `gohai extension list`                  | Lists the extensions of the binary                                           |
+| `gohai extension get --name acme.raid`  | Shows the fact type, the fields, and what it reads on each platform          |
+| `gohai extension spec get`              | Prints each part of an extension                                             |
+| `gohai extension validate`              | Checks each extension against the rules, prints each fix, and exits 1        |
+| `gohai extension validate --schema dir` | Also checks that each schema file is the schema of the extension of its name |
+
+`gohai.CheckExtensions` does the same checks in Go, and `gohai.ExtensionRules`
+gives the rules. The rules are the checks of `gohai.New`, and one more: the fact
+is a struct whose exported fields each have a JSON name, because `From` gives
+the fact after a JSON round trip.
+
+A binary that has the extension also checks its fact with `gohai validate`. It
+validates each extension fact against the schema of the extension of the binary,
+with no `--extension-schemas`.
+
 ## Give the schema of an extension as data
 
-The gohai CLI does not import the code of an extension. Thus it can check the
-fact of an extension only from a schema file. The program writes the file, and
-the CLI reads it:
+A gohai binary that does not have the extension compiled in can check its fact
+only from a schema file. The program writes the file, and the CLI reads it:
 
 | Function                                       | What it does                                                    |
 | ---------------------------------------------- | --------------------------------------------------------------- |
@@ -203,7 +241,9 @@ With the flag, or with `WithExtensionSchemas`, the check is strict:
 - An extension fact that has no schema is an error,
   `validate.ErrNoExtensionSchema`.
 
-Without the flag, an extension fact passes with each value.
+Without the flag, in a binary that has no extension, an extension fact passes
+with each value. A file of the flag replaces the schema of the extension of its
+name in the binary.
 
 ## Build a gohai binary with it
 
@@ -225,8 +265,8 @@ Give `--with` for each package whose `init` registers an extension:
 
 `xbuild` writes a `main.go` that imports gohai and each package, and a `go.mod`.
 Then it runs `go mod tidy` and `go build`. The binary has each extension in
-`gohai collect`. `--dir <dir>` writes the source in `dir` and keeps it, so that
-you can read why a build failed.
+`gohai collect`, `gohai validate` and `gohai extension`. `--dir <dir>` writes
+the source in `dir` and keeps it, so that you can read why a build failed.
 
 The binary builds from the version of the gohai that runs `xbuild`. A
 development build of gohai does not know its version. For that build, give

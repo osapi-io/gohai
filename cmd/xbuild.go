@@ -37,6 +37,9 @@ var xbuildRunner = xbuild.Toolchain()
 // readBuildInfo is debug.ReadBuildInfo, which a test replaces.
 var readBuildInfo = debug.ReadBuildInfo
 
+// gohaiVersionFn is gohaiVersion, which a test replaces.
+var gohaiVersionFn = gohaiVersion
+
 func newXbuildCommand() *cobra.Command {
 	var (
 		withs  []string
@@ -70,7 +73,7 @@ or --with github.com/osapi-io/gohai=<dir>.`,
 			c *cobra.Command,
 			_ []string,
 		) error {
-			opts := xbuild.Options{Version: gohaiVersion(), Output: output, Dir: dir}
+			opts := xbuild.Options{Version: gohaiVersionFn(), Output: output, Dir: dir}
 			for _, s := range withs {
 				w, err := xbuild.ParseWith(s)
 				if err != nil {

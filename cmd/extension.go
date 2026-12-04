@@ -1,0 +1,406 @@
+// Copyright (c) 2026 John Dewey
+
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to
+// deal in the Software without restriction, including without limitation the
+// rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+// sell copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+
+// The above copyright notice and this permission notice shall be included in
+// all copies or substantial portions of the Software.
+
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+// FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+// DEALINGS IN THE SOFTWARE.
+
+package cmd
+
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"maps"
+	"runtime"
+	"slices"
+	"strings"
+
+	"github.com/spf13/cobra"
+
+	"github.com/osapi-io/gohai/internal/catalog"
+	"github.com/osapi-io/gohai/internal/cli"
+	"github.com/osapi-io/gohai/internal/skeleton"
+	"github.com/osapi-io/gohai/internal/spec"
+	"github.com/osapi-io/gohai/pkg/gohai"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/validate"
+)
+
+// extensionsFn is gohai.Extensions, which a test replaces.
+var extensionsFn = gohai.Extensions
+
+// extensionSpecsFn is catalog.ExtensionSpecs, which a test replaces.
+var extensionSpecsFn = catalog.ExtensionSpecs
+
+// goVersion is runtime.Version, which a test replaces.
+var goVersion = runtime.Version
+
+// NewExtensionCommand returns the gohai extension command, with its list,
+// get, spec get, validate and init subcommands, which describe, check and
+// start an extension: a collector of a module outside gohai, which its init
+// registers with gohai.Register. path is the command path that the command
+// is mounted at, such as "gohai extension", and its examples and hints name
+// that path. It is exported so that a program that embeds gohai mounts the
+// same commands.
+func NewExtensionCommand(
+	path string,
+) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "extension",
+		Short: "List, describe, validate and start the extensions this binary has",
+		Long: `An extension is a collector of a module outside gohai, such as acme.raid. Its
+init registers it with gohai.Register, so a binary that gohai xbuild built
+with the module has it. These commands read the extensions of the binary, so
+what they print always agrees with the build that you run. init writes the
+skeleton of a new extension module.`,
+	}
+	spec := &cobra.Command{Use: "spec", Short: "Print the parts of an extension"}
+	spec.AddCommand(newExtensionSpecGetCommand(path))
+	cmd.AddCommand(
+		newExtensionListCommand(path),
+		newExtensionGetCommand(path),
+		spec,
+		newExtensionValidateCommand(path),
+		newExtensionInitCommand(path),
+	)
+
+	return cmd
+}
+
+// noExtension is what the commands print for a binary with no extension.
+func noExtension(
+	path string,
+) string {
+	return "This binary has no extension. gohai xbuild --with <package> builds one that has.\n" +
+		"Run " + path + " spec get to learn the parts of an extension."
+}
+
+func newExtensionListCommand(
+	path string,
+) *cobra.Command {
+	var asJSON bool
+	cmd := &cobra.Command{
+		Use:   "list",
+		Short: "List the extensions: category, whether it runs by default, dependencies",
+		Example: "  " + path + " list" + "\n" +
+			"  " + path + " list --json",
+		Args:         cobra.NoArgs,
+		SilenceUsage: true,
+		RunE: func(
+			c *cobra.Command,
+			_ []string,
+		) error {
+			specs, err := extensionSpecsFn(extensionsFn())
+			if err != nil {
+				return fmt.Errorf("list the extensions: %w", err)
+			}
+			if len(specs) == 0 && !asJSON {
+				cli.Print(c.OutOrStdout(), noExtension(path))
+
+				return nil
+			}
+
+			return writeCollectorList(c.OutOrStdout(), specs, asJSON)
+		},
+	}
+	cmd.Flags().BoolVar(&asJSON, "json", false, "Print JSON")
+
+	return cmd
+}
+
+func newExtensionGetCommand(
+	path string,
+) *cobra.Command {
+	var (
+		name   string
+		asJSON bool
+	)
+	cmd := &cobra.Command{
+		Use:   "get",
+		Short: "Show an extension: its fact type, its fields, and what it reads on each platform",
+		Long: `The reads are what the extension reads on an empty host of each platform:
+the files that it opens or looks at, and the commands that it runs. A fake
+host of its test gives each one.`,
+		Example: "  " + path + " get --name acme.raid" + "\n" +
+			"  " + path + " get --name acme.raid --json",
+		Args:         cobra.NoArgs,
+		SilenceUsage: true,
+		RunE: func(
+			c *cobra.Command,
+			_ []string,
+		) error {
+			if name == "" {
+				return fmt.Errorf("--name is required: %s list shows the extensions", path)
+			}
+			specs, err := extensionSpecsFn(extensionsFn())
+			if err != nil {
+				return fmt.Errorf("get the extension: %w", err)
+			}
+			i := slices.IndexFunc(specs, func(c catalog.Spec) bool {
+				return c.Name == name
+			})
+			if i < 0 {
+				return fmt.Errorf("no extension named %q: %s list shows them", name, path)
+			}
+
+			return writeCollector(c.OutOrStdout(), specs[i], asJSON)
+		},
+	}
+	cmd.Flags().StringVar(&name, "name", "", "The extension, from "+path+" list (required)")
+	cmd.Flags().BoolVar(&asJSON, "json", false, "Print JSON")
+
+	return cmd
+}
+
+func newExtensionSpecGetCommand(
+	path string,
+) *cobra.Command {
+	var asJSON bool
+	cmd := &cobra.Command{
+		Use:   "get",
+		Short: "Print each part of an extension, what it does and when to use it",
+		Example: "  " + path + " spec get" + "\n" +
+			"  " + path + " spec get --json",
+		Args:         cobra.NoArgs,
+		SilenceUsage: true,
+		RunE: func(
+			c *cobra.Command,
+			_ []string,
+		) error {
+			return writeSpec(c.OutOrStdout(), spec.ExtensionSpec(), asJSON)
+		},
+	}
+	cmd.Flags().BoolVar(&asJSON, "json", false, "Print JSON")
+
+	return cmd
+}
+
+func newExtensionValidateCommand(
+	path string,
+) *cobra.Command {
+	var (
+		asJSON  bool
+		schemas []string
+	)
+	cmd := &cobra.Command{
+		Use:   "validate",
+		Short: "Check every extension, and each schema file, against the rules, and print the fix of each problem",
+		Long: "It checks the extensions of the binary, such as one that gohai xbuild built.\n" +
+			"It exits 1 when an extension or a schema file breaks a rule.\n\nThe rules:\n\n" +
+			spec.ExtensionChecks().Help(),
+		Example: "  " + path + " validate" + "\n" +
+			"  " + path + " validate --schema ./schemas/ --json",
+		Args:          cobra.NoArgs,
+		SilenceUsage:  true,
+		SilenceErrors: true,
+		RunE: func(
+			c *cobra.Command,
+			_ []string,
+		) error {
+			exts := extensionsFn()
+			problems := gohai.CheckExtensions(exts...)
+			if len(schemas) > 0 {
+				files, err := validate.LoadExtensionSchemas(hostFS, schemas...)
+				if err != nil {
+					return err
+				}
+				problems = append(problems, schemaProblems(files, exts)...)
+			}
+			if len(exts) == 0 && len(schemas) == 0 && !asJSON {
+				cli.Print(c.OutOrStdout(), noExtension(path))
+
+				return nil
+			}
+
+			return writeExtensionProblems(c.OutOrStdout(), problems, asJSON)
+		},
+	}
+	cmd.Flags().BoolVar(&asJSON, "json", false, "Print JSON")
+	cmd.Flags().StringArrayVar(
+		&schemas,
+		"schema",
+		nil,
+		"A <vendor>.<name>.schema.json file, or a directory of them, to check (repeatable)",
+	)
+
+	return cmd
+}
+
+// schemaProblems are the problems of the schema files, by name: a file that
+// is not a JSON Schema, and a file that is not the schema of the extension
+// of its name in exts.
+func schemaProblems(
+	files map[string][]byte,
+	exts []collector.Extension,
+) []gohai.ExtensionProblem {
+	byName := map[string]collector.Extension{}
+	for _, e := range exts {
+		byName[e.Name()] = e
+	}
+	var out []gohai.ExtensionProblem
+	for _, name := range slices.Sorted(maps.Keys(files)) {
+		problem := func(message string) {
+			out = append(out, gohai.ExtensionProblem{
+				Extension: name,
+				Rule:      spec.RuleSchema,
+				Message:   message,
+				Fix:       spec.ExtensionChecks().Fix(spec.RuleSchema),
+			})
+		}
+		if err := validate.CheckExtensionSchema(name, files[name]); err != nil {
+			problem(err.Error() + ".")
+
+			continue
+		}
+		e, ok := byName[name]
+		if !ok {
+			continue
+		}
+		want, err := validate.ExtensionSchema(e)
+		if err != nil || !bytes.Equal(want, files[name]) {
+			problem(
+				"the schema file is not the schema of the extension " + name + " of this binary.",
+			)
+		}
+	}
+
+	return out
+}
+
+func writeExtensionProblems(
+	out io.Writer,
+	problems []gohai.ExtensionProblem,
+	asJSON bool,
+) error {
+	if asJSON {
+		if problems == nil {
+			problems = []gohai.ExtensionProblem{}
+		}
+		if err := writeJSON(out, problems); err != nil {
+			return err
+		}
+	} else {
+		if len(problems) == 0 {
+			_, _ = fmt.Fprintln(out, "Each extension passes each rule.")
+
+			return nil
+		}
+		for _, p := range problems {
+			_, _ = fmt.Fprintf(out, "%s [%s]: %s Fix: %s\n", p.Extension, p.Rule, p.Message, p.Fix)
+		}
+	}
+	if len(problems) > 0 {
+		return errProblems
+	}
+
+	return nil
+}
+
+// goDirective is the version of the go directive of a new module: the Go
+// that built gohai, such as 1.27.3, or "" for a Go of another form, such as
+// a development toolchain.
+func goDirective() string {
+	v, ok := strings.CutPrefix(goVersion(), "go")
+	if !ok || v == "" || strings.Trim(v, "0123456789.") != "" {
+		return ""
+	}
+
+	return v
+}
+
+func newExtensionInitCommand(
+	path string,
+) *cobra.Command {
+	var (
+		dir          string
+		module       string
+		gohaiVersion string
+		gohaiDir     string
+	)
+	cmd := &cobra.Command{
+		Use:   "init <vendor>.<name>",
+		Short: "Write the skeleton of an extension module: go.mod, the extension, its test and a README",
+		Long: `The extension reads a file and gives its lines as the fact, so that the
+skeleton builds and its test passes. Change its read and its fact to yours.
+The module requires the version of this gohai. A development build of gohai
+does not know its version: give --gohai-version, or --gohai-dir for a
+checkout of gohai.`,
+		Example: "  " + path + " init acme.raid" + "\n" +
+			"  " + path + " init acme.raid --module github.com/acme/gohai-raid --dir ./gohai-raid",
+		Args:          cobra.ExactArgs(1),
+		SilenceUsage:  true,
+		SilenceErrors: true,
+		RunE: func(
+			c *cobra.Command,
+			args []string,
+		) error {
+			name := args[0]
+			vendor, last, _ := strings.Cut(name, ".")
+			if dir == "" {
+				dir = vendor + "-" + last
+			}
+			if module == "" {
+				module = "example.com/" + vendor + "/gohai-" + last
+			}
+			if gohaiVersion == "" && gohaiDir == "" {
+				gohaiVersion = gohaiVersionFn()
+			}
+			written, err := skeleton.Write(hostFS, dir, skeleton.Options{
+				Name:         name,
+				Module:       module,
+				GoVersion:    goDirective(),
+				GohaiVersion: gohaiVersion,
+				GohaiDir:     gohaiDir,
+			})
+			if err != nil {
+				return fmt.Errorf("init: %w", err)
+			}
+			out := c.OutOrStdout()
+			for _, f := range written {
+				cli.Print(out, cli.Success(out, "wrote "+f))
+			}
+			cli.Print(out, "")
+			cli.Print(out, "Next:")
+			cli.Print(out, "  cd "+dir+" && go mod tidy && go test ./...")
+			cli.Print(out, "  gohai xbuild --with "+module+"="+dir)
+
+			return nil
+		},
+	}
+	cmd.Flags().
+		StringVar(&dir, "dir", "", "The directory to write, which must be new or empty (default: <vendor>-<name>)")
+	cmd.Flags().StringVar(
+		&module,
+		"module",
+		"",
+		"The module path of the extension (default: example.com/<vendor>/gohai-<name>)",
+	)
+	cmd.Flags().StringVar(
+		&gohaiVersion,
+		"gohai-version",
+		"",
+		"The version of gohai that the module requires (default: the version of this gohai)",
+	)
+	cmd.Flags().StringVar(
+		&gohaiDir,
+		"gohai-dir",
+		"",
+		"A checkout of gohai, which the module uses with a replace directive",
+	)
+
+	return cmd
+}

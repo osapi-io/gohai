@@ -48,3 +48,7 @@ func SetExtensionsFn(
 
 	return func() { extensionsFn = old }
 }
+
+// ExtensionSpecsWith exposes extensionSpecs, so a test gives it its own
+// empty hosts.
+var ExtensionSpecsWith = extensionSpecs

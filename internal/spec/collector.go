@@ -18,9 +18,6 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-// Package spec checks the descriptions of the built-in collectors that
-// catalog.Specs returns against the rules of a collector. gohai collector validate prints
-// the rules and the problems.
 package spec
 
 import (
@@ -38,17 +35,10 @@ const (
 	RuleDependency = "dependency"
 )
 
-// Check is one rule: what a collector must do, and how to fix it.
-type Check struct {
-	Rule     string `json:"rule"`
-	Requires string `json:"requires"`
-	Fix      string `json:"fix"`
-}
-
-// Checks are the rules of a collector, which gohai collector
+// CollectorChecks are the rules of a collector, which gohai collector
 // validate prints and checks.
-func Checks() []Check {
-	return []Check{
+func CollectorChecks() Checks {
+	return Checks{
 		{
 			Rule:     RuleName,
 			Requires: "Each collector has a name of lowercase letters, digits and underscores, and no two collectors have one name.",
@@ -84,17 +74,17 @@ type Problem struct {
 func Problems(
 	specs []catalog.Spec,
 ) []Problem {
-	fix := map[string]string{}
-	for _, c := range Checks() {
-		fix[c.Rule] = c.Fix
-	}
+	checks := CollectorChecks()
 	var out []Problem
 	add := func(
 		name string,
 		rule string,
 		message string,
 	) {
-		out = append(out, Problem{Collector: name, Rule: rule, Message: message, Fix: fix[rule]})
+		out = append(
+			out,
+			Problem{Collector: name, Rule: rule, Message: message, Fix: checks.Fix(rule)},
+		)
 	}
 	names := map[string]bool{}
 	for _, c := range specs {

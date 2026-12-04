@@ -279,9 +279,9 @@ func (s *CollectorPublicTestSuite) TestWriteTerms() {
 			validateFunc: func(code int, out, errOut string) {
 				s.Zero(code)
 				s.Empty(errOut)
-				var terms []catalog.Term
-				s.Require().NoError(json.Unmarshal([]byte(out), &terms))
-				s.NotEmpty(terms)
+				var sections []spec.Section
+				s.Require().NoError(json.Unmarshal([]byte(out), &sections))
+				s.Equal(spec.CollectorSpec().Sections(), sections)
 			},
 		},
 		{

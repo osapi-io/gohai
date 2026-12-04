@@ -158,7 +158,7 @@ func newCollectorSpecGetCommand(
 			c *cobra.Command,
 			_ []string,
 		) error {
-			return writeTerms(c.OutOrStdout(), catalog.Terms(), asJSON)
+			return writeSpec(c.OutOrStdout(), spec.CollectorSpec(), asJSON)
 		},
 	}
 	cmd.Flags().BoolVar(&asJSON, "json", false, "Print JSON")
@@ -170,14 +170,11 @@ func newCollectorValidateCommand(
 	path string,
 ) *cobra.Command {
 	var asJSON bool
-	var rules strings.Builder
-	for _, c := range spec.Checks() {
-		fmt.Fprintf(&rules, "  %s: %s\n", c.Rule, c.Requires)
-	}
 	cmd := &cobra.Command{
 		Use:   "validate",
 		Short: "Check every collector against the rules, and print the fix of each problem",
-		Long:  "It exits 1 when a collector breaks a rule.\n\nThe rules:\n\n" + rules.String(),
+		Long: "It exits 1 when a collector breaks a rule.\n\nThe rules:\n\n" + spec.CollectorChecks().
+			Help(),
 		Example: "  " + path + " validate" + "\n" +
 			"  " + path + " validate --json",
 		Args:          cobra.NoArgs,
@@ -271,17 +268,22 @@ func writeCollector(
 	return err
 }
 
-func writeTerms(
+// writeSpec writes the sections of sp: a title for each kind, then each
+// term, what it does and when to use it. JSON is the sections.
+func writeSpec(
 	out io.Writer,
-	terms []catalog.Term,
+	sp spec.Spec,
 	asJSON bool,
 ) error {
 	if asJSON {
-		return writeJSON(out, terms)
+		return writeJSON(out, sp.Sections())
 	}
 	var b strings.Builder
-	for _, t := range terms {
-		fmt.Fprintf(&b, "%s\n  %s\n  Use: %s\n\n", t.Name, t.Does, t.When)
+	for _, sec := range sp.Sections() {
+		fmt.Fprintf(&b, "%s\n\n", sec.Title)
+		for _, t := range sec.Terms {
+			fmt.Fprintf(&b, "  %s\n    %s\n    Use: %s\n\n", t.Name, t.Does, t.When)
+		}
 	}
 	_, err := io.WriteString(out, b.String())
 
