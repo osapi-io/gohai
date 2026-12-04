@@ -120,9 +120,13 @@ SOFTWARE_DIR = re.compile(
     r"Frameworks|PreferencePanes)))/([^/\"\n\t]+)"
 )
 # The app that made a network agent, as `ifconfig -v` names it in plain
-# words in an interface's agent description, desc:"VPN: <app>", and for a
-# content filter and a DNS proxy the same way.
-APP_DESC = re.compile(r'(\b(?:VPN|Content Filter|DNS Proxy): )([^"\n]+)')
+# words in an interface's agent description: desc:"<label>: <app>", such as
+# desc:"VPN: <app>", desc:"App Proxy: <app>" or desc:"Relay: <app>". Any
+# label counts, so a new kind of agent is scrubbed too.
+APP_DESC = re.compile(r'(\bdesc:"[A-Za-z][A-Za-z ]{0,40}: )([^"\n]+)')
+# The leak check of an app's name, apart from APP_DESC so that a form the
+# replacement misses still fails the capture: any desc:"...: <name>".
+APP_DESC_LEAK = re.compile(r'\bdesc:"[^"\n]*?:\s*([^"\n]+)')
 # The vendor domain of a network agent, as `ifconfig -v` gives it:
 # agent domain:<vendor>. Apple's own domains are APPLE_AGENT_DOMAINS.
 AGENT_DOMAIN = re.compile(r"(\bagent domain:)(\S+)")
@@ -769,9 +773,9 @@ def main(raw, sources, collectors_dir):
                 for m in BUNDLE_ID.finditer(text):
                     if third_party(m.group(1)):
                         leaks.append((f, "bundle", len(m.group(1))))
-                for m in APP_DESC.finditer(text):
-                    if not (apple_name(m.group(2)) or re.fullmatch(r"Software \d+", m.group(2))):
-                        leaks.append((f, "software", len(m.group(2))))
+                for m in APP_DESC_LEAK.finditer(text):
+                    if not (apple_name(m.group(1)) or re.fullmatch(r"Software \d+", m.group(1))):
+                        leaks.append((f, "software", len(m.group(1))))
                 for m in AGENT_DOMAIN.finditer(text):
                     if not (apple_agent(m.group(2)) or re.fullmatch(r"Vendor\d+", m.group(2))):
                         leaks.append((f, "vendor", len(m.group(2))))

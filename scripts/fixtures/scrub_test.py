@@ -88,6 +88,21 @@ class KindTest(unittest.TestCase):
                 },
                 {"exec/" + quoted: "", "exec/" + quoted + ".exit": "1"},
             ),
+            (
+                "a kernel module's version file keeps its version",
+                "glob /sys/module/*/version",
+                {"fs/sys/module/example/version": "1.0.2.0-k\n"},
+                {"fs/sys/module/example/version": "1.0.2.0-k\n"},
+            ),
+            (
+                "a package listing keeps each version",
+                "exec dpkg-query -W",
+                {
+                    "exec/1.line": "dpkg-query -W",
+                    "exec/1.out": "example\t1.0.2.0-1\tamd64\n",
+                },
+                {"exec/dpkg-query%20-W": "example\t1.0.2.0-1\tamd64\n"},
+            ),
         ]
         for name, source, raw_files, want in tests:
             with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
@@ -535,6 +550,26 @@ class AppNameTest(unittest.TestCase):
                 "agent domain:Skywalk type:NetIf\nagent domain:ids501 type:transport\n",
             ),
             (
+                "an app proxy's app is scrubbed",
+                'desc:"App Proxy: Example Shield"\n',
+                'desc:"App Proxy: Software 1"\n',
+            ),
+            (
+                "a transparent proxy's app is scrubbed",
+                'desc:"Transparent Proxy: Example Filter"\n',
+                'desc:"Transparent Proxy: Software 1"\n',
+            ),
+            (
+                "a relay's app is scrubbed",
+                'desc:"Relay: Example Relay"\n',
+                'desc:"Relay: Software 1"\n',
+            ),
+            (
+                "a packet tunnel's app is scrubbed",
+                'desc:"Packet Tunnel: Example Link"\n',
+                'desc:"Packet Tunnel: Software 1"\n',
+            ),
+            (
                 "an Apple VPN keeps its name",
                 'desc:"VPN: Apple Example"\n',
                 'desc:"VPN: Apple Example"\n',
@@ -550,6 +585,8 @@ class AppNameTest(unittest.TestCase):
             ("a content filter's app", 'desc:"Content Filter: Example Guard"\n', "Example Guard"),
             ("a DNS proxy's app", 'desc:"DNS Proxy: Example Resolver"\n', "Example Resolver"),
             ("a vendor's agent domain", "agent domain:ExampleCorp type:VPN\n", "ExampleCorp"),
+            ("an app proxy's app", 'desc:"App Proxy: Example Shield"\n', "Example Shield"),
+            ("a packet tunnel's app", 'desc:"Packet Tunnel: Example Link"\n', "Example Link"),
         ]
         for name, data, private in tests:
             for noop in (False, True):
