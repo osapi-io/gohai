@@ -40,6 +40,7 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/cloudmetadata"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -213,7 +214,7 @@ func New() Collector {
 func NewWith(
 	src source.Sources,
 ) Collector {
-	return collector.Wire(&Metadata{}, src)
+	return wire.Wire(&Metadata{}, src)
 }
 
 // client is the metadata client of c, which reads through c.HTTP.

@@ -34,6 +34,7 @@ import (
 	"strings"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -67,10 +68,10 @@ func NewWith(
 	src source.Sources,
 ) Collector {
 	if collector.IsDarwin(src) {
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(NewDarwin(), src)
 	}
 
-	return collector.Wire(NewLinux(), src)
+	return wire.Wire(NewLinux(), src)
 }
 
 // parsePSOutput splits ps output into its lines, trims trailing

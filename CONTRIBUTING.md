@@ -137,7 +137,7 @@ of the CLI.
     struct. The `base` struct holds the shared `Name()`/`DefaultEnabled()`/
     `Dependencies()`. The file also has `NewWith(src)`, which selects the
     variant from the family of `src` and gives the variant the sources of `src`
-    through `collector.Wire`. `New()` is `NewWith(source.Sources{})`. The file
+    through `wire.Wire`. `New()` is `NewWith(source.Sources{})`. The file
     also has the helpers that all OS variants share, such as shared parsing and
     shared constants.
   - `linux.go`. `type Linux struct { base; FS avfs.VFS; Exec source.Runner }`,

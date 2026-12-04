@@ -21,13 +21,6 @@
 package collector
 
 import (
-	"fmt"
-	"net/http"
-	"reflect"
-	"time"
-
-	"github.com/avfs/avfs"
-
 	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/platform"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
@@ -56,102 +49,4 @@ func Family(
 	default:
 		return platform.Detect()
 	}
-}
-
-var (
-	fsType       = reflect.TypeFor[avfs.VFS]()
-	execType     = reflect.TypeFor[source.Runner]()
-	nowType      = reflect.TypeFor[func() time.Time]()
-	resolverType = reflect.TypeFor[source.Resolver]()
-	httpType     = reflect.TypeFor[http.RoundTripper]()
-	familyType   = reflect.TypeFor[string]()
-)
-
-// sourceFields are the exported fields of a collector variant that hold a
-// source, and the type each must have.
-var sourceFields = []struct {
-	name string
-	typ  reflect.Type
-}{
-	{"FS", fsType},
-	{"Exec", execType},
-	{"Now", nowType},
-	{"Resolver", resolverType},
-	{"HTTP", httpType},
-	{"Family", familyType},
-}
-
-// Wire gives the collector variant c the sources of src, and returns c. It
-// sets the exported fields of the variant that hold a source: FS (an
-// avfs.VFS), Exec (a source.Runner), Now (a func() time.Time), Resolver
-// (a source.Resolver), HTTP (an http.RoundTripper) and Family (a string,
-// the family that Family gives for src). A field the variant does not have
-// is not set. A zero source in src is the real host's, except
-// a zero HTTP, which stays nil: the cloud collectors' shared transport. A field with one of those names and a
-// different type is not set: CheckSources reports it, and Registry.Register
-// refuses the collector, so the collector cannot read the real host with
-// nothing to say so.
-func Wire[C any](
-	c C,
-	src source.Sources,
-) C {
-	v := reflect.ValueOf(c)
-	if v.Kind() != reflect.Pointer || v.Elem().Kind() != reflect.Struct {
-		return c
-	}
-	src.Family = Family(src)
-	src = src.Defaults()
-	s := v.Elem()
-	values := map[string]any{
-		"FS": src.FS, "Exec": src.Exec, "Now": src.Now, "Resolver": src.Resolver,
-		"HTTP": src.HTTP, "Family": src.Family,
-	}
-	for _, sf := range sourceFields {
-		f := s.FieldByName(sf.name)
-		if !f.IsValid() || f.Type() != sf.typ || !f.CanSet() {
-			continue
-		}
-		// A zero HTTP stays zero: the cloud collectors' shared transport.
-		if values[sf.name] == nil {
-			continue
-		}
-		f.Set(reflect.ValueOf(values[sf.name]))
-	}
-
-	return c
-}
-
-// HasHTTP reports whether c is a variant with an HTTP source field: a
-// collector that reads over the network, such as a cloud's metadata
-// service, as well as the host.
-func HasHTTP(
-	c any,
-) bool {
-	v := reflect.ValueOf(c)
-	if v.Kind() != reflect.Pointer || v.Elem().Kind() != reflect.Struct {
-		return false
-	}
-	f, ok := v.Elem().Type().FieldByName("HTTP")
-
-	return ok && f.Type == httpType
-}
-
-// CheckSources returns an error when c is a pointer to a struct with a
-// source field of the wrong type, which Wire cannot set.
-func CheckSources(
-	c any,
-) error {
-	v := reflect.ValueOf(c)
-	if v.Kind() != reflect.Pointer || v.Elem().Kind() != reflect.Struct {
-		return nil
-	}
-	s := v.Elem()
-	for _, sf := range sourceFields {
-		f := s.FieldByName(sf.name)
-		if f.IsValid() && (f.Type() != sf.typ || !f.CanSet()) {
-			return fmt.Errorf("%s.%s is %s, not %s", s.Type(), sf.name, f.Type(), sf.typ)
-		}
-	}
-
-	return nil
 }

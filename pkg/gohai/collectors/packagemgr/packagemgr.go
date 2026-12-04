@@ -32,6 +32,7 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -67,13 +68,13 @@ func NewWith(
 ) Collector {
 	switch collector.Family(src) {
 	case family.Darwin:
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(NewDarwin(), src)
 	case family.Debian:
-		return collector.Wire(NewDebian(), src)
+		return wire.Wire(NewDebian(), src)
 	case family.RHEL, family.Fedora, family.Amazon:
-		return collector.Wire(NewRHEL(), src)
+		return wire.Wire(NewRHEL(), src)
 	default:
-		return collector.Wire(NewLinux(), src)
+		return wire.Wire(NewLinux(), src)
 	}
 }
 

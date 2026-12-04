@@ -30,6 +30,7 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/registry"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -324,7 +325,7 @@ func registerExtensions(
 				own,
 			)
 		}
-		c = collector.Wire(copyOf(c), src)
+		c = wire.Wire(copyOf(c), src)
 		if err := reg.Register(c); err != nil {
 			return nil, fmt.Errorf("register extension %q: %w", name, err)
 		}

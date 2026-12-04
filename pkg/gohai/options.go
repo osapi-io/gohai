@@ -60,7 +60,7 @@ func WithSources(
 // name, <vendor>.<name> in lower case such as "acme.raid", and From, which
 // reads its fact back typed. gohai.New refuses another name, a name that is
 // already registered, and a Name method that does not give the name of its
-// Of. gohai gives c the same sources as the built-ins (see collector.Wire),
+// Of. gohai gives c the same sources as the built-ins (see wire.Wire),
 // and it runs, is selected and can depend on built-ins as they do. Its fact
 // is in the JSON of Facts under its name, beside the built-ins, and its
 // status is in Facts.Status.

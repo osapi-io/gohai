@@ -32,6 +32,7 @@ import (
 	"time"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -102,12 +103,12 @@ func NewWith(
 	src source.Sources,
 ) Collector {
 	if collector.IsDarwin(src) {
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(NewDarwin(), src)
 	}
 	l := NewLinux()
 	l.Layout = LayoutFor(collector.Family(src))
 
-	return collector.Wire(l, src)
+	return wire.Wire(l, src)
 }
 
 // certs are the certificates of the PEM blocks in data. A block that is

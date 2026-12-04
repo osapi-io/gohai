@@ -212,7 +212,7 @@ func newCycleCollector(
 // the machine the test runs on.
 // TestBuiltinCollectors checks that the lists which describe the built-in
 // collectors agree. Each field that holds a source has the source that was
-// given: a field that collector.Wire does not set reads the real host under a
+// given: a field that wire.Wire does not set reads the real host under a
 // caller's fake host, and nothing else would say so. Facts has a field of each
 // collector's name, which Facts.set fills, and each such field of Facts has a
 // collector: a collector missing from Facts.set loses its data with no signal.

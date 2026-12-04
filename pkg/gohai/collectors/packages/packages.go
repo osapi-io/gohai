@@ -27,6 +27,7 @@ package packages
 import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -82,7 +83,7 @@ func NewWith(
 	src source.Sources,
 ) Collector {
 	if collector.IsDarwin(src) {
-		return collector.Wire(NewDarwin(), src)
+		return wire.Wire(NewDarwin(), src)
 	}
 
 	l := NewLinux()
@@ -97,5 +98,5 @@ func NewWith(
 		l.Manager = ""
 	}
 
-	return collector.Wire(l, src)
+	return wire.Wire(l, src)
 }

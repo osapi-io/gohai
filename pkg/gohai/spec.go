@@ -33,6 +33,7 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/readlog"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 )
 
 // CollectorSpec is what one collector is: what it returns, how a caller
@@ -143,7 +144,7 @@ func extensionSpec(
 		Extension:      true,
 		Fields:         fieldsOf(e.FactType()),
 	}
-	if collector.HasHTTP(e) {
+	if wire.HasHTTP(e) {
 		spec.Network = "the metadata service of " + e.Name() + ", over HTTP"
 	}
 	for _, platform := range SpecPlatforms() {
@@ -151,7 +152,7 @@ func extensionSpec(
 		if err != nil {
 			return CollectorSpec{}, fmt.Errorf("build the spec of extension %q: %w", e.Name(), err)
 		}
-		if err := readsOf(collector.Wire(copyOf(e), src)); err != nil {
+		if err := readsOf(wire.Wire(copyOf(e), src)); err != nil {
 			return CollectorSpec{}, fmt.Errorf("build the spec of extension %q: %w", e.Name(), err)
 		}
 		spec.Reads = append(spec.Reads, Reads{
@@ -211,7 +212,7 @@ func buildCollectorSpecs() ([]CollectorSpec, error) {
 			Constructor:    path.Base(pkg) + ".NewWith(src)",
 			Fields:         fields[c.Name()],
 		}
-		if collector.HasHTTP(c) {
+		if wire.HasHTTP(c) {
 			spec.Network = "the metadata service of " + c.Name() + ", over HTTP"
 		}
 		for _, platform := range SpecPlatforms() {
@@ -358,7 +359,7 @@ func CollectorTerms() []Term {
 		},
 		{
 			Name: "NewWith(src source.Sources)",
-			Does: "Builds the collector on a host of the caller's: its files, its commands, its clock, its family, its resolver and, for a cloud collector, the transport of its metadata reads. collector.Wire puts each source in the field of its type.",
+			Does: "Builds the collector on a host of the caller's: its files, its commands, its clock, its family, its resolver and, for a cloud collector, the transport of its metadata reads. wire.Wire puts each source in the field of its type.",
 			When: "For each collector. A test, or a program such as osapi, gives it a fake host. Read every file and run every command through src, never through os or os/exec.",
 		},
 		{

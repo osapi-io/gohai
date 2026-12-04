@@ -68,13 +68,13 @@ func New() Collector {
 func NewWith(src source.Sources) Collector {
     switch collector.Family(src) {
     case family.Darwin:
-        return collector.Wire(NewDarwin(), src)
+        return wire.Wire(NewDarwin(), src)
     case family.Debian: // only if debian diverges; else drop this case
-        return collector.Wire(NewDebian(), src)
+        return wire.Wire(NewDebian(), src)
     case family.RHEL, family.Fedora, family.Amazon: // only if RPM hosts diverge
-        return collector.Wire(NewRHEL(), src)
+        return wire.Wire(NewRHEL(), src)
     default:
-        return collector.Wire(NewLinux(), src)
+        return wire.Wire(NewLinux(), src)
     }
 }
 
@@ -85,7 +85,7 @@ func NewWith(src source.Sources) Collector {
 
 Each file declares a struct for its OS. The struct embeds `base` and implements
 `Collect`. The struct reads the host only through its source fields: `FS` for
-files, `Exec` for commands, and `Now` for the clock. `collector.Wire` sets these
+files, `Exec` for commands, and `Now` for the clock. `wire.Wire` sets these
 fields from the caller's sources. Thus a test, or osapi's fake host, gives the
 files and the command output, and the collector reads them as it reads a real
 host.

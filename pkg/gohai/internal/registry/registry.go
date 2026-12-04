@@ -34,6 +34,7 @@ import (
 	"time"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 )
 
 // Hooks are optional per-run observability callbacks. Both fields may
@@ -76,7 +77,7 @@ func (r *Registry) Register(
 	if c.Name() == "" {
 		return errors.New("collector name must not be empty")
 	}
-	if err := collector.CheckSources(c); err != nil {
+	if err := wire.CheckSources(c); err != nil {
 		return fmt.Errorf("collector %q: %w", c.Name(), err)
 	}
 
@@ -345,7 +346,11 @@ func collect(
 ) (out any, err error) {
 	defer func() {
 		if p := recover(); p != nil {
-			out, err = nil, &collector.PanicError{Collector: c.Name(), Value: p, Stack: debug.Stack()}
+			out, err = nil, &collector.PanicError{
+				Collector: c.Name(),
+				Value:     p,
+				Stack:     debug.Stack(),
+			}
 		}
 	}()
 
