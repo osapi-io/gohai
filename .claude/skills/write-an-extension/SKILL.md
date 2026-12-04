@@ -1,6 +1,6 @@
 ---
 name: write-an-extension
-description: Write a gohai extension, a collector of a fact that only one program needs, outside gohai. Covers the typed contract (embed collector.Of[T]), the <vendor>.<name> name, the sources of the host, tests on a fake host with sourcetest, reading the fact typed with From, also after JSON, and the checks of the spec and the schema with gohai.Collectors, spec.Problems, gohai.Schema and validate.JSONWith, and the schema file that gohai validate --extension-schemas reads. Use when asked to add a fact to a program that uses gohai, to write a collector outside gohai, to give a program its own facts, to ship a collector with no source in gohai, or when an extension fails spec.Problems or its schema.
+description: Write a gohai extension, a collector of a fact that only one program needs, outside gohai. Covers the typed constructor collector.New, the <vendor>.<name> name, the sources of the host, tests on a fake host with sourcetest, reading the fact typed with From, also after JSON, and the schema of the extension with validate.ExtensionSchema, validate.WithExtensionSchemas and the schema file that gohai validate --extension-schemas reads. Use when asked to add a fact to a program that uses gohai, to write a collector outside gohai, to give a program its own facts, to ship a collector with no source in gohai, or when gohai.New refuses an extension or its facts fail their schema.
 license: MIT
 metadata:
   author: osapi-io
@@ -21,33 +21,30 @@ fact that only the program needs.
 [examples/extension](../../../examples/extension/main.go) is a complete program.
 Read both before you start.
 
-## 1. Write the fact type and the collector
+## 1. Write the fact type and the extension
 
 - Make `T`, a struct with JSON tags, the fact. Each field has a tag.
-- Make a struct that embeds `collector.Of[T]`, and a `New()` that sets it with
-  `collector.NewOf[T]("<vendor>.<name>")`.
-- Write `Category` and `Collect`. `Collect` returns a `*T`, `nil` for a host
-  that does not have the fact, or an error for a failure only.
-- Write `DefaultEnabled` or `Dependencies` only to change the defaults: `true`,
-  and none.
+- Write the read: `func(ctx, src source.Sources, prior collector.PriorResults)
+  (*T, error)`. It returns a `*T`, `nil` for a host that does not have the fact,
+  or an error for a failure only.
+- Make the extension in a `New()`:
+  `collector.New("<vendor>.<name>", collector.Category<X>, read, opts...)`. Give
+  `collector.OptIn()` for a read that is slow, needs privilege or returns a lot,
+  and `collector.DependsOn(...)` for the built-ins that it reads.
 
 The name is lower case, with one dot: the vendor, then the name, such as
-`acme.raid`. `spec.Problems` and `gohai.New` refuse a name of another form.
-
-Do not write `Name`: `From` reads by the key of `Of`, and `gohai.New` refuses a
-`Name` that is not that name. Do not keep the name in a constant that callers
-use. A caller gets the name from the extension: `raid.Name()`.
+`acme.raid`. `gohai.New` refuses a name of another form, and a category that is
+not a `collector.Category` constant. Do not keep the name in a constant that
+callers use. A caller gets the name from the extension: `raid.Name()`.
 
 ## 2. Read the host only through the sources
 
-Give the struct a field named `FS` (`avfs.VFS`), `Exec` (`source.Runner`),
-`Now`, `Resolver`, `HTTP` or `Family`, and gohai sets it. Read each file through
-`FS` and run each command through `Exec`. Never use `os` or `os/exec`: a test
-then cannot give a fake host, and `gohai.Collectors` cannot show what the
-extension reads.
+Read each file through `src.FS`, run each command through `src.Exec`, and read
+the clock through `src.Now`. Never use `os` or `os/exec`: a test then cannot
+give a fake host.
 
-To read a built-in fact, name the built-in in `Dependencies` and read it with
-`collector.GetDep[*<pkg>.Info](prior, "<name>")`.
+To read a built-in fact, name the built-in with `collector.DependsOn` and read
+it with `collector.GetDep[*<pkg>.Info](prior, "<name>")`.
 
 ## 3. Test it on a fake host
 
@@ -55,29 +52,22 @@ Test through `gohai.New`, as a caller does, in a testify suite with table rows
 and a `validateFunc`:
 
 - `gohai.WithSources(source.Sources{FS: sourcetest.FS(t, files)})`, with the
-  files of the host. For commands, give `Exec` the `mockgen` mock of
-  `source.Runner` from `pkg/gohai/source/mocks`. Do not write a fake by hand.
+  files of the host. For commands, give `Exec` the runner of a
+  `sourcetest.Commands`. Do not write a fake by hand.
 - `gohai.WithExtension(ext)` and `gohai.WithCollectors(ext.Name())`.
 - Read the fact with `ext.From(facts)`. Also read it after a round trip:
   `facts.JSON()`, then `json.Unmarshal` into a `gohai.Facts`, then `From`.
 - Give a row for each status in `facts.Status[ext.Name()]`: `ok`, `absent` (the
   host does not have the fact) and `failed` (with `facts.Errors`).
 
-## 4. Check the spec and the schema
+## 4. Check the schema
 
-Add a test, or a step of the program, that runs the checks that the gohai CLI
-runs for the built-ins:
-
-- `specs, err := gohai.Collectors(gohai.WithExtension(ext))`, then
-  `spec.Problems(specs)`. Each problem has its rule and its fix. Expect none.
-- The spec of the extension is the last one. Its `Reads` show what it reads on
-  each platform. A read that is not there is a read that does not go through
-  the sources.
-- `schema, err := gohai.Schema(gohai.WithExtension(ext))`, then
-  `validate.JSONWith(schema, b)` on the JSON of the facts. Expect no error.
 - Write the schema of the extension as a file, for the gohai CLI:
   `validate.WriteExtensionSchema(fs, dir, ext)`, from `go generate`. Then
   `gohai validate --file facts.json --extension-schemas <dir>` checks the fact.
   With the flag, an extension fact with no schema file fails.
+- In the program or its test, check the JSON of the facts with
+  `validate.JSON(b, validate.WithExtensionSchemas(schemas))`, with the schema of
+  `validate.ExtensionSchema(ext)`. Expect no error.
 
 Do not copy what these functions return into a page or a skill. Read it.

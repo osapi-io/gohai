@@ -21,10 +21,15 @@
 package collector
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"reflect"
+	"slices"
 
 	"github.com/osapi-io/gohai/pkg/gohai/internal/pattern"
+	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
 // ExtensionPattern is the form of the name of an extension:
@@ -43,9 +48,13 @@ func IsExtensionName(
 	return extensionName.MatchString(name)
 }
 
-// Key is the name of an extension in the facts of a run. Only NewOf makes
+// errNoCollect is the error of an extension that New got no collect
+// function for.
+var errNoCollect = errors.New("no collect function")
+
+// Key is the name of an extension in the facts of a run. Only New makes
 // one, so a caller reads the fact of an extension through its Of, not
-// through a string.
+// through a string. The zero Key names no extension, and no facts have it.
 type Key struct {
 	name string
 }
@@ -56,107 +65,181 @@ func (k Key) Name() string {
 }
 
 // FactReader is what From reads: the facts of a run, such as *gohai.Facts.
-// Fact is the fact of the extension k, as Collect returned it or as JSON
-// gave it back, and true, or false when the facts have none.
+// Fact is the JSON of the fact of the extension k, and true, or false when
+// the facts have none.
 type FactReader interface {
-	Fact(k Key) (any, bool)
+	Fact(k Key) (json.RawMessage, bool)
 }
 
-// Of gives a collector of a program that uses gohai the parts that make it
-// an extension: its name, its default selection, no dependencies, and From,
-// which reads its fact back as a T. Embed it in the collector, and write
-// Category and Collect. Collect returns a *T, or nil for no fact.
+// CollectFunc reads the fact of an extension. It reads the host only
+// through src: its files, its commands, its clock, its family, its resolver
+// and its HTTP transport. A zero field of src is the real host's, except
+// HTTP, which is nil for the default transport. prior holds the facts of
+// the collectors that finished before it, which GetDep reads. It returns
+// nil, and no error, when the host does not have the fact, and
+// ErrUnsupported on a platform with nothing to read.
+type CollectFunc[T any] func(
+	ctx context.Context,
+	src source.Sources,
+	prior PriorResults,
+) (*T, error)
+
+// Option changes an extension that New makes.
+type Option func(*options)
+
+// options are the settings of an extension that its Options give.
+type options struct {
+	optIn bool
+	deps  []string
+}
+
+// OptIn makes the extension run only when a caller names it, such as with
+// gohai.WithCollectors or gohai.WithEnabled, not with the default set. Use
+// it for a read that is slow, needs privilege, or returns a lot.
+func OptIn() Option {
+	return func(o *options) {
+		o.optIn = true
+	}
+}
+
+// DependsOn runs the named collectors before the extension. Its collect
+// function reads their facts from prior with GetDep. When one of them
+// fails with no fact, the extension does not run, and its error wraps
+// ErrDependencyFailed.
+func DependsOn(
+	names ...string,
+) Option {
+	return func(o *options) {
+		o.deps = append(o.deps, names...)
+	}
+}
+
+// Of is an extension: a collector of a program that uses gohai, whose fact
+// is a T. New makes one. A caller registers it with gohai.WithExtension,
+// then reads its fact with From, with no name and no type assertion:
 //
-//	type Collector struct {
-//		collector.Of[Info]
-//		FS avfs.VFS
-//	}
+//	var Raid = collector.New("acme.raid", collector.CategoryHardware, collectRaid)
 //
-//	func New() *Collector {
-//		return &Collector{Of: collector.NewOf[Info]("acme.raid")}
-//	}
-//
-// A caller registers it with gohai.WithExtension, then reads its fact with
-// From, with no name and no type assertion:
-//
-//	r := raid.New()
-//	g, _ := gohai.New(gohai.WithExtension(r), gohai.WithDefaults())
+//	g, _ := gohai.New(gohai.WithExtension(Raid), gohai.WithDefaults())
 //	facts, _ := g.Collect(ctx)
-//	info, ok := r.From(facts)
+//	info, err := Raid.From(facts)
 type Of[T any] struct {
-	key Key
+	key      Key
+	category Category
+	collect  CollectFunc[T]
+	options
 }
 
-// NewOf is the Of of the extension called name. The name is
-// <vendor>.<name>, in lower case, such as "acme.raid": gohai.New refuses
-// another form.
-func NewOf[T any](
+// New is the extension called name, in category, whose fact collect
+// reads. The name is <vendor>.<name>, in lower case, such as "acme.raid",
+// and category is one of the Category constants: gohai.New refuses
+// another. The extension runs with the default set, and depends on no
+// collector, unless opts say otherwise.
+func New[T any](
 	name string,
-) Of[T] {
-	return Of[T]{key: Key{name: name}}
+	category Category,
+	collect CollectFunc[T],
+	opts ...Option,
+) *Of[T] {
+	o := &Of[T]{key: Key{name: name}, category: category, collect: collect}
+	for _, opt := range opts {
+		opt(&o.options)
+	}
+
+	return o
 }
 
-// Name is the name that NewOf got.
-func (o Of[T]) Name() string {
+// Name is the name that New got.
+func (o *Of[T]) Name() string {
 	return o.key.name
 }
 
-// Key is the key of the extension's fact, which gohai stores the fact under.
-func (o Of[T]) Key() Key {
-	return o.key
-}
-
-// DefaultEnabled is true: a caller that registers an extension wants it to
-// run with the default set. A collector overrides it to be opt-in.
-func (o Of[T]) DefaultEnabled() bool {
-	return true
-}
-
-// Dependencies is none. A collector that reads a built-in overrides it.
-func (o Of[T]) Dependencies() []string {
-	return nil
-}
-
-// FactType is T, the type of the extension's fact. gohai checks the result
-// of Collect against it, and builds the spec and the schema from it.
-func (o Of[T]) FactType() reflect.Type {
+// FactType is T, the type of the fact. The validate package builds the
+// schema of the extension from it.
+func (o *Of[T]) FactType() reflect.Type {
 	return reflect.TypeFor[T]()
 }
 
-// From is the fact of the extension in f, and true, or false when f has no
-// fact of it. f can come from a run, or from JSON that the facts encoded.
-func (o Of[T]) From(
-	f FactReader,
-) (*T, bool) {
-	if f == nil {
-		return nil, false
-	}
-	if rv := reflect.ValueOf(f); rv.Kind() == reflect.Pointer && rv.IsNil() {
-		return nil, false
-	}
-	v, ok := f.Fact(o.key)
-	if !ok {
-		return nil, false
-	}
-	switch v := v.(type) {
-	case *T:
-		return v, true
-	case json.RawMessage:
-		var out T
-		if err := json.Unmarshal(v, &out); err != nil {
-			return nil, false
-		}
+// NewWith is the collector of the extension that reads the host through
+// src, as the NewWith of a built-in is. gohai.New calls it with the sources
+// of WithSources. A test runs it on a fake host.
+func (o *Of[T]) NewWith(
+	src source.Sources,
+) Collector {
+	src.Family = Family(src)
 
-		return &out, true
-	default:
-		return nil, false
-	}
+	return &extensionCollector[T]{of: o, src: src.Defaults()}
 }
 
-// Extension is a collector of a program that uses gohai, which
-// gohai.WithExtension takes. It embeds Of, which gives it Key and FactType.
+// From is the fact of the extension in f, as a *T. It is nil, with no
+// error, when f has no fact of the extension, and an error when the fact
+// does not decode as a T. f can come from a run, or from JSON that the
+// facts encoded. A field of the JSON that T does not have is ignored, as
+// encoding/json ignores it.
+func (o *Of[T]) From(
+	f FactReader,
+) (*T, error) {
+	if f == nil {
+		return nil, nil
+	}
+	b, ok := f.Fact(o.key)
+	if !ok {
+		return nil, nil
+	}
+	var out T
+	if err := json.Unmarshal(b, &out); err != nil {
+		return nil, fmt.Errorf("read the fact of %s: %w", o.key.name, err)
+	}
+
+	return &out, nil
+}
+
+// extension marks Of as the one type that is an Extension.
+func (o *Of[T]) extension() {}
+
+// Extension is an extension that New made, which gohai.WithExtension takes.
+// Only Of is one.
 type Extension interface {
-	Collector
-	Key() Key
+	Name() string
 	FactType() reflect.Type
+	NewWith(src source.Sources) Collector
+	extension()
+}
+
+// extensionCollector is the Collector of an extension on the host of src.
+type extensionCollector[T any] struct {
+	of  *Of[T]
+	src source.Sources
+}
+
+// Name is the name of the extension.
+func (c *extensionCollector[T]) Name() string {
+	return c.of.key.name
+}
+
+// Category is the category of the extension.
+func (c *extensionCollector[T]) Category() Category {
+	return c.of.category
+}
+
+// DefaultEnabled is false for an extension that OptIn made opt-in.
+func (c *extensionCollector[T]) DefaultEnabled() bool {
+	return !c.of.optIn
+}
+
+// Dependencies are the collectors of DependsOn.
+func (c *extensionCollector[T]) Dependencies() []string {
+	return slices.Clone(c.of.deps)
+}
+
+// Collect runs the collect function of the extension on its host.
+func (c *extensionCollector[T]) Collect(
+	ctx context.Context,
+	prior PriorResults,
+) (any, error) {
+	if c.of.collect == nil {
+		return nil, errNoCollect
+	}
+
+	return Result(c.of.collect(ctx, c.src, prior))
 }

@@ -12,3 +12,5 @@ examples/*/*
 !examples/*/*.go
 !examples/*/*.mod
 !examples/*/*.sum
+!examples/*/*/
+!examples/*/*/*.go

@@ -55,20 +55,19 @@ func WithSources(
 	}
 }
 
-// WithExtension registers c, a collector of the program that uses gohai,
-// next to the built-in collectors. c embeds collector.Of, which gives it its
-// name, <vendor>.<name> in lower case such as "acme.raid", and From, which
-// reads its fact back typed. gohai.New refuses another name, a name that is
-// already registered, and a Name method that does not give the name of its
-// Of. gohai gives c the same sources as the built-ins (see wire.Wire),
-// and it runs, is selected and can depend on built-ins as they do. Its fact
-// is in the JSON of Facts under its name, beside the built-ins, and its
-// status is in Facts.Status.
+// WithExtension registers e, an extension that collector.New made, next to
+// the built-in collectors. gohai.New refuses a nil e, a name that is not
+// <vendor>.<name> in lower case, such as "acme.raid", a category that is
+// not one of the collector.Category constants, and a name that is already
+// registered. e reads the host of WithSources, as the built-ins do, and it
+// runs, is selected and can depend on built-ins as they do. Its fact is in
+// the JSON of Facts under its name, beside the built-ins, its status is in
+// Facts.Status, and its From reads the fact back as its type.
 func WithExtension(
-	c collector.Extension,
+	e collector.Extension,
 ) Option {
 	return func(cfg *config) {
-		cfg.extensions = append(cfg.extensions, c)
+		cfg.extensions = append(cfg.extensions, e)
 	}
 }
 

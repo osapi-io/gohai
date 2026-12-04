@@ -22,6 +22,7 @@ package gohai
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"reflect"
 	"slices"
@@ -30,7 +31,6 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/registry"
-	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -39,7 +39,7 @@ type Gohai struct {
 	registry    *registry.Registry
 	selected    []collector.Collector
 	withTimings bool
-	extensions  map[string]collector.Extension
+	extensions  map[string]bool
 }
 
 // New constructs a Gohai instance with the given options.
@@ -140,26 +140,12 @@ func (g *Gohai) Collect(
 		facts.Status = nil
 	}
 	for name, result := range results {
-		if result == nil || facts.set(name, result) {
+		if result == nil {
 			continue
 		}
-		// A collector that gives a type its Facts field doesn't hold would
-		// lose its fact with no word, so the mismatch is its error.
-		mismatch := fmt.Errorf("gave a %T, which its Facts field does not hold", result)
-		if ext, ok := g.extensions[name]; ok {
-			if reflect.TypeOf(result) == reflect.PointerTo(ext.FactType()) {
-				if facts.ext == nil {
-					facts.ext = make(map[string]any)
-				}
-				facts.ext[name] = result
-
-				continue
-			}
-			mismatch = fmt.Errorf(
-				"gave a %T, not the *%s of its collector.Of",
-				result,
-				ext.FactType(),
-			)
+		err := facts.add(name, result, g.extensions[name])
+		if err == nil {
+			continue
 		}
 		if facts.Errors == nil {
 			facts.Errors = make(map[string]string)
@@ -167,8 +153,8 @@ func (g *Gohai) Collect(
 		if facts.errs == nil {
 			facts.errs = make(map[string]error)
 		}
-		facts.Errors[name] = mismatch.Error()
-		facts.errs[name] = mismatch
+		facts.Errors[name] = err.Error()
+		facts.errs[name] = err
 		facts.Status[name] = StatusFailed
 	}
 	if g.withTimings {
@@ -299,37 +285,39 @@ func registerBuiltins(
 	return nil
 }
 
-// registerExtensions gives a copy of each extension the sources of src and
-// registers it, so the caller's value does not change. It returns each extension by its name, or an error for a name that is
-// not <vendor>.<name>, a Name method that does not give the name of its
-// collector.Of, a name already registered, or a source field of the wrong
-// type.
+// registerExtensions registers the collector of each extension, on the
+// host of src. It returns the name of each extension, or an error for a
+// nil extension, a name that is not <vendor>.<name>, a category that is not
+// one of the collector.Category constants, or a name already registered.
 func registerExtensions(
 	reg *registry.Registry,
 	extensions []collector.Extension,
 	src source.Sources,
-) (map[string]collector.Extension, error) {
-	names := make(map[string]collector.Extension, len(extensions))
-	for _, c := range extensions {
-		name := c.Name()
+) (map[string]bool, error) {
+	names := make(map[string]bool, len(extensions))
+	for _, e := range extensions {
+		if e == nil || reflect.ValueOf(e).IsNil() {
+			return nil, errors.New("extension: nil, not the result of collector.New")
+		}
+		name := e.Name()
 		if !collector.IsExtensionName(name) {
 			return nil, fmt.Errorf(
 				"extension %q: want a name of the form <vendor>.<name>, in lower case",
 				name,
 			)
 		}
-		if own := c.Key().Name(); own != name {
+		c := e.NewWith(src)
+		if !slices.Contains(collector.Categories(), c.Category()) {
 			return nil, fmt.Errorf(
-				"extension %q: its collector.Of has the name %q, which From reads: remove its Name method",
+				"extension %q: the category %q is not one of the collector.Category constants",
 				name,
-				own,
+				c.Category(),
 			)
 		}
-		c = wire.Wire(copyOf(c), src)
 		if err := reg.Register(c); err != nil {
 			return nil, fmt.Errorf("register extension %q: %w", name, err)
 		}
-		names[name] = c
+		names[name] = true
 	}
 
 	return names, nil

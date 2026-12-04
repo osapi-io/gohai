@@ -79,14 +79,14 @@ func Terms() []Term {
 			When: "For each built-in collector. gohai collector list then shows it, and gohai collector get shows what it reads on each platform.",
 		},
 		{
-			Name: "collector.Of[T]",
-			Does: "Makes a collector of a program that uses gohai an extension. Embed it, with collector.NewOf[T](\"<vendor>.<name>\"). It gives Name, DefaultEnabled, Dependencies and From, which reads the fact back as a *T from the facts of a run or from their JSON.",
-			When: "For a collector that is not built in to gohai, such as one that a program ships with no source. Write Category and Collect, which returns a *T. It has no Facts field and no line in builtinCollectors.",
+			Name: "collector.New(name, category, collect, opts...)",
+			Does: "Makes an extension, a collector of a program that uses gohai, whose fact is a T. collect is a func(ctx, src source.Sources, prior) (*T, error), which reads the host only through src. collector.OptIn and collector.DependsOn change its default and its dependencies. Its From reads the fact back as a *T from the facts of a run or from their JSON.",
+			When: "For a collector that is not built in to gohai, such as one that a program ships with no source. The name is <vendor>.<name> in lower case. It has no Facts field and no line in builtinCollectors.",
 		},
 		{
-			Name: "gohai.WithExtension(c)",
-			Does: "Registers the extension c next to the built-ins, for gohai.New, gohai.NewRegistry, gohai.Collectors and gohai.Schema. Its fact is in the JSON of the facts under its name.",
-			When: "In the program that uses the extension. Check it with spec.Problems on gohai.Collectors, and check its facts with validate.JSONWith and gohai.Schema.",
+			Name: "gohai.WithExtension(e)",
+			Does: "Registers the extension e next to the built-ins, for gohai.New. Its fact is in the JSON of the facts under its name.",
+			When: "In the program that uses the extension. Check its facts with validate.JSON and validate.WithExtensionSchemas, and write its schema with validate.WriteExtensionSchema for gohai validate --extension-schemas.",
 		},
 	}
 }

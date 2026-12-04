@@ -21,6 +21,7 @@
 package collector_test
 
 import (
+	"context"
 	"encoding/json"
 	"reflect"
 	"testing"
@@ -30,6 +31,9 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collector/mocks"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/source"
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 type ExtensionPublicTestSuite struct {
@@ -42,7 +46,8 @@ func TestExtensionPublicTestSuite(t *testing.T) {
 
 // raidInfo is the fact of the test extension.
 type raidInfo struct {
-	Disks int `json:"disks"`
+	Disks  int    `json:"disks"`
+	Family string `json:"family,omitempty"`
 }
 
 func (s *ExtensionPublicTestSuite) TestIsExtensionName() {
@@ -85,21 +90,102 @@ func (s *ExtensionPublicTestSuite) TestIsExtensionName() {
 	}
 }
 
-func (s *ExtensionPublicTestSuite) TestOf() {
+func (s *ExtensionPublicTestSuite) TestNew() {
+	two := func(
+		context.Context,
+		source.Sources,
+		collector.PriorResults,
+	) (*raidInfo, error) {
+		return &raidInfo{Disks: 2}, nil
+	}
 	tests := []struct {
 		name         string
-		of           collector.Of[raidInfo]
-		validateFunc func(collector.Of[raidInfo])
+		of           *collector.Of[raidInfo]
+		validateFunc func(*collector.Of[raidInfo])
 	}{
 		{
-			name: "an Of runs by default, with no dependencies, under its name",
-			of:   collector.NewOf[raidInfo]("acme.raid"),
-			validateFunc: func(o collector.Of[raidInfo]) {
+			name: "an extension runs by default, with no dependencies, under its name",
+			of:   collector.New("acme.raid", collector.CategoryHardware, two),
+			validateFunc: func(o *collector.Of[raidInfo]) {
 				s.Equal("acme.raid", o.Name())
-				s.Equal("acme.raid", o.Key().Name())
-				s.True(o.DefaultEnabled())
-				s.Nil(o.Dependencies())
 				s.Equal(reflect.TypeFor[raidInfo](), o.FactType())
+				c := o.NewWith(source.Sources{Family: family.Debian})
+				s.Equal("acme.raid", c.Name())
+				s.Equal(collector.CategoryHardware, c.Category())
+				s.True(c.DefaultEnabled())
+				s.Empty(c.Dependencies())
+				out, err := c.Collect(context.Background(), collector.PriorResults{})
+				s.NoError(err)
+				s.Equal(&raidInfo{Disks: 2}, out)
+			},
+		},
+		{
+			name: "OptIn and DependsOn change the default and the dependencies",
+			of: collector.New(
+				"acme.raid",
+				collector.CategoryHardware,
+				two,
+				collector.OptIn(),
+				collector.DependsOn("dmi"),
+			),
+			validateFunc: func(o *collector.Of[raidInfo]) {
+				c := o.NewWith(source.Sources{Family: family.Debian})
+				s.False(c.DefaultEnabled())
+				s.Equal([]string{"dmi"}, c.Dependencies())
+				c.Dependencies()[0] = "changed"
+				s.Equal([]string{"dmi"}, c.Dependencies())
+			},
+		},
+		{
+			name: "the collect function reads the sources of NewWith, with the family",
+			of: collector.New(
+				"acme.raid",
+				collector.CategoryHardware,
+				func(
+					_ context.Context,
+					src source.Sources,
+					_ collector.PriorResults,
+				) (*raidInfo, error) {
+					b, err := src.FS.ReadFile("/etc/raid")
+					if err != nil {
+						return nil, err
+					}
+
+					return &raidInfo{Disks: len(b), Family: src.Family}, nil
+				},
+			),
+			validateFunc: func(o *collector.Of[raidInfo]) {
+				fs := sourcetest.FS(s.T(), map[string]string{"/etc/raid": "abc"})
+				c := o.NewWith(source.Sources{FS: fs, Family: family.RHEL})
+				out, err := c.Collect(context.Background(), collector.PriorResults{})
+				s.NoError(err)
+				s.Equal(&raidInfo{Disks: 3, Family: family.RHEL}, out)
+			},
+		},
+		{
+			name: "no fact is a nil result, not a nil *T",
+			of: collector.New(
+				"acme.raid",
+				collector.CategoryHardware,
+				func(context.Context, source.Sources, collector.PriorResults) (*raidInfo, error) {
+					return nil, nil
+				},
+			),
+			validateFunc: func(o *collector.Of[raidInfo]) {
+				out, err := o.NewWith(source.Sources{Family: family.Debian}).
+					Collect(context.Background(), collector.PriorResults{})
+				s.NoError(err)
+				s.Nil(out)
+			},
+		},
+		{
+			name: "no collect function is an error of the run",
+			of:   collector.New[raidInfo]("acme.raid", collector.CategoryHardware, nil),
+			validateFunc: func(o *collector.Of[raidInfo]) {
+				out, err := o.NewWith(source.Sources{Family: family.Debian}).
+					Collect(context.Background(), collector.PriorResults{})
+				s.EqualError(err, "no collect function")
+				s.Nil(out)
 			},
 		},
 	}
@@ -112,29 +198,18 @@ func (s *ExtensionPublicTestSuite) TestOf() {
 }
 
 func (s *ExtensionPublicTestSuite) TestFrom() {
-	of := collector.NewOf[raidInfo]("acme.raid")
+	of := collector.New[raidInfo]("acme.raid", collector.CategoryHardware, nil)
+	key := func(k collector.Key) bool { return k.Name() == "acme.raid" }
 	tests := []struct {
 		name         string
 		reader       func(*gomock.Controller) collector.FactReader
-		validateFunc func(*raidInfo, bool)
+		validateFunc func(*raidInfo, error)
 	}{
 		{
 			name:   "no facts have no fact",
 			reader: func(*gomock.Controller) collector.FactReader { return nil },
-			validateFunc: func(info *raidInfo, ok bool) {
-				s.False(ok)
-				s.Nil(info)
-			},
-		},
-		{
-			name: "a nil pointer to facts has no fact",
-			reader: func(*gomock.Controller) collector.FactReader {
-				var m *mocks.MockFactReader
-
-				return m
-			},
-			validateFunc: func(info *raidInfo, ok bool) {
-				s.False(ok)
+			validateFunc: func(info *raidInfo, err error) {
+				s.NoError(err)
 				s.Nil(info)
 			},
 		},
@@ -142,64 +217,38 @@ func (s *ExtensionPublicTestSuite) TestFrom() {
 			name: "facts with no entry of the extension have no fact",
 			reader: func(ctrl *gomock.Controller) collector.FactReader {
 				m := mocks.NewMockFactReader(ctrl)
-				m.EXPECT().Fact(of.Key()).Return(nil, false)
+				m.EXPECT().Fact(gomock.Cond(key)).Return(nil, false)
 
 				return m
 			},
-			validateFunc: func(info *raidInfo, ok bool) {
-				s.False(ok)
+			validateFunc: func(info *raidInfo, err error) {
+				s.NoError(err)
 				s.Nil(info)
 			},
 		},
 		{
-			name: "the fact of a run reads back as the same value",
+			name: "a fact reads back typed",
 			reader: func(ctrl *gomock.Controller) collector.FactReader {
 				m := mocks.NewMockFactReader(ctrl)
-				m.EXPECT().Fact(of.Key()).Return(&raidInfo{Disks: 2}, true)
+				m.EXPECT().Fact(gomock.Cond(key)).Return(json.RawMessage(`{"disks":3}`), true)
 
 				return m
 			},
-			validateFunc: func(info *raidInfo, ok bool) {
-				s.True(ok)
-				s.Equal(&raidInfo{Disks: 2}, info)
-			},
-		},
-		{
-			name: "a fact from JSON reads back typed",
-			reader: func(ctrl *gomock.Controller) collector.FactReader {
-				m := mocks.NewMockFactReader(ctrl)
-				m.EXPECT().Fact(of.Key()).Return(json.RawMessage(`{"disks":3}`), true)
-
-				return m
-			},
-			validateFunc: func(info *raidInfo, ok bool) {
-				s.True(ok)
+			validateFunc: func(info *raidInfo, err error) {
+				s.NoError(err)
 				s.Equal(&raidInfo{Disks: 3}, info)
 			},
 		},
 		{
-			name: "a fact from JSON that is not the type of the extension has no fact",
+			name: "a fact that is not the type of the extension is an error",
 			reader: func(ctrl *gomock.Controller) collector.FactReader {
 				m := mocks.NewMockFactReader(ctrl)
-				m.EXPECT().Fact(of.Key()).Return(json.RawMessage(`"three disks"`), true)
+				m.EXPECT().Fact(gomock.Cond(key)).Return(json.RawMessage(`"three disks"`), true)
 
 				return m
 			},
-			validateFunc: func(info *raidInfo, ok bool) {
-				s.False(ok)
-				s.Nil(info)
-			},
-		},
-		{
-			name: "a fact of another type has no fact",
-			reader: func(ctrl *gomock.Controller) collector.FactReader {
-				m := mocks.NewMockFactReader(ctrl)
-				m.EXPECT().Fact(of.Key()).Return(3, true)
-
-				return m
-			},
-			validateFunc: func(info *raidInfo, ok bool) {
-				s.False(ok)
+			validateFunc: func(info *raidInfo, err error) {
+				s.ErrorContains(err, "read the fact of acme.raid: json: cannot unmarshal")
 				s.Nil(info)
 			},
 		},

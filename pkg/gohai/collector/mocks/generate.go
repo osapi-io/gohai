@@ -24,4 +24,4 @@
 package mocks
 
 //go:generate go tool go.uber.org/mock/mockgen -source=../collector.go -destination=collector.gen.go -package=mocks
-//go:generate go tool go.uber.org/mock/mockgen -source=../extension.go -destination=extension.gen.go -package=mocks
+//go:generate go tool go.uber.org/mock/mockgen -source=../extension.go -destination=extension.gen.go -package=mocks -exclude_interfaces=Extension

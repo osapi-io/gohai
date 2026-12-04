@@ -33,6 +33,7 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/validate"
 )
 
@@ -42,24 +43,17 @@ type raidInfo struct {
 	Name  string `json:"name"`
 }
 
-// raid is a test extension whose fact is a raidInfo.
-type raid struct {
-	collector.Of[raidInfo]
-}
-
-func (raid) Category() collector.Category { return collector.CategoryMisc }
-
-func (raid) Collect(
-	context.Context,
-	collector.PriorResults,
-) (any, error) {
-	return &raidInfo{Level: 5, Name: "md0"}, nil
-}
-
+// newRaid is a test extension called name whose fact is a raidInfo.
 func newRaid(
 	name string,
-) raid {
-	return raid{Of: collector.NewOf[raidInfo](name)}
+) *collector.Of[raidInfo] {
+	return collector.New(
+		name,
+		collector.CategoryMisc,
+		func(context.Context, source.Sources, collector.PriorResults) (*raidInfo, error) {
+			return &raidInfo{Level: 5, Name: "md0"}, nil
+		},
+	)
 }
 
 type ExtensionPublicTestSuite struct {

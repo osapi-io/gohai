@@ -191,23 +191,52 @@ type Facts struct {
 	// returns. It is not in the JSON, because the text is in Errors.
 	errs map[string]error
 
-	// ext is the fact of each extension (see WithExtension) that gave one,
-	// by its name. A fact from Collect is the extension's *T. A fact read
-	// back from JSON is its json.RawMessage, which collector.Of.From
-	// decodes. MarshalJSON writes each one beside the built-ins, under its
-	// name.
-	ext map[string]any
+	// ext is the JSON of the fact of each extension (see WithExtension)
+	// that gave one, by its name, which collector.Of.From decodes.
+	// MarshalJSON writes each one beside the built-ins, under its name.
+	ext map[string]json.RawMessage
 }
 
-// Fact is the fact of the extension k, and true, or false when these facts
-// have none. Read it typed with the From of the extension's collector.Of:
-// Fact is what From reads.
+// Fact is the JSON of the fact of the extension k, and true, or false when
+// these facts have none. Read it typed with the From of the extension:
+// Fact is what From reads. Nil Facts have no fact.
 func (f *Facts) Fact(
 	k collector.Key,
-) (any, bool) {
+) (json.RawMessage, bool) {
+	if f == nil {
+		return nil, false
+	}
 	v, ok := f.ext[k.Name()]
 
 	return v, ok
+}
+
+// add puts the result of the collector called name in f: in its field for
+// a built-in, or as JSON for an extension. The error is of a built-in
+// result of a type that its field does not hold, or of an extension fact
+// that does not encode.
+func (f *Facts) add(
+	name string,
+	result any,
+	extension bool,
+) error {
+	if !extension {
+		if !f.set(name, result) {
+			return fmt.Errorf("gave a %T, which its Facts field does not hold", result)
+		}
+
+		return nil
+	}
+	b, err := json.Marshal(result)
+	if err != nil {
+		return fmt.Errorf("encode the fact: %w", err)
+	}
+	if f.ext == nil {
+		f.ext = make(map[string]json.RawMessage)
+	}
+	f.ext[name] = b
+
+	return nil
 }
 
 // factsJSON is Facts with no methods, so MarshalJSON and UnmarshalJSON can
@@ -225,10 +254,7 @@ func (f *Facts) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer
 	buf.Write(b[:len(b)-1])
 	for _, name := range names {
-		v, err := json.Marshal(f.ext[name])
-		if err != nil {
-			return nil, fmt.Errorf("encode extension %q: %w", name, err)
-		}
+		v := f.ext[name]
 		// Facts always has collect_time, so a field comes before this one.
 		// A name has only lower case letters, digits, '.', '_' and '-', so
 		// Quote is its JSON string.
@@ -244,6 +270,8 @@ func (f *Facts) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON decodes the facts that MarshalJSON encoded. A key that is
 // the name of an extension keeps its value, so collector.Of.From reads it.
+// The facts of extensions that f held before are removed, so f has only
+// those of b.
 func (f *Facts) UnmarshalJSON(
 	b []byte,
 ) error {
@@ -251,6 +279,7 @@ func (f *Facts) UnmarshalJSON(
 	if err := json.Unmarshal(b, &keys); err != nil {
 		return err
 	}
+	f.ext = nil
 	if err := json.Unmarshal(b, (*factsJSON)(f)); err != nil {
 		return err
 	}
@@ -259,7 +288,7 @@ func (f *Facts) UnmarshalJSON(
 			continue
 		}
 		if f.ext == nil {
-			f.ext = make(map[string]any)
+			f.ext = make(map[string]json.RawMessage)
 		}
 		f.ext[k] = v
 	}

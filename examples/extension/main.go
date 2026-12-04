@@ -49,7 +49,11 @@ func main() {
 	}
 
 	// The fact, typed, with no name and no type assertion.
-	if info, ok := m.From(facts); ok {
+	info, err := m.From(facts)
+	if err != nil {
+		log.Fatalf("reading the fact: %v", err)
+	}
+	if info != nil {
 		fmt.Printf("motd: %q on %s\n", info.FirstLine, info.Platform)
 	} else {
 		fmt.Printf("motd: none (%s)\n", facts.Status["example.motd"])

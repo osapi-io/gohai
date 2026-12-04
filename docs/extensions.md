@@ -8,69 +8,63 @@ that.
 
 [`examples/extension`](../examples/extension/main.go) is a complete program. Its
 `motd` package is the extension, with a test on a fake host. Its `main.go` runs
-the extension, reads the fact, and checks the extension and the facts.
+the extension, reads the fact, and checks the facts against the schema of the
+extension.
 
-## Write the collector
+## Write the extension
 
-An extension is a struct that embeds `collector.Of[T]`. `T` is the type of its
-fact. `collector.NewOf[T](name)` gives the name. The struct then needs only two
-methods:
-
-| Method     | Returns                                                         |
-| ---------- | --------------------------------------------------------------- |
-| `Category` | One of the `collector.Category` constants                       |
-| `Collect`  | A `*T`, `nil` when the host does not have the fact, or an error |
+`collector.New` makes an extension. Give it the name, the category and the
+function that reads the fact. `T`, the type of the fact, comes from the
+function:
 
 ```go
 type Info struct {
 	Disks int `json:"disks"`
 }
 
-type Collector struct {
-	collector.Of[Info]
-	FS avfs.VFS
+func New() *collector.Of[Info] {
+	return collector.New("acme.raid", collector.CategoryHardware, collect)
 }
 
-func New() *Collector {
-	return &Collector{Of: collector.NewOf[Info]("acme.raid")}
+func collect(
+	ctx context.Context,
+	src source.Sources,
+	prior collector.PriorResults,
+) (*Info, error) {
+	b, err := src.FS.ReadFile("/proc/mdstat")
+	if collector.Absent(err) {
+		return nil, nil
+	}
+	// ...
 }
 ```
 
-`Of` gives `Name`, `DefaultEnabled` (`true`) and `Dependencies` (none). Write
-your own `DefaultEnabled` or `Dependencies` to change them. Do not write `Name`:
-`gohai.New` refuses a `Name` that is not the name of `Of`.
+The function returns a `*T`, `nil` when the host does not have the fact, or an
+error. The compiler refuses a function that returns another type.
 
 The name is `<vendor>.<name>` in lower case, such as `acme.raid`. The name has
 one dot. The part before the dot names your organization. Thus no extension name
 can match a built-in name, now or later. `collector.IsExtensionName` checks the
-form.
+form. The category is one of the `collector.Category` constants.
 
-When `Collect` gives a value that is not a `*T`, gohai records the status
-`failed` and the error `gave a <type>, not the *<T> of its collector.Of`.
+An extension runs with the default set and depends on no collector. Two options
+change that:
+
+| Option                       | What it does                                                         |
+| ---------------------------- | -------------------------------------------------------------------- |
+| `collector.OptIn()`          | Runs the extension only when a caller names it, not with the default |
+| `collector.DependsOn("dmi")` | Runs the named collectors first. `collector.GetDep` reads their fact |
 
 ## Read the host through the sources
 
-gohai sets the source fields of an extension, the same as for a built-in. Give
-the type a field with one of these names and types, and gohai fills it:
+The function gets the host as `src`, a `source.Sources`. Read each file through
+`src.FS`, run each command through `src.Exec`, and read the clock through
+`src.Now`. `src` also has the family of the host, a resolver and an HTTP
+transport. The sources are those of `gohai.WithSources`, or of the real host
+without it. A zero field of `gohai.WithSources` is the real host's.
 
-| Field      | Type                |
-| ---------- | ------------------- |
-| `FS`       | `avfs.VFS`          |
-| `Exec`     | `source.Runner`     |
-| `Now`      | `func() time.Time`  |
-| `Resolver` | `source.Resolver`   |
-| `HTTP`     | `http.RoundTripper` |
-| `Family`   | `string`            |
-
-gohai sets the fields on a copy of the extension. Thus the value that you give
-to `gohai.WithExtension` does not change. The sources are those of
-`gohai.WithSources`, or of the real host without it.
-
-Commands that run through `Exec` get the same timeout, the same `LC_ALL=C` and
-the same limit on output as the built-ins.
-
-An extension can read the fact of a built-in that it names in `Dependencies`.
-Use `collector.GetDep` on the `PriorResults` that `Collect` receives.
+Commands that run through `src.Exec` get the same timeout, the same `LC_ALL=C`
+and the same limit on output as the built-ins.
 
 ## Test it on a fake host
 
@@ -79,7 +73,8 @@ extension too. `sourcetest.FS` gives a file system with the files that you give.
 `sourcetest.Host` gives the sources of a real host from the files that
 `scripts/fixtures/capture.sh` wrote. Give the fake host to `gohai.WithSources`,
 and run the extension through `gohai.New`, as a caller does. `motd_test.go` in
-the example does this.
+the example does this. To test the function alone, give the fake host to
+`NewWith`, and call `Collect` on the result.
 
 ## Register it and read the fact
 
@@ -87,18 +82,21 @@ the example does this.
 raid := acmeraid.New()
 g, err := gohai.New(gohai.WithDefaults(), gohai.WithExtension(raid))
 facts, err := g.Collect(ctx)
-info, ok := raid.From(facts)
+info, err := raid.From(facts)
 ```
 
-`From` gives the fact as a `*Info`. It gives `false` when the run has no fact.
-`From` reads by the key of `Of`. Thus the extension that you registered and a
-new one from `acmeraid.New()` give the same fact. No caller reads the fact by a
+`From` gives the fact as a `*Info`. It gives `nil` and no error when the run has
+no fact, and an error when the fact does not decode as an `Info`. `From` reads
+by the key of the extension. Thus the extension that you registered and a new
+one from `acmeraid.New()` give the same fact. No caller reads the fact by a
 string.
 
-`gohai.New` returns an error for a name that is not `<vendor>.<name>`, and for a
-name that is already registered. To select an extension, give its name, as for a
-built-in: `gohai.WithEnabled(raid.Name())`. Its status is in `Facts.Status`, and
-an error is in `Facts.Errors`.
+`gohai.New` returns an error for a nil extension, for a name that is not
+`<vendor>.<name>`, for a category that is not a `collector.Category` constant,
+and for a name that is already registered. To select an extension, give its
+name, as for a built-in: `gohai.WithEnabled(raid.Name())`. Its status is in
+`Facts.Status`, and an error is in `Facts.Errors`. A fact that does not encode
+as JSON is an error of the extension, with the status `failed`.
 
 ## The fact in JSON
 
@@ -113,29 +111,16 @@ built-ins:
 }
 ```
 
-`From` also reads facts that come back from JSON. It decodes the value into `T`.
-It gives `false` when the value is not a `T`.
-
-## Check the extension and its facts
-
-The gohai CLI checks the built-ins. A program checks its extensions with the
-same functions, with the same option:
-
-| Function                                       | What it does with the extension                                                    |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `gohai.Collectors(gohai.WithExtension(raid))`  | Gives its spec after the built-ins: its fields, and what it reads on each platform |
-| `spec.Problems(specs)`                         | Checks it with the rules of the built-ins, which `gohai collector validate` prints |
-| `gohai.Schema(gohai.WithExtension(raid))`      | Gives the JSON Schema of `Facts`, with the schema of `T` under its name            |
-| `validate.JSONWith(schema, b)`                 | Checks the facts against that schema, as `gohai validate` does                     |
-| `gohai.NewRegistry(gohai.WithExtension(raid))` | Lists it with the built-ins, with its category                                     |
-
-`spec.Problems` checks the name, the category and the dependencies of an
-extension. It also checks that `T` is a struct with fields.
+`From` also reads facts that come back from JSON. It decodes the value into `T`,
+as `encoding/json` does: a field that `T` does not have is ignored. When you
+decode a second document into the same `Facts`, it has only the extension facts
+of the second document.
 
 The schema that the `validate` package embeds, and that `gohai validate` uses,
 has no extensions. It accepts each value under a key of the form
 `<vendor>.<name>`. Thus the facts of a program with extensions pass
-`gohai validate` with no extra step.
+`gohai validate` with no extra step. To check the fact of an extension, give its
+schema, as the next section tells.
 
 ## Give the schema of an extension as data
 
@@ -143,12 +128,12 @@ The gohai CLI does not import the code of an extension. Thus it can check the
 fact of an extension only from a schema file. The program writes the file, and
 the CLI reads it:
 
-| Function                                       | What it does                                                                    |
-| ---------------------------------------------- | ------------------------------------------------------------------------------- |
-| `validate.ExtensionSchema(raid)`               | Gives the JSON Schema of `T`, the same schema that `gohai.Schema` puts under it |
-| `validate.WriteExtensionSchema(fs, dir, raid)` | Writes that schema to `<dir>/acme.raid.schema.json`                             |
-| `validate.LoadExtensionSchemas(fs, paths...)`  | Reads schema files, or each `*.schema.json` file of a directory                 |
-| `validate.WithExtensionSchemas(schemas)`       | Makes `validate.JSON` and `validate.JSONWith` check each extension fact         |
+| Function                                       | What it does                                                            |
+| ---------------------------------------------- | ----------------------------------------------------------------------- |
+| `validate.ExtensionSchema(raid)`               | Gives the JSON Schema of `T`                                            |
+| `validate.WriteExtensionSchema(fs, dir, raid)` | Writes that schema to `<dir>/acme.raid.schema.json`                     |
+| `validate.LoadExtensionSchemas(fs, paths...)`  | Reads schema files, or each `*.schema.json` file of a directory         |
+| `validate.WithExtensionSchemas(schemas)`       | Makes `validate.JSON` and `validate.JSONWith` check each extension fact |
 
 The name of the file is the name of the extension, then `.schema.json`. Generate
 the file with `go generate`, so that it changes when `T` changes.

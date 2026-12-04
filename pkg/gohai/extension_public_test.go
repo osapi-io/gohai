@@ -25,14 +25,13 @@ import (
 	"encoding/json"
 	"errors"
 	"math"
-	"net/http"
 	"testing"
 
-	"github.com/avfs/avfs"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
@@ -43,122 +42,24 @@ type raidInfo struct {
 	Ratio float64 `json:"ratio,omitempty"`
 }
 
-// raidExtension is an extension as a program writes one: it embeds
-// collector.Of and writes Category and Collect. It is the code under test,
-// not a double: gohai runs a copy of it, which a generated mock does not
-// answer for.
-type raidExtension struct {
-	collector.Of[raidInfo]
-	FS      avfs.VFS
-	deps    []string
-	collect func(avfs.VFS) (any, error)
-}
-
-// newRaid is an extension named name whose Collect is collect, and which
-// depends on deps.
+// newRaid is an extension called name whose fact is what read gives, as a
+// program makes one with collector.New.
 func newRaid(
 	name string,
-	collect func(avfs.VFS) (any, error),
-	deps ...string,
-) *raidExtension {
-	return &raidExtension{Of: collector.NewOf[raidInfo](name), deps: deps, collect: collect}
+	read collector.CollectFunc[raidInfo],
+	opts ...collector.Option,
+) *collector.Of[raidInfo] {
+	return collector.New(name, collector.CategoryMisc, read, opts...)
 }
 
-// Category is misc.
-func (r *raidExtension) Category() collector.Category {
-	return collector.CategoryMisc
-}
-
-// Dependencies is deps.
-func (r *raidExtension) Dependencies() []string {
-	return r.deps
-}
-
-// Collect is collect, on the FS that gohai gave it.
-func (r *raidExtension) Collect(
-	context.Context,
-	collector.PriorResults,
-) (any, error) {
-	return r.collect(r.FS)
-}
-
-// giving is a collect that gives out and err.
+// giving is a collect function that gives out and err.
 func giving(
-	out any,
+	out *raidInfo,
 	err error,
-) func(avfs.VFS) (any, error) {
-	return func(avfs.VFS) (any, error) {
+) collector.CollectFunc[raidInfo] {
+	return func(context.Context, source.Sources, collector.PriorResults) (*raidInfo, error) {
 		return out, err
 	}
-}
-
-// renamedExtension writes its own Name, which is not the name of its Of.
-type renamedExtension struct {
-	*raidExtension
-}
-
-// Name is not the name of its Of.
-func (r renamedExtension) Name() string {
-	return "acme.other"
-}
-
-// badSourceExtension has an FS field of a type that Wire cannot set.
-type badSourceExtension struct {
-	collector.Of[raidInfo]
-	FS string
-}
-
-// Category is misc.
-func (b *badSourceExtension) Category() collector.Category {
-	return collector.CategoryMisc
-}
-
-// Collect gives no fact.
-func (b *badSourceExtension) Collect(
-	context.Context,
-	collector.PriorResults,
-) (any, error) {
-	return nil, nil
-}
-
-// countExtension is an extension whose fact is not a struct, and which is
-// not a pointer.
-type countExtension struct {
-	collector.Of[int]
-}
-
-// Category is misc.
-func (c countExtension) Category() collector.Category {
-	return collector.CategoryMisc
-}
-
-// Collect gives the count 7.
-func (c countExtension) Collect(
-	context.Context,
-	collector.PriorResults,
-) (any, error) {
-	n := 7
-
-	return &n, nil
-}
-
-// cloudExtension reads over HTTP.
-type cloudExtension struct {
-	collector.Of[raidInfo]
-	HTTP http.RoundTripper
-}
-
-// Category is cloud.
-func (c *cloudExtension) Category() collector.Category {
-	return collector.CategoryCloud
-}
-
-// Collect gives no fact.
-func (c *cloudExtension) Collect(
-	context.Context,
-	collector.PriorResults,
-) (any, error) {
-	return nil, nil
 }
 
 type ExtensionPublicTestSuite struct {
@@ -193,8 +94,8 @@ func (s *ExtensionPublicTestSuite) TestWithExtension() {
 			opts: []gohai.Option{gohai.WithExtension(raid), gohai.WithEnabled("acme.raid")},
 			validateFunc: func(f *gohai.Facts, err error) {
 				s.Require().NoError(err)
-				info, ok := raid.From(f)
-				s.True(ok)
+				info, err := raid.From(f)
+				s.Require().NoError(err)
 				s.Equal(&raidInfo{Disks: 2}, info)
 				s.Equal(gohai.StatusOK, f.Status["acme.raid"])
 				s.Contains(f.String(), "1 collectors")
@@ -210,8 +111,8 @@ func (s *ExtensionPublicTestSuite) TestWithExtension() {
 				s.Contains(string(b), `"acme.raid":{"disks":2}`)
 				var back gohai.Facts
 				s.Require().NoError(json.Unmarshal(b, &back))
-				info, ok := raid.From(&back)
-				s.True(ok)
+				info, err := raid.From(&back)
+				s.Require().NoError(err)
 				s.Equal(&raidInfo{Disks: 2}, info)
 			},
 		},
@@ -227,6 +128,38 @@ func (s *ExtensionPublicTestSuite) TestWithExtension() {
 			},
 		},
 		{
+			name: "an extension reads the fact of a built-in that it depends on",
+			opts: []gohai.Option{
+				gohai.WithExtension(newRaid(
+					"acme.raid",
+					func(
+						_ context.Context,
+						_ source.Sources,
+						prior collector.PriorResults,
+					) (*raidInfo, error) {
+						_, ok := collector.GetDep[*dmi.Info](prior, "dmi")
+						if !ok {
+							return nil, errors.New("no dmi")
+						}
+
+						return &raidInfo{Disks: 1}, nil
+					},
+					collector.DependsOn("dmi"),
+				)),
+				gohai.WithSources(source.Sources{
+					FS: sourcetest.FS(s.T(), map[string]string{
+						"/sys/class/dmi/id/sys_vendor": "Example Inc.\n",
+					}),
+				}),
+				gohai.WithCollectors("acme.raid"),
+			},
+			validateFunc: func(f *gohai.Facts, err error) {
+				s.Require().NoError(err)
+				s.Equal(gohai.StatusOK, f.Status["acme.raid"])
+				s.NotNil(f.DMI)
+			},
+		},
+		{
 			name: "an extension that gives no fact is absent",
 			opts: []gohai.Option{
 				gohai.WithExtension(newRaid("acme.raid", giving(nil, nil))),
@@ -234,46 +167,37 @@ func (s *ExtensionPublicTestSuite) TestWithExtension() {
 			},
 			validateFunc: func(f *gohai.Facts, err error) {
 				s.Require().NoError(err)
-				_, ok := raid.From(f)
-				s.False(ok)
+				info, err := raid.From(f)
+				s.NoError(err)
+				s.Nil(info)
 				s.Equal(gohai.StatusAbsent, f.Status["acme.raid"])
 			},
 		},
 		{
-			name: "an extension that gives a type that is not its fact fails",
+			name: "a fact that does not encode fails the extension",
 			opts: []gohai.Option{
-				gohai.WithExtension(newRaid("acme.raid", giving(&struct{}{}, nil))),
+				gohai.WithExtension(
+					newRaid("acme.raid", giving(&raidInfo{Ratio: math.NaN()}, nil)),
+				),
 				gohai.WithEnabled("acme.raid"),
 			},
 			validateFunc: func(f *gohai.Facts, err error) {
 				s.Require().NoError(err)
-				_, ok := raid.From(f)
-				s.False(ok)
 				s.Equal(gohai.StatusFailed, f.Status["acme.raid"])
-				s.Equal(
-					"gave a *struct {}, not the *gohai_test.raidInfo of its collector.Of",
-					f.Errors["acme.raid"],
-				)
+				s.Contains(f.Errors["acme.raid"], "encode the fact: json: unsupported value: NaN")
+				_, err = f.JSON()
+				s.NoError(err)
 			},
 		},
 		{
-			name: "an extension that is not a pointer runs",
+			name: "an extension reads the sources of WithSources",
 			opts: []gohai.Option{
-				gohai.WithExtension(countExtension{Of: collector.NewOf[int]("acme.count")}),
-				gohai.WithEnabled("acme.count"),
-			},
-			validateFunc: func(f *gohai.Facts, err error) {
-				s.Require().NoError(err)
-				n, ok := collector.NewOf[int]("acme.count").From(f)
-				s.True(ok)
-				s.Equal(7, *n)
-			},
-		},
-		{
-			name: "an extension reads the sources of WithSources, and the caller's value does not change",
-			opts: []gohai.Option{
-				gohai.WithExtension(newRaid("acme.raid", func(fs avfs.VFS) (any, error) {
-					b, err := fs.ReadFile("/etc/raid")
+				gohai.WithExtension(newRaid("acme.raid", func(
+					_ context.Context,
+					src source.Sources,
+					_ collector.PriorResults,
+				) (*raidInfo, error) {
+					b, err := src.FS.ReadFile("/etc/raid")
 					if err != nil {
 						return nil, err
 					}
@@ -287,9 +211,16 @@ func (s *ExtensionPublicTestSuite) TestWithExtension() {
 			},
 			validateFunc: func(f *gohai.Facts, err error) {
 				s.Require().NoError(err)
-				info, ok := raid.From(f)
-				s.True(ok)
+				info, err := raid.From(f)
+				s.Require().NoError(err)
 				s.Equal(3, info.Disks)
+			},
+		},
+		{
+			name: "a nil extension is an error",
+			opts: []gohai.Option{gohai.WithExtension((*collector.Of[raidInfo])(nil))},
+			validateFunc: func(_ *gohai.Facts, err error) {
+				s.EqualError(err, "extension: nil, not the result of collector.New")
 			},
 		},
 		{
@@ -303,14 +234,16 @@ func (s *ExtensionPublicTestSuite) TestWithExtension() {
 			},
 		},
 		{
-			name: "a Name method that is not the name of its Of is an error",
+			name: "a category that is not a collector.Category constant is an error",
 			opts: []gohai.Option{
-				gohai.WithExtension(renamedExtension{newRaid("acme.raid", giving(nil, nil))}),
+				gohai.WithExtension(
+					collector.New("acme.raid", collector.Category("kitchen"), giving(nil, nil)),
+				),
 			},
 			validateFunc: func(_ *gohai.Facts, err error) {
 				s.EqualError(
 					err,
-					`extension "acme.other": its collector.Of has the name "acme.raid", which From reads: remove its Name method`,
+					`extension "acme.raid": the category "kitchen" is not one of the collector.Category constants`,
 				)
 			},
 		},
@@ -321,17 +254,6 @@ func (s *ExtensionPublicTestSuite) TestWithExtension() {
 				s.ErrorContains(err, `register extension "acme.raid"`)
 			},
 		},
-		{
-			name: "an extension with a source field of the wrong type is an error",
-			opts: []gohai.Option{
-				gohai.WithExtension(
-					&badSourceExtension{Of: collector.NewOf[raidInfo]("acme.bad")},
-				),
-			},
-			validateFunc: func(_ *gohai.Facts, err error) {
-				s.ErrorContains(err, `register extension "acme.bad"`)
-			},
-		},
 	}
 
 	for _, tt := range tests {
@@ -339,71 +261,84 @@ func (s *ExtensionPublicTestSuite) TestWithExtension() {
 			tt.validateFunc(s.collect(tt.opts...))
 		})
 	}
-	s.Nil(raid.FS, "gohai runs a copy, so the caller's value keeps its sources")
 }
 
 func (s *ExtensionPublicTestSuite) TestFactsJSON() {
-	raid := newRaid("acme.raid", giving(nil, nil))
+	raid := newRaid("acme.raid", giving(&raidInfo{Disks: 2}, nil))
 	tests := []struct {
 		name         string
-		run          func() ([]byte, error)
-		validateFunc func([]byte, error)
+		run          func() (*raidInfo, error)
+		validateFunc func(*raidInfo, error)
 	}{
 		{
-			name: "a fact that does not encode is an error",
-			run: func() ([]byte, error) {
-				f, err := s.collect(
-					gohai.WithExtension(
-						newRaid("acme.raid", giving(&raidInfo{Ratio: math.NaN()}, nil)),
-					),
-					gohai.WithEnabled("acme.raid"),
-				)
-				s.Require().NoError(err)
-
-				return f.JSON()
-			},
-			validateFunc: func(_ []byte, err error) {
-				s.ErrorContains(err, `encode extension "acme.raid"`)
-			},
-		},
-		{
 			name: "JSON that is not an object is an error",
-			run: func() ([]byte, error) {
+			run: func() (*raidInfo, error) {
 				var f gohai.Facts
 
 				return nil, json.Unmarshal([]byte(`[1]`), &f)
 			},
-			validateFunc: func(_ []byte, err error) {
+			validateFunc: func(_ *raidInfo, err error) {
 				var typeErr *json.UnmarshalTypeError
 				s.True(errors.As(err, &typeErr))
 			},
 		},
 		{
 			name: "a field of the wrong type is an error",
-			run: func() ([]byte, error) {
+			run: func() (*raidInfo, error) {
 				var f gohai.Facts
 
 				return nil, json.Unmarshal([]byte(`{"collect_time":5}`), &f)
 			},
-			validateFunc: func(_ []byte, err error) {
+			validateFunc: func(_ *raidInfo, err error) {
 				s.ErrorContains(err, "collect_time")
 			},
 		},
 		{
 			name: "a key that is not an extension name is not a fact",
-			run: func() ([]byte, error) {
+			run: func() (*raidInfo, error) {
 				var f gohai.Facts
 				s.Require().NoError(json.Unmarshal(
 					[]byte(`{"collect_time":"2026-04-11T12:00:00Z","raid":{"disks":1}}`),
 					&f,
 				))
-				_, ok := raid.From(&f)
 
-				return json.Marshal(ok)
+				return raid.From(&f)
 			},
-			validateFunc: func(b []byte, err error) {
-				s.Require().NoError(err)
-				s.Equal("false", string(b))
+			validateFunc: func(info *raidInfo, err error) {
+				s.NoError(err)
+				s.Nil(info)
+			},
+		},
+		{
+			name: "a second document in the same Facts has only its own facts",
+			run: func() (*raidInfo, error) {
+				var f gohai.Facts
+				s.Require().NoError(json.Unmarshal(
+					[]byte(`{"collect_time":"2026-04-11T12:00:00Z","acme.raid":{"disks":1}}`),
+					&f,
+				))
+				s.Require().NoError(json.Unmarshal(
+					[]byte(`{"collect_time":"2026-04-11T12:00:00Z"}`),
+					&f,
+				))
+
+				return raid.From(&f)
+			},
+			validateFunc: func(info *raidInfo, err error) {
+				s.NoError(err)
+				s.Nil(info)
+			},
+		},
+		{
+			name: "nil Facts have no fact",
+			run: func() (*raidInfo, error) {
+				var f *gohai.Facts
+
+				return raid.From(f)
+			},
+			validateFunc: func(info *raidInfo, err error) {
+				s.NoError(err)
+				s.Nil(info)
 			},
 		},
 	}

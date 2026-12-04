@@ -251,6 +251,7 @@ Each example is a standalone Go program that you can read and run.
 | [categories](examples/categories/main.go)                 | Select by category, then remove one                          |
 | [typed-facts](examples/typed-facts/main.go)               | Read results as typed fields, by key path, and as a flat map |
 | [timings](examples/timings/main.go)                       | Show the duration and failure of each collector              |
+| [extension](examples/extension/main.go)                   | Add a fact of your own program, and read it typed            |
 
 ## 📚 Documentation
 

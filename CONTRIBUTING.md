@@ -13,8 +13,8 @@ Thank you for your contribution to gohai.
   repository becomes incorrect when the code changes. No check finds the
   difference.
 - **Keep the descriptions in sync.** `catalog.Specs()` in `internal/catalog`
-  describes each collector, and `gohai collector list|get|spec get|validate` prints it. osapi
-  mounts the same command as `osapi agent collector`
+  describes each collector, and `gohai collector list|get|spec get|validate`
+  prints it. osapi mounts the same command as `osapi agent collector`
   (`cmd.NewCollectorCommand(path)`). Thus a change to a collector, to its
   description or to these commands changes what osapi prints too. Change the
   data, never a copy. Then tag a release, so osapi can take it. The rule is in
@@ -107,13 +107,14 @@ of the CLI.
     built-in collector list and the setter of each `Facts` field.
   - `options.go`. The functional options (`WithEnabled`, `WithDisabled`,
     `WithCollectors`, `WithSources`, `WithExtension`).
-  - `extension.go`. The copy of an extension that gohai gives its sources.
 - **`pkg/gohai/collector/`.** The public contract of a collector.
-  - `collector.go`. The `Collector` interface, `Category`, `Status`, `Result`
-    and `GetDep`.
-  - `extension.go`. `Of[T]`, `NewOf`, `Key` and the `Extension` interface: the
-    parts that make a collector of a program an extension, and `From`, which
-    reads its fact typed.
+  - `collector.go`. The `Collector` interface, `Category`, `Status`, `Result`,
+    `GetDep`, and the errors `ErrUnsupported`, `ErrDependencyFailed` and
+    `PanicError`.
+  - `extension.go`. `New`, which makes an extension `Of[T]` from its name, its
+    category and its read, the options `OptIn` and `DependsOn`, `Key`, and the
+    `Extension` interface that only `Of` has. `From` reads the fact of an
+    extension typed.
   - `sources.go`. `IsDarwin(src)` and `Family(src)` select a variant. `Wire`
     sets the `FS`, `Exec`, `Now`, `Resolver`, `HTTP` and `Family` fields of a
     variant from the sources. `CheckSources` reports a field with one of those
@@ -142,8 +143,8 @@ of the CLI.
     struct. The `base` struct holds the shared `Name()`/`DefaultEnabled()`/
     `Dependencies()`. The file also has `NewWith(src)`, which selects the
     variant from the family of `src` and gives the variant the sources of `src`
-    through `wire.Wire`. `New()` is `NewWith(source.Sources{})`. The file
-    also has the helpers that all OS variants share, such as shared parsing and
+    through `wire.Wire`. `New()` is `NewWith(source.Sources{})`. The file also
+    has the helpers that all OS variants share, such as shared parsing and
     shared constants.
   - `linux.go`. `type Linux struct { base; FS avfs.VFS; Exec source.Runner }`,
     with `NewLinux()` and the `(l *Linux) Collect(ctx)` method. A collector that
@@ -168,8 +169,8 @@ of the CLI.
   - `registry/`. The engine. It registers collectors, resolves the dependencies,
     runs the collectors at the same time and records the status of each.
   - `gen/`. The generator of `builtins.gen.go` and of
-    `internal/catalog/builtins.gen.go`. `just generate` runs its
-    `//go:generate` directive.
+    `internal/catalog/builtins.gen.go`. `just generate` runs its `//go:generate`
+    directive.
   - `schemagen/`. The generator of `validate/gohai.schema.json`, from
     `gohai.Facts`.
   - `factschema/`. The JSON Schema of the fact of an extension, which
@@ -633,10 +634,11 @@ patterns exactly.
 The collector contract is public in `pkg/gohai/collector`. A program uses a
 built-in collector with `pkg.NewWith(src).Collect(ctx, nil)`, or `pkg.New()` for
 the real host. A program that needs a fact that only it uses writes an
-extension: a collector that embeds `collector.Of[T]`, which it registers with
-`gohai.WithExtension`. [docs/extensions.md](docs/extensions.md) has the steps,
-and the `write-an-extension` skill teaches them to an agent. A fact that each
-host has goes into gohai as a built-in.
+extension: `collector.New` makes it from its name, its category and its read,
+and the program registers it with `gohai.WithExtension`.
+[docs/extensions.md](docs/extensions.md) has the steps, and the
+`write-an-extension` skill teaches them to an agent. A fact that each host has
+goes into gohai as a built-in.
 
 ### Done-definition (every collector, every time)
 
