@@ -148,11 +148,6 @@ type Filesystem struct {
 	PartLabel string `json:"part_label,omitempty"`
 }
 
-// Collector is the public interface every filesystem variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 type base struct{}
 
 func (base) Name() string                 { return "filesystem" }
@@ -161,7 +156,7 @@ func (base) DefaultEnabled() bool         { return true }
 func (base) Dependencies() []string       { return nil }
 
 // New returns the filesystem variant for the host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -169,12 +164,12 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return wire.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return wire.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // usage fills m's sizes from a df line's sizes in kB: total, used and

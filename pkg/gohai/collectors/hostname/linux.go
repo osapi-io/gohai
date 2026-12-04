@@ -31,14 +31,14 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux collects hostname facts on Linux. Mirrors Ohai's linux branch:
+// linux collects hostname facts on Linux. Mirrors Ohai's linux branch:
 // `hostname -s` for the short name, bare `hostname` for machine_name,
 // plus DNS canonicalization for FQDN. When there is no exec runner, or
 // hostname is not on the PATH, or it gives no output, the collector reads
 // the kernel's hostname in /proc, so minimal containers without
 // util-linux-hostname still produce output. A hostname command that
 // fails for another reason is an error.
-type Linux struct {
+type linux struct {
 	base
 
 	Exec     source.Runner
@@ -46,13 +46,13 @@ type Linux struct {
 	Resolver source.Resolver
 }
 
-// NewLinux returns a Linux variant wired to the production Executor.
-func NewLinux() *Linux {
-	return &Linux{Exec: source.Commands(), FS: osfs.NewWithNoIdm(), Resolver: net.DefaultResolver}
+// newLinux returns a Linux variant wired to the production Executor.
+func newLinux() *linux {
+	return &linux{Exec: source.Commands(), FS: osfs.NewWithNoIdm(), Resolver: net.DefaultResolver}
 }
 
 // Collect returns hostname facts.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

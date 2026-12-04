@@ -34,22 +34,22 @@ import (
 // sealed, local)". The device and the mountpoint can hold spaces.
 var mountLineRE = pattern.New(`^(.*) on (.*) \(([^,)]+)(?:, ([^)]*))?\)$`)
 
-// Darwin collects mounted filesystems on macOS: the mount table from
+// darwin collects mounted filesystems on macOS: the mount table from
 // mount, and the sizes and inodes from df -ki.
-type Darwin struct {
+type darwin struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant that runs the host's mount and df.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands()}
+// newDarwin returns a Darwin variant that runs the host's mount and df.
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands()}
 }
 
 // Collect returns filesystem Info. With no Exec it gives no fact, as
 // mount and df give every value.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

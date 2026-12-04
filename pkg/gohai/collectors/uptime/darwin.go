@@ -35,25 +35,25 @@ import (
 // "{ sec = 1767229145, usec = 0 } Thu Jan  1 00:59:05 2026".
 var bootSecRE = pattern.New(`sec = (\d+)`)
 
-// Darwin collects uptime on macOS: the boot time from sysctl
+// darwin collects uptime on macOS: the boot time from sysctl
 // kern.boottime, and the seconds since it by the clock. It has no idle
 // time.
-type Darwin struct {
+type darwin struct {
 	base
 
 	Exec source.Runner
 	Now  func() time.Time
 }
 
-// NewDarwin returns a Darwin variant that runs the host's sysctl and reads
+// newDarwin returns a Darwin variant that runs the host's sysctl and reads
 // its clock.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands(), Now: time.Now}
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands(), Now: time.Now}
 }
 
 // Collect returns uptime facts. With no Exec it gives no fact, as the
 // boot time comes from sysctl.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

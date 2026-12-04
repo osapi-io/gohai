@@ -27,21 +27,21 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux collects Docker information on Linux hosts.
-type Linux struct {
+// linux collects Docker information on Linux hosts.
+type linux struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant wired to the production Executor.
-func NewLinux() *Linux {
-	return &Linux{Exec: source.Commands()}
+// newLinux returns a Linux variant wired to the production Executor.
+func newLinux() *linux {
+	return &linux{Exec: source.Commands()}
 }
 
 // Collect queries Docker and returns version + resource lists. Returns
 // nil when Docker is absent.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

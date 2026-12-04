@@ -26,21 +26,21 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// Darwin is the macOS stub for the grub2 collector. GRUB2 is a
-// Linux/BSD bootloader and is not present on macOS. Collect returns
+// darwin is the macOS stub for the grub2 collector. GRUB2 is a
+// linux/BSD bootloader and is not present on macOS. Collect returns
 // collector.ErrUnsupported.
-type Darwin struct {
+type darwin struct {
 	base
 }
 
-// NewDarwin returns a Darwin variant.
-func NewDarwin() *Darwin {
-	return &Darwin{}
+// newDarwin returns a Darwin variant.
+func newDarwin() *darwin {
+	return &darwin{}
 }
 
 // Collect returns collector.ErrUnsupported, because GRUB2 is not
 // available on macOS.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

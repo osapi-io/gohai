@@ -84,12 +84,12 @@ func (s *SelinuxPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(selinux.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c selinux.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*selinux.Darwin)
 				s.True(ok)
 			},
@@ -97,7 +97,7 @@ func (s *SelinuxPublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c selinux.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*selinux.Linux)
 				s.True(ok)
 			},
@@ -105,7 +105,7 @@ func (s *SelinuxPublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c selinux.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*selinux.Linux)
 				s.True(ok)
 			},
@@ -113,7 +113,7 @@ func (s *SelinuxPublicTestSuite) TestNew() {
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c selinux.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*selinux.Linux)
 				s.True(ok)
 			},
@@ -121,7 +121,7 @@ func (s *SelinuxPublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c selinux.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*selinux.Linux)
 				s.True(ok)
 			},
@@ -129,7 +129,7 @@ func (s *SelinuxPublicTestSuite) TestNew() {
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c selinux.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -592,7 +592,7 @@ func (s *SelinuxPublicTestSuite) TestCollect() {
 		s.Run(tt.name, func() {
 			ctrl := gomock.NewController(s.T())
 
-			var c selinux.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = selinux.NewWith(sourcetest.Host(s.T(), tt.host))

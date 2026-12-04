@@ -26,21 +26,21 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// Linux has nothing to read. The hardware collector is Darwin-only, and
+// linux has nothing to read. The hardware collector is Darwin-only, and
 // matches Ohai's `darwin/hardware.rb` scope. Linux gets the same
 // information from the dmi (identity), cpu and memory collectors.
-type Linux struct {
+type linux struct {
 	base
 }
 
-// NewLinux returns a Linux variant.
-func NewLinux() *Linux {
-	return &Linux{}
+// newLinux returns a Linux variant.
+func newLinux() *linux {
+	return &linux{}
 }
 
 // Collect returns collector.ErrUnsupported on Linux, so the status is
 // unsupported and no fact is recorded.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

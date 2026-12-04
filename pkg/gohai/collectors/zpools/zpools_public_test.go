@@ -60,12 +60,12 @@ func (s *ZpoolsPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(zpools.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c zpools.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*zpools.Darwin)
 				s.True(ok)
 			},
@@ -73,7 +73,7 @@ func (s *ZpoolsPublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c zpools.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*zpools.Linux)
 				s.True(ok)
 			},
@@ -81,7 +81,7 @@ func (s *ZpoolsPublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c zpools.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*zpools.Linux)
 				s.True(ok)
 			},
@@ -89,7 +89,7 @@ func (s *ZpoolsPublicTestSuite) TestNew() {
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c zpools.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*zpools.Linux)
 				s.True(ok)
 			},
@@ -97,7 +97,7 @@ func (s *ZpoolsPublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c zpools.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*zpools.Linux)
 				s.True(ok)
 			},
@@ -105,7 +105,7 @@ func (s *ZpoolsPublicTestSuite) TestNew() {
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c zpools.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -386,7 +386,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c zpools.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "linux":
 				c = &zpools.Linux{Exec: tt.exec(s.T())}

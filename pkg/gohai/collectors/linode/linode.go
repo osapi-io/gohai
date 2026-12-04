@@ -80,9 +80,9 @@ type Info struct {
 	PrivateIP string `json:"private_ip,omitempty"`
 }
 
-// Host is the linode collector. It detects Linode hosts from the host's
+// host is the linode collector. It detects Linode hosts from the host's
 // files and reads the interface-derived IPs.
-type Host struct {
+type host struct {
 	// FS is the filesystem that the apt sources are read from.
 	FS avfs.VFS
 	// Exec runs `ip -o -4 addr show`, which gives the addresses of eth0
@@ -94,42 +94,37 @@ type Host struct {
 	Family string
 }
 
-// Collector is the public interface of the linode collector.
-type Collector interface {
-	collector.Collector
-}
-
-var _ Collector = (*Host)(nil)
+var _ collector.Collector = (*host)(nil)
 
 // New returns the linode collector on the real host.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
 // NewWith returns the linode collector reading the host through src.
 func NewWith(
 	src source.Sources,
-) Collector {
-	return wire.Wire(&Host{}, src)
+) collector.Collector {
+	return wire.Wire(&host{}, src)
 }
 
 // Name returns "linode".
-func (*Host) Name() string { return "linode" }
+func (*host) Name() string { return "linode" }
 
 // Category returns "cloud".
-func (*Host) Category() collector.Category { return collector.CategoryCloud }
+func (*host) Category() collector.Category { return collector.CategoryCloud }
 
 // DefaultEnabled returns false, because cloud collectors are opt-in.
-func (*Host) DefaultEnabled() bool { return false }
+func (*host) DefaultEnabled() bool { return false }
 
 // Dependencies declares dmi, for the vendor of a Linode VM, and hostname
 // so the FQDN/Domain check can run against the host's resolved name
 // (matches Ohai's has_linode_domain? signal which reads node['domain']).
-func (*Host) Dependencies() []string { return []string{"dmi", "hostname"} }
+func (*host) Dependencies() []string { return []string{"dmi", "hostname"} }
 
 // Collect returns the Linode Info when onLinode finds a Linode, else
 // (nil, nil).
-func (c *Host) Collect(
+func (c *host) Collect(
 	ctx context.Context,
 	prior collector.PriorResults,
 ) (any, error) {

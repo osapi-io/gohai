@@ -44,11 +44,6 @@ type Info struct {
 	LanguageID             string `json:"language_id,omitempty"`              // LanguageID guest property: the locale of the host
 }
 
-// Collector is the public interface every virtualbox variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 // base holds the fields every OS variant has in common.
 type base struct{}
 
@@ -66,7 +61,7 @@ func (base) Dependencies() []string { return nil }
 
 // New returns the virtualbox collector variant appropriate to the detected
 // host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -74,12 +69,12 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return wire.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return wire.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // reLanguageID extracts the LanguageID value from VBoxControl output.

@@ -39,23 +39,23 @@ const timezonePath = "/etc/timezone"
 // zone when /etc/localtime is a copied file.
 const sysconfigClock = "/etc/sysconfig/clock"
 
-// Linux collects timezone facts on Linux hosts. Embeds base for
+// linux collects timezone facts on Linux hosts. Embeds base for
 // Name/DefaultEnabled/Dependencies.
-type Linux struct {
+type linux struct {
 	base
 
 	FS  avfs.VFS
 	Now func() time.Time
 }
 
-// NewLinux returns a Linux variant wired to the real OS filesystem.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm(), Now: time.Now}
+// newLinux returns a Linux variant wired to the real OS filesystem.
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm(), Now: time.Now}
 }
 
 // Collect returns the timezone Info. It never errors: a missing source
 // leaves the name empty.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

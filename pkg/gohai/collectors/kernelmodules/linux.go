@@ -34,25 +34,25 @@ import (
 
 const procModulesPath = "/proc/modules"
 
-// Linux reads /proc/modules and enriches each entry with the version
+// linux reads /proc/modules and enriches each entry with the version
 // published under /sys/module/<name>/version. Mirrors Ohai's kernel
 // plugin on Linux.
-type Linux struct {
+type linux struct {
 	base
 
 	FS avfs.VFS
 }
 
-// NewLinux returns a Linux variant wired to the real OS filesystem.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm()}
+// newLinux returns a Linux variant wired to the real OS filesystem.
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm()}
 }
 
 // Collect returns the loaded module map. A missing /proc/modules gives
 // no fact, as an absent source does across gohai collectors. A
 // /proc/modules, or a module version file, that is there and can't be
 // read is an error.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

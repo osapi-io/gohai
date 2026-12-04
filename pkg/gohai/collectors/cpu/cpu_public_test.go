@@ -107,12 +107,12 @@ func (s *CPUPublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
 		detect       string
-		validateFunc func(cpu.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c cpu.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*cpu.Darwin)
 				s.True(ok)
 			},
@@ -120,7 +120,7 @@ func (s *CPUPublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c cpu.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*cpu.Linux)
 				s.True(ok)
 			},
@@ -128,7 +128,7 @@ func (s *CPUPublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c cpu.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*cpu.Linux)
 				s.True(ok)
 			},
@@ -136,7 +136,7 @@ func (s *CPUPublicTestSuite) TestNew() {
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c cpu.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*cpu.Linux)
 				s.True(ok)
 			},
@@ -144,7 +144,7 @@ func (s *CPUPublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c cpu.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*cpu.Linux)
 				s.True(ok)
 			},
@@ -1263,7 +1263,7 @@ Book(s) per drawer:  1
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c cpu.Collector
+			var c collector.Collector
 			var exec source.Runner = tt.runner.Runner(s.T())
 			if tt.exec != nil {
 				exec = tt.exec(s.T())

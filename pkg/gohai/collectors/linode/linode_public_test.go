@@ -60,13 +60,13 @@ func TestLinodePublicTestSuite(t *testing.T) {
 func (s *LinodePublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
-		collector    func() linode.Collector
-		validateFunc func(linode.Collector)
+		collector    func() collector.Collector
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:      "New gives the linode cloud collector, opt-in, after dmi and hostname",
 			collector: linode.New,
-			validateFunc: func(c linode.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.Equal("linode", c.Name())
 				s.Equal(collector.CategoryCloud, c.Category())
 				s.False(c.DefaultEnabled())
@@ -77,14 +77,14 @@ func (s *LinodePublicTestSuite) TestNew() {
 		},
 		{
 			name: "NewWith reads through the given sources",
-			collector: func() linode.Collector {
+			collector: func() collector.Collector {
 				return linode.NewWith(source.Sources{
 					FS:     memfs.New(),
 					Exec:   mocks.NewMockRunner(gomock.NewController(s.T())),
 					Family: family.Debian,
 				})
 			},
-			validateFunc: func(c linode.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.IsType(&memfs.MemFS{}, c.(*linode.Host).FS)
 				s.IsType(&mocks.MockRunner{}, c.(*linode.Host).Exec)
 			},

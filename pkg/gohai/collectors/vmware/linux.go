@@ -38,20 +38,20 @@ import (
 // which gates collection on virtualization[:systems][:vmware].
 const procScsiPath = "/proc/scsi/scsi"
 
-// Linux collects VMware Tools data on Linux hosts. Detection first checks
+// linux collects VMware Tools data on Linux hosts. Detection first checks
 // /proc/scsi/scsi for a VMware SCSI controller (fast path without
 // executing any binary). If detected, or if vmware-toolbox-cmd exists at
 // the canonical path, we proceed to collect via the CLI.
-type Linux struct {
+type linux struct {
 	base
 
 	FS   avfs.VFS
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant wired to the real OS filesystem and commands.
-func NewLinux() *Linux {
-	return &Linux{
+// newLinux returns a Linux variant wired to the real OS filesystem and commands.
+func newLinux() *linux {
+	return &linux{
 		FS:   osfs.NewWithNoIdm(),
 		Exec: source.Commands(),
 	}
@@ -61,7 +61,7 @@ func NewLinux() *Linux {
 // host is not a VMware guest or VMware Tools is not installed. When a call
 // to vmware-toolbox-cmd does not finish, it returns the values read before
 // that call with the error.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
@@ -77,7 +77,7 @@ func (l *Linux) Collect(
 // Tools. /proc/scsi/scsi naming a VMware controller is the fast signal, and
 // `vmware-toolbox-cmd -v` the other. A host with no tools is not a guest
 // for this collector. A tools command that fails is an error.
-func (l *Linux) isVMwareGuest(
+func (l *linux) isVMwareGuest(
 	ctx context.Context,
 ) (bool, error) {
 	b, err := l.FS.ReadFile(procScsiPath)

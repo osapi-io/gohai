@@ -40,11 +40,6 @@ type Info struct {
 	Description string `json:"description,omitempty"` // Human-readable description
 }
 
-// Collector is the public interface every lsb variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 type base struct{}
 
 func (base) Name() string                 { return "lsb" }
@@ -53,7 +48,7 @@ func (base) DefaultEnabled() bool         { return true }
 func (base) Dependencies() []string       { return nil }
 
 // New returns the lsb variant for the host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -61,12 +56,12 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return wire.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return wire.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // parseLsbReleaseCLI parses `lsb_release -a` output. The CLI emits one

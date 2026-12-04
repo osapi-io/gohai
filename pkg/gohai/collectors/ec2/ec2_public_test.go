@@ -262,11 +262,11 @@ func handlerFor(
 func (s *EC2PublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
-		validateFunc func(ec2.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name: "New gives the ec2 cloud collector, opt-in, after dmi",
-			validateFunc: func(c ec2.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.Equal("ec2", c.Name())
 				s.Equal(collector.CategoryCloud, c.Category())
 				s.False(c.DefaultEnabled())

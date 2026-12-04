@@ -134,11 +134,11 @@ func TestAlibabaPublicTestSuite(t *testing.T) {
 func (s *AlibabaPublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
-		validateFunc func(alibaba.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name: "New gives the alibaba cloud collector, opt-in, after dmi",
-			validateFunc: func(c alibaba.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.Equal("alibaba", c.Name())
 				s.Equal(collector.CategoryCloud, c.Category())
 				s.False(c.DefaultEnabled())

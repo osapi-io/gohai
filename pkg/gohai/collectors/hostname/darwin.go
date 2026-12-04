@@ -31,12 +31,12 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Darwin collects hostname facts on macOS. Identical wiring to Linux:
+// darwin collects hostname facts on macOS. Identical wiring to Linux:
 // Ohai's darwin branch also runs `hostname -s` + `hostname` +
 // canonicalize_hostname_with_retries. The separate type preserves the
 // osapi dispatch pattern and leaves room for macOS-specific scutil
 // enrichment later.
-type Darwin struct {
+type darwin struct {
 	base
 
 	Exec     source.Runner
@@ -44,13 +44,13 @@ type Darwin struct {
 	Resolver source.Resolver
 }
 
-// NewDarwin returns a Darwin variant wired to the production Executor.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands(), FS: osfs.NewWithNoIdm(), Resolver: net.DefaultResolver}
+// newDarwin returns a Darwin variant wired to the production Executor.
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands(), FS: osfs.NewWithNoIdm(), Resolver: net.DefaultResolver}
 }
 
 // Collect returns hostname facts.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

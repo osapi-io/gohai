@@ -29,25 +29,25 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// Linux collects kernel livepatch status on Linux hosts. FS is the
+// linux collects kernel livepatch status on Linux hosts. FS is the
 // virtual filesystem. Production uses the real OS filesystem; tests
 // inject an avfs memfs with canned sysfs structure.
-type Linux struct {
+type linux struct {
 	base
 
 	FS avfs.VFS
 }
 
-// NewLinux returns a Linux variant wired to the real OS filesystem.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm()}
+// newLinux returns a Linux variant wired to the real OS filesystem.
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm()}
 }
 
 // Collect reads /sys/kernel/livepatch/ and returns patch status. It
 // returns no fact when the directory does not exist, because the kernel
 // has no livepatch support, and an error when a livepatch file can't be
 // read.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

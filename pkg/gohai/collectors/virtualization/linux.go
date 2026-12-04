@@ -34,24 +34,24 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux runs the full Ohai-parity detection cascade on Linux. Every
+// linux runs the full Ohai-parity detection cascade on Linux. Every
 // positive hit contributes to Info.Systems. Info.System and Info.Role
 // are the last positive hit, the primary layer of the host.
-type Linux struct {
+type linux struct {
 	base
 
 	FS   avfs.VFS
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant wired to the real OS filesystem and
+// newLinux returns a Linux variant wired to the real OS filesystem and
 // the production Executor.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
 }
 
 // Collect runs the cascade and returns Info.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	prior collector.PriorResults,
 ) (any, error) {

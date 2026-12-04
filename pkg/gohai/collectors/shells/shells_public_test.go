@@ -53,12 +53,12 @@ func (s *ShellsPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(shells.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin + wires FS",
 			detect: "darwin",
-			validateFunc: func(c shells.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*shells.Darwin)
 				s.True(ok)
 				s.NotNil(func() avfs.VFS { return shells.NewDarwin().FS }())
@@ -67,7 +67,7 @@ func (s *ShellsPublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux + wires FS",
 			detect: "debian",
-			validateFunc: func(c shells.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*shells.Linux)
 				s.True(ok)
 				s.NotNil(func() avfs.VFS { return shells.NewLinux().FS }())
@@ -76,7 +76,7 @@ func (s *ShellsPublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c shells.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*shells.Linux)
 				s.True(ok)
 			},
@@ -84,7 +84,7 @@ func (s *ShellsPublicTestSuite) TestNew() {
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c shells.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*shells.Linux)
 				s.True(ok)
 			},
@@ -92,7 +92,7 @@ func (s *ShellsPublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c shells.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*shells.Linux)
 				s.True(ok)
 			},
@@ -100,7 +100,7 @@ func (s *ShellsPublicTestSuite) TestNew() {
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c shells.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -378,7 +378,7 @@ func (s *ShellsPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c shells.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = shells.NewWith(sourcetest.Host(s.T(), tt.host))

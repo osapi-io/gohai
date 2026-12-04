@@ -75,12 +75,12 @@ func (s *SessionsPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(sessions.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c sessions.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*sessions.Darwin)
 				s.True(ok)
 			},
@@ -88,7 +88,7 @@ func (s *SessionsPublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c sessions.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*sessions.Linux)
 				s.True(ok)
 			},
@@ -96,7 +96,7 @@ func (s *SessionsPublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c sessions.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*sessions.Linux)
 				s.True(ok)
 			},
@@ -104,7 +104,7 @@ func (s *SessionsPublicTestSuite) TestNew() {
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c sessions.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*sessions.Linux)
 				s.True(ok)
 			},
@@ -112,7 +112,7 @@ func (s *SessionsPublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c sessions.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*sessions.Linux)
 				s.True(ok)
 			},
@@ -120,7 +120,7 @@ func (s *SessionsPublicTestSuite) TestNew() {
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c sessions.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -464,7 +464,7 @@ func (s *SessionsPublicTestSuite) TestCollect() {
 			for _, dir := range tt.dirs {
 				s.Require().NoError(fs.MkdirAll(dir, 0o755))
 			}
-			var c sessions.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = sessions.NewWith(sourcetest.Host(s.T(), tt.host))

@@ -27,25 +27,25 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Darwin collects kernel sysctl parameters on macOS by running
+// darwin collects kernel sysctl parameters on macOS by running
 // `sysctl -a`. macOS uses "key: value" output format; parseSysctl
 // handles both "=" (Linux) and ":" (macOS) separators.
-type Darwin struct {
+type darwin struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant wired to the production Executor.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands()}
+// newDarwin returns a Darwin variant wired to the production Executor.
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands()}
 }
 
 // Collect runs `sysctl -a` and returns parsed sysctl parameters. A host
 // with no sysctl gives an empty Info. A run that fails and prints part of
 // the table gives that part, and a run that fails and prints nothing is an
 // error.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

@@ -30,28 +30,28 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Darwin collects SSH host key fingerprints on macOS. macOS ships
+// darwin collects SSH host key fingerprints on macOS. macOS ships
 // OpenSSH and stores host keys in the same /etc/ssh/ path as Linux.
 // /etc/passwd on macOS has only the system users, and the other users
 // are in the directory service, so Exec runs dscl to find each home.
 // FS is the virtual filesystem. Production uses the real OS filesystem;
 // tests inject an avfs memfs with canned key files.
-type Darwin struct {
+type darwin struct {
 	base
 
 	FS   avfs.VFS
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant wired to the real OS filesystem.
-func NewDarwin() *Darwin {
-	return &Darwin{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
+// newDarwin returns a Darwin variant wired to the real OS filesystem.
+func newDarwin() *darwin {
+	return &darwin{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
 }
 
 // Collect reads SSH host public keys and returns their fingerprints,
 // and the authorized keys of each user of the directory service. When
 // dscl does not run, the users of /etc/passwd are used.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
@@ -78,7 +78,7 @@ func (d *Darwin) Collect(
 // homes is the home of each user from `dscl . -list /Users
 // NFSHomeDirectory`, which a user that is not root can run. It is the
 // users of /etc/passwd when there is no Exec or dscl fails.
-func (d *Darwin) homes(
+func (d *darwin) homes(
 	ctx context.Context,
 ) ([]home, error) {
 	if d.Exec != nil {

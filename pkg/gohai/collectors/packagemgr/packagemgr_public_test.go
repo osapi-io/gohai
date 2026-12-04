@@ -56,12 +56,12 @@ func (s *PackageMgrPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(packagemgr.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c packagemgr.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*packagemgr.Darwin)
 				s.True(ok)
 			},
@@ -69,7 +69,7 @@ func (s *PackageMgrPublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Debian",
 			detect: "debian",
-			validateFunc: func(c packagemgr.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*packagemgr.Debian)
 				s.True(ok)
 			},
@@ -77,7 +77,7 @@ func (s *PackageMgrPublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to RHEL",
 			detect: "rhel",
-			validateFunc: func(c packagemgr.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*packagemgr.RHEL)
 				s.True(ok)
 			},
@@ -85,7 +85,7 @@ func (s *PackageMgrPublicTestSuite) TestNew() {
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c packagemgr.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*packagemgr.Linux)
 				s.True(ok)
 			},
@@ -93,7 +93,7 @@ func (s *PackageMgrPublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c packagemgr.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*packagemgr.Linux)
 				s.True(ok)
 			},
@@ -101,7 +101,7 @@ func (s *PackageMgrPublicTestSuite) TestNew() {
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c packagemgr.Collector) {
+			validateFunc: func(c collector.Collector) {
 				// New picks the variant for the host the test runs on.
 				_, darwin := c.(*packagemgr.Darwin)
 				s.Equal(runtime.GOOS == "darwin", darwin)
@@ -161,7 +161,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 	}
 	tests := []struct {
 		name         string
-		c            func(source.Runner) packagemgr.Collector
+		c            func(source.Runner) collector.Collector
 		runner       sourcetest.Commands
 		nilExec      bool
 		cancel       bool
@@ -170,7 +170,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 	}{
 		{
 			name: "debian: apt",
-			c:    func(e source.Runner) packagemgr.Collector { return &packagemgr.Debian{Exec: e} },
+			c:    func(e source.Runner) collector.Collector { return &packagemgr.Debian{Exec: e} },
 			runner: found(
 				map[string]string{"apt": "/usr/bin/apt", "apt-get": "/usr/bin/apt-get"},
 			),
@@ -178,31 +178,31 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		},
 		{
 			name:         "debian: apt-get when apt is missing",
-			c:            func(e source.Runner) packagemgr.Collector { return &packagemgr.Debian{Exec: e} },
+			c:            func(e source.Runner) collector.Collector { return &packagemgr.Debian{Exec: e} },
 			runner:       found(map[string]string{"apt-get": "/usr/bin/apt-get"}),
 			validateFunc: is("apt-get", "/usr/bin/apt-get"),
 		},
 		{
 			name:         "rhel: dnf",
-			c:            func(e source.Runner) packagemgr.Collector { return &packagemgr.RHEL{Exec: e} },
+			c:            func(e source.Runner) collector.Collector { return &packagemgr.RHEL{Exec: e} },
 			runner:       found(map[string]string{"dnf": "/usr/bin/dnf"}),
 			validateFunc: is("dnf", "/usr/bin/dnf"),
 		},
 		{
 			name:         "linux: apk",
-			c:            func(e source.Runner) packagemgr.Collector { return &packagemgr.Linux{Exec: e} },
+			c:            func(e source.Runner) collector.Collector { return &packagemgr.Linux{Exec: e} },
 			runner:       found(map[string]string{"apk": "/sbin/apk"}),
 			validateFunc: is("apk", "/sbin/apk"),
 		},
 		{
 			name:         "darwin: brew on the PATH",
-			c:            func(e source.Runner) packagemgr.Collector { return &packagemgr.Darwin{Exec: e} },
+			c:            func(e source.Runner) collector.Collector { return &packagemgr.Darwin{Exec: e} },
 			runner:       found(map[string]string{"brew": "/opt/homebrew/bin/brew"}),
 			validateFunc: is("brew", "/opt/homebrew/bin/brew"),
 		},
 		{
 			name: "darwin: an alias is not a path",
-			c:    func(e source.Runner) packagemgr.Collector { return &packagemgr.Darwin{Exec: e} },
+			c:    func(e source.Runner) collector.Collector { return &packagemgr.Darwin{Exec: e} },
 			runner: sourcetest.Commands{Out: map[string]string{
 				"sh -c command -v brew": "alias brew='echo'\n",
 			}},
@@ -210,12 +210,12 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		},
 		{
 			name:         "linux: none found",
-			c:            func(e source.Runner) packagemgr.Collector { return &packagemgr.Linux{Exec: e} },
+			c:            func(e source.Runner) collector.Collector { return &packagemgr.Linux{Exec: e} },
 			validateFunc: is("", ""),
 		},
 		{
 			name: "rhel: a command -v that exits 1 is not found, and the next is tried",
-			c:    func(e source.Runner) packagemgr.Collector { return &packagemgr.RHEL{Exec: e} },
+			c:    func(e source.Runner) collector.Collector { return &packagemgr.RHEL{Exec: e} },
 			runner: sourcetest.Commands{
 				Out: map[string]string{"sh -c command -v yum": "/usr/bin/yum\n"},
 				Err: map[string]error{"sh -c command -v dnf": exitStatusError(1)},
@@ -224,7 +224,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		},
 		{
 			name: "debian: a command -v that exits 127, as dash does, is not found",
-			c:    func(e source.Runner) packagemgr.Collector { return &packagemgr.Debian{Exec: e} },
+			c:    func(e source.Runner) collector.Collector { return &packagemgr.Debian{Exec: e} },
 			runner: sourcetest.Commands{
 				Out: map[string]string{"sh -c command -v apt-get": "/usr/bin/apt-get\n"},
 				Err: map[string]error{"sh -c command -v apt": exitStatusError(127)},
@@ -233,7 +233,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		},
 		{
 			name: "rhel: a command -v that exits 127 is not found, and the next is tried",
-			c:    func(e source.Runner) packagemgr.Collector { return &packagemgr.RHEL{Exec: e} },
+			c:    func(e source.Runner) collector.Collector { return &packagemgr.RHEL{Exec: e} },
 			runner: sourcetest.Commands{
 				Out: map[string]string{"sh -c command -v yum": "/usr/bin/yum\n"},
 				Err: map[string]error{"sh -c command -v dnf": exitStatusError(127)},
@@ -242,7 +242,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		},
 		{
 			name: "linux: on Alpine, a zypper that exits 127 in busybox ash is not found, so apk is",
-			c:    func(e source.Runner) packagemgr.Collector { return &packagemgr.Linux{Exec: e} },
+			c:    func(e source.Runner) collector.Collector { return &packagemgr.Linux{Exec: e} },
 			runner: sourcetest.Commands{
 				Out: map[string]string{"sh -c command -v apk": "/sbin/apk\n"},
 				Err: map[string]error{"sh -c command -v zypper": exitStatusError(127)},
@@ -251,7 +251,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		},
 		{
 			name: "darwin: a command -v brew that exits 127 is not found",
-			c:    func(e source.Runner) packagemgr.Collector { return &packagemgr.Darwin{Exec: e} },
+			c:    func(e source.Runner) collector.Collector { return &packagemgr.Darwin{Exec: e} },
 			runner: sourcetest.Commands{
 				Err: map[string]error{"sh -c command -v brew": exitStatusError(127)},
 			},
@@ -259,7 +259,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		},
 		{
 			name: "rhel: a command -v that fails another way is an error",
-			c:    func(e source.Runner) packagemgr.Collector { return &packagemgr.RHEL{Exec: e} },
+			c:    func(e source.Runner) collector.Collector { return &packagemgr.RHEL{Exec: e} },
 			runner: sourcetest.Commands{
 				Err: map[string]error{"sh -c command -v dnf": exitStatusError(2)},
 			},
@@ -267,7 +267,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		},
 		{
 			name:   "debian: a cancelled context is an error",
-			c:      func(e source.Runner) packagemgr.Collector { return &packagemgr.Debian{Exec: e} },
+			c:      func(e source.Runner) collector.Collector { return &packagemgr.Debian{Exec: e} },
 			cancel: true,
 			runner: sourcetest.Commands{
 				Err: map[string]error{"sh -c command -v apt": exitStatusError(1)},
@@ -276,7 +276,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		},
 		{
 			name: "linux: a command -v that fails another way is an error",
-			c:    func(e source.Runner) packagemgr.Collector { return &packagemgr.Linux{Exec: e} },
+			c:    func(e source.Runner) collector.Collector { return &packagemgr.Linux{Exec: e} },
 			runner: sourcetest.Commands{
 				Err: map[string]error{"sh -c command -v zypper": exitStatusError(2)},
 			},
@@ -284,7 +284,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		},
 		{
 			name: "linux: a command -v that does not run is an error",
-			c:    func(e source.Runner) packagemgr.Collector { return &packagemgr.Linux{Exec: e} },
+			c:    func(e source.Runner) collector.Collector { return &packagemgr.Linux{Exec: e} },
 			runner: sourcetest.Commands{
 				Err: map[string]error{"sh -c command -v zypper": errors.New("permission denied")},
 			},
@@ -292,7 +292,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		},
 		{
 			name: "darwin: a command -v that fails another way is an error",
-			c:    func(e source.Runner) packagemgr.Collector { return &packagemgr.Darwin{Exec: e} },
+			c:    func(e source.Runner) collector.Collector { return &packagemgr.Darwin{Exec: e} },
 			runner: sourcetest.Commands{
 				Err: map[string]error{"sh -c command -v brew": exitStatusError(2)},
 			},
@@ -300,7 +300,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		},
 		{
 			name:         "linux: nil Exec",
-			c:            func(e source.Runner) packagemgr.Collector { return &packagemgr.Linux{Exec: e} },
+			c:            func(e source.Runner) collector.Collector { return &packagemgr.Linux{Exec: e} },
 			nilExec:      true,
 			validateFunc: is("", ""),
 		},

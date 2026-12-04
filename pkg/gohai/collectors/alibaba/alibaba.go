@@ -157,8 +157,8 @@ type Marketplace struct {
 	ChargeType  string `json:"charge_type,omitempty"`
 }
 
-// Metadata fetches Alibaba's metadata tree via a recursive walk.
-type Metadata struct {
+// metadata fetches Alibaba's metadata tree via a recursive walk.
+type metadata struct {
 	// HTTP is the transport of the metadata reads. A nil HTTP is the
 	// shared transport.
 	HTTP http.RoundTripper
@@ -171,13 +171,8 @@ type Metadata struct {
 	Family string
 }
 
-// Collector is the public interface of the alibaba collector.
-type Collector interface {
-	collector.Collector
-}
-
 // New returns the alibaba collector on the real host.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -186,12 +181,12 @@ func New() Collector {
 // zero src.HTTP is the shared transport.
 func NewWith(
 	src source.Sources,
-) Collector {
-	return wire.Wire(&Metadata{}, src)
+) collector.Collector {
+	return wire.Wire(&metadata{}, src)
 }
 
 // client is the metadata client of c, which reads through c.HTTP.
-func (c *Metadata) client() *cloudmetadata.Client {
+func (c *metadata) client() *cloudmetadata.Client {
 	return cloudmetadata.New(
 		metadataBaseURL,
 		cloudmetadata.WithTimeout(metadataTimeout),
@@ -200,24 +195,24 @@ func (c *Metadata) client() *cloudmetadata.Client {
 }
 
 // Name returns "alibaba".
-func (*Metadata) Name() string { return "alibaba" }
+func (*metadata) Name() string { return "alibaba" }
 
 // Category returns "cloud".
-func (*Metadata) Category() collector.Category { return collector.CategoryCloud }
+func (*metadata) Category() collector.Category { return collector.CategoryCloud }
 
 // DefaultEnabled returns false, because cloud collectors are opt-in.
-func (*Metadata) DefaultEnabled() bool { return false }
+func (*metadata) DefaultEnabled() bool { return false }
 
 // Dependencies declares dmi, because Alibaba writes "Alibaba Cloud" as
 // sys_vendor. Matches Ohai's has_ali_dmi? check.
-func (*Metadata) Dependencies() []string { return []string{"dmi"} }
+func (*metadata) Dependencies() []string { return []string{"dmi"} }
 
 // Collect gates the fetch on a DMI sys_vendor match, then walks the
 // metadata tree recursively (matches Ohai's fetch_metadata). First-
 // call failure returns (nil, nil); subsequent path failures are
 // tolerated. `/user-data` is excluded from the walk to avoid
 // surfacing cloud-init scripts that may contain credentials.
-func (c *Metadata) Collect(
+func (c *metadata) Collect(
 	ctx context.Context,
 	prior collector.PriorResults,
 ) (any, error) {

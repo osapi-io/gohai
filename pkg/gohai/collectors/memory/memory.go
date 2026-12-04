@@ -20,7 +20,7 @@
 
 // Package memory reports system memory totals, usage buckets, kernel
 // allocations, page-cache state, and hugepages / DirectMap layout on
-// Linux; on macOS it adds the wired / speculative / compressed buckets
+// linux; on macOS it adds the wired / speculative / compressed buckets
 // that the Darwin VM reports. Consumers use the full picture to size
 // workloads, debug OOM/overcommit events, detect kernel leaks (Slab
 // growth), and audit hugepages configuration for databases or DPDK.
@@ -143,11 +143,6 @@ type Swap struct {
 	Cached      uint64  `json:"cached,omitempty"` // SwapCached (Linux)
 }
 
-// Collector is the public interface every memory variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 type base struct{}
 
 func (base) Name() string                 { return "memory" }
@@ -156,7 +151,7 @@ func (base) DefaultEnabled() bool         { return true }
 func (base) Dependencies() []string       { return nil }
 
 // New returns the memory variant for the host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -164,10 +159,10 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return wire.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return wire.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }

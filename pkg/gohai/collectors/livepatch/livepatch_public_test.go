@@ -72,12 +72,12 @@ func (s *LivepatchPublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
 		detect       string
-		validateFunc func(livepatch.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c livepatch.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*livepatch.Darwin)
 				s.True(ok)
 			},
@@ -85,7 +85,7 @@ func (s *LivepatchPublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c livepatch.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*livepatch.Linux)
 				s.True(ok)
 			},
@@ -93,7 +93,7 @@ func (s *LivepatchPublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c livepatch.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*livepatch.Linux)
 				s.True(ok)
 			},
@@ -101,7 +101,7 @@ func (s *LivepatchPublicTestSuite) TestNew() {
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c livepatch.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*livepatch.Linux)
 				s.True(ok)
 			},
@@ -109,7 +109,7 @@ func (s *LivepatchPublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c livepatch.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*livepatch.Linux)
 				s.True(ok)
 			},
@@ -372,7 +372,7 @@ func (s *LivepatchPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c livepatch.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = livepatch.NewWith(sourcetest.Host(s.T(), tt.host))

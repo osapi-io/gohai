@@ -26,22 +26,22 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// Darwin is a no-op libvirt collector for macOS. KVM requires Linux; libvirt
+// darwin is a no-op libvirt collector for macOS. KVM requires Linux; libvirt
 // on macOS targets QEMU/HVF but the CLI surface and daemon behaviour differ
 // substantially from the Linux case. Rather than emit partial data, we return
 // collector.ErrUnsupported, as Ohai has only the Linux branch.
-type Darwin struct {
+type darwin struct {
 	base
 }
 
-// NewDarwin returns a Darwin variant.
-func NewDarwin() *Darwin {
-	return &Darwin{}
+// newDarwin returns a Darwin variant.
+func newDarwin() *darwin {
+	return &darwin{}
 }
 
 // Collect returns collector.ErrUnsupported, because libvirt does not support
-// Darwin.
-func (d *Darwin) Collect(
+// darwin.
+func (d *darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

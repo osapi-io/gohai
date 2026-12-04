@@ -45,11 +45,6 @@ type Info struct {
     Flags     []string `json:"flags,omitempty"`      // No direct schema
 }
 
-// Collector is the public interface every cpu variant satisfies.
-type Collector interface {
-    collector.Collector
-}
-
 // base holds the identity (Name/DefaultEnabled/Dependencies) common to
 // every per-OS variant.
 type base struct{}
@@ -59,22 +54,22 @@ func (base) DefaultEnabled() bool   { return true }
 func (base) Dependencies() []string { return nil }
 
 // New returns the cpu variant for the real host.
-func New() Collector {
+func New() collector.Collector {
     return NewWith(source.Sources{})
 }
 
 // NewWith returns the cpu variant for the family of src, which reads
 // through the sources of src. A zero field of src is the real host's.
-func NewWith(src source.Sources) Collector {
+func NewWith(src source.Sources) collector.Collector {
     switch collector.Family(src) {
     case family.Darwin:
-        return wire.Wire(NewDarwin(), src)
+        return wire.Wire(newDarwin(), src)
     case family.Debian: // only if debian diverges; else drop this case
-        return wire.Wire(NewDebian(), src)
+        return wire.Wire(newDebian(), src)
     case family.RHEL, family.Fedora, family.Amazon: // only if RPM hosts diverge
-        return wire.Wire(NewRHEL(), src)
+        return wire.Wire(newRHEL(), src)
     default:
-        return wire.Wire(NewLinux(), src)
+        return wire.Wire(newLinux(), src)
     }
 }
 
@@ -83,12 +78,13 @@ func NewWith(src source.Sources) Collector {
 
 ## Step 3: per-OS struct implementations (no build tags)
 
-Each file declares a struct for its OS. The struct embeds `base` and implements
-`Collect`. The struct reads the host only through its source fields: `FS` for
-files, `Exec` for commands, and `Now` for the clock. `wire.Wire` sets these
-fields from the caller's sources. Thus a test, or osapi's fake host, gives the
-files and the command output, and the collector reads them as it reads a real
-host.
+Each file declares an unexported struct for its OS. A caller builds the
+collector only with `New` or `NewWith`, so the variants are not part of the SDK.
+The struct embeds `base` and implements `Collect`. The struct reads the host
+only through its source fields: `FS` for files, `Exec` for commands, and `Now`
+for the clock. `wire.Wire` sets these fields from the caller's sources. Thus a
+test, or osapi's fake host, gives the files and the command output, and the
+collector reads them as it reads a real host.
 
 **`linux.go`:**
 
@@ -107,18 +103,18 @@ import (
     "github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-type Linux struct {
+type linux struct {
     base
 
     FS   avfs.VFS      // files: /proc, /sys, /etc
     Exec source.Runner // commands: lscpu, ip, df
 }
 
-func NewLinux() *Linux {
-    return &Linux{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
+func newLinux() *linux {
+    return &linux{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
 }
 
-func (l *Linux) Collect(
+func (l *linux) Collect(
     ctx context.Context,
     _ collector.PriorResults,
 ) (any, error) {
@@ -131,7 +127,7 @@ func (l *Linux) Collect(
 }
 ```
 
-`darwin.go` has the same shape, with `type Darwin struct`, `NewDarwin()` and its
+`darwin.go` has the same shape, with `type darwin struct`, `newDarwin()` and its
 own `Collect`. Darwin reads through `sysctl`, `ioreg` and other commands, run
 through `Exec`. It has no build tag.
 
@@ -153,7 +149,7 @@ status is `partial` and the other facts stay.
 
 Add `debian.go` / `rhel.go` **only** when the distribution is really different
 from generic Linux. For example, `package_mgr` needs apt or dnf. In all other
-cases, the generic `Linux` struct covers all hosts that are not darwin.
+cases, the generic `linux` struct covers all hosts that are not darwin.
 
 Read the source the way Ohai reads it. When a fact has a value today, keep the
 arithmetic that gives that value.
@@ -181,7 +177,23 @@ return it. `TestBuiltinCollectors` in `pkg/gohai` fails when a collector has no
 ## Step 5: tests (100% coverage, one test file)
 
 **One file only**: `<name>_public_test.go`. Do not split into
-`linux_public_test.go` or `darwin_public_test.go` files.
+`linux_public_test.go` or `darwin_public_test.go` files. The test reaches the
+unexported variants through `export_test.go`, which gives each an exported alias
+for the tests only:
+
+```go
+package cpu
+
+type (
+    Darwin = darwin
+    Linux  = linux
+)
+
+var (
+    NewDarwin = newDarwin
+    NewLinux  = newLinux
+)
+```
 
 The file must have these contents, in this order:
 

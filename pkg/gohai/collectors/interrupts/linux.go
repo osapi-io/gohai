@@ -32,23 +32,23 @@ import (
 
 const procInterrupts = "/proc/interrupts"
 
-// Linux collects interrupt statistics from /proc/interrupts. FS is the
+// linux collects interrupt statistics from /proc/interrupts. FS is the
 // virtual filesystem the collector reads from. Production uses the real OS FS
 // via avfs/osfs; tests inject an avfs memfs with canned content.
-type Linux struct {
+type linux struct {
 	base
 
 	FS avfs.VFS
 }
 
-// NewLinux returns a Linux variant wired to the real OS filesystem.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm()}
+// newLinux returns a Linux variant wired to the real OS filesystem.
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm()}
 }
 
 // Collect reads /proc/interrupts and returns the parsed IRQ list. A
 // missing file (container without /proc) returns an empty list.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

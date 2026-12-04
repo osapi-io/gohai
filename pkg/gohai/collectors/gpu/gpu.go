@@ -30,7 +30,7 @@
 // and maps its data directly onto the typed Info below. Since there's
 // no OCSF or OpenTelemetry schema for GPU devices either, field names
 // follow Go-idiomatic snake_case with fields chosen to cover both
-// Linux PCI data and darwin's system_profiler shape.
+// linux PCI data and darwin's system_profiler shape.
 package gpu
 
 import (
@@ -53,16 +53,11 @@ type Info struct {
 type Card struct {
 	Vendor   string `json:"vendor,omitempty"`    // "Apple", "NVIDIA Corporation", "Advanced Micro Devices, Inc."
 	Model    string `json:"model,omitempty"`     // "Apple M1 Pro", "GP107 [GeForce GTX 1050 Ti]"
-	Address  string `json:"address,omitempty"`   // Linux: PCI address "0000:03:00.0". Darwin: sppci_bus descriptor.
-	VendorID string `json:"vendor_id,omitempty"` // Linux PCI vendor hex ("10de"). Darwin: not populated.
-	DeviceID string `json:"device_id,omitempty"` // Linux PCI device hex ("1c82"). Darwin: not populated.
-	Cores    int    `json:"cores,omitempty"`     // Darwin sppci_cores (integrated Apple GPUs). Linux: 0.
-	Bus      string `json:"bus,omitempty"`       // Darwin: "builtin" / "pcie". Linux: not populated.
-}
-
-// Collector is the public interface every gpu variant satisfies.
-type Collector interface {
-	collector.Collector
+	Address  string `json:"address,omitempty"`   // linux: PCI address "0000:03:00.0". Darwin: sppci_bus descriptor.
+	VendorID string `json:"vendor_id,omitempty"` // linux PCI vendor hex ("10de"). Darwin: not populated.
+	DeviceID string `json:"device_id,omitempty"` // linux PCI device hex ("1c82"). Darwin: not populated.
+	Cores    int    `json:"cores,omitempty"`     // darwin sppci_cores (integrated Apple GPUs). Linux: 0.
+	Bus      string `json:"bus,omitempty"`       // darwin: "builtin" / "pcie". Linux: not populated.
 }
 
 type base struct{}
@@ -73,7 +68,7 @@ func (base) DefaultEnabled() bool         { return false }
 func (base) Dependencies() []string       { return nil }
 
 // New returns the gpu variant appropriate for the host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -81,10 +76,10 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return wire.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return wire.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }

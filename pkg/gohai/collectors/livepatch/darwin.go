@@ -26,21 +26,21 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// Darwin is the macOS stub for the livepatch collector. Kernel
+// darwin is the macOS stub for the livepatch collector. Kernel
 // livepatching is a Linux-only feature. Collect returns
 // collector.ErrUnsupported.
-type Darwin struct {
+type darwin struct {
 	base
 }
 
-// NewDarwin returns a Darwin variant.
-func NewDarwin() *Darwin {
-	return &Darwin{}
+// newDarwin returns a Darwin variant.
+func newDarwin() *darwin {
+	return &darwin{}
 }
 
 // Collect returns collector.ErrUnsupported, because livepatch is not
 // available on macOS.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

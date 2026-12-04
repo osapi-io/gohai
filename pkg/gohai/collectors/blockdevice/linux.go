@@ -34,25 +34,25 @@ import (
 
 const sysBlockDir = "/sys/block"
 
-// Linux collects block device sysfs attributes on Linux. FS is the
+// linux collects block device sysfs attributes on Linux. FS is the
 // virtual filesystem the collector reads from. Production uses the real OS
 // FS via avfs/osfs; tests inject an avfs memfs with canned content.
-type Linux struct {
+type linux struct {
 	base
 
 	FS avfs.VFS
 }
 
-// NewLinux returns a Linux variant wired to the real OS filesystem.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm()}
+// newLinux returns a Linux variant wired to the real OS filesystem.
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm()}
 }
 
 // Collect reads /sys/block and returns one BlockDevice per entry. The
 // sysfs directory may be absent on container-only or embedded hosts;
 // those return an empty device list without error. A read that fails
 // for any other reason is an error.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

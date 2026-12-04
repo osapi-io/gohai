@@ -29,21 +29,21 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// Linux resolves the root group on generic Linux hosts. Typically
+// linux resolves the root group on generic Linux hosts. Typically
 // returns "root". Embeds base for Name/DefaultEnabled/Dependencies.
-type Linux struct {
+type linux struct {
 	base
 
 	FS avfs.VFS
 }
 
-// NewLinux returns a Linux variant.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm()}
+// newLinux returns a Linux variant.
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm()}
 }
 
 // Collect performs the two-hop lookup (root → gid → group name).
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

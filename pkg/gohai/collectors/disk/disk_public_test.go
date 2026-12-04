@@ -54,12 +54,12 @@ func (s *DiskPublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
 		detect       string
-		validateFunc func(disk.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c disk.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*disk.Darwin)
 				s.True(ok)
 			},
@@ -67,7 +67,7 @@ func (s *DiskPublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c disk.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*disk.Linux)
 				s.True(ok)
 			},
@@ -75,7 +75,7 @@ func (s *DiskPublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c disk.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*disk.Linux)
 				s.True(ok)
 			},
@@ -83,7 +83,7 @@ func (s *DiskPublicTestSuite) TestNew() {
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c disk.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*disk.Linux)
 				s.True(ok)
 			},
@@ -91,7 +91,7 @@ func (s *DiskPublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c disk.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*disk.Linux)
 				s.True(ok)
 			},
@@ -325,7 +325,7 @@ func (s *DiskPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c disk.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = disk.NewWith(sourcetest.Host(s.T(), tt.host))

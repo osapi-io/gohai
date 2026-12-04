@@ -41,26 +41,26 @@ const (
 	procArch = "/proc/sys/kernel/arch"
 )
 
-// Linux collects kernel identity on Linux from /proc/sys/kernel, the
+// linux collects kernel identity on Linux from /proc/sys/kernel, the
 // fields that uname(2) reports, and the machine from
 // /proc/sys/kernel/arch or uname -m. `processor` and `os` are synthesized
 // per Option A of issue #29 (Machine and the static string "GNU/Linux")
 // rather than shelling out to `uname -p` / `uname -o`.
-type Linux struct {
+type linux struct {
 	base
 
 	FS   avfs.VFS
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant that reads the host's filesystem and
+// newLinux returns a Linux variant that reads the host's filesystem and
 // runs its commands.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
 }
 
 // Collect returns kernel Info.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
@@ -96,7 +96,7 @@ func (l *Linux) Collect(
 // machine is the hardware architecture: /proc/sys/kernel/arch, or uname -m
 // on a kernel without it. With no Exec, a kernel without arch gives an
 // empty machine.
-func (l *Linux) machine(
+func (l *linux) machine(
 	ctx context.Context,
 ) (string, error) {
 	if b, err := l.FS.ReadFile(procArch); err == nil && field(b) != "" {

@@ -156,8 +156,8 @@ type rawDevice struct {
 	Tags    []string `json:"tags"`
 }
 
-// Metadata fetches OpenStack's EC2-compatible + Nova-specific docs.
-type Metadata struct {
+// metadata fetches OpenStack's EC2-compatible + Nova-specific docs.
+type metadata struct {
 	// HTTP is the transport of the metadata reads. A nil HTTP is the
 	// shared transport.
 	HTTP http.RoundTripper
@@ -169,15 +169,10 @@ type Metadata struct {
 	FS avfs.VFS
 }
 
-// Collector is the public interface of the openstack collector.
-type Collector interface {
-	collector.Collector
-}
-
-var _ Collector = (*Metadata)(nil)
+var _ collector.Collector = (*metadata)(nil)
 
 // New returns the openstack collector on the real host.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -186,12 +181,12 @@ func New() Collector {
 // zero src.HTTP is the shared transport.
 func NewWith(
 	src source.Sources,
-) Collector {
-	return wire.Wire(&Metadata{}, src)
+) collector.Collector {
+	return wire.Wire(&metadata{}, src)
 }
 
 // client is the metadata client of c, which reads through c.HTTP.
-func (c *Metadata) client() *cloudmetadata.Client {
+func (c *metadata) client() *cloudmetadata.Client {
 	return cloudmetadata.New(
 		metadataBaseURL,
 		cloudmetadata.WithTransport(c.HTTP),
@@ -199,18 +194,18 @@ func (c *Metadata) client() *cloudmetadata.Client {
 }
 
 // Name returns "openstack".
-func (*Metadata) Name() string { return "openstack" }
+func (*metadata) Name() string { return "openstack" }
 
 // Category returns "cloud".
-func (*Metadata) Category() collector.Category { return collector.CategoryCloud }
+func (*metadata) Category() collector.Category { return collector.CategoryCloud }
 
 // DefaultEnabled returns false, because cloud collectors are opt-in.
-func (*Metadata) DefaultEnabled() bool { return false }
+func (*metadata) DefaultEnabled() bool { return false }
 
 // Dependencies declares dmi, because OpenStack writes "OpenStack Nova" or
 // "OpenStack Compute" as product_name. Matches Ohai's
 // virtualization-plugin gate which itself reads DMI.
-func (*Metadata) Dependencies() []string { return []string{"dmi"} }
+func (*metadata) Dependencies() []string { return []string{"dmi"} }
 
 // Collect gates the fetch on a DMI product_name match, walks the
 // EC2-compatible /latest/meta-data tree recursively, and fetches the
@@ -220,7 +215,7 @@ func (*Metadata) Dependencies() []string { return []string{"dmi"} }
 // answer, or a 404) is skipped, and with neither source there the host is
 // not on OpenStack (nil, nil). Any other failure, such as an HTTP 500,
 // malformed JSON or a cancelled context, is an error.
-func (c *Metadata) Collect(
+func (c *metadata) Collect(
 	ctx context.Context,
 	prior collector.PriorResults,
 ) (any, error) {
@@ -457,7 +452,7 @@ type getFunc func(ctx context.Context, path string) ([]byte, error)
 // lookup returns the getFunc of the collector's client. While probing a
 // host that DMI did not confirm, a 4xx also wraps ErrNotAvailable, so it
 // is "not there" and not an error.
-func (c *Metadata) lookup(
+func (c *metadata) lookup(
 	probing bool,
 ) getFunc {
 	client := c.client()

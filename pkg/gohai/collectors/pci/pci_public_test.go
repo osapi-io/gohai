@@ -52,12 +52,12 @@ func (s *PCIPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(pci.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c pci.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*pci.Darwin)
 				s.True(ok)
 			},
@@ -65,7 +65,7 @@ func (s *PCIPublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c pci.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*pci.Linux)
 				s.True(ok)
 			},
@@ -73,7 +73,7 @@ func (s *PCIPublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c pci.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*pci.Linux)
 				s.True(ok)
 			},
@@ -81,7 +81,7 @@ func (s *PCIPublicTestSuite) TestNew() {
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c pci.Collector) {
+			validateFunc: func(c collector.Collector) {
 				// New picks the variant for the host the test runs on.
 				_, darwin := c.(*pci.Darwin)
 				s.Equal(runtime.GOOS == "darwin", darwin)
@@ -312,7 +312,7 @@ func (s *PCIPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c pci.Collector = &pci.Darwin{}
+			var c collector.Collector = &pci.Darwin{}
 			switch tt.variant {
 			case "linux":
 				c = &pci.Linux{

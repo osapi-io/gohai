@@ -67,11 +67,6 @@ func newInfo(
 	return &Info{Seed: computeSeed(machinename, serial, uuid), Inputs: inputs}
 }
 
-// Collector is the public interface every shard variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 type base struct{}
 
 func (base) Name() string                 { return "shard" }
@@ -82,7 +77,7 @@ func (base) DefaultEnabled() bool { return true }
 func (base) Dependencies() []string { return []string{"hostname", "dmi"} }
 
 // New returns the shard variant for the host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -90,12 +85,12 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return wire.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return wire.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // ErrNoMachineName is the error of Collect when the hostname collector gave

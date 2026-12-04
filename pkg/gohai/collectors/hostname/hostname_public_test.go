@@ -82,12 +82,12 @@ func (s *HostnamePublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
 		detect       string
-		validateFunc func(hostname.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c hostname.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*hostname.Darwin)
 				s.True(ok)
 			},
@@ -95,7 +95,7 @@ func (s *HostnamePublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c hostname.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*hostname.Linux)
 				s.True(ok)
 			},
@@ -103,7 +103,7 @@ func (s *HostnamePublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c hostname.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*hostname.Linux)
 				s.True(ok)
 			},
@@ -111,7 +111,7 @@ func (s *HostnamePublicTestSuite) TestNew() {
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c hostname.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*hostname.Linux)
 				s.True(ok)
 			},
@@ -119,7 +119,7 @@ func (s *HostnamePublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c hostname.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*hostname.Linux)
 				s.True(ok)
 			},
@@ -684,7 +684,7 @@ func (s *HostnamePublicTestSuite) TestCollect() {
 				DoAndReturn(func(_ context.Context, addr string) ([]string, error) { return tt.lookupAddr(addr) }).
 				AnyTimes()
 
-			var c hostname.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				src := sourcetest.Host(s.T(), tt.host)

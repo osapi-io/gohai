@@ -50,19 +50,19 @@ func (s *DNSPublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
 		family       string
-		validateFunc func(dns.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			family: "darwin",
-			validateFunc: func(c dns.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.IsType(&dns.Darwin{}, c)
 			},
 		},
 		{
 			name:   "debian dispatches to Linux",
 			family: "debian",
-			validateFunc: func(c dns.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.IsType(&dns.Linux{}, c)
 			},
 		},
@@ -423,7 +423,7 @@ func (s *DNSPublicTestSuite) TestCollect() {
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			fs := sourcetest.FS(s.T(), tt.files)
-			var c dns.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = dns.NewWith(sourcetest.Host(s.T(), tt.host))

@@ -53,12 +53,12 @@ func (s *UptimePublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(uptime.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c uptime.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*uptime.Darwin)
 				s.True(ok)
 			},
@@ -66,7 +66,7 @@ func (s *UptimePublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c uptime.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*uptime.Linux)
 				s.True(ok)
 			},
@@ -74,7 +74,7 @@ func (s *UptimePublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c uptime.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*uptime.Linux)
 				s.True(ok)
 			},
@@ -82,7 +82,7 @@ func (s *UptimePublicTestSuite) TestNew() {
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c uptime.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*uptime.Linux)
 				s.True(ok)
 			},
@@ -90,7 +90,7 @@ func (s *UptimePublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c uptime.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*uptime.Linux)
 				s.True(ok)
 			},
@@ -98,7 +98,7 @@ func (s *UptimePublicTestSuite) TestNew() {
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c uptime.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -378,7 +378,7 @@ func (s *UptimePublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c uptime.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				src := sourcetest.Host(s.T(), tt.host)

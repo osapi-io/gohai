@@ -88,11 +88,11 @@ func TestDigitalOceanPublicTestSuite(t *testing.T) {
 func (s *DigitalOceanPublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
-		validateFunc func(digitalocean.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name: "New gives the digital_ocean cloud collector, opt-in, after dmi",
-			validateFunc: func(c digitalocean.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.Equal("digital_ocean", c.Name())
 				s.Equal(collector.CategoryCloud, c.Category())
 				s.False(c.DefaultEnabled())

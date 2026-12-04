@@ -52,11 +52,6 @@ type Policy struct {
 	FIPSEffective bool   `json:"fips_effective"` // true if Name starts with "FIPS"
 }
 
-// Collector is the public interface every fips variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 type base struct{}
 
 func (base) Name() string                 { return "fips" }
@@ -67,7 +62,7 @@ func (base) Dependencies() []string       { return nil }
 // New returns the fips variant for the host OS. Only Linux reports
 // FIPS mode, as Ohai does: it only provides the plugin on :linux
 // and :windows. macOS has no kernel-level FIPS toggle equivalent.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -75,10 +70,10 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return wire.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return wire.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }

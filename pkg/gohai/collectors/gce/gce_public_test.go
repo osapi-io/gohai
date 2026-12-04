@@ -169,11 +169,11 @@ func TestGCEPublicTestSuite(t *testing.T) {
 func (s *GCEPublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
-		validateFunc func(gce.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name: "New gives the gce cloud collector, opt-in, after dmi",
-			validateFunc: func(c gce.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.Equal("gce", c.Name())
 				s.Equal(collector.CategoryCloud, c.Category())
 				s.False(c.DefaultEnabled())

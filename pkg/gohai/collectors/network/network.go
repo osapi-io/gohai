@@ -60,7 +60,7 @@ type Interface struct {
 	MTU           int          `json:"mtu"`
 	MAC           string       `json:"mac,omitempty"`           // OCSF: network_interface.mac
 	Encapsulation string       `json:"encapsulation,omitempty"` // canonical: Ethernet / Loopback / PPP / SLIP / IPIP / 6to4
-	Kind          string       `json:"kind,omitempty"`          // Linux: ethernet / bridge / bond / wifi / vlan / vxlan / wireguard / tun / loopback / virtual
+	Kind          string       `json:"kind,omitempty"`          // linux: ethernet / bridge / bond / wifi / vlan / vxlan / wireguard / tun / loopback / virtual
 	Driver        string       `json:"driver,omitempty"`        // sysfs driver name (e1000e, virtio_net, ixgbe, ...)
 	Speed         string       `json:"speed,omitempty"`         // link speed string, such as "1000Mb/s"
 	Duplex        string       `json:"duplex,omitempty"`        // Full | Half | Unknown!, as ethtool writes it
@@ -68,7 +68,7 @@ type Interface struct {
 	Addresses     []Address    `json:"addresses,omitempty"`
 	Routes        []Route      `json:"routes,omitempty"`
 	Counters      *Counters    `json:"counters,omitempty"`
-	Ethtool       *EthtoolInfo `json:"ethtool,omitempty"`     // Linux only, when ethtool binary is on PATH
+	Ethtool       *EthtoolInfo `json:"ethtool,omitempty"`     // linux only, when ethtool binary is on PATH
 	VLAN          *VLANInfo    `json:"vlan,omitempty"`        // VLAN tag + protocol + flags (Linux, ip -d link)
 	TunnelInfo    *TunnelInfo  `json:"tunnel_info,omitempty"` // ip6tnl / ipip tunnel metadata (Linux, ip -d link)
 	XDP           *XDPInfo     `json:"xdp,omitempty"`         // attached XDP program info (Linux, ip -d link)
@@ -221,11 +221,6 @@ type Counters struct {
 	Dropout     uint64 `json:"dropout,omitempty"`
 }
 
-// Collector is the public interface every network variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 type base struct{}
 
 func (base) Name() string                 { return "network" }
@@ -234,7 +229,7 @@ func (base) DefaultEnabled() bool         { return true }
 func (base) Dependencies() []string       { return nil }
 
 // New returns the network variant for the host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -242,12 +237,12 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return wire.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return wire.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // goFlags are the interface flags that gopsutil gave, as Go's net.Flags

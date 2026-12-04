@@ -26,19 +26,19 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// Darwin is the macOS stub for the tc collector. macOS does not ship the
-// Linux tc tool or the qdisc traffic-control subsystem.
-type Darwin struct {
+// darwin is the macOS stub for the tc collector. macOS does not ship the
+// linux tc tool or the qdisc traffic-control subsystem.
+type darwin struct {
 	base
 }
 
-// NewDarwin returns a Darwin variant.
-func NewDarwin() *Darwin {
-	return &Darwin{}
+// newDarwin returns a Darwin variant.
+func newDarwin() *darwin {
+	return &darwin{}
 }
 
 // Collect returns collector.ErrUnsupported.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

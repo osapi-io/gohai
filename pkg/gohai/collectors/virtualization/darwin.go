@@ -32,28 +32,28 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Darwin runs the macOS detection cascade. Mirrors Ohai's
+// darwin runs the macOS detection cascade. Mirrors Ohai's
 // darwin/virtualization.rb: PATH probes for hypervisor binaries
 // (Docker/VBoxManage/prlctl), VMware Fusion app presence,
 // `sysctl kern.hv_vmm_present` for QEMU/Virtualization.framework,
 // `ioreg -l` grep for Parallels, and `system_profiler
 // SPHardwareDataType` for VirtualBox/VMware/Apple-VM Boot ROM /
 // Model Identifier strings.
-type Darwin struct {
+type darwin struct {
 	base
 
 	FS   avfs.VFS
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant wired to the real OS filesystem
+// newDarwin returns a Darwin variant wired to the real OS filesystem
 // and the production Executor.
-func NewDarwin() *Darwin {
-	return &Darwin{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
+func newDarwin() *darwin {
+	return &darwin{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
 }
 
 // Collect runs the cascade and returns Info.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

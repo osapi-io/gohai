@@ -174,12 +174,12 @@ func (s *HardwarePublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
 		detect       string
-		validateFunc func(hardware.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c hardware.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*hardware.Darwin)
 				s.True(ok)
 			},
@@ -187,7 +187,7 @@ func (s *HardwarePublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c hardware.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*hardware.Linux)
 				s.True(ok)
 			},
@@ -195,7 +195,7 @@ func (s *HardwarePublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c hardware.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*hardware.Linux)
 				s.True(ok)
 			},
@@ -601,7 +601,7 @@ func (s *HardwarePublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c hardware.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "darwin":
 				c = &hardware.Darwin{Exec: tt.exec(s.T())}

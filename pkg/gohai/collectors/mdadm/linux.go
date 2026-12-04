@@ -30,20 +30,20 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux collects software RAID array data on Linux. FS provides
+// linux collects software RAID array data on Linux. FS provides
 // /proc/mdstat access; Exec runs `mdadm --detail` for per-array
 // enrichment. Both are injected for testability.
-type Linux struct {
+type linux struct {
 	base
 
 	FS   avfs.VFS
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant wired to the real OS filesystem and
+// newLinux returns a Linux variant wired to the real OS filesystem and
 // the host's commands.
-func NewLinux() *Linux {
-	return &Linux{
+func newLinux() *linux {
+	return &linux{
 		FS:   osfs.NewWithNoIdm(),
 		Exec: source.Commands(),
 	}
@@ -53,7 +53,7 @@ func NewLinux() *Linux {
 // output. When mdadm is not installed, arrays are returned with only the
 // fields extracted from /proc/mdstat. A missing /proc/mdstat gives no
 // fact. A /proc/mdstat with no arrays gives an empty list.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

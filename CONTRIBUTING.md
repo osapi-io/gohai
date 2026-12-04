@@ -133,30 +133,33 @@ of the CLI.
 - **`pkg/gohai/collectors/<name>/`.** The public sub-package of each collector.
   Use the osapi pattern of one struct for each OS, with no build tags. The
   canonical reference is `pkg/gohai/collectors/shells/`.
-  - `<name>.go`. The `Info` struct, the `Collector` interface, and the `base`
-    struct. The `base` struct holds the shared `Name()`/`DefaultEnabled()`/
-    `Dependencies()`. The file also has `NewWith(src)`, which selects the
-    variant from the family of `src` and gives the variant the sources of `src`
-    through `wire.Wire`. `New()` is `NewWith(source.Sources{})`. The file also
-    has the helpers that all OS variants share, such as shared parsing and
-    shared constants.
-  - `linux.go`. `type Linux struct { base; FS avfs.VFS; Exec source.Runner }`,
-    with `NewLinux()` and the `(l *Linux) Collect(ctx)` method. A collector that
-    reads the clock also has `Now func() time.Time`. Add a field only when the
-    collector needs it. Each read of the host goes through these fields. **No
-    build tag.**
-  - `darwin.go`. `type Darwin struct { base; FS; Exec }` with `NewDarwin()` and
-    the `(d *Darwin) Collect(ctx)` method. **No build tag.**
+  - `<name>.go`. The `Info` struct and the `base` struct. The `base` struct
+    holds the shared `Name()`/`DefaultEnabled()`/ `Dependencies()`. The file
+    also has `NewWith(src)`, which selects the variant from the family of `src`
+    and gives the variant the sources of `src` through `wire.Wire`. `New()` is
+    `NewWith(source.Sources{})`. The file also has the helpers that all OS
+    variants share, such as shared parsing and shared constants.
+  - `linux.go`. `type linux struct { base; FS avfs.VFS; Exec source.Runner }`,
+    with `newLinux()` and the `(l *linux) Collect(ctx)` method. The variants are
+    unexported: a caller builds the collector with `New` or `NewWith`. A
+    collector that reads the clock also has `Now func() time.Time`. Add a field
+    only when the collector needs it. Each read of the host goes through these
+    fields. **No build tag.**
+  - `darwin.go`. `type darwin struct { base; FS; Exec }` with `newDarwin()` and
+    the `(d *darwin) Collect(ctx)` method. **No build tag.**
   - `debian.go` / `rhel.go`. Add these only when a distribution is really
     different. They use the same pattern, and the `NewWith` switch selects them.
-  - `<name>_public_test.go`. The **only** test file. At the top, it has the
-    compile-time `collector.Collector` asserts. It has `TestNew` for the factory
-    selection. It has one table-driven `TestCollect`. Each row has a
-    `variant: "linux" | "darwin" | "host"` column. A `linux` or `darwin` row
-    makes the correct struct for that OS. A `host` row gives the real output of
-    a captured host to `NewWith` ([Real-host fixtures](#real-host-fixtures)). It
-    can also have separate test methods for public helpers that are really pure,
-    for example `TestHumanDuration` and `TestBytesToString`. There are no
+  - `export_test.go`. An exported alias of each variant and of its constructor,
+    such as `type Linux = linux`, for the test only.
+  - `<name>_public_test.go`. The **only** test file of the tests themselves. At
+    the top, it has the compile-time `collector.Collector` asserts. It has
+    `TestNew` for the factory selection. It has one table-driven `TestCollect`.
+    Each row has a `variant: "linux" | "darwin" | "host"` column. A `linux` or
+    `darwin` row makes the correct struct for that OS. A `host` row gives the
+    real output of a captured host to `NewWith`
+    ([Real-host fixtures](#real-host-fixtures)). It can also have separate test
+    methods for public helpers that are really pure, for example
+    `TestHumanDuration` and `TestBytesToString`. There are no
     `linux_public_test.go` / `darwin_public_test.go` files.
 - **`pkg/gohai/internal/`.** The private support of the library. A program
   outside gohai cannot import it.

@@ -26,21 +26,21 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// Darwin is the macOS stub for the selinux collector. SELinux is a
-// Linux kernel security module and does not exist on macOS. Collect
+// darwin is the macOS stub for the selinux collector. SELinux is a
+// linux kernel security module and does not exist on macOS. Collect
 // returns collector.ErrUnsupported.
-type Darwin struct {
+type darwin struct {
 	base
 }
 
-// NewDarwin returns a Darwin variant.
-func NewDarwin() *Darwin {
-	return &Darwin{}
+// newDarwin returns a Darwin variant.
+func newDarwin() *darwin {
+	return &darwin{}
 }
 
 // Collect returns collector.ErrUnsupported, because SELinux is not
 // available on macOS.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

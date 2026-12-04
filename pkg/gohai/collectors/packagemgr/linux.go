@@ -27,18 +27,18 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux covers generic Linux hosts where we don't know the family:
+// linux covers generic Linux hosts where we don't know the family:
 // arch, alpine, suse, etc. Probes common package managers in order of
 // likelihood.
-type Linux struct {
+type linux struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant.
-func NewLinux() *Linux {
-	return &Linux{Exec: source.Commands()}
+// newLinux returns a Linux variant.
+func newLinux() *linux {
+	return &linux{Exec: source.Commands()}
 }
 
 // Collect identifies the package manager. Checks distros whose
@@ -49,7 +49,7 @@ func NewLinux() *Linux {
 //
 // apt/dnf/yum are not probed here on purpose, because those hosts dispatch
 // to the Debian or RHEL variant before ever reaching this one.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

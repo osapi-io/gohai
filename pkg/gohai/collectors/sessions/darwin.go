@@ -29,22 +29,22 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// Darwin collects logged-in sessions on macOS from /var/run/utmpx. macOS
+// darwin collects logged-in sessions on macOS from /var/run/utmpx. macOS
 // has no loginctl.
-type Darwin struct {
+type darwin struct {
 	base
 
 	FS avfs.VFS
 }
 
-// NewDarwin returns a Darwin variant that reads the host's filesystem.
-func NewDarwin() *Darwin {
-	return &Darwin{FS: osfs.NewWithNoIdm()}
+// newDarwin returns a Darwin variant that reads the host's filesystem.
+func newDarwin() *darwin {
+	return &darwin{FS: osfs.NewWithNoIdm()}
 }
 
 // Collect returns logged-in session Info from the utmpx file. A host with
 // no utmpx file has no sessions, and one that cannot be read is an error.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

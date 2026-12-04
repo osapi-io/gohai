@@ -101,10 +101,10 @@ func NewWith(
 	src source.Sources,
 ) Collector {
 	if collector.IsDarwin(src) {
-		return wire.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return wire.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // states are the words for a process state letter, as gopsutil names

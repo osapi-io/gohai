@@ -62,12 +62,12 @@ func (s *Grub2PublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
 		detect       string
-		validateFunc func(grub2.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c grub2.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*grub2.Darwin)
 				s.True(ok)
 			},
@@ -75,7 +75,7 @@ func (s *Grub2PublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c grub2.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*grub2.Linux)
 				s.True(ok)
 			},
@@ -83,7 +83,7 @@ func (s *Grub2PublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c grub2.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*grub2.Linux)
 				s.True(ok)
 			},
@@ -91,7 +91,7 @@ func (s *Grub2PublicTestSuite) TestNew() {
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c grub2.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*grub2.Linux)
 				s.True(ok)
 			},
@@ -99,7 +99,7 @@ func (s *Grub2PublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c grub2.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*grub2.Linux)
 				s.True(ok)
 			},
@@ -319,7 +319,7 @@ func (s *Grub2PublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c grub2.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = grub2.NewWith(sourcetest.Host(s.T(), tt.host))

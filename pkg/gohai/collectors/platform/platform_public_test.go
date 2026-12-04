@@ -71,12 +71,12 @@ func (s *PlatformPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(platform.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c platform.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*platform.Darwin)
 				s.True(ok)
 			},
@@ -84,7 +84,7 @@ func (s *PlatformPublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c platform.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*platform.Linux)
 				s.True(ok)
 			},
@@ -92,7 +92,7 @@ func (s *PlatformPublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c platform.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*platform.Linux)
 				s.True(ok)
 			},
@@ -100,7 +100,7 @@ func (s *PlatformPublicTestSuite) TestNew() {
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c platform.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*platform.Linux)
 				s.True(ok)
 			},
@@ -108,7 +108,7 @@ func (s *PlatformPublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c platform.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*platform.Linux)
 				s.True(ok)
 			},
@@ -116,7 +116,7 @@ func (s *PlatformPublicTestSuite) TestNew() {
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c platform.Collector) {
+			validateFunc: func(c collector.Collector) {
 				// New picks the variant for the host the test runs on.
 				_, darwin := c.(*platform.Darwin)
 				s.Equal(runtime.GOOS == "darwin", darwin)
@@ -966,7 +966,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 				s.Require().NoError(tt.fs.MkdirAll("/etc", 0o755))
 				s.Require().NoError(tt.fs.WriteFile("/etc/os-release", []byte(tt.osRelease), 0o644))
 			}
-			var c platform.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "linux":
 				l := &platform.Linux{FS: tt.fs}

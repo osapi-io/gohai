@@ -54,12 +54,12 @@ func (s *OSReleasePublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(osrelease.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c osrelease.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*osrelease.Darwin)
 				s.True(ok)
 			},
@@ -67,7 +67,7 @@ func (s *OSReleasePublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c osrelease.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*osrelease.Linux)
 				s.True(ok)
 			},
@@ -75,7 +75,7 @@ func (s *OSReleasePublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c osrelease.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*osrelease.Linux)
 				s.True(ok)
 			},
@@ -83,7 +83,7 @@ func (s *OSReleasePublicTestSuite) TestNew() {
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c osrelease.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*osrelease.Linux)
 				s.True(ok)
 			},
@@ -91,7 +91,7 @@ func (s *OSReleasePublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c osrelease.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*osrelease.Linux)
 				s.True(ok)
 			},
@@ -99,7 +99,7 @@ func (s *OSReleasePublicTestSuite) TestNew() {
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c osrelease.Collector) {
+			validateFunc: func(c collector.Collector) {
 				// New picks the variant for the host the test runs on.
 				_, darwin := c.(*osrelease.Darwin)
 				s.Equal(runtime.GOOS == "darwin", darwin)
@@ -312,7 +312,7 @@ VARIANT_ID=workstation
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c osrelease.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "linux":
 				var vfs avfs.VFS

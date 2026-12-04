@@ -26,24 +26,24 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// Darwin reports no FIPS data on macOS. Apple's CoreCrypto module is
+// darwin reports no FIPS data on macOS. Apple's CoreCrypto module is
 // FIPS 140-validated by Apple but there's no kernel-level runtime
 // toggle equivalent to Linux's /proc/sys/crypto/fips_enabled.
 // Collect returns collector.ErrUnsupported, so the status is unsupported
 // and Facts has no FIPS field, as Ohai gives fips only on :linux and
 // :windows.
-type Darwin struct {
+type darwin struct {
 	base
 }
 
-// NewDarwin returns a Darwin variant.
-func NewDarwin() *Darwin {
-	return &Darwin{}
+// newDarwin returns a Darwin variant.
+func newDarwin() *darwin {
+	return &darwin{}
 }
 
 // Collect returns collector.ErrUnsupported, because darwin has no FIPS
 // facts.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

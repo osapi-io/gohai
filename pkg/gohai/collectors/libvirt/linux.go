@@ -33,13 +33,13 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux collects libvirt domain data on Linux hosts via the virsh CLI. virsh
+// linux collects libvirt domain data on Linux hosts via the virsh CLI. virsh
 // must be on PATH and able to connect to the system daemon, qemu:///system,
 // which every call names, so root and other users see the same domains.
 // When virsh is absent or `virsh version` does not answer, Collect returns
 // nil with no error: not every Linux host is a KVM hypervisor. Once the
 // daemon answers, a failed read is an error.
-type Linux struct {
+type linux struct {
 	base
 
 	// FS is where the collector looks for the daemons' sockets. A nil FS
@@ -48,16 +48,16 @@ type Linux struct {
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant wired to the production Executor.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
+// newLinux returns a Linux variant wired to the production Executor.
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
 }
 
 // Collect queries virsh for version, URI, and full domain list. Returns nil
 // (no error) when virsh is absent or the daemon is not running, and an
 // error when virsh fails another way, such as no permission on the
 // daemon's socket, or when the URI or the domain list cannot be read.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
@@ -137,7 +137,7 @@ var daemonSockets = []string{
 // as source.Commands does. A Runner that keeps the host's locale gets a
 // translated message, so a host with none of the daemons' sockets also
 // counts as no hypervisor, whatever the message says.
-func (l *Linux) noHypervisor(
+func (l *linux) noHypervisor(
 	err error,
 ) bool {
 	msg := err.Error()
@@ -150,7 +150,7 @@ func (l *Linux) noHypervisor(
 
 // noDaemonSocket reports whether none of daemonSockets is on the host. It
 // is false when the FS is nil, or when a socket cannot be checked.
-func (l *Linux) noDaemonSocket() bool {
+func (l *linux) noDaemonSocket() bool {
 	if l.FS == nil {
 		return false
 	}
@@ -164,7 +164,7 @@ func (l *Linux) noDaemonSocket() bool {
 }
 
 // virsh runs virsh against the system daemon with args.
-func (l *Linux) virsh(
+func (l *linux) virsh(
 	ctx context.Context,
 	args ...string,
 ) ([]byte, error) {

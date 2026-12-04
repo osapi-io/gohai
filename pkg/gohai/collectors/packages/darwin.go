@@ -41,19 +41,19 @@ import (
 // then Intel. A launchd daemon has neither on its PATH.
 var brewPaths = []string{"/opt/homebrew/bin/brew", "/usr/local/bin/brew"}
 
-// Darwin collects Homebrew-installed packages on macOS hosts via
+// darwin collects Homebrew-installed packages on macOS hosts via
 // `brew list --formula --versions` and `brew list --cask --versions`.
 // Embeds base for static collector metadata.
-type Darwin struct {
+type darwin struct {
 	base
 
 	FS   avfs.VFS
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant wired to the host.
-func NewDarwin() *Darwin {
-	return &Darwin{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
+// newDarwin returns a Darwin variant wired to the host.
+func newDarwin() *darwin {
+	return &darwin{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
 }
 
 // Collect lists the brew formulae and the brew casks, with one brew
@@ -69,7 +69,7 @@ func NewDarwin() *Darwin {
 // brew is the first of brewPaths that exists, else brew from the PATH.
 // brew refuses to run as root, so a root gohai runs it as the owner of
 // the brew executable, as Ohai does, with sudo -u.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
@@ -106,7 +106,7 @@ func (d *Darwin) Collect(
 
 // brewCommand returns the command and the arguments that come before the
 // brew subcommand: brew alone, or sudo with the user that owns brew.
-func (d *Darwin) brewCommand(
+func (d *darwin) brewCommand(
 	ctx context.Context,
 ) (string, []string) {
 	brew := d.findBrew()
@@ -123,7 +123,7 @@ func (d *Darwin) brewCommand(
 
 // findBrew returns the first of brewPaths that exists, or brew, which the
 // PATH finds.
-func (d *Darwin) findBrew() string {
+func (d *darwin) findBrew() string {
 	if d.FS != nil {
 		for _, path := range brewPaths {
 			if _, err := d.FS.Stat(path); err == nil {
@@ -137,7 +137,7 @@ func (d *Darwin) findBrew() string {
 
 // uid runs a command that prints a user ID and returns it. It returns -1
 // when the command fails or prints no number.
-func (d *Darwin) uid(
+func (d *darwin) uid(
 	ctx context.Context,
 	name string,
 	args ...string,

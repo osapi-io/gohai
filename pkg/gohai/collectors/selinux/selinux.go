@@ -20,7 +20,7 @@
 
 // Package selinux reports SELinux status, mode, and policy information.
 // On Darwin the collector is unsupported, because SELinux is a
-// Linux-only security framework. On Linux the collector reads
+// linux-only security framework. On Linux the collector reads
 // /etc/selinux/config for the configured policy and mode, and runs
 // `sestatus` for the runtime mode, policy version, and kernel policy
 // version. The collector is opt-in (DefaultEnabled false) because
@@ -62,11 +62,6 @@ type Info struct {
 	LoadedPolicyName string `json:"loaded_policy_name,omitempty"`
 }
 
-// Collector is the public interface every selinux variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 // base holds the fields every OS variant has in common.
 type base struct{}
 
@@ -84,7 +79,7 @@ func (base) Dependencies() []string { return nil }
 
 // New returns the selinux collector variant appropriate to the detected
 // host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -92,12 +87,12 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return wire.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return wire.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // parseConfigFile reads SELINUX= and SELINUXTYPE= from /etc/selinux/config.

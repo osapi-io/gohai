@@ -28,3 +28,15 @@ func (l *Linux) SetEthtoolBudget(
 ) {
 	l.ethtoolBudget = budget
 }
+
+// The variants of the collector, for the tests. A caller builds the
+// collector with New or NewWith.
+type (
+	Darwin = darwin
+	Linux  = linux
+)
+
+var (
+	NewDarwin = newDarwin
+	NewLinux  = newLinux
+)

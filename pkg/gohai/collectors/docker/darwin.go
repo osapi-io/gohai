@@ -27,23 +27,23 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Darwin collects Docker information on macOS hosts. Docker Desktop for
+// darwin collects Docker information on macOS hosts. Docker Desktop for
 // Mac exposes the same CLI surface, so the collection logic is identical
 // to Linux.
-type Darwin struct {
+type darwin struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant wired to the production Executor.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands()}
+// newDarwin returns a Darwin variant wired to the production Executor.
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands()}
 }
 
 // Collect queries Docker and returns version + resource lists. Returns
 // nil when Docker is absent.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

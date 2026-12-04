@@ -114,7 +114,7 @@ type CPU struct {
 	Stepping   int32    `json:"stepping,omitempty"`
 	PhysicalID string   `json:"physical_id,omitempty"` // socket index
 	CoreID     string   `json:"core_id,omitempty"`     // physical core within socket
-	Cores      int32    `json:"cores,omitempty"`       // Linux: 1 for each logical CPU, as gopsutil gives it, so a sum is the thread count. macOS: the physical cores
+	Cores      int32    `json:"cores,omitempty"`       // linux: 1 for each logical CPU, as gopsutil gives it, so a sum is the thread count. macOS: the physical cores
 	Speed      float64  `json:"speed,omitempty"`       // MHz: the maximum clock when the OS gives one, else the current clock
 	CacheSize  int32    `json:"cache_size,omitempty"`
 	Flags      []string `json:"flags,omitempty"`
@@ -133,11 +133,6 @@ type Caches struct {
 	L4  string `json:"l4,omitempty"`
 }
 
-// Collector is the public interface every cpu variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 type base struct{}
 
 func (base) Name() string                 { return "cpu" }
@@ -146,7 +141,7 @@ func (base) DefaultEnabled() bool         { return true }
 func (base) Dependencies() []string       { return nil }
 
 // New returns the cpu variant for the host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -154,12 +149,12 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return wire.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return wire.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // summarize is the Info of the per-CPU entries cpus and the logical CPU

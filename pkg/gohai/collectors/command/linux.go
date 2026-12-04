@@ -28,23 +28,23 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux runs `ps -ef` on Linux and captures the output lines without
+// linux runs `ps -ef` on Linux and captures the output lines without
 // the arguments of each command. A host with no ps gives an empty Info;
 // a ps that fails is an error.
-type Linux struct {
+type linux struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant wired to the production Executor.
-func NewLinux() *Linux {
-	return &Linux{Exec: source.Commands()}
+// newLinux returns a Linux variant wired to the production Executor.
+func newLinux() *linux {
+	return &linux{Exec: source.Commands()}
 }
 
 // Collect runs `ps -ef` and returns the output lines without the
 // arguments of each command.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

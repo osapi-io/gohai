@@ -70,12 +70,12 @@ func (s *VirtualBoxPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(virtualbox.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c virtualbox.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*virtualbox.Darwin)
 				s.True(ok)
 			},
@@ -83,7 +83,7 @@ func (s *VirtualBoxPublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c virtualbox.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*virtualbox.Linux)
 				s.True(ok)
 			},
@@ -91,7 +91,7 @@ func (s *VirtualBoxPublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c virtualbox.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*virtualbox.Linux)
 				s.True(ok)
 			},
@@ -99,7 +99,7 @@ func (s *VirtualBoxPublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c virtualbox.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*virtualbox.Linux)
 				s.True(ok)
 			},
@@ -107,7 +107,7 @@ func (s *VirtualBoxPublicTestSuite) TestNew() {
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c virtualbox.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -315,7 +315,7 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c virtualbox.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "linux":
 				c = &virtualbox.Linux{Exec: tt.exec(s.T())}

@@ -33,11 +33,11 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux collects systemd service states on Linux hosts by running
+// linux collects systemd service states on Linux hosts by running
 // `systemctl list-units --type=service --all --no-pager --plain` for each
 // unit's state and description, and `systemctl list-unit-files` for
 // whether it is enabled.
-type Linux struct {
+type linux struct {
 	base
 
 	// FS tells a host with systemd from one without: systemd makes
@@ -46,9 +46,9 @@ type Linux struct {
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant wired to the production Executor.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
+// newLinux returns a Linux variant wired to the production Executor.
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
 }
 
 // systemdRun is the directory systemd makes when it is the init system.
@@ -57,7 +57,7 @@ const systemdRun = "/run/systemd/system"
 // Collect runs systemctl and parses its output. A host that systemd did not
 // boot, such as a container, has no services and no error. On a host that
 // systemd booted, a systemctl that fails is an error.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

@@ -41,21 +41,21 @@ const (
 	procStatPath = "/proc/stat"
 )
 
-// Linux collects uptime and idle time from /proc/uptime, and the boot time
+// linux collects uptime and idle time from /proc/uptime, and the boot time
 // from /proc/stat.
-type Linux struct {
+type linux struct {
 	base
 
 	FS avfs.VFS
 }
 
-// NewLinux returns a Linux variant that reads the host's filesystem.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm()}
+// newLinux returns a Linux variant that reads the host's filesystem.
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm()}
 }
 
 // Collect returns uptime facts.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

@@ -399,8 +399,8 @@ type rawSubnet struct {
 	Prefix  string `json:"prefix"`
 }
 
-// Metadata fetches Azure's single-JSON metadata response.
-type Metadata struct {
+// metadata fetches Azure's single-JSON metadata response.
+type metadata struct {
 	// HTTP is the transport of the metadata reads. A nil HTTP is the
 	// shared transport.
 	HTTP http.RoundTripper
@@ -409,13 +409,8 @@ type Metadata struct {
 	FS avfs.VFS
 }
 
-// Collector is the public interface of the azure collector.
-type Collector interface {
-	collector.Collector
-}
-
 // New returns the azure collector on the real host.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -424,12 +419,12 @@ func New() Collector {
 // zero src.HTTP is the shared transport.
 func NewWith(
 	src source.Sources,
-) Collector {
-	return wire.Wire(&Metadata{}, src)
+) collector.Collector {
+	return wire.Wire(&metadata{}, src)
 }
 
 // client is the metadata client of c, which reads through c.HTTP.
-func (c *Metadata) client() *cloudmetadata.Client {
+func (c *metadata) client() *cloudmetadata.Client {
 	return cloudmetadata.New(
 		metadataBaseURL,
 		cloudmetadata.WithHeader(metadataHeaderKey, metadataHeaderValue),
@@ -439,24 +434,24 @@ func (c *Metadata) client() *cloudmetadata.Client {
 }
 
 // Name returns "azure".
-func (*Metadata) Name() string { return "azure" }
+func (*metadata) Name() string { return "azure" }
 
 // Category returns "cloud".
-func (*Metadata) Category() collector.Category { return collector.CategoryCloud }
+func (*metadata) Category() collector.Category { return collector.CategoryCloud }
 
 // DefaultEnabled returns false, because cloud collectors are opt-in.
-func (*Metadata) DefaultEnabled() bool { return false }
+func (*metadata) DefaultEnabled() bool { return false }
 
 // Dependencies declares dmi, for the chassis asset tag that each Azure
 // VM has.
-func (*Metadata) Dependencies() []string { return []string{"dmi"} }
+func (*metadata) Dependencies() []string { return []string{"dmi"} }
 
 // Collect gates the fetch on the Azure detection signals (the DMI
 // chassis asset tag, the waagent binary, or DHCP option 245). Negotiates an api-version with the
 // metadata service (matches Ohai's handshake), then fetches the
 // instance document. Returns (nil, nil) when no detection signal
 // fires or the endpoint is unreachable.
-func (c *Metadata) Collect(
+func (c *metadata) Collect(
 	ctx context.Context,
 	prior collector.PriorResults,
 ) (any, error) {
@@ -508,7 +503,7 @@ func onAzure(
 // the last entry of supportedAPIVersions on any failure. Matches
 // Ohai's best_api_version handshake: Azure returns HTTP 400 with
 // a `newest-versions` JSON body when no api-version is supplied.
-func (c *Metadata) negotiateAPIVersion(
+func (c *metadata) negotiateAPIVersion(
 	ctx context.Context,
 ) string {
 	fallback := supportedAPIVersions[len(supportedAPIVersions)-1]

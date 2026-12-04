@@ -28,21 +28,21 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux runs `lsscsi` through the shared executor and parses its
+// linux runs `lsscsi` through the shared executor and parses its
 // output. A host without lsscsi gives an empty Info. A failed lsscsi
 // run is an error.
-type Linux struct {
+type linux struct {
 	base
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant wired to the production Executor.
-func NewLinux() *Linux {
-	return &Linux{Exec: source.Commands()}
+// newLinux returns a Linux variant wired to the production Executor.
+func newLinux() *linux {
+	return &linux{Exec: source.Commands()}
 }
 
 // Collect runs `lsscsi` and parses the output.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

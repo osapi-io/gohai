@@ -26,21 +26,21 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// Darwin is the macOS variant of the ipc collector. macOS does not
+// darwin is the macOS variant of the ipc collector. macOS does not
 // expose /proc/sys/kernel, so this collector returns
 // collector.ErrUnsupported on Darwin.
-type Darwin struct {
+type darwin struct {
 	base
 }
 
-// NewDarwin returns a Darwin variant.
-func NewDarwin() *Darwin {
-	return &Darwin{}
+// newDarwin returns a Darwin variant.
+func newDarwin() *darwin {
+	return &darwin{}
 }
 
 // Collect returns collector.ErrUnsupported, because /proc/sys/kernel is
-// Linux-only.
-func (d *Darwin) Collect(
+// linux-only.
+func (d *darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

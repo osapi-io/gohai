@@ -121,12 +121,12 @@ func (s *MdadmPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(mdadm.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c mdadm.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*mdadm.Darwin)
 				s.True(ok)
 			},
@@ -134,7 +134,7 @@ func (s *MdadmPublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c mdadm.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*mdadm.Linux)
 				s.True(ok)
 			},
@@ -142,7 +142,7 @@ func (s *MdadmPublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c mdadm.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*mdadm.Linux)
 				s.True(ok)
 			},
@@ -150,7 +150,7 @@ func (s *MdadmPublicTestSuite) TestNew() {
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c mdadm.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*mdadm.Linux)
 				s.True(ok)
 			},
@@ -158,7 +158,7 @@ func (s *MdadmPublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c mdadm.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*mdadm.Linux)
 				s.True(ok)
 			},
@@ -166,7 +166,7 @@ func (s *MdadmPublicTestSuite) TestNew() {
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c mdadm.Collector) {
+			validateFunc: func(c collector.Collector) {
 				// New picks the variant for the host the test runs on.
 				_, darwin := c.(*mdadm.Darwin)
 				s.Equal(runtime.GOOS == "darwin", darwin)
@@ -585,7 +585,7 @@ func (s *MdadmPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c mdadm.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = mdadm.NewWith(sourcetest.Host(s.T(), tt.host))

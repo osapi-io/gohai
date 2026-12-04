@@ -68,12 +68,12 @@ func (s *TCPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(tc.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c tc.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*tc.Darwin)
 				s.True(ok)
 			},
@@ -81,7 +81,7 @@ func (s *TCPublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c tc.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*tc.Linux)
 				s.True(ok)
 			},
@@ -89,7 +89,7 @@ func (s *TCPublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c tc.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*tc.Linux)
 				s.True(ok)
 			},
@@ -97,7 +97,7 @@ func (s *TCPublicTestSuite) TestNew() {
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c tc.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*tc.Linux)
 				s.True(ok)
 			},
@@ -105,7 +105,7 @@ func (s *TCPublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c tc.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*tc.Linux)
 				s.True(ok)
 			},
@@ -113,7 +113,7 @@ func (s *TCPublicTestSuite) TestNew() {
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c tc.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -582,7 +582,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c tc.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = tc.NewWith(sourcetest.Host(s.T(), tt.host))

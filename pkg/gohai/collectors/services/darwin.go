@@ -31,25 +31,25 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Darwin collects the launchd daemons of the system domain on macOS from
+// darwin collects the launchd daemons of the system domain on macOS from
 // `launchctl print system`: its services block has the PID, the last exit
 // and the label of each daemon that launchd has loaded, and its disabled
 // services block has launchd's override of each label. A user can read the
 // system domain, so the result does not depend on who runs the collector:
 // `launchctl list` as a user gives that user's domain.
-type Darwin struct {
+type darwin struct {
 	base
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant wired to the production Executor.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands()}
+// newDarwin returns a Darwin variant wired to the production Executor.
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands()}
 }
 
 // Collect runs launchctl and parses its output. A host with no launchctl
 // gives an empty list. Any other failure of launchctl is an error.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

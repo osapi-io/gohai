@@ -29,24 +29,24 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// Darwin collects the shell list on macOS hosts. /etc/shells on macOS
+// darwin collects the shell list on macOS hosts. /etc/shells on macOS
 // ships with a small curated set (/bin/bash, /bin/zsh, /bin/sh, etc.)
 // and is managed by the OS installer. Embeds base for Name /
 // DefaultEnabled / Dependencies. FS is the virtual filesystem: the real
 // OS on production, avfs memfs in tests.
-type Darwin struct {
+type darwin struct {
 	base
 
 	FS avfs.VFS
 }
 
-// NewDarwin returns a Darwin variant wired to the real OS filesystem.
-func NewDarwin() *Darwin {
-	return &Darwin{FS: osfs.NewWithNoIdm()}
+// newDarwin returns a Darwin variant wired to the real OS filesystem.
+func newDarwin() *darwin {
+	return &darwin{FS: osfs.NewWithNoIdm()}
 }
 
 // Collect reads /etc/shells and returns the list of valid login shells.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

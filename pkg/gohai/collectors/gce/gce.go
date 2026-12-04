@@ -242,8 +242,8 @@ type rawProject struct {
 	NumericProjectID int64  `json:"numericProjectId"`
 }
 
-// Metadata fetches the GCE metadata tree via the cloudmetadata helper.
-type Metadata struct {
+// metadata fetches the GCE metadata tree via the cloudmetadata helper.
+type metadata struct {
 	// HTTP is the transport of the metadata reads. A nil HTTP is the
 	// shared transport.
 	HTTP http.RoundTripper
@@ -253,13 +253,8 @@ type Metadata struct {
 	Family string
 }
 
-// Collector is the public interface of the gce collector.
-type Collector interface {
-	collector.Collector
-}
-
 // New returns the gce collector on the real host.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -268,12 +263,12 @@ func New() Collector {
 // zero src.HTTP is the shared transport.
 func NewWith(
 	src source.Sources,
-) Collector {
-	return wire.Wire(&Metadata{}, src)
+) collector.Collector {
+	return wire.Wire(&metadata{}, src)
 }
 
 // client is the metadata client of c, which reads through c.HTTP.
-func (c *Metadata) client() *cloudmetadata.Client {
+func (c *metadata) client() *cloudmetadata.Client {
 	return cloudmetadata.New(
 		metadataBaseURL,
 		cloudmetadata.WithHeader(metadataFlavorHeader, "Google"),
@@ -283,18 +278,18 @@ func (c *Metadata) client() *cloudmetadata.Client {
 }
 
 // Name returns "gce".
-func (*Metadata) Name() string { return "gce" }
+func (*metadata) Name() string { return "gce" }
 
 // Category returns "cloud".
-func (*Metadata) Category() collector.Category { return collector.CategoryCloud }
+func (*metadata) Category() collector.Category { return collector.CategoryCloud }
 
 // DefaultEnabled returns false, because cloud collectors are opt-in.
-func (*Metadata) DefaultEnabled() bool { return false }
+func (*metadata) DefaultEnabled() bool { return false }
 
 // Dependencies declares dmi, because the DMI pre-check lets us skip the
 // metadata-endpoint timeout, metadataTimeout, on non-GCE hosts. Matches Ohai's
 // has_gce_dmi? gate in lib/ohai/plugins/gce.rb.
-func (*Metadata) Dependencies() []string { return []string{"dmi"} }
+func (*metadata) Dependencies() []string { return []string{"dmi"} }
 
 // Collect gates the metadata fetch on a DMI product_name match.
 // Issues one recursive=true GET and unmarshals the body into the
@@ -304,7 +299,7 @@ func (*Metadata) Dependencies() []string { return []string{"dmi"} }
 // GCE field drops from Facts. A read that fails for another reason,
 // such as a body over cloudmetadata.MaxBody, is an error, so the
 // facts are not lost with no word.
-func (c *Metadata) Collect(
+func (c *metadata) Collect(
 	ctx context.Context,
 	prior collector.PriorResults,
 ) (any, error) {

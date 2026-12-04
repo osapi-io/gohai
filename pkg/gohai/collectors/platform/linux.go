@@ -30,7 +30,7 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux collects platform identification on Linux. It reads the ID and
+// linux collects platform identification on Linux. It reads the ID and
 // VERSION_ID of /etc/os-release, as Ohai does, and then layers two
 // extensions:
 //
@@ -42,7 +42,7 @@ import (
 //     f5-release, system-release, debian_version, arch-release,
 //     gentoo-release, slackware-version, enterprise-release,
 //     exherbo-release).
-type Linux struct {
+type linux struct {
 	base
 
 	FS avfs.VFS
@@ -51,13 +51,13 @@ type Linux struct {
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant wired to the real OS filesystem.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
+// newLinux returns a Linux variant wired to the real OS filesystem.
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
 }
 
 // Collect returns platform Info.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

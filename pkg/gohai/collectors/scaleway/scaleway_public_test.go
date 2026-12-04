@@ -74,13 +74,13 @@ func (s *ScalewayPublicTestSuite) TestNew() {
 	fs := memfs.New()
 	tests := []struct {
 		name         string
-		c            scaleway.Collector
-		validateFunc func(scaleway.Collector)
+		c            collector.Collector
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name: "New: its name, category, default and dependencies",
 			c:    scaleway.New(),
-			validateFunc: func(c scaleway.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.Equal("scaleway", c.Name())
 				s.Equal("cloud", string(c.Category()))
 				s.False(c.DefaultEnabled())
@@ -90,7 +90,7 @@ func (s *ScalewayPublicTestSuite) TestNew() {
 		{
 			name: "NewWith: reads the filesystem that it is given",
 			c:    scaleway.NewWith(source.Sources{FS: fs, Family: family.Debian}),
-			validateFunc: func(c scaleway.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.Same(fs, c.(*scaleway.Metadata).FS)
 			},
 		},

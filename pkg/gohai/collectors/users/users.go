@@ -50,7 +50,7 @@ const (
 // New returns the users variant for the host OS. Linux reads
 // /etc/passwd and /etc/group. Darwin reads the directory service, and
 // the same files when dscl cannot list the accounts.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -58,16 +58,16 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return wire.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return wire.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // collectPOSIX is the shared implementation used by both Linux and
-// Darwin: read /etc/passwd + /etc/group from the injected VFS and
+// darwin: read /etc/passwd + /etc/group from the injected VFS and
 // look up the effective current user in the parsed passwd map.
 func collectPOSIX(
 	ctx context.Context,
@@ -184,11 +184,6 @@ type PasswdEntry struct {
 type GroupEntry struct {
 	GID     int      `json:"gid"`
 	Members []string `json:"members,omitempty"`
-}
-
-// Collector is the public interface every users variant satisfies.
-type Collector interface {
-	collector.Collector
 }
 
 type base struct{}

@@ -28,21 +28,21 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Darwin collects load averages with sysctl -n vm.loadavg.
-type Darwin struct {
+// darwin collects load averages with sysctl -n vm.loadavg.
+type darwin struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant that runs the host's sysctl.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands()}
+// newDarwin returns a Darwin variant that runs the host's sysctl.
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands()}
 }
 
 // Collect returns the load averages. With no Exec it gives no fact, as
 // zero averages would read as an idle host.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

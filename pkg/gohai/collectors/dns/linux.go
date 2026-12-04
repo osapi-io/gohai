@@ -33,19 +33,19 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux reads /etc/resolv.conf through FS, and, when systemd-resolved
+// linux reads /etc/resolv.conf through FS, and, when systemd-resolved
 // runs, each link's servers and domains from `resolvectl dns` and
 // `resolvectl domain`.
-type Linux struct {
+type linux struct {
 	base
 
 	FS   avfs.VFS
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant that reads the host.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
+// newLinux returns a Linux variant that reads the host.
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
 }
 
 // resolvedRuntimeDir is the runtime directory of systemd-resolved,
@@ -60,7 +60,7 @@ var resolvectlLinkRE = pattern.New(`^Link \d+ \(([^)]+)\):(.*)$`)
 var resolvectlGlobalRE = pattern.New(`^Global:(.*)$`)
 
 // Collect returns the dns Info.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

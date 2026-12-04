@@ -124,18 +124,18 @@ func LayoutFor(
 	}
 }
 
-// Linux collects the CAs of a Linux host from the files of its family.
-type Linux struct {
+// linux collects the CAs of a Linux host from the files of its family.
+type linux struct {
 	base
 
 	FS     avfs.VFS
 	Layout Layout
 }
 
-// NewLinux returns a Linux variant on the real filesystem, with the Red Hat
+// newLinux returns a Linux variant on the real filesystem, with the Red Hat
 // layout until NewWith sets the host's.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm(), Layout: rhelLayout}
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm(), Layout: rhelLayout}
 }
 
 // Collect reads each CA file under the layout's directories. A directory
@@ -145,7 +145,7 @@ func NewLinux() *Linux {
 // was read and a read failed, there is no fact. A CA that a blocklist or
 // a p11-kit bundle distrusts is not enabled. A blocklist that cannot be
 // read is an error with no fact, because the enabled flags would be wrong.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
@@ -215,7 +215,7 @@ func (l *Linux) Collect(
 // blocklisted are the fingerprints of the certificates in the layout's
 // blocklists. A blocklist the host lacks distrusts nothing. One that
 // exists and cannot be read is an error.
-func (l *Linux) blocklisted() (map[string]bool, error) {
+func (l *linux) blocklisted() (map[string]bool, error) {
 	out := map[string]bool{}
 	for _, dir := range l.Layout.Blocklists {
 		werr := l.FS.WalkDir(dir, func(p string, e fs.DirEntry, err error) error {
@@ -284,7 +284,7 @@ func p11kitDistrusted(
 // disabled are the names of the system CAs that the layout's conf file
 // turns off. A conf file the host lacks turns off nothing. One that exists
 // and cannot be read is an error.
-func (l *Linux) disabled() (map[string]bool, error) {
+func (l *linux) disabled() (map[string]bool, error) {
 	off := map[string]bool{}
 	if l.Layout.Conf == "" {
 		return off, nil

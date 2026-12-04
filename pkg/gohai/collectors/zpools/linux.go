@@ -27,22 +27,22 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux collects ZFS pool status on Linux by running `zpool list`. Exec
+// linux collects ZFS pool status on Linux by running `zpool list`. Exec
 // is injected for testability. Production uses source.Commands().
-type Linux struct {
+type linux struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant wired to the host's commands.
-func NewLinux() *Linux {
-	return &Linux{Exec: source.Commands()}
+// newLinux returns a Linux variant wired to the host's commands.
+func newLinux() *linux {
+	return &linux{Exec: source.Commands()}
 }
 
 // Collect runs `zpool list` and returns the parsed pool list. When zpool
 // is not installed, an empty list is returned without error.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

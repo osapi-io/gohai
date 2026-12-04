@@ -122,12 +122,12 @@ func (s *SSHPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(gohaisssh.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c gohaisssh.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*gohaisssh.Darwin)
 				s.True(ok)
 			},
@@ -135,7 +135,7 @@ func (s *SSHPublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c gohaisssh.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*gohaisssh.Linux)
 				s.True(ok)
 			},
@@ -143,7 +143,7 @@ func (s *SSHPublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c gohaisssh.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*gohaisssh.Linux)
 				s.True(ok)
 			},
@@ -151,7 +151,7 @@ func (s *SSHPublicTestSuite) TestNew() {
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c gohaisssh.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*gohaisssh.Linux)
 				s.True(ok)
 			},
@@ -159,7 +159,7 @@ func (s *SSHPublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c gohaisssh.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*gohaisssh.Linux)
 				s.True(ok)
 			},
@@ -167,7 +167,7 @@ func (s *SSHPublicTestSuite) TestNew() {
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c gohaisssh.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -1172,7 +1172,7 @@ func (s *SSHPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c gohaisssh.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = gohaisssh.NewWith(sourcetest.Host(s.T(), tt.host))

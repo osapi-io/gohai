@@ -93,13 +93,13 @@ func (s *OpenStackPublicTestSuite) TestNew() {
 	fs := memfs.New()
 	tests := []struct {
 		name         string
-		c            openstack.Collector
-		validateFunc func(openstack.Collector)
+		c            collector.Collector
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name: "New: its name, category, default and dependencies",
 			c:    openstack.New(),
-			validateFunc: func(c openstack.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.Equal("openstack", c.Name())
 				s.Equal("cloud", string(c.Category()))
 				s.False(c.DefaultEnabled())
@@ -109,7 +109,7 @@ func (s *OpenStackPublicTestSuite) TestNew() {
 		{
 			name: "NewWith: reads the filesystem that it is given",
 			c:    openstack.NewWith(source.Sources{FS: fs, Family: family.Debian}),
-			validateFunc: func(c openstack.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.Same(fs, c.(*openstack.Metadata).FS)
 			},
 		},

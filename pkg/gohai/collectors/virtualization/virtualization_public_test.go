@@ -137,12 +137,12 @@ func (s *VirtualizationPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(virtualization.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c virtualization.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*virtualization.Darwin)
 				s.True(ok)
 			},
@@ -150,7 +150,7 @@ func (s *VirtualizationPublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c virtualization.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*virtualization.Linux)
 				s.True(ok)
 			},
@@ -158,7 +158,7 @@ func (s *VirtualizationPublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c virtualization.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*virtualization.Linux)
 				s.True(ok)
 			},
@@ -166,7 +166,7 @@ func (s *VirtualizationPublicTestSuite) TestNew() {
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c virtualization.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*virtualization.Linux)
 				s.True(ok)
 			},
@@ -174,7 +174,7 @@ func (s *VirtualizationPublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c virtualization.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*virtualization.Linux)
 				s.True(ok)
 			},
@@ -182,7 +182,7 @@ func (s *VirtualizationPublicTestSuite) TestNew() {
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c virtualization.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -1551,7 +1551,7 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c virtualization.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = virtualization.NewWith(sourcetest.Host(s.T(), tt.host))

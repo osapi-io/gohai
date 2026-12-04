@@ -52,12 +52,12 @@ func (s *BlockDevicePublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
 		detect       string
-		validateFunc func(blockdevice.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c blockdevice.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*blockdevice.Darwin)
 				s.True(ok)
 			},
@@ -65,7 +65,7 @@ func (s *BlockDevicePublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c blockdevice.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*blockdevice.Linux)
 				s.True(ok)
 			},
@@ -73,7 +73,7 @@ func (s *BlockDevicePublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c blockdevice.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*blockdevice.Linux)
 				s.True(ok)
 			},
@@ -81,7 +81,7 @@ func (s *BlockDevicePublicTestSuite) TestNew() {
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c blockdevice.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*blockdevice.Linux)
 				s.True(ok)
 			},
@@ -89,7 +89,7 @@ func (s *BlockDevicePublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c blockdevice.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*blockdevice.Linux)
 				s.True(ok)
 			},
@@ -510,7 +510,7 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c blockdevice.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = blockdevice.NewWith(sourcetest.Host(s.T(), tt.host))

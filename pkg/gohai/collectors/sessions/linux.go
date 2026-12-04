@@ -32,29 +32,29 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux collects logged-in sessions on Linux. Prefers
+// linux collects logged-in sessions on Linux. Prefers
 // `loginctl list-sessions` on systemd hosts (catches GDM/KDE
 // graphical sessions, remote desktop, systemd-run sessions that
 // never reach utmp). Falls back to reading utmp when
 // loginctl is absent or errors (non-systemd hosts, minimized
 // containers).
-type Linux struct {
+type linux struct {
 	base
 
 	Exec source.Runner
 	FS   avfs.VFS
 }
 
-// NewLinux returns a Linux variant wired to the production Executor.
-func NewLinux() *Linux {
-	return &Linux{Exec: source.Commands(), FS: osfs.NewWithNoIdm()}
+// newLinux returns a Linux variant wired to the production Executor.
+func newLinux() *linux {
+	return &linux{Exec: source.Commands(), FS: osfs.NewWithNoIdm()}
 }
 
 // Collect returns logged-in session Info: loginctl's sessions, or the utmp
 // file's when loginctl does not answer. A host with neither has no
 // sessions. A failed loginctl with no utmp file, or a utmp file that
 // cannot be read, is an error.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

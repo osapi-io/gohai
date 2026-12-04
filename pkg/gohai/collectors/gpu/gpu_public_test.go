@@ -75,12 +75,12 @@ func (s *GPUPublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
 		detect       string
-		validateFunc func(gpu.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c gpu.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*gpu.Darwin)
 				s.True(ok)
 			},
@@ -88,7 +88,7 @@ func (s *GPUPublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c gpu.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*gpu.Linux)
 				s.True(ok)
 			},
@@ -96,7 +96,7 @@ func (s *GPUPublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c gpu.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*gpu.Linux)
 				s.True(ok)
 			},
@@ -315,7 +315,7 @@ func (s *GPUPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c gpu.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "linux":
 				vfs := sourcetest.Links(s.T(), sourcetest.FS(s.T(), tt.files), tt.links)

@@ -84,12 +84,12 @@ func (s *ServicesPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(services.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin, with a runner",
 			detect: "darwin",
-			validateFunc: func(c services.Collector) {
+			validateFunc: func(c collector.Collector) {
 				d, ok := c.(*services.Darwin)
 				s.Require().True(ok)
 				s.NotNil(d.Exec)
@@ -98,7 +98,7 @@ func (s *ServicesPublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c services.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*services.Linux)
 				s.True(ok)
 			},
@@ -106,7 +106,7 @@ func (s *ServicesPublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c services.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*services.Linux)
 				s.True(ok)
 			},
@@ -114,7 +114,7 @@ func (s *ServicesPublicTestSuite) TestNew() {
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c services.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*services.Linux)
 				s.True(ok)
 			},
@@ -122,7 +122,7 @@ func (s *ServicesPublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c services.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*services.Linux)
 				s.True(ok)
 			},
@@ -130,7 +130,7 @@ func (s *ServicesPublicTestSuite) TestNew() {
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c services.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -823,7 +823,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c services.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = services.NewWith(sourcetest.Host(s.T(), tt.host))

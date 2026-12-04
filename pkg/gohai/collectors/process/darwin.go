@@ -34,23 +34,23 @@ import (
 // lstartLayout is ps's lstart: "Thu Nov 20 12:04:00 2026".
 const lstartLayout = "Mon Jan 2 15:04:05 2006"
 
-// Darwin collects processes on macOS with ps: the ids, the owner, the
+// darwin collects processes on macOS with ps: the ids, the owner, the
 // state and the start time in one call, and the name and the command line
 // each in its own, because either can hold spaces.
-type Darwin struct {
+type darwin struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant that runs the host's ps.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands()}
+// newDarwin returns a Darwin variant that runs the host's ps.
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands()}
 }
 
 // Collect returns a process snapshot. With no Exec it gives no fact, as
 // the processes come from ps.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
@@ -67,7 +67,7 @@ func (d *Darwin) Collect(
 
 // Read is the process pid, from `ps -p <pid>` alone. With no Exec it is
 // an error, as no command can read the process.
-func (d *Darwin) Read(
+func (d *darwin) Read(
 	ctx context.Context,
 	pid int32,
 ) (*Process, error) {
@@ -87,7 +87,7 @@ func (d *Darwin) Read(
 
 // list is the processes that the ps selector picks: "-ax" for each
 // process, "-p <pid>" for one.
-func (d *Darwin) list(
+func (d *darwin) list(
 	ctx context.Context,
 	selector ...string,
 ) ([]Process, error) {
@@ -184,7 +184,7 @@ func cpuTime(
 // column is the rest of each line of ps with args, after the pid, by pid.
 // It is empty when ps is not on the host. A ps that runs and fails is an
 // error, so a process doesn't lose its name and command line in silence.
-func (d *Darwin) column(
+func (d *darwin) column(
 	ctx context.Context,
 	args ...string,
 ) (map[string]string, error) {

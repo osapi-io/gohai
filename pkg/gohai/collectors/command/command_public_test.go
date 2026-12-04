@@ -76,12 +76,12 @@ func (s *CommandPublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
 		detect       string
-		validateFunc func(command.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c command.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*command.Darwin)
 				s.True(ok)
 			},
@@ -89,7 +89,7 @@ func (s *CommandPublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c command.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*command.Linux)
 				s.True(ok)
 			},
@@ -97,7 +97,7 @@ func (s *CommandPublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c command.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*command.Linux)
 				s.True(ok)
 			},
@@ -105,7 +105,7 @@ func (s *CommandPublicTestSuite) TestNew() {
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c command.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*command.Linux)
 				s.True(ok)
 			},
@@ -113,7 +113,7 @@ func (s *CommandPublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c command.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*command.Linux)
 				s.True(ok)
 			},
@@ -485,7 +485,7 @@ user      1234     1  0 10:01 pts/0    00:00:00 bash
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c command.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = command.NewWith(sourcetest.Host(s.T(), tt.host))

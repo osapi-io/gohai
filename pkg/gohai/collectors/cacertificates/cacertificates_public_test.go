@@ -91,19 +91,19 @@ func (s *CACertificatesPublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
 		family       string
-		validateFunc func(cacertificates.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "when the host is macOS",
 			family: "darwin",
-			validateFunc: func(c cacertificates.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.IsType(&cacertificates.Darwin{}, c)
 			},
 		},
 		{
 			name:   "when the host is Debian",
 			family: "debian",
-			validateFunc: func(c cacertificates.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.Require().IsType(&cacertificates.Linux{}, c)
 				s.Equal(cacertificates.LayoutFor("debian"), c.(*cacertificates.Linux).Layout)
 			},
@@ -111,7 +111,7 @@ func (s *CACertificatesPublicTestSuite) TestNew() {
 		{
 			name:   "when the host is Red Hat",
 			family: "rhel",
-			validateFunc: func(c cacertificates.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.Require().IsType(&cacertificates.Linux{}, c)
 				s.Equal(cacertificates.LayoutFor("rhel"), c.(*cacertificates.Linux).Layout)
 			},

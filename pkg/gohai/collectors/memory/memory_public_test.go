@@ -54,12 +54,12 @@ func (s *MemoryPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(memory.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c memory.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*memory.Darwin)
 				s.True(ok)
 			},
@@ -67,7 +67,7 @@ func (s *MemoryPublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c memory.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*memory.Linux)
 				s.True(ok)
 			},
@@ -75,7 +75,7 @@ func (s *MemoryPublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c memory.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*memory.Linux)
 				s.True(ok)
 			},
@@ -83,7 +83,7 @@ func (s *MemoryPublicTestSuite) TestNew() {
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c memory.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*memory.Linux)
 				s.True(ok)
 			},
@@ -91,7 +91,7 @@ func (s *MemoryPublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c memory.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*memory.Linux)
 				s.True(ok)
 			},
@@ -99,7 +99,7 @@ func (s *MemoryPublicTestSuite) TestNew() {
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c memory.Collector) {
+			validateFunc: func(c collector.Collector) {
 				// New picks the variant for the host the test runs on.
 				_, darwin := c.(*memory.Darwin)
 				s.Equal(runtime.GOOS == "darwin", darwin)
@@ -509,7 +509,7 @@ Pages bogus:                         lots.
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c memory.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = memory.NewWith(sourcetest.Host(s.T(), tt.host))

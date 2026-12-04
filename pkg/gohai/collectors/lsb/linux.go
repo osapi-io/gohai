@@ -28,28 +28,28 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux reports LSB identification fields via the `lsb_release` CLI,
+// linux reports LSB identification fields via the `lsb_release` CLI,
 // the authoritative source used by Ohai and mandated on RHEL-family
 // hosts with `redhat-lsb-core` installed. Ohai deliberately removed
 // the legacy /etc/lsb-release file fallback (chef/ohai#1562) because
 // on modern Debian/Ubuntu the `lsb-release` package ships both the
 // file and the CLI. We take the same stance: when the CLI is absent,
 // the collector gives no fact rather than parsing a possibly-stale file.
-type Linux struct {
+type linux struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant wired to the production Executor.
-func NewLinux() *Linux {
-	return &Linux{Exec: source.Commands()}
+// newLinux returns a Linux variant wired to the production Executor.
+func newLinux() *linux {
+	return &linux{Exec: source.Commands()}
 }
 
 // Collect runs `lsb_release -a` and parses its labelled lines. A host
 // without lsb_release gives no fact, and empty output gives an empty
 // Info. A failed run is an error.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

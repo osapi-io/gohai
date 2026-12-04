@@ -83,11 +83,6 @@ type Product struct {
 	SKU          string `json:"sku,omitempty"`
 }
 
-// Collector is the public interface every dmi variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 // base holds the shared identity for every OS variant.
 type base struct{}
 
@@ -107,7 +102,7 @@ func (base) DefaultEnabled() bool { return false }
 func (base) Dependencies() []string { return nil }
 
 // New returns the dmi collector variant appropriate to the detected host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -115,10 +110,10 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return wire.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return wire.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }

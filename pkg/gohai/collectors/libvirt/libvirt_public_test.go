@@ -137,12 +137,12 @@ func (s *LibvirtPublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
 		detect       string
-		validateFunc func(libvirt.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c libvirt.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*libvirt.Darwin)
 				s.True(ok)
 			},
@@ -150,7 +150,7 @@ func (s *LibvirtPublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c libvirt.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*libvirt.Linux)
 				s.True(ok)
 			},
@@ -158,7 +158,7 @@ func (s *LibvirtPublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c libvirt.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*libvirt.Linux)
 				s.True(ok)
 			},
@@ -166,7 +166,7 @@ func (s *LibvirtPublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c libvirt.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*libvirt.Linux)
 				s.True(ok)
 			},
@@ -590,7 +590,7 @@ func (s *LibvirtPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c libvirt.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "linux":
 				l := &libvirt.Linux{Exec: tt.exec(s.T())}

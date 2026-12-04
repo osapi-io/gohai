@@ -27,20 +27,20 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Debian covers debian / ubuntu / raspbian: the apt-based hosts.
-type Debian struct {
+// debian covers debian / ubuntu / raspbian: the apt-based hosts.
+type debian struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewDebian returns a Debian variant.
-func NewDebian() *Debian {
-	return &Debian{Exec: source.Commands()}
+// newDebian returns a Debian variant.
+func newDebian() *debian {
+	return &debian{Exec: source.Commands()}
 }
 
 // Collect returns apt if present.
-func (d *Debian) Collect(
+func (d *debian) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

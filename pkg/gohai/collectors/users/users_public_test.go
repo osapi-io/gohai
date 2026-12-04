@@ -72,12 +72,12 @@ func (s *UsersPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(users.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c users.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*users.Darwin)
 				s.True(ok)
 			},
@@ -85,7 +85,7 @@ func (s *UsersPublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c users.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*users.Linux)
 				s.True(ok)
 			},
@@ -93,7 +93,7 @@ func (s *UsersPublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c users.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*users.Linux)
 				s.True(ok)
 			},
@@ -101,7 +101,7 @@ func (s *UsersPublicTestSuite) TestNew() {
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c users.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -800,7 +800,7 @@ func (s *UsersPublicTestSuite) TestCollect() {
 			if tt.nilExec {
 				exec = nil
 			}
-			var c users.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = users.NewWith(sourcetest.Host(s.T(), tt.host))

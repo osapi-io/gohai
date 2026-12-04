@@ -30,11 +30,11 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux collects installed packages on Linux hosts. On Debian-family
+// linux collects installed packages on Linux hosts. On Debian-family
 // systems it uses dpkg-query; on RHEL-family systems it uses rpm.
 // The database is Manager, which NewWith picks from the family. Embeds base for the
 // static Name / DefaultEnabled / Dependencies methods.
-type Linux struct {
+type linux struct {
 	base
 
 	Exec source.Runner
@@ -43,9 +43,9 @@ type Linux struct {
 	Manager string
 }
 
-// NewLinux returns a Linux variant wired to the production Executor.
-func NewLinux() *Linux {
-	return &Linux{Exec: source.Commands(), Manager: "dpkg"}
+// newLinux returns a Linux variant wired to the production Executor.
+func newLinux() *linux {
+	return &linux{Exec: source.Commands(), Manager: "dpkg"}
 }
 
 // Collect queries the installed-package database and returns the
@@ -54,7 +54,7 @@ func NewLinux() *Linux {
 // dpkg nor rpm, such as Alpine or Arch, is not supported: it returns
 // collector.ErrUnsupported, not an empty list. With no Exec there is no
 // fact.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

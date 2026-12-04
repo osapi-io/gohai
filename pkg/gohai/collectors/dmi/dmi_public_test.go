@@ -50,12 +50,12 @@ func (s *DMIPublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
 		detect       string
-		validateFunc func(dmi.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "linux",
 			detect: "debian",
-			validateFunc: func(c dmi.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*dmi.Linux)
 				s.True(ok)
 			},
@@ -63,7 +63,7 @@ func (s *DMIPublicTestSuite) TestNew() {
 		{
 			name:   "darwin",
 			detect: "darwin",
-			validateFunc: func(c dmi.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*dmi.Darwin)
 				s.True(ok)
 			},
@@ -302,7 +302,7 @@ func (s *DMIPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c dmi.Collector = &dmi.Darwin{}
+			var c collector.Collector = &dmi.Darwin{}
 			switch tt.variant {
 			case "host":
 				c = dmi.NewWith(sourcetest.Host(s.T(), tt.host))

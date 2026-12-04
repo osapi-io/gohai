@@ -42,11 +42,6 @@ type Info struct {
 	Path string `json:"path,omitempty"` // absolute path to the manager binary
 }
 
-// Collector is the public interface every package_mgr variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 type base struct{}
 
 func (base) Name() string                 { return "package_mgr" }
@@ -57,7 +52,7 @@ func (base) Dependencies() []string       { return nil }
 // New returns the package_mgr variant for the host OS. The distro
 // family drives the variant: Debian → apt; RHEL, Fedora and Amazon →
 // dnf/yum; macOS → brew. Generic linux tries each manager in order.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -65,16 +60,16 @@ func New() Collector {
 // src.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	switch collector.Family(src) {
 	case family.Darwin:
-		return wire.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	case family.Debian:
-		return wire.Wire(NewDebian(), src)
+		return wire.Wire(newDebian(), src)
 	case family.RHEL, family.Fedora, family.Amazon:
-		return wire.Wire(NewRHEL(), src)
+		return wire.Wire(newRHEL(), src)
 	default:
-		return wire.Wire(NewLinux(), src)
+		return wire.Wire(newLinux(), src)
 	}
 }
 

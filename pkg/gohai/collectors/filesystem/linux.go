@@ -33,7 +33,7 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Linux collects filesystem data on Linux. /proc/mounts, read through
+// linux collects filesystem data on Linux. /proc/mounts, read through
 // FS, is the mount table; df gives the capacity and
 // inodes of each mount. When `lsblk` is
 // on PATH we layer UUID / label / partition-UUID / partition-label per
@@ -41,18 +41,18 @@ import (
 // as `Info.Unmounted`. For btrfs mounts we additionally read
 // /sys/fs/btrfs/<uuid>/allocation/* via the injected avfs.VFS for
 // allocation totals + RAID profile per Ohai parity.
-type Linux struct {
+type linux struct {
 	base
 
 	FS   avfs.VFS
 	Exec source.Runner
 }
 
-// NewLinux returns a Linux variant wired to production dependencies:
+// newLinux returns a Linux variant wired to production dependencies:
 // the real OS filesystem for sysfs reads (btrfs allocation), and a
 // real `os/exec` wrapper for `df`, `lsblk` and `zfs`.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
 }
 
 // Collect returns filesystem Info. The df sizes and the lsblk and zfs
@@ -61,7 +61,7 @@ func NewLinux() *Linux {
 // that refuses a caller who is not root leave those fields empty, and
 // docs/collectors/filesystem.md says which. A cancelled or expired
 // context is an error, so a stopped collection never looks complete.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
@@ -135,7 +135,7 @@ const procMounts = "/proc/mounts"
 // mounts is each mount of /proc/mounts, with its sizes from df -akP and
 // its inodes from df -aiP. A mount that df does not list, or whose df did
 // not answer in time, keeps no sizes.
-func (l *Linux) mounts(
+func (l *linux) mounts(
 	ctx context.Context,
 ) ([]Mount, error) {
 	b, err := l.FS.ReadFile(procMounts)

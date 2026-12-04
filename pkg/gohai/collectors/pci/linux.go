@@ -31,23 +31,23 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/internal/pcidev"
 )
 
-// Linux lists the PCI devices of /sys/bus/pci/devices through FS, and
+// linux lists the PCI devices of /sys/bus/pci/devices through FS, and
 // names them from the host's pci.ids, which it also reads through FS.
-type Linux struct {
+type linux struct {
 	base
 
 	FS avfs.VFS
 }
 
-// NewLinux returns a Linux variant that reads the host's sysfs.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm()}
+// newLinux returns a Linux variant that reads the host's sysfs.
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm()}
 }
 
 // Collect returns the PCI Info, keyed by address. A host with no
 // /sys/bus/pci/devices, such as a container or a machine with no PCI
 // bus, gives no fact.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

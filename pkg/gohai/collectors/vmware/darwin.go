@@ -27,26 +27,26 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Darwin collects VMware Tools data on macOS. macOS guests running under
+// darwin collects VMware Tools data on macOS. macOS guests running under
 // VMware Fusion have vmware-toolbox-cmd at /usr/bin/vmware-toolbox-cmd
 // (same path as Linux). Detection probes the binary with `-v`; if the
 // command is absent or fails we're not a VMware guest and return nil.
-type Darwin struct {
+type darwin struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant wired to the production Executor.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands()}
+// newDarwin returns a Darwin variant wired to the production Executor.
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands()}
 }
 
 // Collect gathers VMware Tools statistics on macOS. It returns no fact
 // when the host is not a VMware guest or VMware Tools is absent. When a
 // call to vmware-toolbox-cmd does not finish, it returns the values read
 // before that call with the error.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

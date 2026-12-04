@@ -199,11 +199,11 @@ func TestAzurePublicTestSuite(t *testing.T) {
 func (s *AzurePublicTestSuite) TestNew() {
 	tests := []struct {
 		name         string
-		validateFunc func(azure.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name: "New gives the azure cloud collector, opt-in, after dmi",
-			validateFunc: func(c azure.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.Equal("azure", c.Name())
 				s.Equal(collector.CategoryCloud, c.Category())
 				s.False(c.DefaultEnabled())

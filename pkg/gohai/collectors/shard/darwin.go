@@ -35,17 +35,17 @@ import (
 // platformUUIDRE is the IOPlatformUUID line of ioreg's output.
 var platformUUIDRE = pattern.New(`"IOPlatformUUID" = "([^"]+)"`)
 
-// Darwin computes a shard seed on macOS from machinename +
+// darwin computes a shard seed on macOS from machinename +
 // serial (system_profiler) + IOPlatformUUID (ioreg).
 // DMI is empty on macOS so we source serial/uuid directly.
-type Darwin struct {
+type darwin struct {
 	base
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant wired to real executors.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands()}
+// newDarwin returns a Darwin variant wired to real executors.
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands()}
 }
 
 // Collect derives the shard seed. On macOS, Ohai uses
@@ -55,7 +55,7 @@ func NewDarwin() *Darwin {
 // remain. A command that is there and fails, or whose output does not
 // parse, is an error and gives no seed: a seed from fewer inputs moves the
 // host to a different shard, which is worse than no seed.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	ctx context.Context,
 	prior collector.PriorResults,
 ) (any, error) {

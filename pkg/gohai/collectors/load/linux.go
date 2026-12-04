@@ -33,20 +33,20 @@ import (
 // procLoadavg is the kernel's load averages.
 const procLoadavg = "/proc/loadavg"
 
-// Linux collects load averages from /proc/loadavg.
-type Linux struct {
+// linux collects load averages from /proc/loadavg.
+type linux struct {
 	base
 
 	FS avfs.VFS
 }
 
-// NewLinux returns a Linux variant that reads the host's filesystem.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm()}
+// newLinux returns a Linux variant that reads the host's filesystem.
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm()}
 }
 
 // Collect returns the load averages.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

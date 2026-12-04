@@ -43,22 +43,22 @@ const (
 	unknown = "unknown"
 )
 
-// Linux reads the DMI strings from /sys/class/dmi/id through FS. A board
+// linux reads the DMI strings from /sys/class/dmi/id through FS. A board
 // with no DMI but a device tree gets what the tree has. Each missing
 // field is "unknown".
-type Linux struct {
+type linux struct {
 	base
 
 	FS avfs.VFS
 }
 
-// NewLinux returns a Linux variant that reads the host's sysfs.
-func NewLinux() *Linux {
-	return &Linux{FS: osfs.NewWithNoIdm()}
+// newLinux returns a Linux variant that reads the host's sysfs.
+func newLinux() *linux {
+	return &linux{FS: osfs.NewWithNoIdm()}
 }
 
 // Collect returns the DMI Info.
-func (l *Linux) Collect(
+func (l *linux) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
@@ -184,7 +184,7 @@ func (r *reader) read(
 }
 
 // isDir reports whether path is a directory.
-func (l *Linux) isDir(
+func (l *linux) isDir(
 	path string,
 ) bool {
 	fi, err := l.FS.Stat(path)

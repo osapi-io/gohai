@@ -59,12 +59,12 @@ func (s *PackagesPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(packages.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c packages.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*packages.Darwin)
 				s.True(ok)
 			},
@@ -72,7 +72,7 @@ func (s *PackagesPublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c packages.Collector) {
+			validateFunc: func(c collector.Collector) {
 				l, ok := c.(*packages.Linux)
 				s.True(ok)
 				s.Equal("dpkg", l.Manager)
@@ -81,7 +81,7 @@ func (s *PackagesPublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c packages.Collector) {
+			validateFunc: func(c collector.Collector) {
 				l, ok := c.(*packages.Linux)
 				s.True(ok)
 				s.Equal("rpm", l.Manager)
@@ -90,7 +90,7 @@ func (s *PackagesPublicTestSuite) TestNew() {
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c packages.Collector) {
+			validateFunc: func(c collector.Collector) {
 				l, ok := c.(*packages.Linux)
 				s.True(ok)
 				s.Equal("", l.Manager)
@@ -99,7 +99,7 @@ func (s *PackagesPublicTestSuite) TestNew() {
 		{
 			name:   "fedora dispatches to Linux with rpm",
 			detect: "fedora",
-			validateFunc: func(c packages.Collector) {
+			validateFunc: func(c collector.Collector) {
 				l, ok := c.(*packages.Linux)
 				s.True(ok)
 				s.Equal("rpm", l.Manager)
@@ -108,7 +108,7 @@ func (s *PackagesPublicTestSuite) TestNew() {
 		{
 			name:   "suse dispatches to Linux with rpm",
 			detect: "suse",
-			validateFunc: func(c packages.Collector) {
+			validateFunc: func(c collector.Collector) {
 				l, ok := c.(*packages.Linux)
 				s.True(ok)
 				s.Equal("rpm", l.Manager)
@@ -117,7 +117,7 @@ func (s *PackagesPublicTestSuite) TestNew() {
 		{
 			name:   "amazon dispatches to Linux with rpm",
 			detect: "amazon",
-			validateFunc: func(c packages.Collector) {
+			validateFunc: func(c collector.Collector) {
 				l, ok := c.(*packages.Linux)
 				s.True(ok)
 				s.Equal("rpm", l.Manager)
@@ -126,7 +126,7 @@ func (s *PackagesPublicTestSuite) TestNew() {
 		{
 			name:   "alpine dispatches to Linux with no database",
 			detect: "alpine",
-			validateFunc: func(c packages.Collector) {
+			validateFunc: func(c collector.Collector) {
 				l, ok := c.(*packages.Linux)
 				s.True(ok)
 				s.Equal("", l.Manager)
@@ -135,7 +135,7 @@ func (s *PackagesPublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c packages.Collector) {
+			validateFunc: func(c collector.Collector) {
 				l, ok := c.(*packages.Linux)
 				s.True(ok)
 				s.Equal("", l.Manager)
@@ -144,7 +144,7 @@ func (s *PackagesPublicTestSuite) TestNew() {
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c packages.Collector) {
+			validateFunc: func(c collector.Collector) {
 				// New picks the variant for the host the test runs on.
 				_, darwin := c.(*packages.Darwin)
 				s.Equal(runtime.GOOS == "darwin", darwin)
@@ -1436,7 +1436,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c packages.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "linux":
 				src := source.Sources{Family: tt.detect, FS: memfs.New()}

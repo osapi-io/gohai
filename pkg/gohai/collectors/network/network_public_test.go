@@ -67,12 +67,12 @@ func (s *NetworkPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(network.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c network.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*network.Darwin)
 				s.True(ok)
 			},
@@ -80,7 +80,7 @@ func (s *NetworkPublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c network.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*network.Linux)
 				s.True(ok)
 			},
@@ -88,7 +88,7 @@ func (s *NetworkPublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c network.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*network.Linux)
 				s.True(ok)
 			},
@@ -96,7 +96,7 @@ func (s *NetworkPublicTestSuite) TestNew() {
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c network.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*network.Linux)
 				s.True(ok)
 			},
@@ -104,7 +104,7 @@ func (s *NetworkPublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c network.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*network.Linux)
 				s.True(ok)
 			},
@@ -112,7 +112,7 @@ func (s *NetworkPublicTestSuite) TestNew() {
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c network.Collector) {
+			validateFunc: func(c collector.Collector) {
 				// New picks the variant for the host the test runs on.
 				_, darwin := c.(*network.Darwin)
 				s.Equal(runtime.GOOS == "darwin", darwin)
@@ -2620,7 +2620,7 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 				return
 			}
 			if tt.runner != nil {
-				var c network.Collector = &network.Darwin{Exec: tt.runner.Runner(s.T())}
+				var c collector.Collector = &network.Darwin{Exec: tt.runner.Runner(s.T())}
 				if tt.variant == "linux" {
 					c = &network.Linux{
 						FS:   sourcetest.Links(s.T(), sourcetest.FS(s.T(), tt.files), tt.links),
@@ -2642,7 +2642,7 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 				counters, err = tt.countersFn()
 				s.Require().NoError(err)
 			}
-			var c network.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "darwin":
 				r := sourcetest.Commands{

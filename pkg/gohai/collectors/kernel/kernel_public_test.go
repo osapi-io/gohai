@@ -126,19 +126,19 @@ func (s *KernelPublicTestSuite) TestNew() {
 	orig := platform.Detect
 	defer func() { platform.Detect = orig }()
 
-	isLinux := func(c kernel.Collector) {
+	isLinux := func(c collector.Collector) {
 		_, linux := c.(*kernel.Linux)
 		s.True(linux)
 	}
 	tests := []struct {
 		name         string
 		detect       string
-		validateFunc func(kernel.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c kernel.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, darwin := c.(*kernel.Darwin)
 				s.True(darwin)
 			},
@@ -481,7 +481,7 @@ func (s *KernelPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c kernel.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = kernel.NewWith(sourcetest.Host(s.T(), tt.host))

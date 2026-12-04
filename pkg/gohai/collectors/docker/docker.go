@@ -98,11 +98,6 @@ type Info struct {
 	Images     []Image     `json:"images"`
 }
 
-// Collector is the public interface every docker variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 // base holds fields shared by every OS variant.
 type base struct{}
 
@@ -119,7 +114,7 @@ func (base) DefaultEnabled() bool { return false }
 func (base) Dependencies() []string { return nil }
 
 // New returns the docker collector variant for the detected host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -127,12 +122,12 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return wire.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return wire.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // dockerJSONContainer is the JSON shape produced by

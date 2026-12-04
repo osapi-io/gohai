@@ -28,22 +28,22 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Darwin detects language runtimes on macOS by shelling out to each
+// darwin detects language runtimes on macOS by shelling out to each
 // runtime's version command. The probes are the same as Linux, because version flags are
 // identical across platforms.
-type Darwin struct {
+type darwin struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant wired to the production Executor.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands()}
+// newDarwin returns a Darwin variant wired to the production Executor.
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands()}
 }
 
 // Collect probes each language runtime and returns detected versions.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
@@ -64,7 +64,7 @@ var stubChecks = map[string][]string{
 // isStub reports whether running cmd would run a macOS stub, or whether
 // cmd is not on the PATH at all. A runtime from another place, such as
 // Homebrew, is never a stub.
-func (d *Darwin) isStub(
+func (d *darwin) isStub(
 	ctx context.Context,
 	cmd string,
 ) bool {

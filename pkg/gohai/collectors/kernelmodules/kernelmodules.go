@@ -41,13 +41,8 @@ type Info struct {
 type Module struct {
 	Size     uint64 `json:"size,omitempty"`     // bytes
 	RefCount int    `json:"refcount,omitempty"` // instances currently loaded
-	Version  string `json:"version,omitempty"`  // Linux: /sys/module/<m>/version; macOS: parens field from kextstat
+	Version  string `json:"version,omitempty"`  // linux: /sys/module/<m>/version; macOS: parens field from kextstat
 	Index    int    `json:"index,omitempty"`    // macOS only: kextstat column 1, the load order of the kext
-}
-
-// Collector is the public interface every kernel_modules variant satisfies.
-type Collector interface {
-	collector.Collector
 }
 
 type base struct{}
@@ -58,7 +53,7 @@ func (base) DefaultEnabled() bool         { return false }
 func (base) Dependencies() []string       { return nil }
 
 // New returns the kernel_modules variant for the host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -66,10 +61,10 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return wire.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return wire.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }

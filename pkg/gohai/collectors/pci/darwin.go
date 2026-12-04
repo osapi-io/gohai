@@ -26,22 +26,22 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// Darwin returns no fact, as each collector does on a platform it does not
+// darwin returns no fact, as each collector does on a platform it does not
 // support. macOS exposes PCI topology through IOKit (reachable via
 // `ioreg -p IODeviceTree -c IOPCIDevice -l`), but Ohai's pci plugin is
-// Linux-only and the shape it emits is built around Linux's sysfs and lspci
+// linux-only and the shape it emits is built around Linux's sysfs and lspci
 // model, so gohai has the same scope.
-type Darwin struct {
+type darwin struct {
 	base
 }
 
-// NewDarwin returns a Darwin variant.
-func NewDarwin() *Darwin {
-	return &Darwin{}
+// newDarwin returns a Darwin variant.
+func newDarwin() *darwin {
+	return &darwin{}
 }
 
 // Collect returns no fact on macOS.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

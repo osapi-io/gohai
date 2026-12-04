@@ -29,27 +29,27 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Darwin collects kernel identity on macOS: kern.ostype, kern.osrelease,
+// darwin collects kernel identity on macOS: kern.ostype, kern.osrelease,
 // kern.version and hw.machine through `sysctl -n`, the values that uname(3)
 // reports. It also runs `sysctl -n sysctl.proc_translated` for Rosetta
 // 2 detection (issue #31): a "1" with uname reporting `x86_64` means the
 // process runs translated on Apple Silicon, so Machine is set to `arm64`
 // (the real hardware) and RosettaTranslated is set.
 // Module/kext enumeration now lives in the kernel_modules collector.
-type Darwin struct {
+type darwin struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant wired to the production Executor.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands()}
+// newDarwin returns a Darwin variant wired to the production Executor.
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands()}
 }
 
 // Collect returns kernel Info. With no Exec it gives no fact, as every
 // value comes from sysctl.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

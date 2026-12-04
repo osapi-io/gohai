@@ -59,11 +59,6 @@ type Info struct {
 	Pools []Pool `json:"pools"`
 }
 
-// Collector is the public interface every zpools variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 // base holds the fields every OS variant has in common.
 type base struct{}
 
@@ -81,7 +76,7 @@ func (base) Dependencies() []string { return nil }
 
 // New returns the zpools collector variant appropriate to the detected
 // host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -89,12 +84,12 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return wire.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return wire.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // zpoolArgs are the arguments passed to zpool to enumerate pools.

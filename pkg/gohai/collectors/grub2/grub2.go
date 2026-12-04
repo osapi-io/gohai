@@ -57,11 +57,6 @@ type Info struct {
 	Environment map[string]string `json:"environment"`
 }
 
-// Collector is the public interface every grub2 variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 // base holds the fields every OS variant has in common.
 type base struct{}
 
@@ -79,7 +74,7 @@ func (base) Dependencies() []string { return nil }
 
 // New returns the grub2 collector variant appropriate to the detected
 // host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -87,12 +82,12 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return wire.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return wire.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // readGrubenv tries each path in grubenvPaths in order and returns the

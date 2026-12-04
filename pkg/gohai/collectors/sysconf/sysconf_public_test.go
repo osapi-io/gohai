@@ -52,12 +52,12 @@ func (s *SysconfPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(sysconf.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c sysconf.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*sysconf.Darwin)
 				s.True(ok)
 			},
@@ -65,7 +65,7 @@ func (s *SysconfPublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c sysconf.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*sysconf.Linux)
 				s.True(ok)
 			},
@@ -73,7 +73,7 @@ func (s *SysconfPublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c sysconf.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*sysconf.Linux)
 				s.True(ok)
 			},
@@ -81,7 +81,7 @@ func (s *SysconfPublicTestSuite) TestNew() {
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c sysconf.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*sysconf.Linux)
 				s.True(ok)
 			},
@@ -89,7 +89,7 @@ func (s *SysconfPublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c sysconf.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*sysconf.Linux)
 				s.True(ok)
 			},
@@ -97,7 +97,7 @@ func (s *SysconfPublicTestSuite) TestNew() {
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c sysconf.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -304,7 +304,7 @@ func (s *SysconfPublicTestSuite) TestCollect() {
 			if tt.nilExec {
 				exec = nil
 			}
-			var c sysconf.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				c = sysconf.NewWith(sourcetest.Host(s.T(), tt.host))

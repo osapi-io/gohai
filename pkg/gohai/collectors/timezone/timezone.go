@@ -45,11 +45,6 @@ type Info struct {
 	Offset int    `json:"offset"`           // Seconds from UTC
 }
 
-// Collector is the public interface every timezone variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 type base struct{}
 
 func (base) Name() string                 { return "timezone" }
@@ -60,7 +55,7 @@ func (base) Dependencies() []string       { return nil }
 // New returns the timezone collector variant for the host OS. Linux and
 // macOS use different zoneinfo prefixes; the per-OS structs carry their
 // own.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -68,12 +63,12 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return wire.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return wire.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // clockZone is the abbreviation and offset of the clock's time in the zone

@@ -23,3 +23,15 @@ package platform
 // GoArch is the architecture that a collector reports when it cannot ask the
 // host.
 func GoArch() string { return goArch }
+
+// The variants of the collector, for the tests. A caller builds the
+// collector with New or NewWith.
+type (
+	Darwin = darwin
+	Linux  = linux
+)
+
+var (
+	NewDarwin = newDarwin
+	NewLinux  = newLinux
+)

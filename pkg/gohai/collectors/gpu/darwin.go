@@ -31,24 +31,24 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Darwin calls `system_profiler SPDisplaysDataType -json` through the
+// darwin calls `system_profiler SPDisplaysDataType -json` through the
 // shared Executor. Apple's output uses "sppci_"/"spdisplays_" prefixes
 // on every key; we normalize them onto Card.
-type Darwin struct {
+type darwin struct {
 	base
 
 	Exec source.Runner
 }
 
-// NewDarwin returns a Darwin variant wired to the production Executor.
-func NewDarwin() *Darwin {
-	return &Darwin{Exec: source.Commands()}
+// newDarwin returns a Darwin variant wired to the production Executor.
+func newDarwin() *darwin {
+	return &darwin{Exec: source.Commands()}
 }
 
 // Collect shells out to system_profiler. A system_profiler that is not
 // on the PATH gives an empty Info. A failed run or malformed JSON is an
 // error.
-func (d *Darwin) Collect(
+func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {

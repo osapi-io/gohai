@@ -85,12 +85,12 @@ func (s *ShardPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(shard.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c shard.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*shard.Darwin)
 				s.True(ok)
 			},
@@ -98,7 +98,7 @@ func (s *ShardPublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c shard.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*shard.Linux)
 				s.True(ok)
 			},
@@ -106,7 +106,7 @@ func (s *ShardPublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c shard.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*shard.Linux)
 				s.True(ok)
 			},
@@ -114,7 +114,7 @@ func (s *ShardPublicTestSuite) TestNew() {
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c shard.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -429,7 +429,7 @@ func (s *ShardPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c shard.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "linux":
 				c = &shard.Linux{}

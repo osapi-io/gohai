@@ -57,12 +57,12 @@ func (s *TimezonePublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(timezone.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c timezone.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*timezone.Darwin)
 				s.True(ok)
 			},
@@ -70,7 +70,7 @@ func (s *TimezonePublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c timezone.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*timezone.Linux)
 				s.True(ok)
 			},
@@ -78,7 +78,7 @@ func (s *TimezonePublicTestSuite) TestNew() {
 		{
 			name:   "rhel dispatches to Linux",
 			detect: "rhel",
-			validateFunc: func(c timezone.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*timezone.Linux)
 				s.True(ok)
 			},
@@ -86,7 +86,7 @@ func (s *TimezonePublicTestSuite) TestNew() {
 		{
 			name:   "arch dispatches to Linux",
 			detect: "arch",
-			validateFunc: func(c timezone.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*timezone.Linux)
 				s.True(ok)
 			},
@@ -94,7 +94,7 @@ func (s *TimezonePublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c timezone.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*timezone.Linux)
 				s.True(ok)
 			},
@@ -102,7 +102,7 @@ func (s *TimezonePublicTestSuite) TestNew() {
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c timezone.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -521,7 +521,7 @@ func (s *TimezonePublicTestSuite) TestCollect() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c timezone.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "host":
 				src := s.linkedHost(tt.host)

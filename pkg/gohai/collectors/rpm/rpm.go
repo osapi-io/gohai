@@ -19,7 +19,7 @@
 // DEALINGS IN THE SOFTWARE.
 
 // Package rpm reports RPM macro definitions from `rpm --showrc`. On
-// Darwin the collector is unsupported. On Linux the collector
+// darwin the collector is unsupported. On Linux the collector
 // shells out to `rpm --showrc`, locates the macro section between the
 // two `===...===` marker lines, and parses each macro definition, a
 // "-13: name<TAB>body" line with its continuation lines. The collector is
@@ -49,11 +49,6 @@ type Info struct {
 	Macros map[string]string `json:"macros"`
 }
 
-// Collector is the public interface every rpm variant satisfies.
-type Collector interface {
-	collector.Collector
-}
-
 // base holds the fields every OS variant has in common.
 type base struct{}
 
@@ -71,7 +66,7 @@ func (base) Dependencies() []string { return nil }
 
 // New returns the rpm collector variant appropriate to the detected
 // host OS.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -79,12 +74,12 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
 	if collector.IsDarwin(src) {
-		return wire.Wire(NewDarwin(), src)
+		return wire.Wire(newDarwin(), src)
 	}
 
-	return wire.Wire(NewLinux(), src)
+	return wire.Wire(newLinux(), src)
 }
 
 // macroLineRE matches the line that starts a macro in `rpm --showrc`: its

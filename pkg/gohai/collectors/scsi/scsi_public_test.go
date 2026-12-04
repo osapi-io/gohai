@@ -60,12 +60,12 @@ func (s *SCSIPublicTestSuite) TestNew() {
 		name         string
 		detect       string
 		real         bool // New, on the real host
-		validateFunc func(scsi.Collector)
+		validateFunc func(collector.Collector)
 	}{
 		{
 			name:   "darwin dispatches to Darwin",
 			detect: "darwin",
-			validateFunc: func(c scsi.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*scsi.Darwin)
 				s.True(ok)
 			},
@@ -73,7 +73,7 @@ func (s *SCSIPublicTestSuite) TestNew() {
 		{
 			name:   "debian dispatches to Linux",
 			detect: "debian",
-			validateFunc: func(c scsi.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*scsi.Linux)
 				s.True(ok)
 			},
@@ -81,7 +81,7 @@ func (s *SCSIPublicTestSuite) TestNew() {
 		{
 			name:   "unknown dispatches to Linux",
 			detect: "",
-			validateFunc: func(c scsi.Collector) {
+			validateFunc: func(c collector.Collector) {
 				_, ok := c.(*scsi.Linux)
 				s.True(ok)
 			},
@@ -89,7 +89,7 @@ func (s *SCSIPublicTestSuite) TestNew() {
 		{
 			name: "New reads the real host",
 			real: true,
-			validateFunc: func(c scsi.Collector) {
+			validateFunc: func(c collector.Collector) {
 				s.NotNil(c)
 			},
 		},
@@ -286,7 +286,7 @@ malformed
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var c scsi.Collector
+			var c collector.Collector
 			switch tt.variant {
 			case "linux":
 				c = &scsi.Linux{Exec: tt.exec(s.T())}
