@@ -192,6 +192,43 @@ func (s *SkeletonPublicTestSuite) TestWrite() {
 			},
 		},
 		{
+			name: "a module path that is not one is refused",
+			opts: skeleton.Options{
+				Name: "acme.raid", Module: "-u bad", GohaiVersion: "v1.21.0",
+			},
+			validateFunc: func(_ avfs.VFS, written []string, err error) {
+				s.ErrorContains(err, `the module path "-u bad" is not a module path`)
+				s.Empty(written)
+			},
+		},
+		{
+			name: "a gohai version with a newline is refused, so it cannot add to go.mod",
+			opts: skeleton.Options{
+				Name:         "acme.raid",
+				Module:       "github.com/acme/gohai-raid",
+				GohaiVersion: "v1.0.0 \n bad",
+			},
+			validateFunc: func(_ avfs.VFS, written []string, err error) {
+				s.ErrorContains(
+					err,
+					`--gohai-version "v1.0.0 \n bad" is not the version of a gohai release`,
+				)
+				s.Empty(written)
+			},
+		},
+		{
+			name: "a pseudo-version of gohai is refused, with the hint of a checkout",
+			opts: skeleton.Options{
+				Name:         "acme.raid",
+				Module:       "github.com/acme/gohai-raid",
+				GohaiVersion: "v1.20.1-0.20261204051645-21b542fbc5db",
+			},
+			validateFunc: func(_ avfs.VFS, written []string, err error) {
+				s.ErrorContains(err, "give --gohai-dir for a checkout of gohai")
+				s.Empty(written)
+			},
+		},
+		{
 			name: "no version and no checkout of gohai is refused",
 			opts: skeleton.Options{Name: "acme.raid", Module: "example.com/raid"},
 			validateFunc: func(_ avfs.VFS, _ []string, err error) {

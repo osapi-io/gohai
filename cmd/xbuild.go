@@ -60,9 +60,10 @@ Give --with for each package whose init registers an extension:
   <package>@<version>  that version of its module
   <package>=<dir>      the module in dir, such as one that you change
 
-The binary builds from the version of this gohai. A development build of
-gohai does not know its version: give --with github.com/osapi-io/gohai@<version>
-or --with github.com/osapi-io/gohai=<dir>.`,
+The binary builds from the version of this gohai. go get cannot fetch the
+version of a development or snapshot build of gohai, such as a go build of
+a checkout: give --with github.com/osapi-io/gohai=<dir> for the checkout,
+or --with github.com/osapi-io/gohai@<version> for a release.`,
 		Example: `  gohai xbuild --with github.com/acme/gohai-raid@v1.2.0
   gohai xbuild --with github.com/acme/gohai-raid=../gohai-raid -o ./gohai
   gohai xbuild --with github.com/acme/gohai-raid --dir ./build`,
