@@ -18,44 +18,14 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-// Enumerate the available collectors without collecting anything.
-//
-// The registry answers "what could I ask for?". Use it to build
-// flags, help output, or validating configuration before a run.
-package main
+package catalog
 
-import (
-	"fmt"
-	"log"
-	"sort"
+// BuildSpecs exposes buildSpecs, so a test can build the list from its own
+// collectors and its own empty hosts.
+var BuildSpecs = buildSpecs
 
-	"github.com/osapi-io/gohai/pkg/gohai"
-)
+// Builtins exposes the built-in collectors.
+var Builtins = builtins
 
-func main() {
-	registry, err := gohai.NewRegistry()
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	byCategory := map[string][]string{}
-	for _, name := range registry.Names() {
-		category := registry.CategoryOf(name)
-		byCategory[category] = append(byCategory[category], name)
-	}
-
-	categories := make([]string, 0, len(byCategory))
-	for category := range byCategory {
-		categories = append(categories, category)
-	}
-	sort.Strings(categories)
-
-	for _, category := range categories {
-		names := byCategory[category]
-		sort.Strings(names)
-		fmt.Printf("%s (%d)\n", category, len(names))
-		for _, name := range names {
-			fmt.Printf("  %s\n", name)
-		}
-	}
-}
+// JSONName exposes jsonName.
+var JSONName = jsonName

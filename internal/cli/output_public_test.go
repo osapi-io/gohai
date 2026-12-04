@@ -30,6 +30,7 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
+	"github.com/osapi-io/gohai/internal/catalog"
 	"github.com/osapi-io/gohai/internal/cli"
 	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/cpu"
@@ -203,8 +204,7 @@ func (s *OutputPublicTestSuite) TestWriteFlat() {
 }
 
 func (s *OutputPublicTestSuite) TestWriteCollectorList() {
-	reg, err := gohai.NewRegistry()
-	s.Require().NoError(err)
+	reg := catalog.NewRegistry()
 
 	tests := []struct {
 		name         string

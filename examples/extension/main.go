@@ -19,7 +19,7 @@
 // DEALINGS IN THE SOFTWARE.
 
 // Run gohai with an extension of your own, read its fact typed, and check
-// the extension and its facts the way the gohai CLI checks the built-ins.
+// its facts against the schema of the extension, as gohai validate does.
 //
 //	go run .
 package main
@@ -32,22 +32,12 @@ import (
 	"example.com/extension/motd"
 
 	"github.com/osapi-io/gohai/pkg/gohai"
-	"github.com/osapi-io/gohai/pkg/gohai/spec"
 	"github.com/osapi-io/gohai/pkg/gohai/validate"
 )
 
 func main() {
 	m := motd.New()
 	ext := gohai.WithExtension(m)
-
-	// The rules of a collector, as gohai collector validate checks them.
-	specs, err := gohai.Collectors(ext)
-	if err != nil {
-		log.Fatalf("reading the collector specs: %v", err)
-	}
-	for _, p := range spec.Problems(specs) {
-		log.Fatalf("%s breaks %s: %s", p.Collector, p.Rule, p.Message)
-	}
 
 	g, err := gohai.New(ext, gohai.WithCollectors("example.motd"))
 	if err != nil {
@@ -65,20 +55,10 @@ func main() {
 		fmt.Printf("motd: none (%s)\n", facts.Status["example.motd"])
 	}
 
-	// The facts against the schema of the built-ins and of the extension,
-	// as gohai validate checks them.
-	schema, err := gohai.Schema(ext)
-	if err != nil {
-		log.Fatalf("building the schema: %v", err)
-	}
 	b, err := facts.JSON()
 	if err != nil {
 		log.Fatalf("encoding the facts: %v", err)
 	}
-	if err := validate.JSONWith(schema, b); err != nil {
-		log.Fatalf("validating the facts: %v", err)
-	}
-	fmt.Println("the facts pass the schema")
 
 	// The schema of the extension as data, for a program that does not
 	// import it, such as the gohai CLI:

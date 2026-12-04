@@ -253,7 +253,8 @@ func (s *GohaiPublicTestSuite) TestBuiltinCollectors() {
 	byName := map[string]reflect.StructField{}
 	for i := range ft.NumField() {
 		f := ft.Field(i)
-		byName[gohai.JSONName(f)] = f
+		name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
+		byName[name] = f
 	}
 
 	// takesSources checks that each source field of c is exported and has
@@ -393,26 +394,6 @@ func (s *GohaiPublicTestSuite) TestBuiltinCollectors() {
 					s.Run(name, func() {
 						s.Require().True(have[name])
 						s.Equal(strings.ToUpper(name), byName[name].Name)
-					})
-				}
-			},
-		},
-		{
-			name: "Collectors describes each collector with its fields",
-			src:  debian,
-			validateFunc: func(cs []collector.Collector) {
-				specs := map[string]gohai.CollectorSpec{}
-				all, err := gohai.Collectors()
-				s.Require().NoError(err)
-				for _, spec := range all {
-					specs[spec.Name] = spec
-				}
-				s.Len(specs, len(cs))
-				for _, c := range cs {
-					s.Run(c.Name(), func() {
-						spec, ok := specs[c.Name()]
-						s.Require().True(ok)
-						s.NotEmpty(spec.Fields)
 					})
 				}
 			},

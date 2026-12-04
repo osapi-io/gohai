@@ -21,24 +21,25 @@
 package main
 
 import (
+	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
+	"reflect"
+	"strings"
 
 	"github.com/avfs/avfs/vfs/osfs"
+	"github.com/invopop/jsonschema"
 
 	"github.com/osapi-io/gohai/pkg/gohai"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
 func main() {
 	out := flag.String("out", "gohai.schema.json", "output file path")
 	flag.Parse()
 
-	data, err := gohai.Schema()
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "schema: %v\n", err)
-		os.Exit(1)
-	}
+	data := schema()
 
 	if err := osfs.NewWithNoIdm().WriteFile(*out, data, 0o644); err != nil {
 		fmt.Fprintf(os.Stderr, "write %s: %v\n", *out, err)
@@ -46,4 +47,41 @@ func main() {
 	}
 
 	fmt.Printf("wrote %s (%d bytes)\n", *out, len(data))
+}
+
+// schema is the JSON Schema of gohai.Facts, indented, with a final newline.
+// It has each built-in collector. Any key of the form <vendor>.<name> is
+// open, so the facts of an extension pass; validate.WithExtensionSchemas
+// checks them against the schema of each extension.
+func schema() []byte {
+	r := &jsonschema.Reflector{Namer: builtinNamer}
+	s := r.Reflect(&gohai.Facts{})
+	s.ID = "https://gohai.dev/schemas/gohai.schema.json"
+	s.Title = "gohai Facts"
+	s.Description = "System facts collected by gohai (https://github.com/osapi-io/gohai)"
+	s.Definitions["Facts"].PatternProperties = map[string]*jsonschema.Schema{
+		collector.ExtensionPattern: {},
+	}
+	// A Schema of reflected types has only strings, maps and slices, so it
+	// always encodes.
+	b, _ := json.MarshalIndent(s, "", "  ") //nolint:errcheck,errchkjson
+
+	return append(b, '\n')
+}
+
+// builtinNamer names the schema type of t. A type of a collector package
+// gets the collector's name in front, so the many Info types of the
+// collectors do not meet: CpuInfo, MemoryInfo.
+func builtinNamer(
+	t reflect.Type,
+) string {
+	pkg := t.PkgPath()
+	name := t.Name()
+	if !strings.Contains(pkg, "gohai/pkg/gohai/collectors/") {
+		return name
+	}
+	parts := strings.Split(pkg, "/")
+	c := strings.ReplaceAll(parts[len(parts)-1], "_", "")
+
+	return strings.ToUpper(c[:1]) + c[1:] + name
 }

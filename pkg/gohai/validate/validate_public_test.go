@@ -21,7 +21,6 @@
 package validate_test
 
 import (
-	"context"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -42,8 +41,6 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/timezone"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/uptime"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/virtualization"
-	"github.com/osapi-io/gohai/pkg/gohai/family"
-	"github.com/osapi-io/gohai/pkg/gohai/internal/readlog"
 	"github.com/osapi-io/gohai/pkg/gohai/validate"
 )
 
@@ -172,30 +169,6 @@ func (s *ValidatePublicTestSuite) TestJSONWith() {
 			name:   "valid fully populated facts",
 			schema: validate.Schema(),
 			data:   mustMarshal(s.T(), fullyPopulatedFacts()),
-			validateFunc: func(err error) {
-				s.NoError(err)
-			},
-		},
-		{
-			name:   "every host collector on an empty debian host",
-			schema: validate.Schema(),
-			data:   emptyHostFacts(s.T(), family.Debian),
-			validateFunc: func(err error) {
-				s.NoError(err)
-			},
-		},
-		{
-			name:   "every host collector on an empty rhel host",
-			schema: validate.Schema(),
-			data:   emptyHostFacts(s.T(), family.RHEL),
-			validateFunc: func(err error) {
-				s.NoError(err)
-			},
-		},
-		{
-			name:   "every host collector on an empty darwin host",
-			schema: validate.Schema(),
-			data:   emptyHostFacts(s.T(), family.Darwin),
 			validateFunc: func(err error) {
 				s.NoError(err)
 			},
@@ -332,41 +305,6 @@ func fullyPopulatedFacts() *gohai.Facts {
 		CollectTime:     time.Date(2026, 5, 23, 12, 0, 0, 0, time.UTC),
 		CollectDuration: 100 * time.Millisecond,
 	}
-}
-
-// emptyHostFacts runs every collector that reads the host, not a cloud
-// metadata service, on an empty host of platform, and gives the facts as
-// JSON.
-func emptyHostFacts(
-	t *testing.T,
-	platform string,
-) []byte {
-	t.Helper()
-
-	names := []string{}
-	specs, err := gohai.Collectors()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, c := range specs {
-		if c.Network == "" {
-			names = append(names, c.Name)
-		}
-	}
-	src, _, err := readlog.Sources(platform)
-	if err != nil {
-		t.Fatal(err)
-	}
-	g, err := gohai.New(gohai.WithSources(src), gohai.WithCollectors(names...))
-	if err != nil {
-		t.Fatal(err)
-	}
-	facts, err := g.Collect(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	return mustMarshal(t, facts)
 }
 
 func mustMarshal(

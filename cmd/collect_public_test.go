@@ -23,12 +23,9 @@ package cmd_test
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/suite"
-
-	"github.com/osapi-io/gohai/pkg/gohai"
 )
 
 type CollectPublicTestSuite struct {
@@ -37,36 +34,6 @@ type CollectPublicTestSuite struct {
 
 func TestCollectPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(CollectPublicTestSuite))
-}
-
-func (s *CollectPublicTestSuite) TestRegisterCollectorFlags() {
-	tests := []executeCase{
-		{
-			name: "collect reports a registry that cannot be built",
-			args: []string{"collect"},
-			newRegistry: func(...gohai.Option) (gohai.Registry, error) {
-				return nil, errors.New("duplicate")
-			},
-			validateFunc: func(code int, _, errOut string) {
-				s.NotZero(code)
-				s.Contains(errOut, "duplicate")
-			},
-		},
-		{
-			name: "collect --list-collectors reports a registry that cannot be built",
-			args: []string{"collect", "--list-collectors"},
-			newRegistry: func(...gohai.Option) (gohai.Registry, error) {
-				return nil, errors.New("duplicate")
-			},
-			validateFunc: func(code int, out, errOut string) {
-				s.Equal(1, code)
-				s.Empty(out)
-				s.Equal("error: duplicate\n", errOut)
-			},
-		},
-	}
-
-	runExecute(&s.Suite, tests)
 }
 
 func (s *CollectPublicTestSuite) TestRunCollect() {

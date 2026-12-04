@@ -25,8 +25,8 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/pkg/gohai"
-	"github.com/osapi-io/gohai/pkg/gohai/spec"
+	"github.com/osapi-io/gohai/internal/catalog"
+	"github.com/osapi-io/gohai/internal/spec"
 )
 
 type SpecPublicTestSuite struct {
@@ -38,12 +38,12 @@ func TestSpecPublicTestSuite(t *testing.T) {
 }
 
 func (s *SpecPublicTestSuite) TestProblems() {
-	fields := []gohai.Field{{Name: "x", Type: "string"}}
-	builtins, err := gohai.Collectors()
+	fields := []catalog.Field{{Name: "x", Type: "string"}}
+	builtins, err := catalog.Specs()
 	s.Require().NoError(err)
 	tests := []struct {
 		name         string
-		specs        []gohai.CollectorSpec
+		specs        []catalog.Spec
 		validateFunc func(rules []string)
 	}{
 		{
@@ -55,7 +55,7 @@ func (s *SpecPublicTestSuite) TestProblems() {
 		},
 		{
 			name: "when two collectors have one name",
-			specs: []gohai.CollectorSpec{
+			specs: []catalog.Spec{
 				{Name: "a", Category: "system", Fields: fields},
 				{Name: "a", Category: "system", Fields: fields},
 			},
@@ -65,7 +65,7 @@ func (s *SpecPublicTestSuite) TestProblems() {
 		},
 		{
 			name: "when a name is not lowercase letters, digits and underscores",
-			specs: []gohai.CollectorSpec{
+			specs: []catalog.Spec{
 				{Name: "Upper", Category: "system", Fields: fields},
 				{Name: "9lives", Category: "system", Fields: fields},
 				{Name: "has-dash", Category: "system", Fields: fields},
@@ -76,50 +76,22 @@ func (s *SpecPublicTestSuite) TestProblems() {
 			},
 		},
 		{
-			name: "when an extension is <vendor>.<name> in lower case it breaks no rule",
-			specs: []gohai.CollectorSpec{
-				{Name: "acme.raid", Category: "misc", Fields: fields, Extension: true},
-			},
-			validateFunc: func(rules []string) {
-				s.Empty(rules)
-			},
-		},
-		{
-			name: "when the name of an extension is not <vendor>.<name> in lower case",
-			specs: []gohai.CollectorSpec{
-				{Name: "raid", Category: "misc", Fields: fields, Extension: true},
-				{Name: "Acme.raid", Category: "misc", Fields: fields, Extension: true},
-			},
-			validateFunc: func(rules []string) {
-				s.Equal([]string{spec.RuleName, spec.RuleName}, rules)
-			},
-		},
-		{
-			name: "when the fact type of an extension has no fields",
-			specs: []gohai.CollectorSpec{
-				{Name: "acme.count", Category: "misc", Extension: true},
-			},
-			validateFunc: func(rules []string) {
-				s.Equal([]string{spec.RuleFacts}, rules)
-			},
-		},
-		{
 			name:  "when the category is not one of the categories",
-			specs: []gohai.CollectorSpec{{Name: "a", Category: "kitchen", Fields: fields}},
+			specs: []catalog.Spec{{Name: "a", Category: "kitchen", Fields: fields}},
 			validateFunc: func(rules []string) {
 				s.Equal([]string{spec.RuleCategory}, rules)
 			},
 		},
 		{
 			name:  "when gohai.Facts has no field for it",
-			specs: []gohai.CollectorSpec{{Name: "a", Category: "system"}},
+			specs: []catalog.Spec{{Name: "a", Category: "system"}},
 			validateFunc: func(rules []string) {
 				s.Equal([]string{spec.RuleFacts}, rules)
 			},
 		},
 		{
 			name: "when a dependency is itself or not registered",
-			specs: []gohai.CollectorSpec{
+			specs: []catalog.Spec{
 				{
 					Name:         "a",
 					Category:     "system",

@@ -18,10 +18,11 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-// Package main generates pkg/gohai/builtins.gen.go from the Facts struct in
+// Package main generates pkg/gohai/builtins.gen.go and
+// internal/catalog/builtins.gen.go from the Facts struct in
 // pkg/gohai/facts.go. Each Facts field of a collector's *Info type is one
 // built-in collector. Run via `go generate ./pkg/gohai/internal/gen/...` or
 // `just generate`.
 package main
 
-//go:generate go run . -facts ../../facts.go -out ../../builtins.gen.go
+//go:generate go run . -facts ../../facts.go -out ../../builtins.gen.go -catalog ../../../../internal/catalog/builtins.gen.go

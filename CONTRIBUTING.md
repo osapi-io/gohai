@@ -12,8 +12,8 @@ Thank you for your contribution to gohai.
   the behavior, change the design page in the same work. A design page in this
   repository becomes incorrect when the code changes. No check finds the
   difference.
-- **Keep the descriptions in sync.** `gohai.Collectors()` describes each
-  collector, and `gohai collector list|get|spec get|validate` prints it. osapi
+- **Keep the descriptions in sync.** `catalog.Specs()` in `internal/catalog`
+  describes each collector, and `gohai collector list|get|spec get|validate` prints it. osapi
   mounts the same command as `osapi agent collector`
   (`cmd.NewCollectorCommand(path)`). Thus a change to a collector, to its
   description or to these commands changes what osapi prints too. Change the
@@ -71,11 +71,26 @@ of the CLI.
   - `collect.go`. `gohai collect`, the collector flags and the SDK calls. It
     sends the output to `internal/cli/`.
   - `collector.go`. `gohai collector list`, `get`, `spec get` and `validate`,
-    from `gohai.Collectors` and `pkg/gohai/spec`.
+    from `internal/catalog` and `internal/spec`.
   - `validate.go`. `gohai validate`. It validates JSON against the schema of
     `pkg/gohai/validate`, from stdin or from `--file`.
   - `version.go`. `gohai version`. The build-time identity, through
     `caarlos0/go-version`.
+- **`internal/catalog/`.** What the CLI prints about the built-in collectors.
+  `pkg/gohai/` never imports it.
+  - `catalog.go`. `Specs` and `Spec`: what each collector returns and what it
+    reads, from a run of each collector on an empty host of each platform.
+  - `registry.go`. `Registry`: the sorted names and the categories of the
+    collectors. The CLI uses it to list the collectors and to build its flags.
+  - `terms.go`. `Terms`: the parts of a collector, which
+    `gohai collector spec get` prints.
+  - `builtins.gen.go`. The built-in collector list, which
+    `pkg/gohai/internal/gen/` writes with the list of the SDK.
+- **`internal/spec/`.** The rules of a collector, which
+  `gohai collector validate` prints. `Checks` lists them, and `Problems` checks
+  the specs of `catalog.Specs` against them.
+- **`internal/readlog/`.** The empty host that logs each read, which
+  `catalog.Specs` runs the collectors on.
 - **`internal/cli/`.** The CLI output helpers. `pkg/gohai/` never imports them.
   - `theme.go`. The Maxheadroom palette (`#b4a7d6` lavender accent), `Banner()`,
     and the color helpers for each role (`Mute`, `Accent`, `OK`, `Err`, `Info`,
@@ -88,18 +103,11 @@ of the CLI.
     Flat methods. It is the one list of the built-in collectors. The facts of an
     extension are beside the fields in the JSON, under their names, and
     `collector.Of.From` reads them.
-  - `builtins.gen.go`. Generated from `Facts` by `internal/gen/`: the built-in
-    collector list and the setter of each `Facts` field.
+  - `builtins.gen.go`. Generated from `Facts` by `pkg/gohai/internal/gen/`: the
+    built-in collector list and the setter of each `Facts` field.
   - `options.go`. The functional options (`WithEnabled`, `WithDisabled`,
     `WithCollectors`, `WithSources`, `WithExtension`).
   - `extension.go`. The copy of an extension that gohai gives its sources.
-  - `registry.go`. `Registry`, the interface of `NewRegistry`: the sorted names
-    and the categories of the built-in collectors and of the extensions. The CLI
-    uses it to list the collectors and to build its flags.
-  - `spec.go`. `Collectors` and `CollectorSpec`: what each collector returns and
-    what it reads.
-  - `schema.go`. `Schema`: the JSON Schema of `Facts`, with the schema of the
-    fact of each extension.
 - **`pkg/gohai/collector/`.** The public contract of a collector.
   - `collector.go`. The `Collector` interface, `Category`, `Status`, `Result`
     and `GetDep`.
@@ -122,9 +130,6 @@ of the CLI.
   `Host` gives the sources of a captured host. `Commands` holds the command
   output of a table row, and its `Mock` is the generated `MockRunner` that
   answers it. Its helpers stop a test through `testing.TB`.
-- **`pkg/gohai/spec/`.** The rules of a collector, which
-  `gohai collector validate` prints. `Checks` lists them, and `Problems` checks
-  the specs of `gohai.Collectors` against them.
 - **`pkg/gohai/validate/`.** The JSON Schema of the facts, embedded from
   `gohai.schema.json`. `Schema` returns it, and `JSON` and `JSONWith` validate a
   document. `just go-generate-check` fails when the schema, or a mock, differs
@@ -162,18 +167,19 @@ of the CLI.
   outside gohai cannot import it.
   - `registry/`. The engine. It registers collectors, resolves the dependencies,
     runs the collectors at the same time and records the status of each.
-  - `gen/`. The generator of `builtins.gen.go`. `just generate` runs its
+  - `gen/`. The generator of `builtins.gen.go` and of
+    `internal/catalog/builtins.gen.go`. `just generate` runs its
     `//go:generate` directive.
   - `schemagen/`. The generator of `validate/gohai.schema.json`, from
-    `gohai.Schema`.
-  - `factschema/`. The JSON Schema of the fact of an extension. `gohai.Schema`
-    and `validate.ExtensionSchema` both use it, so the two give the same schema.
+    `gohai.Facts`.
+  - `factschema/`. The JSON Schema of the fact of an extension, which
+    `validate.ExtensionSchema` gives.
   - `platform/`. `Detect()`, a `var` that tests can replace, which is
     `family.Detect` on a real host. `NewWith` uses it only when `src` has no
     family and no filesystem. With a filesystem, the family is that of its
     `/etc/os-release`.
-  - `pattern/`, `dscl/`, `pcidev/`, `cloudmetadata/`, `readlog/`. The shared
-    code of the collectors and of the specs.
+  - `pattern/`, `dscl/`, `pcidev/`, `cloudmetadata/`. The shared code of the
+    collectors.
 - **`schemas/`.** The field-name artifacts. It has no Go code.
   - `field-mapping.md`. The tier mapping of each field (OCSF/OTel/ convention),
     with citations. It has 965 rows. A test of `pkg/gohai/ocsf` checks that
