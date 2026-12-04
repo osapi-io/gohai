@@ -262,6 +262,8 @@ Each example is a standalone Go program that you can read and run.
   the comparison with the Ohai sources.
 - [Schemas](schemas/README.md). The JSON Schema, the rules for field names (OCSF
   \> OTel > convention), the OCSF gap analysis, and the canonical cloud overlay.
+- [Extensions](docs/extensions.md). How a program writes a collector of its own,
+  registers it with `gohai.WithExtension`, and reads its fact typed.
 - [Contributing](CONTRIBUTING.md). The prerequisites, the setup, the tests and
   the commit conventions.
 - [Collector methodology](docs/methodology.md). How to select a library, how to

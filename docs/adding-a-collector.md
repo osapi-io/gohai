@@ -1,8 +1,10 @@
 # Adding a new collector
 
-The steps to build a new collector. For the rules and the principles (library
-first, OCSF + OpenTelemetry names, no build tags and others), refer to
-[CONTRIBUTING.md](../CONTRIBUTING.md).
+The steps to build a new built-in collector. For the rules and the principles
+(library first, OCSF + OpenTelemetry names, no build tags and others), refer to
+[CONTRIBUTING.md](../CONTRIBUTING.md). A built-in is for a fact that each host
+has. For a fact that only one program needs, write an extension in that program:
+[extensions.md](extensions.md) has the steps.
 
 **Reference implementation:** `pkg/gohai/collectors/shells/`. Copy its file
 layout and its patterns exactly.

@@ -59,6 +59,10 @@ just deps
 
 ## Project structure
 
+The library is `pkg/gohai`. Its private support is in `pkg/gohai/internal/`. The
+CLI is a consumer of the library, and the top-level `internal/` holds only code
+of the CLI.
+
 - **`main.go`.** The entry point at the repo root. It only calls
   `cmd.Execute()`.
 - **`cmd/`.** The Cobra CLI subcommands.
@@ -66,8 +70,10 @@ just deps
     `AddCommand` calls.
   - `collect.go`. `gohai collect`, the collector flags and the SDK calls. It
     sends the output to `internal/cli/`.
-  - `validate.go`. `gohai validate`. It validates JSON against the embedded
-    schema, from stdin or from `--file`.
+  - `collector.go`. `gohai collector list`, `get`, `spec get` and `validate`,
+    from `gohai.Collectors` and `pkg/gohai/spec`.
+  - `validate.go`. `gohai validate`. It validates JSON against the schema of
+    `pkg/gohai/validate`, from stdin or from `--file`.
   - `version.go`. `gohai version`. The build-time identity, through
     `caarlos0/go-version`.
 - **`internal/cli/`.** The CLI output helpers. `pkg/gohai/` never imports them.
@@ -79,23 +85,51 @@ just deps
 - **`pkg/gohai/`.** The public SDK.
   - `gohai.go`. The `Gohai` struct, `New()` and `Collect()`.
   - `facts.go`. The `Facts` struct, with typed collector fields and the JSON and
-    Flat methods. It is the one list of the built-in collectors.
-  - `builtins.gen.go`. Generated from `Facts` by `gen/`: the built-in collector
-    list and the setter of each `Facts` field.
+    Flat methods. It is the one list of the built-in collectors. The facts of an
+    extension are beside the fields in the JSON, under their names, and
+    `collector.Of.From` reads them.
+  - `builtins.gen.go`. Generated from `Facts` by `internal/gen/`: the built-in
+    collector list and the setter of each `Facts` field.
   - `options.go`. The functional options (`WithEnabled`, `WithDisabled`,
-    `WithCollectors`, `WithSources`).
-  - `source/`. `Sources`: the filesystem, the command runner, the clock, the
-    platform family and the name resolver that a collector reads. A zero field
-    is the real host. `Host()` gives the real host. `Runner` is the interface of
-    the command runner, and `Resolver` of the name lookups.
-  - `source/mocks/`. `MockRunner` and `MockResolver`, the generated doubles of
-    `source.Runner` and `source.Resolver`, for gohai's tests and for a caller
-    that gives gohai its sources.
+    `WithCollectors`, `WithSources`, `WithExtension`).
+  - `extension.go`. The copy of an extension that gohai gives its sources.
   - `registry.go`. `Registry`, the interface of `NewRegistry`: the sorted names
-    and the categories of the built-in collectors. The CLI uses it to list the
-    collectors and to build its flags.
+    and the categories of the built-in collectors and of the extensions. The CLI
+    uses it to list the collectors and to build its flags.
   - `spec.go`. `Collectors` and `CollectorSpec`: what each collector returns and
-    what it reads. osapi reads them.
+    what it reads.
+  - `schema.go`. `Schema`: the JSON Schema of `Facts`, with the schema of the
+    fact of each extension.
+- **`pkg/gohai/collector/`.** The public contract of a collector.
+  - `collector.go`. The `Collector` interface, `Category`, `Status`, `Result`
+    and `GetDep`.
+  - `extension.go`. `Of[T]`, `NewOf`, `Key` and the `Extension` interface: the
+    parts that make a collector of a program an extension, and `From`, which
+    reads its fact typed.
+  - `sources.go`. `IsDarwin(src)` and `Family(src)` select a variant. `Wire`
+    sets the `FS`, `Exec`, `Now`, `Resolver`, `HTTP` and `Family` fields of a
+    variant from the sources. `CheckSources` reports a field with one of those
+    names and another type, and the registry refuses that collector.
+  - `mocks/`. The gomock generation (`go generate`) and the committed mocks.
+- **`pkg/gohai/source/`.** `Sources`: the filesystem, the command runner, the
+  clock, the platform family and the name resolver that a collector reads. A
+  zero field is the real host. `Host()` gives the real host. `Runner` is the
+  interface of the command runner, and `Resolver` of the name lookups. `mocks/`
+  has `MockRunner` and `MockResolver`, for gohai's tests and for a caller that
+  gives gohai its sources.
+- **`pkg/gohai/sourcetest/`.** The sources of a collector test, for gohai and
+  for an extension. `FS` gives a memory filesystem that holds the given files.
+  `Host` gives the sources of a captured host. `Commands` holds the command
+  output of a table row, and its `Mock` is the generated `MockRunner` that
+  answers it. Its helpers stop a test through `testing.TB`.
+- **`pkg/gohai/spec/`.** The rules of a collector, which
+  `gohai collector validate` prints. `Checks` lists them, and `Problems` checks
+  the specs of `gohai.Collectors` against them.
+- **`pkg/gohai/validate/`.** The JSON Schema of the facts, embedded from
+  `gohai.schema.json`. `Schema` returns it, and `JSON` and `JSONWith` validate a
+  document. `just go-generate-check` fails when the schema, or a mock, differs
+  from what `go generate` writes.
+- **`pkg/gohai/ocsf/`.** The conversion of the facts to OCSF.
 - **`pkg/gohai/collectors/<name>/`.** The public sub-package of each collector.
   Use the osapi pattern of one struct for each OS, with no build tags. The
   canonical reference is `pkg/gohai/collectors/shells/`.
@@ -124,39 +158,28 @@ just deps
     can also have separate test methods for public helpers that are really pure,
     for example `TestHumanDuration` and `TestBytesToString`. There are no
     `linux_public_test.go` / `darwin_public_test.go` files.
-- **`schemas/`.** The JSON Schema and the field-name artifacts.
-  - `gen/`. The generator tool. `go run .` reflects `gohai.Facts` into JSON
-    Schema through `invopop/jsonschema`. `just generate` runs its
+- **`pkg/gohai/internal/`.** The private support of the library. A program
+  outside gohai cannot import it.
+  - `registry/`. The engine. It registers collectors, resolves the dependencies,
+    runs the collectors at the same time and records the status of each.
+  - `gen/`. The generator of `builtins.gen.go`. `just generate` runs its
     `//go:generate` directive.
-  - `gohai.schema.json`. The generated schema (draft 2020-12). It is committed.
-    `just go-generate-check` fails when it, or a mock, differs from what
-    `go generate` writes.
-  - `schema.go`. The `//go:embed` of `gohai.schema.json` for the validate
-    subcommand.
+  - `schemagen/`. The generator of `validate/gohai.schema.json`, from
+    `gohai.Schema`.
+  - `platform/`. `Detect()`, a `var` that tests can replace, which is
+    `family.Detect` on a real host. `NewWith` uses it only when `src` has no
+    family and no filesystem. With a filesystem, the family is that of its
+    `/etc/os-release`.
+  - `pattern/`, `dscl/`, `pcidev/`, `cloudmetadata/`, `readlog/`. The shared
+    code of the collectors and of the specs.
+- **`schemas/`.** The field-name artifacts. It has no Go code.
   - `field-mapping.md`. The tier mapping of each field (OCSF/OTel/ convention),
-    with citations. It has 965 rows.
+    with citations. It has 965 rows. A test of `pkg/gohai/ocsf` checks that
+    count.
   - `ocsf-gaps.md`. The candidates for upstream OCSF PRs, from the audit that
     the page gives the date of.
-- **`pkg/gohai/internal/platform/`.** `Detect()`, a `var` that tests can
-  replace, which is `family.Detect` on a real host. `NewWith` uses it only when
-  `src` has no family and no filesystem. With a filesystem, the family is that
-  of its `/etc/os-release`.
-- **`pkg/gohai/collector/`.** The collector interface and the registry code.
-  - `collector.go`. The `Collector` interface.
-  - `sources.go`. `IsDarwin(src)` and `Family(src)` select a variant. `Wire`
-    sets the `FS`, `Exec`, `Now`, `Resolver`, `HTTP` and `Family` fields of a
-    variant from the sources. `CheckSources` reports a field with one of those
-    names and another type, and `Registry.Register` refuses that collector.
-  - `registry.go`. `Registry`. It registers collectors, resolves the
-    dependencies and runs the collectors at the same time.
-  - `mocks/`. The gomock generation (`go generate`) and the committed mock.
-- **`internal/spec/`.** The rules of a collector, which
-  `gohai collector validate` prints. `Checks` lists them, and `Problems` checks
-  the specs of `gohai.Collectors` against them.
-- **`pkg/gohai/sourcetest/`.** The sources of a collector test. `FS` gives a
-  memory filesystem that holds the given files. `Commands` holds the command
-  output of a table row, and its `Mock` is the generated `MockRunner` that
-  answers it.
+  - `ocsf-extension/` and `references/`. The OCSF vendor extension and the
+    reference files of the audits.
 
 ## Code style
 
@@ -371,11 +394,12 @@ target. Change the two together. Put the Codecov settings only in
 fails. The `threshold` of `.github/codecov.yml` absorbs the rounding of Codecov
 only. `just go-unit-cov-check` is the exact gate at the target.
 
-`.coverignore` leaves out only code that no test is for: the generated mocks and
-`schemas/gen`, the examples, and the root `main.go`. `main.go` gives the
-process's arguments, streams and signals to `cmd.Execute`, which the tests of
-`cmd` run. The `main.go` line is anchored to the root, so that a file named
-`main.go` in a package is counted.
+`.coverignore` leaves out only code that no test is for: the generated mocks,
+the generators in `pkg/gohai/internal/gen` and `pkg/gohai/internal/schemagen`,
+the examples, and the root `main.go`. `main.go` gives the process's arguments,
+streams and signals to `cmd.Execute`, which the tests of `cmd` run. The
+`main.go` line is anchored to the root, so that a file named `main.go` in a
+package is counted.
 
 ### Test file conventions
 
@@ -596,18 +620,15 @@ the code examples, the file layout, the test setup and the commit template.
 The **reference implementation** is `pkg/gohai/collectors/shells/`. Copy its
 patterns exactly.
 
-### The collector contract is internal
+### A program can write a collector
 
-Each collector package exports a `Collector` interface that embeds
-`collector.Collector` from `pkg/gohai/collector`. Its methods use
-`collector.Category` and `collector.PriorResults`, which are also internal. This
-is on purpose, and #624 records the decision.
-
-A program uses a collector. It does not implement one. Call
-`pkg.NewWith(src).Collect(ctx, nil)`, as osapi does, or `pkg.New()` for the real
-host. A program outside gohai cannot write a collector, because it cannot name
-the internal types. The planned `Extension` interface (#566) is for that use.
-Until #566 is built, a new collector goes into gohai.
+The collector contract is public in `pkg/gohai/collector`. A program uses a
+built-in collector with `pkg.NewWith(src).Collect(ctx, nil)`, or `pkg.New()` for
+the real host. A program that needs a fact that only it uses writes an
+extension: a collector that embeds `collector.Of[T]`, which it registers with
+`gohai.WithExtension`. [docs/extensions.md](docs/extensions.md) has the steps,
+and the `write-an-extension` skill teaches them to an agent. A fact that each
+host has goes into gohai as a built-in.
 
 ### Done-definition (every collector, every time)
 
