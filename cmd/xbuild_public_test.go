@@ -56,8 +56,8 @@ func (s *XbuildPublicTestSuite) xbuildHost() func() {
 		"/src/raid/go.mod", []byte("module github.com/acme/gohai-raid\n"), 0o644,
 	))
 	lines := map[string]string{
-		"go version":                         "",
-		"go -C /build mod init gohai-xbuild": "",
+		"go version": "",
+		"go -C /build mod init gohai.invalid/xbuild": "",
 		"go -C /build mod edit -require=github.com/acme/gohai-raid@v0.0.0 " +
 			"-replace=github.com/acme/gohai-raid=/src/raid": "",
 		"go -C /build get github.com/osapi-io/gohai@v1.21.0": "",

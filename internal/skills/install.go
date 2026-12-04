@@ -250,7 +250,16 @@ func writeSection(
 	end := strings.Index(content, endMarker)
 	var next string
 	switch {
-	case begin >= 0 && end > begin:
+	case (begin >= 0) != (end >= 0) || (begin >= 0 && end < begin):
+		// A second section would leave the broken one in the file, and a
+		// replace from one marker could remove text that is not gohai's.
+		return "", fmt.Errorf(
+			"%s has one of %s and %s, or the end first: correct the markers or remove them, then install again",
+			p,
+			beginMarker,
+			endMarker,
+		)
+	case begin >= 0:
 		after := strings.TrimPrefix(content[end+len(endMarker):], "\n")
 		next = content[:begin] + text + after
 	case content == "":

@@ -285,7 +285,13 @@ Give `--with` for each package whose `init` registers an extension:
 `xbuild` writes a `main.go` that imports gohai and each package, and a `go.mod`.
 Then it runs `go mod tidy` and `go build`. The binary has each extension in
 `gohai collect`, `gohai validate` and `gohai extension`. `--dir <dir>` writes
-the source in `dir` and keeps it, so that you can read why a build failed.
+the source in `dir` and keeps it, so that you can read why a build failed. `-o`
+replaces a file that is there.
+
+A `replace` directive in the `go.mod` of an extension does nothing in `xbuild`.
+Go reads `replace` only in the main module, and the main module is the one that
+`xbuild` writes. Give the module that the replace points to as its own `--with`,
+such as `--with github.com/osapi-io/gohai=<dir>`.
 
 The binary builds from the version of the gohai that runs `xbuild`. `go get`
 cannot fetch the version of a development or snapshot build of gohai, such as a

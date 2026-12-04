@@ -205,6 +205,39 @@ func (s *InstallPublicTestSuite) TestInstall() {
 			},
 		},
 		{
+			name:  "a begin marker with no end marker is an error, and the file stays",
+			tools: claude,
+			src:   fstest.MapFS{},
+			files: map[string]string{"/repo/CLAUDE.md": "# Repo\n\n<!-- gohai:begin -->\nold\n"},
+			validateFunc: func(fs avfs.VFS, _ []skills.Result, err error) {
+				s.ErrorContains(
+					err,
+					"/repo/CLAUDE.md has one of <!-- gohai:begin --> and <!-- gohai:end -->",
+				)
+				s.Equal("# Repo\n\n<!-- gohai:begin -->\nold\n", read(fs, "/repo/CLAUDE.md"))
+			},
+		},
+		{
+			name:  "an end marker with no begin marker is an error",
+			tools: claude,
+			src:   fstest.MapFS{},
+			files: map[string]string{"/repo/CLAUDE.md": "# Repo\n<!-- gohai:end -->\n"},
+			validateFunc: func(_ avfs.VFS, _ []skills.Result, err error) {
+				s.ErrorContains(err, "or the end first")
+			},
+		},
+		{
+			name:  "an end marker before the begin marker is an error",
+			tools: claude,
+			src:   fstest.MapFS{},
+			files: map[string]string{
+				"/repo/CLAUDE.md": "<!-- gohai:end -->\n# Repo\n<!-- gohai:begin -->\n",
+			},
+			validateFunc: func(_ avfs.VFS, _ []skills.Result, err error) {
+				s.ErrorContains(err, "correct the markers or remove them")
+			},
+		},
+		{
 			name:  "the section is the whole of an empty file",
 			tools: claude,
 			src:   fstest.MapFS{},
