@@ -501,5 +501,91 @@ class IPv4Test(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(want, scrub.Scrubber([]).packages(text))
 
+
+class AppNameTest(unittest.TestCase):
+    """The macOS rule for an app's name in plain words: the app that made a
+    VPN, a content filter or a DNS proxy, and an agent's vendor domain, in
+    ifconfig -v."""
+
+    def test_names(self):
+        tests = [
+            (
+                "a third-party VPN app is scrubbed, and the flags stay",
+                'agent domain:NetworkExtension type:VPN flags:0xf desc:"VPN: Example Tunnel"\n',
+                'agent domain:NetworkExtension type:VPN flags:0xf desc:"VPN: Software 1"\n',
+            ),
+            (
+                "a content filter's app is scrubbed",
+                'desc:"Content Filter: Example Guard"\n',
+                'desc:"Content Filter: Software 1"\n',
+            ),
+            (
+                "a DNS proxy's app is scrubbed",
+                'desc:"DNS Proxy: Example Resolver"\n',
+                'desc:"DNS Proxy: Software 1"\n',
+            ),
+            (
+                "a vendor's agent domain is scrubbed",
+                "agent domain:ExampleCorp type:ContentFilter flags:0x3\n",
+                "agent domain:Vendor1 type:ContentFilter flags:0x3\n",
+            ),
+            (
+                "Apple's agent domains stay",
+                "agent domain:Skywalk type:NetIf\nagent domain:ids501 type:transport\n",
+                "agent domain:Skywalk type:NetIf\nagent domain:ids501 type:transport\n",
+            ),
+            (
+                "an Apple VPN keeps its name",
+                'desc:"VPN: Apple Example"\n',
+                'desc:"VPN: Apple Example"\n',
+            ),
+        ]
+        for name, text, want in tests:
+            with self.subTest(name):
+                self.assertEqual(want, scrub.Scrubber([], darwin=True).scrub(text))
+
+    def test_leak(self):
+        tests = [
+            ("a VPN app", 'desc:"VPN: Example Tunnel"\n', "Example Tunnel"),
+            ("a content filter's app", 'desc:"Content Filter: Example Guard"\n', "Example Guard"),
+            ("a DNS proxy's app", 'desc:"DNS Proxy: Example Resolver"\n', "Example Resolver"),
+            ("a vendor's agent domain", "agent domain:ExampleCorp type:VPN\n", "ExampleCorp"),
+        ]
+        for name, data, private in tests:
+            for noop in (False, True):
+                with self.subTest(name, scrub_off=noop), tempfile.TemporaryDirectory() as tmp:
+                    root = pathlib.Path(tmp)
+                    raw, out = root / "raw", root / "out"
+                    (raw / "fs/System/Library/CoreServices").mkdir(parents=True)
+                    (raw / "exec").mkdir()
+                    (raw / "fs/System/Library/CoreServices/SystemVersion.plist").write_bytes(
+                        b'<?xml version="1.0"?><plist version="1.0"><dict>'
+                        b"<key>ProductVersion</key><string>26.5</string></dict></plist>"
+                    )
+                    (raw / "exec/1.line").write_text("ifconfig -a -v")
+                    (raw / "exec/1.out").write_text(data)
+                    (raw / "secrets").write_text("")
+                    sources = root / "sources.txt"
+                    sources.write_text("network darwin exec ifconfig -a -v\n")
+                    off = (
+                        # With the replacement off, the check must still find the leak.
+                        unittest.mock.patch.object(scrub.Scrubber, "scrub", lambda _s, t: t)
+                        if noop
+                        else contextlib.nullcontext()
+                    )
+                    with (
+                        off,
+                        contextlib.redirect_stderr(io.StringIO()),
+                        contextlib.redirect_stdout(io.StringIO()),
+                    ):
+                        code = scrub.main(raw, sources, out)
+                    if noop:
+                        self.assertEqual(1, code)
+                        continue
+                    self.assertEqual(0, code)
+                    got = (out / "network/testdata/macos-26.5/exec/ifconfig%20-a%20-v").read_text()
+                    self.assertNotIn(private, got)
+
+
 if __name__ == "__main__":
     unittest.main()
