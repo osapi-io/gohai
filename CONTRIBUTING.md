@@ -518,6 +518,14 @@ gave:
   `driver` link of a sysfs device, as a file at the link's path that holds its
   target.
 
+A Go module zip refuses a path with `:`, such as a PCI address, and the module
+proxy then refuses the whole version. Thus a name under `fs/` and `link/`
+escapes `:` as `%3A`, and a name under `exec/` escapes it too.
+`fs/sys/bus/pci/devices/0000%3A00%3A01.0` is
+`/sys/bus/pci/devices/0000:00:01.0`. `scrub.py` writes the names and
+`sourcetest.Host` reads them back. `just go-mod-zip-check` fails when a file
+that git tracks cannot go in the zip.
+
 `sourcetest.Host(t, dir)` gives these sources to a collector. Give the result to
 the collector's `NewWith`. Then the collector selects its variant from the
 captured `os-release` or `SystemVersion.plist`, as it does on the host. A line

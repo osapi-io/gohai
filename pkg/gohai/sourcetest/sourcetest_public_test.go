@@ -322,6 +322,25 @@ func (s *SourcetestPublicTestSuite) TestHost() {
 			},
 		},
 		{
+			name: "reads back an escaped character in a file, a link and a command line",
+			dir:  "testdata/host",
+			validateFunc: func(src source.Sources) {
+				b, err := src.FS.ReadFile("/sys/bus/pci/devices/0000:00:01.0/revision")
+				s.Require().NoError(err)
+				s.Equal("0x01\n", string(b))
+				target, err := src.FS.Readlink("/sys/bus/pci/devices/0000:00:01.0/driver")
+				s.Require().NoError(err)
+				s.Equal("../../../bus/pci/drivers/virtio-pci", target)
+				out, err := src.Exec.Execute(
+					context.Background(),
+					"dpkg-query",
+					"-f=${db:Status-Status}",
+				)
+				s.Require().NoError(err)
+				s.Equal("Status: install ok installed\n", string(out))
+			},
+		},
+		{
 			name: "a failed line's error gives its exit status through ExitCode, as *exec.ExitError does",
 			dir:  "testdata/host",
 			validateFunc: func(src source.Sources) {

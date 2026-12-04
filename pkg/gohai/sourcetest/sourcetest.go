@@ -67,16 +67,19 @@ func FS(
 // wrote its output under dir:
 //
 //   - dir/fs holds each file at its path on the host, so dir/fs/proc/meminfo
-//     is /proc/meminfo.
+//     is /proc/meminfo. A character that a Go module zip refuses in a path,
+//     such as the ":" of a PCI address, is escaped as url.PathEscape escapes
+//     it, so dir/fs/sys/bus/pci/devices/0000%3A00%3A01.0 is
+//     /sys/bus/pci/devices/0000:00:01.0.
 //   - dir/exec holds the output of each command line, in a file named for
 //     the line, escaped as url.PathEscape escapes it. A line that failed
 //     has a file named for it plus ".exit", with its exit status, and one
 //     plus ".stderr" when it wrote to stderr. Its error is the one that
 //     source.Commands gives, and has an ExitCode method, as *exec.ExitError
 //     has.
-//   - dir/link holds each symbolic link at its path on the host, as a
-//     file that holds the link's target. Host makes the links in the
-//     filesystem.
+//   - dir/link holds each symbolic link at its path on the host, escaped
+//     as under dir/fs, as a file that holds the link's target. Host makes
+//     the links in the filesystem.
 //
 // A command line with no file is a command the host does not have. Family
 // is left zero, so a collector reads the family from the captured
@@ -98,7 +101,7 @@ func Host(
 		err error,
 	) error {
 		must(t, err)
-		host := path.Clean("/" + filepath.ToSlash(strings.TrimPrefix(name, root)))
+		host := hostPath(t, root, name)
 		switch {
 		case d.IsDir():
 			must(t, files.MkdirAll(host, 0o755))
@@ -126,7 +129,7 @@ func Host(
 			if !d.IsDir() {
 				b, err := disk.ReadFile(name)
 				must(t, err)
-				host := path.Clean("/" + filepath.ToSlash(strings.TrimPrefix(name, linkRoot)))
+				host := hostPath(t, linkRoot, name)
 				links[host] = strings.TrimSpace(string(b))
 			}
 
@@ -169,6 +172,20 @@ func Host(
 	}
 
 	return source.Sources{FS: files, Exec: cmds.Runner(t)}
+}
+
+// hostPath is the path on the host of name, a file under root, with each
+// escaped character read back.
+func hostPath(
+	t testing.TB,
+	root string,
+	name string,
+) string {
+	t.Helper()
+	host, err := url.PathUnescape(filepath.ToSlash(strings.TrimPrefix(name, root)))
+	must(t, err)
+
+	return path.Clean("/" + host)
 }
 
 // exitError is the error of a command line that exited with a status that

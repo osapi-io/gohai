@@ -485,6 +485,23 @@ class Scrubber:
         return self.placeholder("disk:" + value, "disk")
 
 
+# The characters a testdata name keeps. Each other character is %XX, as Go's
+# url.PathUnescape reads it. A Go module zip refuses a path with ":", such
+# as a PCI address, so ":" is escaped too: the module proxy could not make
+# the zip of a gohai tag that had one.
+NAME_SAFE = "-._~=,@+"
+
+
+def escape_name(name):
+    """A command line as one testdata file name: "/" is escaped too."""
+    return urllib.parse.quote(name, safe=NAME_SAFE)
+
+
+def escape_path(path):
+    """A host path under fs/ or link/: each part escaped, "/" kept."""
+    return urllib.parse.quote(path, safe="/" + NAME_SAFE)
+
+
 def wire_fields(raw):
     """The length-prefixed strings of an OpenSSH key blob, or None."""
     fields = []
@@ -650,10 +667,12 @@ def main(raw, sources, collectors_dir):
     for d in out_dirs.values():
         shutil.rmtree(d, ignore_errors=True)
 
-    def write(collector, rel, data):
+    def write(collector, rel, data, path=True):
         # A path or a command line can hold a private value too, such as
-        # /var/log/<host>.log or ping <host>.
-        dest = out_dirs[collector] / scrubber.scrub(rel)
+        # /var/log/<host>.log or ping <host>. A host path is escaped here;
+        # a command line's name is escaped already.
+        name = scrubber.scrub(rel)
+        dest = out_dirs[collector] / (escape_path(name) if path else name)
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(scrubber.scrub(data), errors="surrogateescape")
 
@@ -682,7 +701,7 @@ def main(raw, sources, collectors_dir):
                         data = p.read_bytes().decode(errors="surrogateescape")
                         if fnmatch.fnmatchcase(host_path, MODULE_VERSION):
                             # The version stays, so a row reads the real one.
-                            dest = out_dirs[c] / ("fs" + host_path)
+                            dest = out_dirs[c] / escape_path("fs" + host_path)
                             dest.parent.mkdir(parents=True, exist_ok=True)
                             dest.write_text(scrubber.version_file(data), errors="surrogateescape")
                         else:
@@ -703,7 +722,7 @@ def main(raw, sources, collectors_dir):
                 if line not in commands:
                     continue
                 base = commands[line]
-                escaped = urllib.parse.quote(scrubber.scrub(line), safe="-._~=:,@+")
+                escaped = escape_name(scrubber.scrub(line))
                 data = base.with_suffix(".out").read_bytes().decode(errors="surrogateescape")
                 if line.startswith(PACKAGE_LISTERS):
                     # Each line's version stays, so a row reads the real one.
@@ -711,12 +730,12 @@ def main(raw, sources, collectors_dir):
                     dest.parent.mkdir(parents=True, exist_ok=True)
                     dest.write_text(scrubber.packages(data), errors="surrogateescape")
                 else:
-                    write(c, "exec/" + escaped, data)
+                    write(c, "exec/" + escaped, data, path=False)
                 if base.with_suffix(".exit").is_file():
-                    write(c, "exec/" + escaped + ".exit", base.with_suffix(".exit").read_text())
+                    write(c, "exec/" + escaped + ".exit", base.with_suffix(".exit").read_text(), path=False)
                     stderr = base.with_suffix(".err")
                     if stderr.is_file() and stderr.read_text().strip():
-                        write(c, "exec/" + escaped + ".stderr", stderr.read_text())
+                        write(c, "exec/" + escaped + ".stderr", stderr.read_text(), path=False)
 
     leaks = []
     for d in out_dirs.values():

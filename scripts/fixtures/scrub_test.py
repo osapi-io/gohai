@@ -37,12 +37,36 @@ class SoftwareTest(unittest.TestCase):
                     self.assertIn("com.example.service.1", got)
 
 
+class EscapeTest(unittest.TestCase):
+    """Each testdata name is a path that a Go module zip takes."""
+
+    def test_escape(self):
+        tests = [
+            ("a PCI address in a path", scrub.escape_path,
+             "fs/sys/bus/pci/devices/0000:00:01.0/modalias",
+             "fs/sys/bus/pci/devices/0000%3A00%3A01.0/modalias"),
+            ("a colon in a command line", scrub.escape_name,
+             "dpkg-query -f=${db:Status-Status}",
+             "dpkg-query%20-f=%24%7Bdb%3AStatus-Status%7D"),
+            ("a slash in a command line", scrub.escape_name,
+             "cat /etc/os-release", "cat%20%2Fetc%2Fos-release"),
+            ("a plain path", scrub.escape_path,
+             "fs/proc/meminfo", "fs/proc/meminfo"),
+        ]
+        for name, fn, value, want in tests:
+            with self.subTest(name):
+                got = fn(value)
+                self.assertEqual(got, want)
+                self.assertNotIn(":", got)
+                self.assertEqual(urllib.parse.unquote(got), value)
+
+
 class KindTest(unittest.TestCase):
     """The exists and execv kinds of sources.txt, written to testdata."""
 
     def test_kinds(self):
         quoted = urllib.parse.quote(
-            'sh -c command -v "$1" sh example-tool', safe="-._~=:,@+"
+            'sh -c command -v "$1" sh example-tool', safe="-._~=,@+"
         )
         tests = [
             (

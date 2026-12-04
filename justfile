@@ -37,7 +37,7 @@ fetch:
 # `just test` runs them, and CI reads them (`just go-ci-checks`): a check added
 # here runs on a laptop and in CI, with no change to the workflow. A shared
 # check that the go module adds later runs here too.
-go_extra_slow_checks := "go-generate-check go-fips-check fixtures-test"
+go_extra_slow_checks := "go-generate-check go-fips-check fixtures-test go-mod-zip-check"
 
 # Fail when a test reaches an algorithm that FIPS 140-3 does not approve
 #
@@ -47,6 +47,14 @@ go_extra_slow_checks := "go-generate-check go-fips-check fixtures-test"
 # used (osapi-io/gohai#364).
 go-fips-check:
     GODEBUG=fips140=only go test ./...
+
+# Fail when a tracked file cannot go in the module zip
+#
+# The module proxy makes a zip of each tag, and refuses the whole version for
+# one path that a zip cannot hold. Testdata named for a PCI address had ":",
+# so go get could not fetch the version. go test and go build do not see it.
+go-mod-zip-check:
+    go run scripts/modzip/main.go
 
 # Fail when what go generate writes is not what is committed
 #
