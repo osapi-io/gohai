@@ -23,6 +23,7 @@ package extensiontest_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/suite"
 
@@ -69,6 +70,29 @@ type untagged struct {
 	Disks  int
 	Secret string  `json:"-"`
 	Ratio  float64 `json:",omitempty"`
+}
+
+// Emb is a struct that a fact embeds, whose fields encoding/json puts in
+// the fact itself.
+type Emb struct {
+	Slot int `json:"slot"`
+	Bay  int
+}
+
+// disk is a struct that a fact holds in a slice.
+type disk struct {
+	Size   int    `json:"size"`
+	Serial string `json:"-"`
+}
+
+// nested is a fact with an embedded struct, a nested struct, a time and a
+// type that holds itself.
+type nested struct {
+	Emb
+	Disks   []disk           `json:"disks"`
+	ByName  map[string]*disk `json:"by_name"`
+	Checked time.Time        `json:"checked"`
+	Next    *nested          `json:"next"`
 }
 
 // private is a fact with a field that JSON does not hold, as a fact may.
@@ -251,7 +275,7 @@ func (s *RulesPublicTestSuite) TestProblems() {
 			},
 		},
 		{
-			name: "an exported field with no JSON name, or with json:\"-\", breaks the fact rule",
+			name: "an exported field with no json tag, or with json:\"-\", breaks the fact rule",
 			exts: func() []collector.Extension {
 				return []collector.Extension{
 					collector.New(
@@ -264,20 +288,44 @@ func (s *RulesPublicTestSuite) TestProblems() {
 				}
 			},
 			validateFunc: func(got []extensiontest.Problem) {
-				s.Equal([]string{
-					extensiontest.RuleFact,
-					extensiontest.RuleFact,
-					extensiontest.RuleFact,
-				}, rules(got))
-				s.Contains(
+				s.Equal([]string{extensiontest.RuleFact, extensiontest.RuleFact}, rules(got))
+				s.Equal(
+					"the field Disks of extensiontest_test.untagged has no json tag, "+
+						"so its JSON name is the Go name Disks.",
 					got[0].Message,
-					"the field Disks of extensiontest_test.untagged has no JSON name",
 				)
-				s.Contains(
+				s.Equal(
+					"the field Secret of extensiontest_test.untagged has the tag json:\"-\", "+
+						"so From gives it empty.",
 					got[1].Message,
-					"the field Secret of extensiontest_test.untagged has the tag json:\"-\"",
 				)
-				s.Contains(got[2].Message, "the field Ratio")
+			},
+		},
+		{
+			name: "the rule reads an embedded struct as the fact, and the structs that fields hold",
+			exts: func() []collector.Extension {
+				return []collector.Extension{
+					collector.New(
+						"acme.raid",
+						collector.CategoryMisc,
+						func(context.Context, source.Sources, collector.PriorResults) (*nested, error) {
+							return nil, nil
+						},
+					),
+				}
+			},
+			validateFunc: func(got []extensiontest.Problem) {
+				s.Equal([]string{extensiontest.RuleFact, extensiontest.RuleFact}, rules(got))
+				s.Equal(
+					"the field Bay of extensiontest_test.Emb has no json tag, "+
+						"so its JSON name is the Go name Bay.",
+					got[0].Message,
+				)
+				s.Equal(
+					"the field Serial of extensiontest_test.disk has the tag json:\"-\", "+
+						"so From gives it empty.",
+					got[1].Message,
+				)
 			},
 		},
 	}

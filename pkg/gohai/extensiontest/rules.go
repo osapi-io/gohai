@@ -21,6 +21,8 @@
 package extensiontest
 
 import (
+	"encoding"
+	"encoding/json"
 	"fmt"
 	"reflect"
 	"slices"
@@ -83,7 +85,7 @@ func Rules() []Rule {
 		},
 		{
 			Rule:     RuleFact,
-			Requires: "The fact is a struct that has a JSON Schema, and each exported field has a JSON name in its json tag, not -: From gives the fact after a JSON round trip.",
+			Requires: "The fact is a struct that has a JSON Schema, and each exported field, also in a nested struct, has a json tag that is not json:\"-\": From gives the fact after a JSON round trip.",
 			Fix:      "Give each exported field of the fact a tag such as json:\"disks\", and keep a value that JSON cannot hold out of the fact.",
 		},
 	}
@@ -235,27 +237,55 @@ func cycleFrom(
 }
 
 // factProblems are the problems of t, the type of a fact: a type that is
-// not a struct, and each exported field with no JSON name.
+// not a struct, and each exported field, also in a nested type, that From
+// would not give back as it was.
 func factProblems(
 	t reflect.Type,
 ) []string {
 	if t.Kind() != reflect.Struct {
 		return []string{fmt.Sprintf("the fact %s is a %s, not a struct.", t, t.Kind())}
 	}
+
+	return fieldProblems(t, map[reflect.Type]bool{})
+}
+
+// marshaler and textMarshaler are the interfaces of a type that makes its
+// own JSON, whose fields the rule does not read.
+var (
+	marshaler     = reflect.TypeFor[json.Marshaler]()
+	textMarshaler = reflect.TypeFor[encoding.TextMarshaler]()
+)
+
+// fieldProblems are the problems of the exported fields of t, a struct, and
+// of the structs that its fields hold: in a pointer, a slice, an array or a
+// map. seen stops a type that holds itself.
+func fieldProblems(
+	t reflect.Type,
+	seen map[reflect.Type]bool,
+) []string {
+	if seen[t] {
+		return nil
+	}
+	seen[t] = true
 	var out []string
 	for i := range t.NumField() {
 		f := t.Field(i)
+		tag, hasTag := f.Tag.Lookup("json")
+		name, _, _ := strings.Cut(tag, ",")
+		// encoding/json puts the fields of an embedded struct with no JSON
+		// name in the fact itself, so the rule reads them as fields of t.
+		if f.Anonymous && name == "" {
+			if inner := structOf(f.Type); inner != nil {
+				out = append(out, fieldProblems(inner, seen)...)
+
+				continue
+			}
+		}
 		if !f.IsExported() {
 			continue
 		}
-		name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
-		switch name {
-		case "":
-			out = append(
-				out,
-				fmt.Sprintf("the field %s of %s has no JSON name in its json tag.", f.Name, t),
-			)
-		case "-":
+		switch {
+		case name == "-" && !strings.Contains(tag, ","):
 			out = append(
 				out,
 				fmt.Sprintf(
@@ -264,8 +294,48 @@ func factProblems(
 					t,
 				),
 			)
+
+			continue
+		case !hasTag:
+			out = append(
+				out,
+				fmt.Sprintf(
+					"the field %s of %s has no json tag, so its JSON name is the Go name %s.",
+					f.Name,
+					t,
+					f.Name,
+				),
+			)
+		}
+		if inner := structOf(f.Type); inner != nil {
+			out = append(out, fieldProblems(inner, seen)...)
 		}
 	}
 
 	return out
+}
+
+// structOf is the struct that t holds, through pointers, slices, arrays
+// and the values of maps, or nil: for a type that is not a struct, and for
+// a struct that makes its own JSON, such as time.Time.
+func structOf(
+	t reflect.Type,
+) reflect.Type {
+	for {
+		switch t.Kind() {
+		case reflect.Pointer, reflect.Slice, reflect.Array, reflect.Map:
+			t = t.Elem()
+
+			continue
+		case reflect.Struct:
+			if t.Implements(marshaler) || reflect.PointerTo(t).Implements(marshaler) ||
+				t.Implements(textMarshaler) || reflect.PointerTo(t).Implements(textMarshaler) {
+				return nil
+			}
+
+			return t
+		default:
+			return nil
+		}
+	}
 }

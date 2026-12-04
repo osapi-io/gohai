@@ -224,8 +224,9 @@ commands with it. Each command takes `--json`:
 
 `extensiontest.Problems` does the same checks in Go, and `extensiontest.Rules`
 gives the rules. The rules are the checks of `gohai.New`, and one more: the fact
-is a struct that has a JSON Schema, and whose exported fields each have a JSON
-name, because `From` gives the fact after a JSON round trip.
+is a struct that has a JSON Schema, and each exported field, also in an embedded
+or a nested struct, has a json tag that is not `json:"-"`, because `From` gives
+the fact after a JSON round trip.
 
 A binary that has the extension also checks its fact with `gohai validate`. It
 validates each extension fact against the schema of the extension of the binary,
