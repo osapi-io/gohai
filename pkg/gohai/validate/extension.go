@@ -96,6 +96,20 @@ func ExtensionSchema(
 	return append(b, '\n'), nil
 }
 
+// CheckExtensionSchema is the error of schema, the schema file of the
+// extension called name, when it is not a JSON Schema that compiles, or nil.
+// gohai extension validate checks each --schema file with it.
+func CheckExtensionSchema(
+	name string,
+	schema []byte,
+) error {
+	if _, err := compile(SchemaFileName(name), schema); err != nil {
+		return fmt.Errorf("extension schema %s: %w", name, err)
+	}
+
+	return nil
+}
+
 // WriteExtensionSchema writes the schema of the extension e to
 // dir/<name>.schema.json in fs, and returns the path of the file.
 func WriteExtensionSchema(

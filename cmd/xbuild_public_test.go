@@ -23,6 +23,7 @@ package cmd_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -33,6 +34,7 @@ import (
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/cmd"
+	"github.com/osapi-io/gohai/internal/catalog"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
@@ -82,8 +84,8 @@ func (s *XbuildPublicTestSuite) TestXbuild() {
 				"-o", "/out/gohai", "--dir", "/build",
 			},
 			setup: s.xbuildHost,
-			validateFunc: func(code int, out, errOut string) {
-				s.Zero(code, errOut)
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
 				s.Contains(out, "built /out/gohai")
 				s.Contains(out, "/out/gohai extension list")
 			},
@@ -182,7 +184,7 @@ func (s *XbuildPublicTestSuite) TestGohaiVersion() {
 }
 
 // TestXbuildTheExample builds the example extension into a gohai binary
-// with the go command, and runs the binary. It needs the go command, which
+// with the go command, and lists and checks the extension with the binary. It needs the go command, which
 // runs this test, and the network for the modules that the cache does not
 // have, so -short skips it.
 func (s *XbuildPublicTestSuite) TestXbuildTheExample() {
@@ -205,13 +207,22 @@ func (s *XbuildPublicTestSuite) TestXbuildTheExample() {
 		"--with", "example.com/extension/motd=" + filepath.Join(root, "examples", "extension"),
 		"-o", bin,
 	}, bytes.NewReader(nil), &out, &errOut)
-	s.Require().Zero(code, errOut.String())
+	s.T().Log(errOut.String())
+	s.Require().Zero(code)
 	s.FileExists(bin)
 
 	list, err := exec.CommandContext(
-		context.Background(), bin, "collect", "--list-collectors",
-	).CombinedOutput()
-	s.Require().NoError(err, string(list))
-	s.Contains(string(list), "example.motd")
+		context.Background(), bin, "extension", "list", "--json",
+	).Output()
+	s.Require().NoError(err)
+	var specs []catalog.Spec
+	s.Require().NoError(json.Unmarshal(list, &specs))
+	s.Require().Len(specs, 1)
+	s.Equal("example.motd", specs[0].Name)
+	s.Equal([]string{"platform"}, specs[0].Dependencies)
+
+	check, err := exec.CommandContext(context.Background(), bin, "extension", "validate").Output()
+	s.Require().NoError(err)
+	s.Contains(string(check), "Each extension passes each rule.")
 	s.Require().NoError(os.Remove(bin))
 }

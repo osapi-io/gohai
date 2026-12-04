@@ -151,20 +151,6 @@ func (s *CatalogPublicTestSuite) TestSpecs() {
 				s.Equal("Untagged", catalog.JSONName(rt.Field(1)))
 			},
 		},
-		{
-			name: "each term of a spec has a name, what it does and when",
-			validateFunc: func() {
-				terms := catalog.Terms()
-				s.NotEmpty(terms)
-				for _, t := range terms {
-					s.Run(t.Name, func() {
-						s.NotEmpty(t.Name)
-						s.NotEmpty(t.Does)
-						s.NotEmpty(t.When)
-					})
-				}
-			},
-		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {

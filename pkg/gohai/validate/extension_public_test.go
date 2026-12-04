@@ -119,6 +119,44 @@ func (s *ExtensionPublicTestSuite) TestExtensionSchema() {
 	}
 }
 
+func (s *ExtensionPublicTestSuite) TestCheckExtensionSchema() {
+	good, err := validate.ExtensionSchema(newRaid("acme.raid"))
+	s.Require().NoError(err)
+	tests := []struct {
+		name         string
+		schema       []byte
+		validateFunc func(error)
+	}{
+		{
+			name:   "the schema of an extension compiles",
+			schema: good,
+			validateFunc: func(err error) {
+				s.NoError(err)
+			},
+		},
+		{
+			name:   "a file that is not JSON is an error with the name",
+			schema: []byte("not json"),
+			validateFunc: func(err error) {
+				s.ErrorContains(err, "extension schema acme.raid: unmarshal schema")
+			},
+		},
+		{
+			name:   "JSON that is not a JSON Schema is an error",
+			schema: []byte(`{"type": 7}`),
+			validateFunc: func(err error) {
+				s.ErrorContains(err, "extension schema acme.raid: compile schema")
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			tt.validateFunc(validate.CheckExtensionSchema("acme.raid", tt.schema))
+		})
+	}
+}
+
 func (s *ExtensionPublicTestSuite) TestWriteExtensionSchema() {
 	tests := []struct {
 		name         string

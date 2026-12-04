@@ -26,6 +26,7 @@ import (
 	"github.com/avfs/avfs"
 
 	"github.com/osapi-io/gohai/internal/catalog"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -112,3 +113,47 @@ func SetReadBuildInfo(
 // GohaiVersion exposes gohaiVersion, whose sources of the version are its
 // own contract.
 var GohaiVersion = gohaiVersion
+
+// SetExtensionsFn replaces how the extension commands, and validate, get
+// the extensions of the binary, and returns a func that puts it back.
+func SetExtensionsFn(
+	fn func() []collector.Extension,
+) func() {
+	old := extensionsFn
+	extensionsFn = fn
+
+	return func() { extensionsFn = old }
+}
+
+// SetGoVersion replaces the version of Go that init writes in go.mod, and
+// returns a func that puts it back.
+func SetGoVersion(
+	fn func() string,
+) func() {
+	old := goVersion
+	goVersion = fn
+
+	return func() { goVersion = old }
+}
+
+// SetGohaiVersionFn replaces how xbuild and init find the version of gohai,
+// and returns a func that puts it back.
+func SetGohaiVersionFn(
+	fn func() string,
+) func() {
+	old := gohaiVersionFn
+	gohaiVersionFn = fn
+
+	return func() { gohaiVersionFn = old }
+}
+
+// SetExtensionSpecsFn replaces how the extension commands describe the
+// extensions, and returns a func that puts it back.
+func SetExtensionSpecsFn(
+	fn func([]collector.Extension) ([]catalog.Spec, error),
+) func() {
+	old := extensionSpecsFn
+	extensionSpecsFn = fn
+
+	return func() { extensionSpecsFn = old }
+}

@@ -72,6 +72,10 @@ of the CLI.
     sends the output to `internal/cli/`.
   - `collector.go`. `gohai collector list`, `get`, `spec get` and `validate`,
     from `internal/catalog` and `internal/spec`.
+  - `extension.go`. `gohai extension list`, `get`, `spec get`, `validate` and
+    `init`, for the extensions that the binary has. `NewExtensionCommand(path)`
+    is exported, as `NewCollectorCommand` is, so that a program that embeds
+    gohai mounts the same commands.
   - `validate.go`. `gohai validate`. It validates JSON against the schema of
     `pkg/gohai/validate`, from stdin or from `--file`.
   - `version.go`. `gohai version`. The build-time identity, through
@@ -85,15 +89,27 @@ of the CLI.
     reads, from a run of each collector on an empty host of each platform.
   - `registry.go`. `Registry`: the sorted names and the categories of the
     collectors. The CLI uses it to list the collectors and to build its flags.
-  - `terms.go`. `Terms`: the parts of a collector, which
-    `gohai collector spec get` prints.
   - `builtins.gen.go`. The built-in collector list, which
     `pkg/gohai/internal/gen/` writes with the list of the SDK.
-- **`internal/spec/`.** The rules of a collector, which
-  `gohai collector validate` prints. `Checks` lists them, and `Problems` checks
-  the specs of `catalog.Specs` against them.
+  - `extension.go`. `ExtensionSpecs`: the Specs of the extensions of the binary,
+    from a run of each on the same empty hosts.
+- **`internal/spec/`.** What each command group tells an author or an agent: the
+  terms of what it describes, and the rules of its validate command, each with
+  its fix. Each group declares a `Spec` and `Checks` one time. Its `spec get`
+  prints the `Spec`, and its `validate` help and problems read the `Checks`, so
+  the rules come from the binary, not from a page or a skill.
+  - `guide.go`. `Term`, `Kind`, `Spec`, `Section`, `Check` and `Checks`.
+  - `collector_spec.go` and `collector.go`. `CollectorSpec`, `CollectorChecks`,
+    and `Problems`, which checks the specs of `catalog.Specs` against the
+    checks.
+  - `extension_spec.go` and `extension.go`. `ExtensionSpec`, and
+    `ExtensionChecks`: the rules of `gohai.ExtensionRules`, which the SDK holds
+    so that the test of an extension checks them too, and the rule of a schema
+    file.
 - **`internal/readlog/`.** The empty host that logs each read, which
   `catalog.Specs` runs the collectors on.
+- **`internal/skeleton/`.** The skeleton of an extension module that
+  `gohai extension init` writes.
 - **`internal/xbuild/`.** The build of `gohai xbuild`. It writes a `main.go`
   that blank-imports each extension and a `go.mod`, and runs the go command
   through `Toolchain`, a `source.Runner` with no timeout.
@@ -113,6 +129,8 @@ of the CLI.
     built-in collector list and the setter of each `Facts` field.
   - `options.go`. The functional options (`WithEnabled`, `WithDisabled`,
     `WithCollectors`, `WithSources`, `WithExtension`).
+  - `check.go`. `CheckExtensions` and `ExtensionRules`: the rules of an
+    extension, which `gohai extension validate` checks.
   - `register.go`. `Register`, which an extension calls from `init`, and
     `Extensions`. It is the one global state of gohai, as `sql.Register` is of
     `database/sql`.
