@@ -491,8 +491,13 @@ func (s *ExtensionPublicTestSuite) TestInit() {
 			setup: both(both(both(host(nil), version("")), func() func() {
 				return cmd.SetGoVersion(func() string { return "devel go1.28-abc" })
 			}), goIn("acme-raid", "")),
-			validateFunc: func(code int, _, _ string) {
+			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
+				s.Contains(
+					out,
+					"go tool gohai xbuild --with github.com/osapi-io/gohai=/src/gohai "+
+						"--with example.com/acme/gohai-raid=. -o bin/gohai",
+				)
 				s.Equal(
 					"module example.com/acme/gohai-raid\n\n"+
 						"require github.com/osapi-io/gohai v0.0.0\n\n"+
