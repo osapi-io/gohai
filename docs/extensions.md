@@ -45,6 +45,12 @@ skills and `xbuild` agree with `go.mod`. Use `go tool gohai` in the module, not
 a `gohai` on PATH, which can be a different version. To upgrade gohai, change
 its version in `go.mod`.
 
+The tool has a cost: `go.mod` also lists the modules that the gohai command
+needs, as indirect requires, such as `github.com/leaanthony/gosod` and
+`golang.org/x/tools`. The code of the extension does not import them, and the
+binary that a program builds with the extension does not link them. They are in
+`go.sum`, and Dependabot updates them with gohai.
+
 init writes three kinds of file, and prints which each one is:
 
 | Owner   | Files                                                                                       | What init does                                     |
@@ -60,7 +66,8 @@ that the files are written, and names each command to run in the module.
 
 The gohai section of `AGENTS.md` names the commands and the skills, and copies
 no rule. `CLAUDE.md` gets a section that imports `AGENTS.md`, unless it already
-imports it. After you change the version of gohai in `go.mod`, run
+imports it: any line that is only `@AGENTS.md` counts, and install then leaves
+`CLAUDE.md` as it is. After you change the version of gohai in `go.mod`, run
 `go tool gohai skill install --tool claude --tool codex` again. The CI workflow
 runs it with `--check`, which changes no file and fails when a managed file does
 not agree with the gohai of `go.mod`.
