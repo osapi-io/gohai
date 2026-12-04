@@ -137,11 +137,11 @@ just deps
     with citations. It has 965 rows.
   - `ocsf-gaps.md`. The candidates for upstream OCSF PRs, from the audit that
     the page gives the date of.
-- **`internal/platform/`.** `Detect()`, a `var` that tests can replace, which is
-  `family.Detect` on a real host. `NewWith` uses it only when `src` has no
-  family and no filesystem. With a filesystem, the family is that of its
-  `/etc/os-release`.
-- **`internal/collector/`.** The collector interface and the registry code.
+- **`pkg/gohai/internal/platform/`.** `Detect()`, a `var` that tests can
+  replace, which is `family.Detect` on a real host. `NewWith` uses it only when
+  `src` has no family and no filesystem. With a filesystem, the family is that
+  of its `/etc/os-release`.
+- **`pkg/gohai/collector/`.** The collector interface and the registry code.
   - `collector.go`. The `Collector` interface.
   - `sources.go`. `IsDarwin(src)` and `Family(src)` select a variant. `Wire`
     sets the `FS`, `Exec`, `Now`, `Resolver`, `HTTP` and `Family` fields of a
@@ -599,7 +599,7 @@ patterns exactly.
 ### The collector contract is internal
 
 Each collector package exports a `Collector` interface that embeds
-`collector.Collector` from `internal/collector`. Its methods use
+`collector.Collector` from `pkg/gohai/collector`. Its methods use
 `collector.Category` and `collector.PriorResults`, which are also internal. This
 is on purpose, and #624 records the decision.
 

@@ -30,6 +30,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/alibaba"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/azure"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/blockdevice"
@@ -231,26 +232,25 @@ type CollectorTiming struct {
 	Error      string `json:"error,omitempty"`
 }
 
-// Status is why a collector has its fact, or has none. It has the values of
-// the registry's internal Status, which statusFrom in gohai.go converts. TestStatus fails
-// when the two sets differ, so add a status to both.
-type Status string
+// Status is why a collector has its fact, or has none. It is the Status of
+// the public collector contract.
+type Status = collector.Status
 
 // The statuses of a collector after a run.
 const (
 	// StatusOK is a collector that returned its fact.
-	StatusOK Status = "ok"
+	StatusOK = collector.StatusOK
 	// StatusAbsent is a collector that found nothing on the host to report.
-	StatusAbsent Status = "absent"
+	StatusAbsent = collector.StatusAbsent
 	// StatusUnsupported is a collector with nothing to read on the platform,
 	// such as the macOS variant of a Linux-only collector.
-	StatusUnsupported Status = "unsupported"
+	StatusUnsupported = collector.StatusUnsupported
 	// StatusFailed is a collector that failed with no fact, or that did not
 	// run because a collector it depends on failed.
-	StatusFailed Status = "failed"
+	StatusFailed = collector.StatusFailed
 	// StatusPartial is a collector that returned a fact and an error: the
 	// fact holds what it read before the error.
-	StatusPartial Status = "partial"
+	StatusPartial = collector.StatusPartial
 )
 
 // JSON returns the compact JSON representation of the facts.

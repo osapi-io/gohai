@@ -34,7 +34,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/cloudmetadata"
 	"github.com/osapi-io/gohai/pkg/gohai/source"

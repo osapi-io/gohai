@@ -18,7 +18,10 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-package collector
+// Package registry runs the collectors that gohai knows: it holds them by name,
+// orders them by their dependencies, runs each with a timeout, and records why
+// each has its fact or has none. It is internal to pkg/gohai.
+package registry
 
 import (
 	"context"
@@ -29,6 +32,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
 // Hooks are optional per-run observability callbacks. Both fields may
@@ -47,7 +52,7 @@ type Hooks struct {
 	// run because a dependency failed, with its status and its error. The
 	// error of StatusUnsupported is ErrUnsupported. Called from the
 	// collector's goroutine, concurrent with other collectors.
-	OnStatus func(name string, status Status, err error)
+	OnStatus func(name string, status collector.Status, err error)
 }
 
 // ErrDependencyFailed is the error of a collector that did not run because
@@ -67,25 +72,25 @@ type PanicError struct {
 // Registry holds the set of registered collectors.
 type Registry struct {
 	mu         sync.RWMutex
-	collectors map[string]Collector
+	collectors map[string]collector.Collector
 }
 
 // NewRegistry returns an empty Registry.
 func NewRegistry() *Registry {
 	return &Registry{
-		collectors: make(map[string]Collector),
+		collectors: make(map[string]collector.Collector),
 	}
 }
 
 // Register adds a collector to the registry. Returns an error if the name is
 // empty or already registered.
 func (r *Registry) Register(
-	c Collector,
+	c collector.Collector,
 ) error {
 	if c.Name() == "" {
 		return errors.New("collector name must not be empty")
 	}
-	if err := CheckSources(c); err != nil {
+	if err := collector.CheckSources(c); err != nil {
 		return fmt.Errorf("collector %q: %w", c.Name(), err)
 	}
 
@@ -102,7 +107,7 @@ func (r *Registry) Register(
 // Get returns the collector with the given name, if registered.
 func (r *Registry) Get(
 	name string,
-) (Collector, bool) {
+) (collector.Collector, bool) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	c, ok := r.collectors[name]
@@ -114,7 +119,7 @@ func (r *Registry) Get(
 // has that category. Callers should treat that as a user error
 // ("unknown category") rather than silently running nothing.
 func (r *Registry) NamesInCategory(
-	cat Category,
+	cat collector.Category,
 ) []string {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
@@ -151,7 +156,7 @@ func (r *Registry) SelectedWith(
 	useDefaults bool,
 	enable []string,
 	disable []string,
-) ([]Collector, error) {
+) ([]collector.Collector, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
@@ -175,7 +180,7 @@ func (r *Registry) SelectedWith(
 		disableSet[n] = true
 	}
 
-	out := make([]Collector, 0, len(r.collectors))
+	out := make([]collector.Collector, 0, len(r.collectors))
 	for name, c := range r.collectors {
 		if disableSet[name] {
 			continue
@@ -184,7 +189,10 @@ func (r *Registry) SelectedWith(
 			out = append(out, c)
 		}
 	}
-	slices.SortFunc(out, func(a, b Collector) int { return strings.Compare(a.Name(), b.Name()) })
+	slices.SortFunc(
+		out,
+		func(a, b collector.Collector) int { return strings.Compare(a.Name(), b.Name()) },
+	)
 
 	return out, nil
 }
@@ -239,7 +247,7 @@ func (r *Registry) Run(
 		// Each dependency of c has finished, so prior holds the fact of
 		// each one that has a fact.
 		mu.Lock()
-		prior := make(PriorResults, len(results))
+		prior := make(collector.PriorResults, len(results))
 		for k, v := range results {
 			prior[k] = v
 		}
@@ -255,11 +263,11 @@ func (r *Registry) Run(
 				out, cerr = collect(ctx, c, prior)
 			}
 			dur := time.Since(begin)
-			status := StatusOf(out, cerr)
+			status := collector.StatusOf(out, cerr)
 			if hooks.OnStatus != nil {
 				hooks.OnStatus(c.Name(), status, cerr)
 			}
-			if status == StatusUnsupported {
+			if status == collector.StatusUnsupported {
 				// Nothing to read on this platform is not an error of
 				// the run, and a dependent runs without the fact.
 				out, cerr = nil, nil
@@ -320,7 +328,7 @@ func (r *Registry) Run(
 // Register does not wait for a whole run.
 func (r *Registry) plan(
 	names []string,
-) ([][]string, map[string]Collector, error) {
+) ([][]string, map[string]collector.Collector, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
@@ -332,7 +340,7 @@ func (r *Registry) plan(
 	if err != nil {
 		return nil, nil, err
 	}
-	collectors := make(map[string]Collector, len(wanted))
+	collectors := make(map[string]collector.Collector, len(wanted))
 	for _, level := range levels {
 		for _, name := range level {
 			collectors[name] = r.collectors[name]
@@ -346,8 +354,8 @@ func (r *Registry) plan(
 // that one collector does not stop the process that runs gohai.
 func collect(
 	ctx context.Context,
-	c Collector,
-	prior PriorResults,
+	c collector.Collector,
+	prior collector.PriorResults,
 ) (out any, err error) {
 	defer func() {
 		if p := recover(); p != nil {
@@ -439,7 +447,7 @@ func (r *Registry) topoLevels(
 // fact, or nil when each dependency succeeded. A collector that
 // failed this way is itself failed, so its own dependents do not run either.
 func dependencyError(
-	c Collector,
+	c collector.Collector,
 	failed map[string]error,
 ) error {
 	for _, dep := range c.Dependencies() {

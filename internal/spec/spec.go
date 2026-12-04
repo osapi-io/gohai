@@ -26,8 +26,8 @@ package spec
 import (
 	"slices"
 
-	"github.com/osapi-io/gohai/internal/collector"
 	"github.com/osapi-io/gohai/pkg/gohai"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
 // The rules that Problems checks, by the name a problem reports.
@@ -56,7 +56,7 @@ func Checks() []Check {
 		},
 		{
 			Rule:     RuleCategory,
-			Requires: "Each collector's category is one of the categories of internal/collector.",
+			Requires: "Each collector's category is one of the categories of pkg/gohai/collector.",
 			Fix:      "Return one of the collector.Category constants from Category, or add the category there and to docs/collectors/README.md.",
 		},
 		{

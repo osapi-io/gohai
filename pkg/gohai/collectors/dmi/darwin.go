@@ -23,7 +23,7 @@ package dmi
 import (
 	"context"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
 // Darwin is the macOS dmi collector. macOS doesn't expose SMBIOS via

@@ -18,7 +18,7 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-package collector_test
+package registry_test
 
 import (
 	"context"
@@ -32,13 +32,14 @@ import (
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
-	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/collector/mocks"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector/mocks"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/registry"
 )
 
 type RegistryPublicTestSuite struct {
 	suite.Suite
-	reg  *collector.Registry
+	reg  *registry.Registry
 	ctrl *gomock.Controller
 }
 
@@ -47,7 +48,7 @@ func TestRegistryPublicTestSuite(t *testing.T) {
 }
 
 func (s *RegistryPublicTestSuite) SetupTest() {
-	s.reg = collector.NewRegistry()
+	s.reg = registry.NewRegistry()
 	s.ctrl = gomock.NewController(s.T())
 }
 
@@ -136,12 +137,12 @@ func (s *RegistryPublicTestSuite) TestRegister() {
 		name          string
 		collector     collector.Collector
 		registerTwice bool
-		validateFunc  func(*collector.Registry, collector.Collector, error)
+		validateFunc  func(*registry.Registry, collector.Collector, error)
 	}{
 		{
 			name:      "registers a new collector",
 			collector: newCollector(s.ctrl, "alpha", "", true),
-			validateFunc: func(reg *collector.Registry, c collector.Collector, err error) {
+			validateFunc: func(reg *registry.Registry, c collector.Collector, err error) {
 				s.NoError(err)
 				got, ok := reg.Get(c.Name())
 				s.True(ok)
@@ -151,7 +152,7 @@ func (s *RegistryPublicTestSuite) TestRegister() {
 		{
 			name:      "rejects empty name",
 			collector: newCollector(s.ctrl, "", "", true),
-			validateFunc: func(reg *collector.Registry, _ collector.Collector, err error) {
+			validateFunc: func(reg *registry.Registry, _ collector.Collector, err error) {
 				s.EqualError(err, "collector name must not be empty")
 				s.Empty(reg.Names())
 			},
@@ -159,10 +160,10 @@ func (s *RegistryPublicTestSuite) TestRegister() {
 		{
 			name:      "rejects a source field of another type",
 			collector: &badSources{Collector: newCollector(s.ctrl, "bad", "", true)},
-			validateFunc: func(_ *collector.Registry, _ collector.Collector, err error) {
+			validateFunc: func(_ *registry.Registry, _ collector.Collector, err error) {
 				s.EqualError(
 					err,
-					`collector "bad": collector_test.badSources.FS is string, not avfs.VFS`,
+					`collector "bad": registry_test.badSources.FS is string, not avfs.VFS`,
 				)
 			},
 		},
@@ -170,7 +171,7 @@ func (s *RegistryPublicTestSuite) TestRegister() {
 			name:          "rejects duplicate registration",
 			collector:     newCollector(s.ctrl, "dup", "", true),
 			registerTwice: true,
-			validateFunc: func(reg *collector.Registry, _ collector.Collector, err error) {
+			validateFunc: func(reg *registry.Registry, _ collector.Collector, err error) {
 				s.EqualError(err, `collector "dup" already registered`)
 				s.Equal([]string{"dup"}, reg.Names())
 			},
@@ -179,7 +180,7 @@ func (s *RegistryPublicTestSuite) TestRegister() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			reg := collector.NewRegistry()
+			reg := registry.NewRegistry()
 			if tt.registerTwice {
 				s.Require().NoError(reg.Register(tt.collector))
 			}
@@ -216,7 +217,7 @@ func (s *RegistryPublicTestSuite) TestGet() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			reg := collector.NewRegistry()
+			reg := registry.NewRegistry()
 			if tt.register {
 				s.Require().
 					NoError(reg.Register(newCollector(s.ctrl, tt.lookup, "", true)))
@@ -291,7 +292,7 @@ func (s *RegistryPublicTestSuite) TestNames() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			reg := collector.NewRegistry()
+			reg := registry.NewRegistry()
 			for _, n := range tt.register {
 				s.Require().NoError(reg.Register(newCollector(s.ctrl, n, "", true)))
 			}
@@ -408,7 +409,7 @@ func (s *RegistryPublicTestSuite) TestSelected() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			reg := collector.NewRegistry()
+			reg := registry.NewRegistry()
 			s.Require().
 				NoError(reg.Register(newCollector(s.ctrl, "core1", "", true)))
 			s.Require().
@@ -427,9 +428,9 @@ func (s *RegistryPublicTestSuite) TestRun() {
 	type runCase struct {
 		name         string
 		ctx          context.Context
-		setup        func(reg *collector.Registry)
+		setup        func(reg *registry.Registry)
 		names        []string
-		hooks        func(mu *sync.Mutex, onErr *[]string, onComp *[]string) collector.Hooks
+		hooks        func(mu *sync.Mutex, onErr *[]string, onComp *[]string) registry.Hooks
 		validateFunc func(map[string]any, []string, []string, error)
 	}
 	tests := []runCase{
@@ -438,7 +439,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 
 			return runCase{
 				name: "a dependent starts when its own dependency ends, not after a slow collector",
-				setup: func(reg *collector.Registry) {
+				setup: func(reg *registry.Registry) {
 					// slow ends only when dep runs. With levels, dep would
 					// wait for slow to end, and slow would time out.
 					slow := newCollectorWith(s.ctrl, "slow")
@@ -485,7 +486,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 
 			return runCase{
 				name: "a collector with two dependencies runs once, after both",
-				setup: func(reg *collector.Registry) {
+				setup: func(reg *registry.Registry) {
 					for _, c := range []struct {
 						name string
 						deps []string
@@ -524,7 +525,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 
 			return runCase{
 				name: "orders by dependency",
-				setup: func(reg *collector.Registry) {
+				setup: func(reg *registry.Registry) {
 					for _, c := range []struct{ name, dep string }{
 						{"c", "b"}, {"b", "a"}, {"a", ""},
 					} {
@@ -555,7 +556,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 		}(),
 		{
 			name: "auto-includes dependencies",
-			setup: func(reg *collector.Registry) {
+			setup: func(reg *registry.Registry) {
 				s.Require().
 					NoError(reg.Register(newCollector(s.ctrl, "a", "", false)))
 				s.Require().
@@ -570,7 +571,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 		},
 		{
 			name: "detects cycle",
-			setup: func(reg *collector.Registry) {
+			setup: func(reg *registry.Registry) {
 				s.Require().
 					NoError(reg.Register(newCollector(s.ctrl, "a", "", true, "b")))
 				s.Require().
@@ -583,7 +584,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 		},
 		{
 			name: "missing dependency errors",
-			setup: func(reg *collector.Registry) {
+			setup: func(reg *registry.Registry) {
 				s.Require().
 					NoError(reg.Register(newCollector(s.ctrl, "a", "", true, "missing")))
 			},
@@ -595,7 +596,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 		},
 		{
 			name: "collector error omits from results",
-			setup: func(reg *collector.Registry) {
+			setup: func(reg *registry.Registry) {
 				s.Require().
 					NoError(reg.Register(newFailingCollector(s.ctrl, "bad", errors.New("boom"))))
 				s.Require().
@@ -610,7 +611,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 		},
 		{
 			name: "a failed dependency skips its dependents, and the error names it",
-			setup: func(reg *collector.Registry) {
+			setup: func(reg *registry.Registry) {
 				s.Require().
 					NoError(reg.Register(newFailingCollector(s.ctrl, "a", errors.New("boom"))))
 				// b and c have no Collect expectation: gomock fails the test
@@ -621,13 +622,13 @@ func (s *RegistryPublicTestSuite) TestRun() {
 					NoError(reg.Register(newCollector(s.ctrl, "good", "", true)))
 			},
 			names: []string{"c", "good"},
-			hooks: func(mu *sync.Mutex, onErr *[]string, _ *[]string) collector.Hooks {
-				return collector.Hooks{
+			hooks: func(mu *sync.Mutex, onErr *[]string, _ *[]string) registry.Hooks {
+				return registry.Hooks{
 					OnError: func(n string, err error) {
 						mu.Lock()
 						defer mu.Unlock()
 						if n != "a" {
-							s.ErrorIs(err, collector.ErrDependencyFailed)
+							s.ErrorIs(err, registry.ErrDependencyFailed)
 						}
 						*onErr = append(*onErr, n+": "+err.Error())
 					},
@@ -645,7 +646,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 		},
 		{
 			name: "a panic in a collector is its error, and the others run",
-			setup: func(reg *collector.Registry) {
+			setup: func(reg *registry.Registry) {
 				bad := newCollectorWith(s.ctrl, "bad")
 				bad.EXPECT().
 					Collect(gomock.Any(), gomock.Any()).
@@ -657,12 +658,12 @@ func (s *RegistryPublicTestSuite) TestRun() {
 					NoError(reg.Register(newCollector(s.ctrl, "good", "", true)))
 			},
 			names: []string{"bad", "good"},
-			hooks: func(mu *sync.Mutex, onErr *[]string, _ *[]string) collector.Hooks {
-				return collector.Hooks{
+			hooks: func(mu *sync.Mutex, onErr *[]string, _ *[]string) registry.Hooks {
+				return registry.Hooks{
 					OnError: func(_ string, err error) {
 						mu.Lock()
 						defer mu.Unlock()
-						var pe *collector.PanicError
+						var pe *registry.PanicError
 						if errors.As(err, &pe) && strings.Contains(string(pe.Stack), "goroutine") {
 							*onErr = append(*onErr, err.Error()+" (with stack)")
 
@@ -685,7 +686,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 			return runCase{
 				name: "a cancelled run starts no next level",
 				ctx:  ctx,
-				setup: func(reg *collector.Registry) {
+				setup: func(reg *registry.Registry) {
 					a := newCollectorWith(s.ctrl, "a")
 					a.EXPECT().
 						Collect(gomock.Any(), gomock.Any()).
@@ -712,7 +713,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 			return runCase{
 				name: "a run cancelled during its last level is an error, with what finished",
 				ctx:  ctx,
-				setup: func(reg *collector.Registry) {
+				setup: func(reg *registry.Registry) {
 					a := newCollectorWith(s.ctrl, "a")
 					a.EXPECT().
 						Collect(gomock.Any(), gomock.Any()).
@@ -732,11 +733,11 @@ func (s *RegistryPublicTestSuite) TestRun() {
 		}(),
 		func() runCase {
 			// running is the registry of the row, which its check reads.
-			var running *collector.Registry
+			var running *registry.Registry
 
 			return runCase{
 				name: "a collector can register while the run goes on",
-				setup: func(reg *collector.Registry) {
+				setup: func(reg *registry.Registry) {
 					running = reg
 					a := newCollectorWith(s.ctrl, "a")
 					a.EXPECT().
@@ -758,7 +759,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 		}(),
 		{
 			name: "unknown collector errors",
-			setup: func(_ *collector.Registry) {
+			setup: func(_ *registry.Registry) {
 			},
 			names: []string{"missing"},
 			validateFunc: func(results map[string]any, _, _ []string, err error) {
@@ -773,7 +774,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 			return runCase{
 				name: "a context cancelled before the run starts no collector",
 				ctx:  ctx,
-				setup: func(reg *collector.Registry) {
+				setup: func(reg *registry.Registry) {
 					// a has no Collect expectation: gomock fails the test if
 					// it runs.
 					s.Require().NoError(reg.Register(newCollectorWith(s.ctrl, "a")))
@@ -788,7 +789,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 		}(),
 		{
 			name: "no names runs nothing",
-			setup: func(reg *collector.Registry) {
+			setup: func(reg *registry.Registry) {
 				s.Require().NoError(reg.Register(newCollectorWith(s.ctrl, "a")))
 			},
 			names: []string{},
@@ -800,7 +801,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 		},
 		{
 			name: "a name given twice runs once",
-			setup: func(reg *collector.Registry) {
+			setup: func(reg *registry.Registry) {
 				a := newCollectorWith(s.ctrl, "a")
 				a.EXPECT().Collect(gomock.Any(), gomock.Any()).Return("a-result", nil).Times(1)
 				s.Require().NoError(reg.Register(a))
@@ -818,7 +819,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 
 			return runCase{
 				name: "a collector skipped for a failed dependency is failed, and completes",
-				setup: func(reg *collector.Registry) {
+				setup: func(reg *registry.Registry) {
 					s.Require().
 						NoError(reg.Register(newFailingCollector(s.ctrl, "a", errors.New("boom"))))
 					// b has no Collect expectation: gomock fails the test if
@@ -826,8 +827,8 @@ func (s *RegistryPublicTestSuite) TestRun() {
 					s.Require().NoError(reg.Register(newCollectorWith(s.ctrl, "b", "a")))
 				},
 				names: []string{"b"},
-				hooks: func(mu *sync.Mutex, _ *[]string, onComp *[]string) collector.Hooks {
-					return collector.Hooks{
+				hooks: func(mu *sync.Mutex, _ *[]string, onComp *[]string) registry.Hooks {
+					return registry.Hooks{
 						OnStatus: func(n string, st collector.Status, _ error) {
 							mu.Lock()
 							defer mu.Unlock()
@@ -856,13 +857,13 @@ func (s *RegistryPublicTestSuite) TestRun() {
 		}(),
 		{
 			name: "zero-value hooks tolerates error without handler",
-			setup: func(reg *collector.Registry) {
+			setup: func(reg *registry.Registry) {
 				s.Require().
 					NoError(reg.Register(newFailingCollector(s.ctrl, "bad", errors.New("boom"))))
 			},
 			names: []string{"bad"},
-			hooks: func(*sync.Mutex, *[]string, *[]string) collector.Hooks {
-				return collector.Hooks{}
+			hooks: func(*sync.Mutex, *[]string, *[]string) registry.Hooks {
+				return registry.Hooks{}
 			},
 			validateFunc: func(_ map[string]any, _, _ []string, err error) {
 				s.Require().NoError(err)
@@ -870,7 +871,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 		},
 		{
 			name: "OnComplete fires for every collector (success and failure)",
-			setup: func(reg *collector.Registry) {
+			setup: func(reg *registry.Registry) {
 				s.Require().
 					NoError(reg.Register(newFailingCollector(s.ctrl, "bad", errors.New("boom"))))
 				s.Require().
@@ -881,8 +882,8 @@ func (s *RegistryPublicTestSuite) TestRun() {
 				mu *sync.Mutex,
 				onErr *[]string,
 				onComp *[]string,
-			) collector.Hooks {
-				return collector.Hooks{
+			) registry.Hooks {
+				return registry.Hooks{
 					OnError: func(n string, _ error) {
 						mu.Lock()
 						defer mu.Unlock()
@@ -905,7 +906,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 		},
 		{
 			name: "each collector reports its status, and a partial one keeps its result",
-			setup: func(reg *collector.Registry) {
+			setup: func(reg *registry.Registry) {
 				for _, c := range []struct {
 					name string
 					out  any
@@ -923,8 +924,8 @@ func (s *RegistryPublicTestSuite) TestRun() {
 				}
 			},
 			names: []string{"ok", "absent", "unsupported", "failed", "partial"},
-			hooks: func(mu *sync.Mutex, onErr *[]string, onComp *[]string) collector.Hooks {
-				return collector.Hooks{
+			hooks: func(mu *sync.Mutex, onErr *[]string, onComp *[]string) registry.Hooks {
+				return registry.Hooks{
 					OnError: func(n string, _ error) {
 						mu.Lock()
 						defer mu.Unlock()
@@ -956,7 +957,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 		},
 		{
 			name: "a partial dependency gives its dependent the fact it read",
-			setup: func(reg *collector.Registry) {
+			setup: func(reg *registry.Registry) {
 				a := newCollectorWith(s.ctrl, "a")
 				a.EXPECT().
 					Collect(gomock.Any(), gomock.Any()).
@@ -979,7 +980,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 		},
 		{
 			name: "an unsupported dependency does not stop its dependent",
-			setup: func(reg *collector.Registry) {
+			setup: func(reg *registry.Registry) {
 				a := newCollectorWith(s.ctrl, "a")
 				a.EXPECT().Collect(gomock.Any(), gomock.Any()).Return(nil, collector.ErrUnsupported)
 				s.Require().NoError(reg.Register(a))
@@ -998,14 +999,14 @@ func (s *RegistryPublicTestSuite) TestRun() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			reg := collector.NewRegistry()
+			reg := registry.NewRegistry()
 			tt.setup(reg)
 
 			var (
 				mu                      sync.Mutex
 				errNames, completeNames []string
 			)
-			hooks := collector.Hooks{
+			hooks := registry.Hooks{
 				OnError: func(n string, _ error) {
 					mu.Lock()
 					defer mu.Unlock()

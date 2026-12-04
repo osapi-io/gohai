@@ -40,8 +40,8 @@ import (
 	"github.com/stretchr/testify/suite"
 	"golang.org/x/crypto/ssh"
 
-	"github.com/osapi-io/gohai/internal/collector"
 	"github.com/osapi-io/gohai/internal/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	gohaisssh "github.com/osapi-io/gohai/pkg/gohai/collectors/ssh"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )

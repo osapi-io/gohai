@@ -23,7 +23,7 @@ package grub2
 import (
 	"context"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
 // Darwin is the macOS stub for the grub2 collector. GRUB2 is a

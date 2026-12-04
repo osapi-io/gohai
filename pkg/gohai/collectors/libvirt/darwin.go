@@ -23,7 +23,7 @@ package libvirt
 import (
 	"context"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
 // Darwin is a no-op libvirt collector for macOS. KVM requires Linux; libvirt

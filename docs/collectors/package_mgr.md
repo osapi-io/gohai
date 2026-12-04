@@ -112,8 +112,9 @@ gohai collect --no-collector.package_mgr   # disable
 ## Dependencies
 
 None at the registry level. The collector uses `platform.Detect()` directly,
-through `internal/platform`. It does not read the output of the `platform`
-collector. Thus you can enable or disable the two collectors independently.
+through `pkg/gohai/internal/platform`. It does not read the output of the
+`platform` collector. Thus you can enable or disable the two collectors
+independently.
 
 ## Data sources
 

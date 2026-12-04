@@ -23,7 +23,7 @@ package fips
 import (
 	"context"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
 // Darwin reports no FIPS data on macOS. Apple's CoreCrypto module is

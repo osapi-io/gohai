@@ -28,7 +28,7 @@ package cpu
 import (
     "context"
 
-    "github.com/osapi-io/gohai/internal/collector"
+    "github.com/osapi-io/gohai/pkg/gohai/collector"
     "github.com/osapi-io/gohai/pkg/gohai/family"
     "github.com/osapi-io/gohai/pkg/gohai/source"
 )
@@ -101,7 +101,7 @@ import (
     "github.com/avfs/avfs"
     "github.com/avfs/avfs/vfs/osfs"
 
-    "github.com/osapi-io/gohai/internal/collector"
+    "github.com/osapi-io/gohai/pkg/gohai/collector"
     "github.com/osapi-io/gohai/pkg/gohai/source"
 )
 

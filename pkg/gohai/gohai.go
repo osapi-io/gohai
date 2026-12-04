@@ -28,13 +28,14 @@ import (
 	"sync"
 	"time"
 
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/registry"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
 // Gohai is the SDK entry point for collecting system facts.
 type Gohai struct {
-	registry    *collector.Registry
+	registry    *registry.Registry
 	selected    []collector.Collector
 	withTimings bool
 }
@@ -51,7 +52,7 @@ func New(
 	// Each of the collectors picks its variant by the family, so find it
 	// once, not once for each collector.
 	cfg.sources.Family = collector.Family(cfg.sources)
-	g := &Gohai{registry: collector.NewRegistry()}
+	g := &Gohai{registry: registry.NewRegistry()}
 	if err := registerBuiltins(g.registry, cfg.sources); err != nil {
 		return nil, err
 	}
@@ -93,7 +94,7 @@ func (g *Gohai) Collect(
 		status    = make(map[string]Status, len(names))
 		durations = make(map[string]time.Duration, len(names))
 	)
-	hooks := collector.Hooks{
+	hooks := registry.Hooks{
 		OnError: func(name string, err error) {
 			errorsMu.Lock()
 			defer errorsMu.Unlock()
@@ -112,7 +113,7 @@ func (g *Gohai) Collect(
 		OnStatus: func(name string, s collector.Status, _ error) {
 			statusMu.Lock()
 			defer statusMu.Unlock()
-			status[name] = statusFrom(s)
+			status[name] = s
 		},
 	}
 
@@ -166,7 +167,7 @@ func (g *Gohai) Collect(
 }
 
 func selectCollectors(
-	reg *collector.Registry,
+	reg *registry.Registry,
 	cfg config,
 ) ([]collector.Collector, error) {
 	// WithCollectors wins outright: an explicit roster, no defaults. It
@@ -223,7 +224,7 @@ func selectCollectors(
 // collector would run and fill its Facts field: the caller asked for no read
 // of it. The error names both, so that the caller can change the options.
 func disabledDependency(
-	reg *collector.Registry,
+	reg *registry.Registry,
 	sel []collector.Collector,
 	disabled []string,
 ) error {
@@ -264,7 +265,7 @@ func disabledDependency(
 // builtinCollectors: a bug that would drop a collector with no signal, so the
 // caller returns it.
 func registerBuiltins(
-	reg *collector.Registry,
+	reg *registry.Registry,
 	src source.Sources,
 ) error {
 	for _, c := range builtinCollectorsFn(src) {
@@ -279,33 +280,13 @@ func registerBuiltins(
 // builtinCollectorsFn is builtinCollectors, which a test replaces.
 var builtinCollectorsFn = builtinCollectors
 
-// statusFrom is the Status of the registry's status s. Each internal status
-// has a Status of the same value. A status that has none, which TestStatus
-// stops, is StatusFailed, so a fact never carries a status with no constant.
-func statusFrom(
-	s collector.Status,
-) Status {
-	switch s {
-	case collector.StatusOK:
-		return StatusOK
-	case collector.StatusAbsent:
-		return StatusAbsent
-	case collector.StatusUnsupported:
-		return StatusUnsupported
-	case collector.StatusPartial:
-		return StatusPartial
-	default:
-		return StatusFailed
-	}
-}
-
 // publicError is err, or a *PanicError, which a caller of the SDK can name,
 // when err holds a panic. The registry's panic error is internal. For a
 // collector whose dependency panicked, the PanicError names the dependency.
 func publicError(
 	err error,
 ) error {
-	var p *collector.PanicError
+	var p *registry.PanicError
 	if errors.As(err, &p) {
 		return &PanicError{Collector: p.Collector, Value: p.Value, Stack: p.Stack}
 	}

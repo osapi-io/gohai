@@ -21,7 +21,8 @@
 package gohai
 
 import (
-	"github.com/osapi-io/gohai/internal/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/registry"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -38,30 +39,30 @@ type Registry interface {
 	CategoryOf(name string) string
 }
 
-// registry is the Registry of NewRegistry.
-type registry struct {
-	reg *collector.Registry
+// builtinRegistry is the Registry of NewRegistry.
+type builtinRegistry struct {
+	reg *registry.Registry
 }
 
 // NewRegistry returns a Registry of the built-in collectors, or the error of
 // a built-in collector that does not register.
 func NewRegistry() (Registry, error) {
-	r := collector.NewRegistry()
+	r := registry.NewRegistry()
 	if err := registerBuiltins(r, source.Sources{}); err != nil {
 		return nil, err
 	}
 
-	return &registry{reg: r}, nil
+	return &builtinRegistry{reg: r}, nil
 }
 
 // Names returns the name of each collector, sorted.
-func (r *registry) Names() []string {
+func (r *builtinRegistry) Names() []string {
 	return r.reg.Names()
 }
 
 // NamesInCategory returns the names, sorted, of each collector in cat, or an
 // empty slice when no collector is in cat.
-func (r *registry) NamesInCategory(
+func (r *builtinRegistry) NamesInCategory(
 	cat string,
 ) []string {
 	return r.reg.NamesInCategory(collector.Category(cat))
@@ -69,7 +70,7 @@ func (r *registry) NamesInCategory(
 
 // CategoryOf returns the category of the collector called name, or "" when
 // no collector has that name.
-func (r *registry) CategoryOf(
+func (r *builtinRegistry) CategoryOf(
 	name string,
 ) string {
 	c, ok := r.reg.Get(name)
