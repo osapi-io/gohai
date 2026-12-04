@@ -29,7 +29,17 @@ import shutil
 import sys
 import urllib.parse
 
-IPV4 = re.compile(r"(?<![\d.])(\d{1,3}(?:\.\d{1,3}){3})(?![\d.])")
+# A dot is a part of the address only when a digit is on its other side,
+# so the full stop of "peer 192.0.2.9." in prose ends the address.
+IPV4 = re.compile(r"(?<!\d)(?<!\d\.)(\d{1,3}(?:\.\d{1,3}){3})(?!\d)(?!\.\d)")
+# The sources whose dotted quads are versions, not addresses, by where
+# they come from: the version field of a package listing, which
+# dpkg-query and rpm -qa write as the second tab-separated field of each
+# line, and the version file of a kernel module, such as 1.0.2.0-k. Each
+# other dotted quad is an address, also one before "-" or after "version".
+PACKAGE_LISTERS = ("dpkg-query ", "rpm -qa ")
+MODULE_VERSION = "/sys/module/*/version"
+VERSION_FIELD = re.compile(r"[0-9][0-9A-Za-z.+~:_-]*")
 MAC = re.compile(r"(?<![0-9A-Fa-f:])((?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2})(?![0-9A-Fa-f:])")
 # A VPN's DNS name under ts.net, such as tail0000.ts.net, which a DNS
 # search list or a host name holds. It names the owner's network.
@@ -357,6 +367,29 @@ class Scrubber:
         kind = "port" if value.startswith("0x") else "number"
         return self.placeholder(kind + ":" + value, kind)
 
+    def version_file(self, text):
+        """scrub for a file that holds only a version, such as a kernel
+        module's: a version is kept as it is, and anything else is
+        scrubbed."""
+        if VERSION_FIELD.fullmatch(text.strip()):
+            return text
+        return self.scrub(text)
+
+    def packages(self, text):
+        """scrub for a package listing: the version field of each line,
+        the second field, is kept as it is, and the other fields are
+        scrubbed."""
+        out = []
+        for line in text.splitlines(keepends=True):
+            body = line.rstrip("\r\n")
+            fields = body.split("\t")
+            for i, field in enumerate(fields):
+                if i == 1 and VERSION_FIELD.fullmatch(field):
+                    continue
+                fields[i] = self.scrub(field)
+            out.append("\t".join(fields) + line[len(body) :])
+        return "".join(out)
+
     def ipv4(self, value):
         try:
             ip = ipaddress.IPv4Address(value)
@@ -611,7 +644,13 @@ def main(raw, sources, collectors_dir):
                         write(c, "fs" + host_path, "")
                     elif p.is_file():
                         data = p.read_bytes().decode(errors="surrogateescape")
-                        write(c, "fs" + host_path, data)
+                        if fnmatch.fnmatchcase(host_path, MODULE_VERSION):
+                            # The version stays, so a row reads the real one.
+                            dest = out_dirs[c] / ("fs" + host_path)
+                            dest.parent.mkdir(parents=True, exist_ok=True)
+                            dest.write_text(scrubber.version_file(data), errors="surrogateescape")
+                        else:
+                            write(c, "fs" + host_path, data)
             elif kind == "link":
                 # Each link is a file under link/ that holds its target.
                 for p in links:
@@ -629,8 +668,14 @@ def main(raw, sources, collectors_dir):
                     continue
                 base = commands[line]
                 escaped = urllib.parse.quote(scrubber.scrub(line), safe="-._~=:,@+")
-                data = base.with_suffix(".out").read_bytes()
-                write(c, "exec/" + escaped, data.decode(errors="surrogateescape"))
+                data = base.with_suffix(".out").read_bytes().decode(errors="surrogateescape")
+                if line.startswith(PACKAGE_LISTERS):
+                    # Each line's version stays, so a row reads the real one.
+                    dest = out_dirs[c] / ("exec/" + escaped)
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    dest.write_text(scrubber.packages(data), errors="surrogateescape")
+                else:
+                    write(c, "exec/" + escaped, data)
                 if base.with_suffix(".exit").is_file():
                     write(c, "exec/" + escaped + ".exit", base.with_suffix(".exit").read_text())
                     stderr = base.with_suffix(".err")

@@ -325,7 +325,7 @@ shim-helpers-arm64-signed	1+16.1+2~deb13u1	arm64	installed	boot loader to chain-
 shim-signed	1.51~1+deb13u1+16.1-2~deb13u1	arm64	installed	Secure Boot chain-loading bootloader (Microsoft-signed binary)	1066
 shim-signed-common	1.51~1+deb13u1+16.1-2~deb13u1	all	installed	Secure Boot chain-loading bootloader (common helper scripts)	56
 shim-unsigned	16.1-2~deb13u1	arm64	installed	boot loader to chain-load signed boot loaders under Secure Boot	2050
-socat	192.0.2.9-1+deb13u1	arm64	installed	multipurpose relay for bidirectional data transfer	1917
+socat	1.8.0.3-1+deb13u1	arm64	installed	multipurpose relay for bidirectional data transfer	1917
 sqv	1.3.0-3+b2	arm64	installed	OpenPGP signature verification program from Sequoia	1631
 ssh-import-id	5.10-3	all	installed	securely retrieve an SSH public key and install it locally	48
 sudo	1.9.16p2-3+deb13u2	arm64	installed	Provide limited super user privileges to specific users	7062

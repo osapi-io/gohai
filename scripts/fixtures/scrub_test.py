@@ -434,5 +434,72 @@ class AddressTest(unittest.TestCase):
                 self.assertEqual(want == 0, written)
 
 
+
+class IPv4Test(unittest.TestCase):
+    """Where a dotted quad is an address, and where it is a version."""
+
+    def test_scrub(self):
+        tests = [
+            (
+                "a full stop after an address ends the address",
+                "peer 198.51.100.9.\n",
+                "peer 192.0.2.1.\n",
+            ),
+            (
+                "an address in a sentence is scrubbed",
+                "at 198.51.100.7, then\n",
+                "at 192.0.2.1, then\n",
+            ),
+            (
+                "a run of five numbers is not an address",
+                "build 1.2.3.4.5\n",
+                "build 1.2.3.4.5\n",
+            ),
+            (
+                "an address before a dash and a letter is an address",
+                "via 198.51.100.7-gw\n",
+                "via 192.0.2.1-gw\n",
+            ),
+            (
+                "an address before an interface name is an address",
+                "198.51.100.7-eth0 up\n",
+                "192.0.2.1-eth0 up\n",
+            ),
+            (
+                "an address after the word version is an address",
+                "version 198.51.100.7 peer\n",
+                "version 192.0.2.1 peer\n",
+            ),
+        ]
+        for name, text, want in tests:
+            with self.subTest(name):
+                self.assertEqual(want, scrub.Scrubber([]).scrub(text))
+
+    def test_version_file(self):
+        tests = [
+            ("a module's version stays", "1.0.2.0-k\n", "1.0.2.0-k\n"),
+            ("a file that is not a version is scrubbed", "peer 198.51.100.7\n", "peer 192.0.2.1\n"),
+        ]
+        for name, text, want in tests:
+            with self.subTest(name):
+                self.assertEqual(want, scrub.Scrubber([]).version_file(text))
+
+    def test_packages(self):
+        tests = [
+            (
+                "the version field stays, the other fields are scrubbed",
+                "example-tool\t3.10.20.4\tall\ttalks to 198.51.100.7\n",
+                "example-tool\t3.10.20.4\tall\ttalks to 192.0.2.1\n",
+            ),
+            (
+                "a field that is not a version is scrubbed",
+                "example-tool\t198.51.100.7 x\n",
+                "example-tool\t192.0.2.1 x\n",
+            ),
+        ]
+        for name, text, want in tests:
+            with self.subTest(name):
+                self.assertEqual(want, scrub.Scrubber([]).packages(text))
+
 if __name__ == "__main__":
     unittest.main()

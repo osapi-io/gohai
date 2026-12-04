@@ -132,8 +132,8 @@ libtool-ltdl	2.5.4-4.fc42	aarch64	Runtime libraries for GNU Libtool Dynamic Modu
 openldap	2.6.9-3.fc42	aarch64	LDAP support libraries	714006
 libcurl	8.11.1-4.fc42	aarch64	A library for getting files from web servers	813062
 librepo	1.19.0-3.fc42	aarch64	Repodata downloading library	299193
-libdnf5	192.0.2.8-1.fc42	aarch64	Package management library	3463112
-libdnf5-cli	192.0.2.8-1.fc42	aarch64	Library for working with a terminal in a command-line package manager	885607
+libdnf5	5.2.12.0-1.fc42	aarch64	Package management library	3463112
+libdnf5-cli	5.2.12.0-1.fc42	aarch64	Library for working with a terminal in a command-line package manager	885607
 curl	8.11.1-4.fc42	aarch64	A utility for getting files from remote servers (FTP, HTTP, and others)	465633
 tpm2-tss-fapi	4.1.3-6.fc42	aarch64	High-level TPM2.0 Software Stack	931608
 libcbor	0.11.0-3.fc42	aarch64	A CBOR parsing library	141175
@@ -170,7 +170,7 @@ python-unversioned-command	3.13.2-2.fc42	noarch	The "python" command that runs P
 libfido2	1.15.0-3.fc42	aarch64	FIDO2 library	284976
 tpm2-tools	5.7-3.fc42	aarch64	A bunch of TPM testing toolS build upon tpm2-tss	1630952
 rpm	4.20.1-1.fc42	aarch64	The RPM package management system	3456281
-dnf5	192.0.2.8-1.fc42	aarch64	Command-line package manager	2263679
+dnf5	5.2.12.0-1.fc42	aarch64	Command-line package manager	2263679
 rpm-plugin-audit	4.20.1-1.fc42	aarch64	Rpm plugin for logging audit events on package operations	69662
 authselect	1.5.1-1.fc42	aarch64	Configures authentication and identity sources from supported profiles	186176
 cracklib-dicts	2.9.11-7.fc42	aarch64	The standard CrackLib dictionaries	9725179
@@ -337,7 +337,7 @@ libatomic	15.0.1-0.11.fc42	aarch64	The GNU Atomic library	70426
 numactl-libs	2.0.19-2.fc42	aarch64	libnuma libraries	70734
 tracer-common	1.2-2.fc42	noarch	Common files for tracer	34272
 python3-psutil	6.1.1-2.fc42	aarch64	A process and system utilities module for Python	1587661
-python3-libdnf5	192.0.2.8-1.fc42	aarch64	Python 3 bindings for the libdnf5 library	8504756
+python3-libdnf5	5.2.12.0-1.fc42	aarch64	Python 3 bindings for the libdnf5 library	8504756
 python3-tracer	1.2-2.fc42	noarch	Common files for tracer	411777
 python3-pyyaml	6.0.2-2.fc42	aarch64	YAML parser and emitter for Python	807811
 python3-pyserial	3.5-11.fc42	noarch	Python serial port access library	885154
@@ -404,7 +404,7 @@ python3-urllib3+socks	2.3.0-2.fc42	noarch	Metapackage for python3-urllib3: socks
 shim-aa64	15.8-3	aarch64	First-stage UEFI bootloader	3892504
 openssh-clients	9.9p1-10.fc42	aarch64	An open source SSH client applications	2949814
 openssh-server	9.9p1-10.fc42	aarch64	An open source SSH server daemon	1513901
-dnf5-plugins	192.0.2.8-1.fc42	aarch64	Plugins for dnf5	1335648
+dnf5-plugins	5.2.12.0-1.fc42	aarch64	Plugins for dnf5	1335648
 efibootmgr	18-9.fc42	aarch64	EFI Boot Manager	166621
 gnupg2-smime	2.4.7-2.fc42	aarch64	CMS encryption and signing tool and smart card support for GnuPG	624595
 python3-unbound	1.22.0-14.fc42	aarch64	Python 3 modules and extensions for unbound	545669
