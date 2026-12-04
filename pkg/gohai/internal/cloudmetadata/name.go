@@ -18,56 +18,33 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-package cloudmetadata_test
+package cloudmetadata
 
-import (
-	"testing"
+import "github.com/osapi-io/gohai/pkg/gohai/internal/pattern"
 
-	"github.com/stretchr/testify/suite"
+// safeName matches a name that a metadata listing may hold and that is safe
+// to join into a request path: letters, digits and the characters _ . : -.
+var safeName = pattern.New(`^[A-Za-z0-9_.:-]+$`)
 
-	"github.com/osapi-io/gohai/internal/cloudmetadata"
-	"github.com/osapi-io/gohai/pkg/gohai/family"
-)
-
-type ProbePublicTestSuite struct {
-	suite.Suite
+// SafeName reports whether name, a child name from a metadata directory
+// listing, is safe to join into a request path. A trailing slash, which a
+// listing gives a subdirectory, is ignored. A name with "..", "/", "?", "#",
+// a space or any other character is not safe, because it changes the path
+// or the query of the request.
+func SafeName(
+	name string,
+) bool {
+	name = trimDirSlash(name)
+	return name != ".." && name != "." && safeName.MatchString(name)
 }
 
-func TestProbePublicTestSuite(t *testing.T) {
-	suite.Run(t, new(ProbePublicTestSuite))
-}
-
-func (s *ProbePublicTestSuite) TestProbeWithoutDMI() {
-	tests := []struct {
-		name         string
-		fam          string
-		validateFunc func(got bool)
-	}{
-		{
-			name: "a Linux host with no dmi fact asks",
-			fam:  family.Debian,
-			validateFunc: func(got bool) {
-				s.True(got)
-			},
-		},
-		{
-			name: "a host of no known family is not macOS, and asks",
-			fam:  "",
-			validateFunc: func(got bool) {
-				s.True(got)
-			},
-		},
-		{
-			name: "macOS does not ask",
-			fam:  family.Darwin,
-			validateFunc: func(got bool) {
-				s.False(got)
-			},
-		},
+// trimDirSlash removes one trailing slash, which marks a subdirectory in a
+// metadata listing.
+func trimDirSlash(
+	name string,
+) string {
+	if len(name) > 0 && name[len(name)-1] == '/' {
+		return name[:len(name)-1]
 	}
-	for _, tc := range tests {
-		s.Run(tc.name, func() {
-			tc.validateFunc(cloudmetadata.ProbeWithoutDMI(tc.fam))
-		})
-	}
+	return name
 }

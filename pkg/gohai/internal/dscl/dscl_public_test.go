@@ -25,7 +25,7 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/dscl"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/dscl"
 )
 
 type DsclPublicTestSuite struct {

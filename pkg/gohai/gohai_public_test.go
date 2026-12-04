@@ -41,11 +41,11 @@ import (
 
 	"github.com/osapi-io/gohai/internal/collector"
 	"github.com/osapi-io/gohai/internal/collector/mocks"
-	"github.com/osapi-io/gohai/internal/pattern"
 	"github.com/osapi-io/gohai/internal/sourcetest"
 	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/platform"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/pattern"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	sourcemocks "github.com/osapi-io/gohai/pkg/gohai/source/mocks"
 )

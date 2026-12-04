@@ -25,7 +25,7 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/cloudmetadata"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/cloudmetadata"
 )
 
 type NamePublicTestSuite struct {

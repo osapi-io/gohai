@@ -28,7 +28,7 @@ import (
 	"github.com/avfs/avfs/vfs/osfs"
 
 	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/pcidev"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/pcidev"
 )
 
 // Linux lists the PCI devices of /sys/bus/pci/devices through FS, and

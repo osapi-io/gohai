@@ -31,7 +31,7 @@ import (
 	"github.com/avfs/avfs/vfs/osfs"
 
 	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/dscl"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/dscl"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 

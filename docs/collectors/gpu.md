@@ -152,9 +152,9 @@ On macOS:
 
 ## Backing library
 
-- `internal/pcidev`. The PCI devices of sysfs and the names of `pci.ids`, which
-  it reads through the filesystem of the collector. The `pci` collector uses it
-  too.
+- `pkg/gohai/internal/pcidev`. The PCI devices of sysfs and the names of
+  `pci.ids`, which it reads through the filesystem of the collector. The `pci`
+  collector uses it too.
 - [`source.Runner`](../../pkg/gohai/source). The shared command runner. The
   collector uses it to run `system_profiler` on macOS. Tests mock it with
   `go.uber.org/mock`.

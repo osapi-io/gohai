@@ -132,6 +132,6 @@ module that is bound now. Inventory consumers usually need only that value.
 
 ## Backing library
 
-- `internal/pcidev`. The PCI devices of sysfs and the names of `pci.ids`, which
-  it reads through the filesystem of the collector. The `gpu` collector uses it
-  too.
+- `pkg/gohai/internal/pcidev`. The PCI devices of sysfs and the names of
+  `pci.ids`, which it reads through the filesystem of the collector. The `gpu`
+  collector uses it too.

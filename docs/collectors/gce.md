@@ -254,8 +254,8 @@ gohai keeps only the typed fields. It leaves out the attributes that steps 7 and
 
 ## Backing library
 
-- [`internal/cloudmetadata`](../../internal/cloudmetadata/). The shared HTTP
-  client of all cloud-provider collectors. It sends GET requests with a short
-  timeout, adds the `Metadata-Flavor` header, and gives the `ErrNotAvailable`
-  sentinel. Its transport is the `HTTP` of the sources, so a fake host can
-  answer the metadata reads.
+- [`pkg/gohai/internal/cloudmetadata`](../../pkg/gohai/internal/cloudmetadata/).
+  The shared HTTP client of all cloud-provider collectors. It sends GET requests
+  with a short timeout, adds the `Metadata-Flavor` header, and gives the
+  `ErrNotAvailable` sentinel. Its transport is the `HTTP` of the sources, so a
+  fake host can answer the metadata reads.

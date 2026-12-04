@@ -35,7 +35,7 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/cloudmetadata"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/cloudmetadata"
 )
 
 // brokenBodyTransport returns a 200 response whose Body errors on

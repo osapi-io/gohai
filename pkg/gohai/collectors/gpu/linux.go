@@ -32,8 +32,8 @@ import (
 	"github.com/avfs/avfs/vfs/osfs"
 
 	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/pattern"
-	"github.com/osapi-io/gohai/internal/pcidev"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/pattern"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/pcidev"
 )
 
 // drmDir has a link for each DRM device; cardN links to its PCI device.

@@ -31,7 +31,7 @@ import (
 	"github.com/avfs/avfs/vfs/osfs"
 
 	"github.com/osapi-io/gohai/internal/collector"
-	"github.com/osapi-io/gohai/internal/pattern"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/pattern"
 )
 
 // idSource is one place Linux keeps a machine ID. valid says whether the
