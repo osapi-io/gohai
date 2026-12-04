@@ -518,6 +518,12 @@ gave:
   `driver` link of a sysfs device, as a file at the link's path that holds its
   target.
 
+A host path can have a character that the zip of a Go module refuses, such as
+the `:` of a PCI address in `/sys/bus/pci/devices/0000:00:01.0`. Then give the
+`testdata` directory a `go.mod` of its own, as `pci` and `packages` have. The
+zip leaves out a directory with a `go.mod`, and the tests still read the files
+from the repository.
+
 `sourcetest.Host(t, dir)` gives these sources to a collector. Give the result to
 the collector's `NewWith`. Then the collector selects its variant from the
 captured `os-release` or `SystemVersion.plist`, as it does on the host. A line
