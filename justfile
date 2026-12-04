@@ -74,8 +74,13 @@ deps:
     just go-deps
 
 # Run all tests
+#
+# md-fmt-check runs here, not in go_slow_checks: CI checks markdown in its own
+# workflow, and the Go check jobs have no uv. Without it, a page that is not
+# formatted passed the local gate (osapi-io/gohai#790).
 test:
     just go-test
+    just md-fmt-check
 
 # Generate code
 generate:
