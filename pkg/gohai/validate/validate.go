@@ -45,14 +45,6 @@ func Schema() []byte {
 	return bytes.Clone(schemaJSON)
 }
 
-// CompileSchema compiles the JSON Schema schemaJSON, such as the embedded
-// schemaJSON, and returns it ready for validation.
-func CompileSchema(
-	schemaJSON []byte,
-) (*jsonschema.Schema, error) {
-	return compile(schemaResourceURL, schemaJSON)
-}
-
 // compile compiles the JSON Schema schemaJSON as the resource url.
 func compile(
 	url string,
@@ -77,24 +69,24 @@ func compile(
 }
 
 // JSON validates raw JSON bytes against the embedded gohai schema.
-// Returns nil if valid, or a structured validation error.
+// Returns nil if valid, or a structured validation error. With
+// WithExtensionSchemas, it also validates the fact of each extension against
+// its schema, and joins each error.
 func JSON(
 	data []byte,
 	opts ...Option,
 ) error {
-	return JSONWith(schemaJSON, data, opts...)
+	return validateAgainst(schemaJSON, data, opts...)
 }
 
-// JSONWith validates raw JSON bytes against the JSON Schema schemaJSON.
-// Returns nil if valid, or a structured validation error. With
-// WithExtensionSchemas, it also validates the fact of each extension against
-// its schema, and joins each error.
-func JSONWith(
+// validateAgainst validates data against the JSON Schema schemaJSON, and the
+// fact of each extension against the schemas of opts.
+func validateAgainst(
 	schemaJSON []byte,
 	data []byte,
 	opts ...Option,
 ) error {
-	sch, err := CompileSchema(schemaJSON)
+	sch, err := compile(schemaResourceURL, schemaJSON)
 	if err != nil {
 		return err
 	}

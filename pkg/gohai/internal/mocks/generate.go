@@ -18,8 +18,12 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-// Package mocks has the generated double of source.Runner, for the tests
-// of gohai and of a caller that gives gohai its sources.
+// Package mocks has the generated doubles of the interfaces of the
+// collector and source packages, for the tests of gohai. A caller of the
+// SDK gives a fake host with the sourcetest package. Generated files
+// (*.gen.go) are checked in and regenerated via `go generate`.
 package mocks
 
-//go:generate go tool go.uber.org/mock/mockgen -source=../source.go -destination=source.gen.go -package=mocks
+//go:generate go tool go.uber.org/mock/mockgen -source=../../collector/collector.go -destination=collector.gen.go -package=mocks
+//go:generate go tool go.uber.org/mock/mockgen -source=../../collector/extension.go -destination=extension.gen.go -package=mocks -exclude_interfaces=Extension
+//go:generate go tool go.uber.org/mock/mockgen -source=../../source/source.go -destination=source.gen.go -package=mocks

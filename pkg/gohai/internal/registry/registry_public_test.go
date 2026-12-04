@@ -33,7 +33,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
-	"github.com/osapi-io/gohai/pkg/gohai/collector/mocks"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/registry"
 )
 

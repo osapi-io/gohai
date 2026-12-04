@@ -169,7 +169,7 @@ func (s *TCPublicTestSuite) TestCollect() {
 					tcLine: "qdisc htb 1: dev eth0 root " + strings.Repeat("x", 70000) + "\n" +
 						"qdisc fq_codel 10: dev eth1 parent 1:10 limit 10240p\n",
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -194,7 +194,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
   maxpacket 1514 drop_overlimit 0 new_flow_count 4 ecn_mark 0
 `,
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -240,7 +240,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			variant: "linux",
 			exec: sourcetest.Commands{Out: map[string]string{tcLine: `qdisc pfifo 1: dev eth0 root
  Sent x bytes 2 pkt (dropped 1, overlimits 0 requeues 0)
-`}}.Mock(s.T()),
+`}}.Runner(s.T()),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*tc.Info)
@@ -255,7 +255,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			variant: "linux",
 			exec: sourcetest.Commands{Out: map[string]string{tcLine: `qdisc pfifo 1: dev eth0 root
  backlog 2Mb 0p
-`}}.Mock(s.T()),
+`}}.Runner(s.T()),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*tc.Info)
@@ -273,7 +273,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			variant: "linux",
 			exec: sourcetest.Commands{Out: map[string]string{tcLine: `qdisc pfifo 1: dev eth0 root
  backlog 1Gb 3p
-`}}.Mock(s.T()),
+`}}.Runner(s.T()),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*tc.Info)
@@ -291,7 +291,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			variant: "linux",
 			exec: sourcetest.Commands{Out: map[string]string{tcLine: `qdisc pfifo 1: dev eth0 root
  backlog 9b zp
-`}}.Mock(s.T()),
+`}}.Runner(s.T()),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*tc.Info)
@@ -306,7 +306,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			variant: "linux",
 			exec: sourcetest.Commands{Out: map[string]string{tcLine: `qdisc pfifo 1: dev eth0 root
  backlog 5Tb 2p
-`}}.Mock(s.T()),
+`}}.Runner(s.T()),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*tc.Info)
@@ -321,7 +321,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			variant: "linux",
 			exec: sourcetest.Commands{Out: map[string]string{tcLine: `qdisc pfifo 1: dev eth0 root
  backlog -2b -1p
-`}}.Mock(s.T()),
+`}}.Runner(s.T()),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*tc.Info)
@@ -336,7 +336,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			variant: "linux",
 			exec: sourcetest.Commands{Out: map[string]string{tcLine: `qdisc pfifo 1: dev eth0 root
  backlog 12 4p
-`}}.Mock(s.T()),
+`}}.Runner(s.T()),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*tc.Info)
@@ -351,7 +351,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			variant: "linux",
 			exec: sourcetest.Commands{Out: map[string]string{tcLine: `qdisc pfifo 1: dev eth0 root
  backlog
-`}}.Mock(s.T()),
+`}}.Runner(s.T()),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*tc.Info)
@@ -366,7 +366,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			variant: "linux",
 			exec: sourcetest.Commands{Out: map[string]string{tcLine: `qdisc pfifo 1: dev eth0 root
  backlog 9b
-`}}.Mock(s.T()),
+`}}.Runner(s.T()),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*tc.Info)
@@ -379,7 +379,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 		{
 			name:    "linux: tc returns qdisc data",
 			variant: "linux",
-			exec:    sourcetest.Commands{Out: map[string]string{tcLine: tcOut}}.Mock(s.T()),
+			exec:    sourcetest.Commands{Out: map[string]string{tcLine: tcOut}}.Runner(s.T()),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*tc.Info)
@@ -421,7 +421,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			variant: "linux",
 			exec: sourcetest.Commands{
 				Err: map[string]error{tcLine: fmt.Errorf("exec tc: %w", exec.ErrNotFound)},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -434,7 +434,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			variant: "linux",
 			exec: sourcetest.Commands{
 				Err: map[string]error{tcLine: errors.New("exit status 2")},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -454,7 +454,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 		{
 			name:    "linux: empty output returns empty list",
 			variant: "linux",
-			exec:    sourcetest.Commands{Out: map[string]string{tcLine: ""}}.Mock(s.T()),
+			exec:    sourcetest.Commands{Out: map[string]string{tcLine: ""}}.Runner(s.T()),
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				info, ok := got.(*tc.Info)
@@ -467,7 +467,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			variant: "linux",
 			exec: sourcetest.Commands{
 				Out: map[string]string{tcLine: "qdisc noqueue 0:\n"},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -484,7 +484,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 				Out: map[string]string{
 					tcLine: "\n Sent 0 bytes\nqdisc fq_codel 0: dev eth0 root\n",
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -506,7 +506,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			variant: "linux",
 			exec: sourcetest.Commands{
 				Out: map[string]string{tcLine: "qdisc noqueue 0: root refcnt 2\n"},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {

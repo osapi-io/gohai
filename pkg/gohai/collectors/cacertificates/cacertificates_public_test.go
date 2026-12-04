@@ -598,7 +598,7 @@ func (s *CACertificatesPublicTestSuite) TestCollect() {
 				}
 				c = &cacertificates.Linux{FS: fs, Layout: cacertificates.LayoutFor(tt.layout)}
 			case "darwin":
-				d := &cacertificates.Darwin{Exec: tt.runner.Mock(s.T())}
+				d := &cacertificates.Darwin{Exec: tt.runner.Runner(s.T())}
 				if tt.nilExec {
 					d.Exec = nil
 				}

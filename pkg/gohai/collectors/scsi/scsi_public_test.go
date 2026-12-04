@@ -133,7 +133,7 @@ malformed
 						"x",
 						70000,
 					) + "\n[0:0:0:0]    disk    ATA      ST500DM002-1BD14 KC48  /dev/sda\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -146,7 +146,7 @@ malformed
 			name:    "linux: happy path parses lsscsi output",
 			variant: "linux",
 			exec: func(t *testing.T) source.Runner {
-				return sourcetest.Commands{Out: map[string]string{lsscsiLine: lsscsiOut}}.Mock(t)
+				return sourcetest.Commands{Out: map[string]string{lsscsiLine: lsscsiOut}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -182,7 +182,7 @@ malformed
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{lsscsiLine: fmt.Errorf("exec: %w", exec.ErrNotFound)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -201,7 +201,7 @@ malformed
 					Err: map[string]error{
 						lsscsiLine: errors.New("exit status 1: permission denied"),
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -226,7 +226,7 @@ malformed
 			name:    "linux: empty output yields empty info",
 			variant: "linux",
 			exec: func(t *testing.T) source.Runner {
-				return sourcetest.Commands{Out: map[string]string{lsscsiLine: ""}}.Mock(t)
+				return sourcetest.Commands{Out: map[string]string{lsscsiLine: ""}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -241,7 +241,7 @@ malformed
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{lsscsiLine: "[0:0:0:0] disk ATA KC48 /dev/sda\n"},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -264,7 +264,7 @@ malformed
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{lsscsiLine: "[] disk ATA KC48 /dev/sda\n"},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},

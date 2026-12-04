@@ -514,7 +514,7 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 					Now: func() time.Time { return time.Unix(1700000016, 0) },
 				}
 			case "darwin":
-				d := &process.Darwin{Exec: tt.runner.Mock(s.T())}
+				d := &process.Darwin{Exec: tt.runner.Runner(s.T())}
 				if tt.nilExec {
 					d.Exec = nil
 				}
@@ -641,7 +641,7 @@ func (s *ProcessPublicTestSuite) TestRead() {
 					Now: func() time.Time { return time.Unix(1700000020, 0) },
 				}
 			case "darwin":
-				d := &process.Darwin{Exec: tt.runner.Mock(s.T())}
+				d := &process.Darwin{Exec: tt.runner.Runner(s.T())}
 				if tt.nilExec {
 					d.Exec = nil
 				}

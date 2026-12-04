@@ -115,26 +115,20 @@ of the CLI.
     category and its read, the options `OptIn` and `DependsOn`, `Key`, and the
     `Extension` interface that only `Of` has. `From` reads the fact of an
     extension typed.
-  - `sources.go`. `IsDarwin(src)` and `Family(src)` select a variant. `Wire`
-    sets the `FS`, `Exec`, `Now`, `Resolver`, `HTTP` and `Family` fields of a
-    variant from the sources. `CheckSources` reports a field with one of those
-    names and another type, and the registry refuses that collector.
-  - `mocks/`. The gomock generation (`go generate`) and the committed mocks.
+  - `sources.go`. `IsDarwin(src)` and `Family(src)` select a variant.
 - **`pkg/gohai/source/`.** `Sources`: the filesystem, the command runner, the
   clock, the platform family and the name resolver that a collector reads. A
   zero field is the real host. `Host()` gives the real host. `Runner` is the
-  interface of the command runner, and `Resolver` of the name lookups. `mocks/`
-  has `MockRunner` and `MockResolver`, for gohai's tests and for a caller that
-  gives gohai its sources.
+  interface of the command runner, and `Resolver` of the name lookups.
 - **`pkg/gohai/sourcetest/`.** The sources of a collector test, for gohai and
   for an extension. `FS` gives a memory filesystem that holds the given files.
   `Host` gives the sources of a captured host. `Commands` holds the command
-  output of a table row, and its `Mock` is the generated `MockRunner` that
-  answers it. Its helpers stop a test through `testing.TB`.
+  output of a table row, and its `Runner` is a `source.Runner` that answers it.
+  Its helpers stop a test through `testing.TB`.
 - **`pkg/gohai/validate/`.** The JSON Schema of the facts, embedded from
-  `gohai.schema.json`. `Schema` returns it, and `JSON` and `JSONWith` validate a
-  document. `just go-generate-check` fails when the schema, or a mock, differs
-  from what `go generate` writes.
+  `gohai.schema.json`. `Schema` returns it, and `JSON` validates a document.
+  `just go-generate-check` fails when the schema, or a mock, differs from what
+  `go generate` writes.
 - **`pkg/gohai/ocsf/`.** The conversion of the facts to OCSF.
 - **`pkg/gohai/collectors/<name>/`.** The public sub-package of each collector.
   Use the osapi pattern of one struct for each OS, with no build tags. The
@@ -179,6 +173,12 @@ of the CLI.
     `family.Detect` on a real host. `NewWith` uses it only when `src` has no
     family and no filesystem. With a filesystem, the family is that of its
     `/etc/os-release`.
+  - `wire/`. `Wire` sets the `FS`, `Exec`, `Now`, `Resolver`, `HTTP` and
+    `Family` fields of a built-in variant from the sources. `CheckSources`
+    reports a field with one of those names and another type, and the registry
+    refuses that collector.
+  - `mocks/`. The gomock doubles of the interfaces of `collector` and `source`,
+    for gohai's tests. `go generate` writes them.
   - `pattern/`, `dscl/`, `pcidev/`, `cloudmetadata/`. The shared code of the
     collectors.
 - **`schemas/`.** The field-name artifacts. It has no Go code.
@@ -575,7 +575,7 @@ The reference implementation is `pkg/gohai/collectors/shells/`.
 
 `pkg/gohai/source` gives a minimal interface with one method:
 `Execute(ctx, name, args...) ([]byte, error)`. Its gomock mock is `MockRunner`,
-at `pkg/gohai/source/mocks/`. The production implementation,
+at `pkg/gohai/internal/mocks/`. The production implementation,
 `source.Commands()`, wraps `exec.CommandContext`. It returns stdout, and puts
 stderr in the error. A collector that runs commands (sysctl, sw_vers,
 lsb_release, loginctl, lscpu, kextstat and others) holds the Runner as a struct
@@ -674,8 +674,8 @@ Before you mark a collector as complete, each item below must be true:
 
 06. **The seams are the sources.** A test row gives the files, the command
     output, the clock and the name lookups, through `pkg/gohai/sourcetest` and
-    the generated mocks of `pkg/gohai/source/mocks`. Thus the parse runs on each
-    row. No package `var` that a test replaces for a read, and no
+    the generated mocks of `pkg/gohai/internal/mocks`. Thus the parse runs on
+    each row. No package `var` that a test replaces for a read, and no
     `readXFn = readX` wrappers in the middle of the collector.
 
 07. **`docs/collectors/<name>.md`** is a functional spec that is complete in

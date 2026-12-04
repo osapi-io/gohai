@@ -613,7 +613,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{swVersLine: swVersWithRSR},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -639,7 +639,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 							70000,
 						) + "\nProductVersion:\t14.4.1\n",
 					},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -652,7 +652,11 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			name:    "darwin: macOS without RSR, BuildVersion populates VersionExtra empty",
 			variant: "darwin",
 			exec: func(t *testing.T) source.Runner {
-				return sourcetest.Commands{Out: map[string]string{swVersLine: swVersNoRSR}}.Mock(t)
+				return sourcetest.Commands{
+					Out: map[string]string{swVersLine: swVersNoRSR},
+				}.Runner(
+					t,
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -668,7 +672,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			name:    "darwin: no sw_vers, no version or build",
 			variant: "darwin",
 			exec: func(t *testing.T) source.Runner {
-				return sourcetest.Commands{}.Mock(t)
+				return sourcetest.Commands{}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -686,7 +690,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{swVersLine: errors.New("exit status 1")},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Exactly(nil, got)
@@ -699,7 +703,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{"uname -m": errors.New("exit status 1")},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Exactly(nil, got)
@@ -713,7 +717,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{"uname -m": errors.New("exit status 1")},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Exactly(nil, got)
@@ -728,7 +732,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 					Out: map[string]string{
 						swVersLine: "no colon line\nBuildVersion:\t23A344\nProductVersionExtra:\n",
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -749,7 +753,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"uname -m": "x86_64\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -765,7 +769,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"uname -m": "aarch64\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -781,7 +785,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"uname -m": "sparc64\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -797,7 +801,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					"uname -m": "\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -811,7 +815,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 			variant: "linux",
 			fs:      memfs.New(),
 			exec: func(t *testing.T) source.Runner {
-				return sourcetest.Commands{}.Mock(t)
+				return sourcetest.Commands{}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -828,7 +832,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 					swVersLine:                    "",
 					"sysctl -n hw.optional.arm64": "1\n",
 					"uname -m":                    "x86_64\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -845,7 +849,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 					swVersLine:                    "",
 					"sysctl -n hw.optional.arm64": "0\n",
 					"uname -m":                    "x86_64\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -861,7 +865,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 				return sourcetest.Commands{Out: map[string]string{
 					swVersLine: "",
 					"uname -m": "x86_64\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)

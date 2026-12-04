@@ -168,7 +168,7 @@ func (s *SessionsPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{loginctlLine: string(loginctlOutput)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -197,7 +197,7 @@ func (s *SessionsPublicTestSuite) TestCollect() {
 					Out: map[string]string{loginctlLine: "   1 1000 john seat0\n" +
 						"   2 1001 " + strings.Repeat("x", 70000) + "\n" +
 						"   3 0    root\n"},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -222,7 +222,7 @@ func (s *SessionsPublicTestSuite) TestCollect() {
 						"  8 1000 erin  -     1206 manager       -    no -\n" +
 						"  9 1001 frank -     1310 manager-early -    no -\n" +
 						" 10 1001 frank -     1311 background    -    no -\n"},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -242,7 +242,7 @@ func (s *SessionsPublicTestSuite) TestCollect() {
 					Err: map[string]error{
 						loginctlLine: fmt.Errorf("exec loginctl: %w", exec.ErrNotFound),
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -274,7 +274,7 @@ func (s *SessionsPublicTestSuite) TestCollect() {
 			name:    "linux: loginctl returns empty output, an empty list, not null, and no fallback",
 			variant: "linux",
 			exec: func(t *testing.T) source.Runner {
-				return sourcetest.Commands{Out: map[string]string{loginctlLine: ""}}.Mock(t)
+				return sourcetest.Commands{Out: map[string]string{loginctlLine: ""}}.Runner(t)
 			},
 			files: utmp,
 			validateFunc: func(got any, err error) {
@@ -293,7 +293,7 @@ func (s *SessionsPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{loginctlLine: errors.New("exit status 1")},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -314,7 +314,7 @@ func (s *SessionsPublicTestSuite) TestCollect() {
 					Err: map[string]error{
 						loginctlLine: fmt.Errorf("exec loginctl: %w", exec.ErrNotFound),
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -329,7 +329,7 @@ func (s *SessionsPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{loginctlLine: exitStatusError(1)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -344,7 +344,7 @@ func (s *SessionsPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{loginctlLine: context.DeadlineExceeded},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},

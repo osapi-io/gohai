@@ -428,13 +428,13 @@ func (s *DNSPublicTestSuite) TestCollect() {
 			case "host":
 				c = dns.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				l := &dns.Linux{FS: fs, Exec: tt.runner.Mock(s.T())}
+				l := &dns.Linux{FS: fs, Exec: tt.runner.Runner(s.T())}
 				if tt.nilExec {
 					l.Exec = nil
 				}
 				c = l
 			case "darwin":
-				d := &dns.Darwin{FS: fs, Exec: tt.runner.Mock(s.T())}
+				d := &dns.Darwin{FS: fs, Exec: tt.runner.Runner(s.T())}
 				if tt.nilExec {
 					d.Exec = nil
 				}

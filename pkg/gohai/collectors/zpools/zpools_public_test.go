@@ -148,7 +148,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{zpoolLine: string(onePool)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -168,7 +168,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 				return sourcetest.Commands{
 					Out: map[string]string{zpoolLine: strings.Repeat("x", 70000) + "\n" +
 						string(onePool)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -187,7 +187,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{zpoolLine: string(twoPools)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -214,7 +214,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{zpoolLine: string(dashFields)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -233,7 +233,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{zpoolLine: string(altRootPool)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -259,7 +259,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{zpoolLine: string(malformedLine)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -274,7 +274,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 			name:    "linux: empty output returns empty list",
 			variant: "linux",
 			exec: func(t *testing.T) source.Runner {
-				return sourcetest.Commands{Out: map[string]string{zpoolLine: ""}}.Mock(t)
+				return sourcetest.Commands{Out: map[string]string{zpoolLine: ""}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -289,7 +289,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{zpoolLine: fmt.Errorf("exec: %w", exec.ErrNotFound)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -308,7 +308,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 					Err: map[string]error{
 						zpoolLine: errors.New("exit status 1: permission denied"),
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -335,7 +335,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{zpoolLine: string(onePool)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -354,7 +354,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{zpoolLine: fmt.Errorf("exec: %w", exec.ErrNotFound)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -373,7 +373,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 					Err: map[string]error{
 						zpoolLine: errors.New("exit status 1: permission denied"),
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},

@@ -29,13 +29,11 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/suite"
-	"go.uber.org/mock/gomock"
 
 	"github.com/osapi-io/gohai/internal/catalog"
 	"github.com/osapi-io/gohai/internal/readlog"
 	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
-	"github.com/osapi-io/gohai/pkg/gohai/collector/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/validate"
@@ -193,20 +191,15 @@ func (s *CatalogPublicTestSuite) TestBuildSpecs() {
 			return readlog.Sources(platform)
 		}
 	}
-	panics := func(source.Sources) []collector.Collector {
-		m := mocks.NewMockCollector(gomock.NewController(s.T()))
-		m.EXPECT().Name().Return("panics").AnyTimes()
-		m.EXPECT().Category().Return(collector.CategoryMisc).AnyTimes()
-		m.EXPECT().DefaultEnabled().Return(false).AnyTimes()
-		m.EXPECT().Dependencies().Return(nil).AnyTimes()
-		m.EXPECT().
-			Collect(gomock.Any(), gomock.Any()).
-			DoAndReturn(func(context.Context, collector.PriorResults) (any, error) {
+	// panics is a list of one collector that panics on each host.
+	panics := func(src source.Sources) []collector.Collector {
+		return []collector.Collector{collector.New(
+			"acme.panics",
+			collector.CategoryMisc,
+			func(context.Context, source.Sources, collector.PriorResults) (*struct{}, error) {
 				panic("no host")
-			}).
-			AnyTimes()
-
-		return []collector.Collector{m}
+			},
+		).NewWith(src)}
 	}
 
 	tests := []struct {
@@ -239,7 +232,10 @@ func (s *CatalogPublicTestSuite) TestBuildSpecs() {
 			host: readlog.Sources,
 			validateFunc: func(got []catalog.Spec, err error) {
 				s.Nil(got)
-				s.EqualError(err, "build the collector list: collector panics panicked: no host")
+				s.EqualError(
+					err,
+					"build the collector list: collector acme.panics panicked: no host",
+				)
 			},
 		},
 	}

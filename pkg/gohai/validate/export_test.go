@@ -18,10 +18,17 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-// Package mocks holds gomock-generated mocks for the collector package.
-// Generated files (*.gen.go) are checked in and regenerated via
-// `go generate ./pkg/gohai/collector/...`.
-package mocks
+package validate
 
-//go:generate go tool go.uber.org/mock/mockgen -source=../collector.go -destination=collector.gen.go -package=mocks
-//go:generate go tool go.uber.org/mock/mockgen -source=../extension.go -destination=extension.gen.go -package=mocks -exclude_interfaces=Extension
+// Compile compiles the JSON Schema b, and returns its error.
+func Compile(
+	b []byte,
+) error {
+	_, err := compile(schemaResourceURL, b)
+
+	return err
+}
+
+// ValidateAgainst exposes validateAgainst, so a test can give a schema that
+// does not compile.
+var ValidateAgainst = validateAgainst

@@ -26,7 +26,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/santhosh-tekuri/jsonschema/v6"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/pkg/gohai"
@@ -84,31 +83,30 @@ func (s *ValidatePublicTestSuite) TestSchema() {
 	}
 }
 
-func (s *ValidatePublicTestSuite) TestCompileSchema() {
+func (s *ValidatePublicTestSuite) TestCompile() {
 	tests := []struct {
 		name         string
 		schema       []byte
-		validateFunc func(*jsonschema.Schema, error)
+		validateFunc func(error)
 	}{
 		{
 			name:   "the embedded schema compiles",
 			schema: validate.Schema(),
-			validateFunc: func(sch *jsonschema.Schema, err error) {
+			validateFunc: func(err error) {
 				s.NoError(err)
-				s.NotNil(sch)
 			},
 		},
 		{
 			name:   "a schema that is not JSON fails unmarshal",
 			schema: []byte(`{not json}`),
-			validateFunc: func(_ *jsonschema.Schema, err error) {
+			validateFunc: func(err error) {
 				s.ErrorContains(err, "unmarshal schema")
 			},
 		},
 		{
 			name:   "JSON that is not a valid schema fails compile",
 			schema: []byte(`{"type": 5}`),
-			validateFunc: func(_ *jsonschema.Schema, err error) {
+			validateFunc: func(err error) {
 				s.ErrorContains(err, "compile schema")
 			},
 		},
@@ -116,7 +114,7 @@ func (s *ValidatePublicTestSuite) TestCompileSchema() {
 
 	for _, tc := range tests {
 		s.Run(tc.name, func() {
-			tc.validateFunc(validate.CompileSchema(tc.schema))
+			tc.validateFunc(validate.Compile(tc.schema))
 		})
 	}
 }
@@ -150,7 +148,7 @@ func (s *ValidatePublicTestSuite) TestJSON() {
 	}
 }
 
-func (s *ValidatePublicTestSuite) TestJSONWith() {
+func (s *ValidatePublicTestSuite) TestValidateAgainst() {
 	tests := []struct {
 		name         string
 		data         []byte
@@ -210,7 +208,7 @@ func (s *ValidatePublicTestSuite) TestJSONWith() {
 			},
 		},
 		{
-			name:   "a schema that does not compile gives the error of CompileSchema once",
+			name:   "a schema that does not compile gives the compile error once",
 			data:   []byte(`{}`),
 			schema: []byte(`{"type": 5}`),
 			validateFunc: func(err error) {
@@ -222,7 +220,7 @@ func (s *ValidatePublicTestSuite) TestJSONWith() {
 
 	for _, tc := range tests {
 		s.Run(tc.name, func() {
-			tc.validateFunc(validate.JSONWith(tc.schema, tc.data))
+			tc.validateFunc(validate.ValidateAgainst(tc.schema, tc.data))
 		})
 	}
 }

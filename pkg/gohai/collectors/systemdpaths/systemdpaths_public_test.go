@@ -164,7 +164,7 @@ user-runtime: /run/user/1000
 							70000,
 						) + "\nsystemd: /usr/lib/systemd\n",
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -181,7 +181,7 @@ user-runtime: /run/user/1000
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{systemdPathLine: string(fullOutput)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -202,7 +202,7 @@ user-runtime: /run/user/1000
 			name:    "linux: empty output yields empty paths",
 			variant: "linux",
 			exec: func(t *testing.T) source.Runner {
-				return sourcetest.Commands{Out: map[string]string{systemdPathLine: ""}}.Mock(t)
+				return sourcetest.Commands{Out: map[string]string{systemdPathLine: ""}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -219,7 +219,7 @@ user-runtime: /run/user/1000
 					Out: map[string]string{
 						systemdPathLine: "no_separator\nsystemd: /usr/lib/systemd\n",
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -238,7 +238,7 @@ user-runtime: /run/user/1000
 					Out: map[string]string{
 						systemdPathLine: ": /some/path\nsystemd: /usr/lib/systemd\n",
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -257,7 +257,7 @@ user-runtime: /run/user/1000
 					Err: map[string]error{
 						systemdPathLine: fmt.Errorf("exec: %w", exec.ErrNotFound),
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -276,7 +276,7 @@ user-runtime: /run/user/1000
 					Err: map[string]error{
 						systemdPathLine: errors.New("exit status 1: permission denied"),
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},

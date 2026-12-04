@@ -100,8 +100,7 @@ func (s *ExtensionPublicTestSuite) TestExtensionSchema() {
 				s.Equal("https://gohai.dev/schemas/extensions/acme.raid.schema.json", doc.ID)
 				s.Contains(doc.Defs, "AcmeRaidRaidInfo")
 				s.Equal(byte('\n'), b[len(b)-1])
-				_, err = validate.CompileSchema(b)
-				s.NoError(err)
+				s.NoError(validate.Compile(b))
 			},
 		},
 		{

@@ -143,7 +143,7 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 					Out: map[string]string{
 						vboxLine: strings.Repeat("x", 70000) + "\n" + vboxControlOutput,
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -160,7 +160,7 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{vboxLine: vboxControlOutput},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -181,7 +181,7 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{vboxLine: fmt.Errorf("exec: %w", exec.ErrNotFound)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -196,7 +196,7 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{vboxLine: errors.New("exit status 1: permission denied")},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -223,7 +223,7 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 					Out: map[string]string{
 						vboxLine: "Name: /VirtualBox/GuestInfo/OS/Product, value: Linux\n",
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -241,7 +241,7 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					vboxLine: "Name: /VirtualBox/HostInfo/VBoxVer, value: 6.1.0, timestamp: 0, flags:\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -259,7 +259,7 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{vboxLine: vboxControlOutput},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -278,7 +278,7 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{vboxLine: fmt.Errorf("exec: %w", exec.ErrNotFound)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -293,7 +293,7 @@ func (s *VirtualBoxPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{vboxLine: errors.New("exit status 1: permission denied")},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},

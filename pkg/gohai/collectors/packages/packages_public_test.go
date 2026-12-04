@@ -36,8 +36,8 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/packages"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-	"github.com/osapi-io/gohai/pkg/gohai/source/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
@@ -229,7 +229,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{dpkgLine: string(dpkgOut)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -262,7 +262,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					dpkgLine: "bash\t5.1-6\tamd64\tinstalled\tGNU Bourne Again SHell\tlots\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -284,7 +284,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					rpmLine: "bash\t5.1-6.fc36\tx86_64\tThe GNU Bourne Again shell\tlots\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -306,7 +306,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{dpkgLine: string(dpkgWithSkipped)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -326,7 +326,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{dpkgLine: string([]byte("bash\t5.1\n"))},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -348,7 +348,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 							[]byte("\t1.0\tamd64\tinstalled\nbash\t5.1\tamd64\tinstalled\n"),
 						),
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -368,7 +368,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{dpkgLine: fmt.Errorf("exec: %w", osexec.ErrNotFound)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -386,7 +386,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{dpkgLine: errors.New("exit status 1: permission denied")},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -401,7 +401,11 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 			variant: "linux",
 			detect:  "rhel",
 			exec: func(t *testing.T) source.Runner {
-				return sourcetest.Commands{Out: map[string]string{rpmLine: string(rpmOut)}}.Mock(t)
+				return sourcetest.Commands{
+					Out: map[string]string{rpmLine: string(rpmOut)},
+				}.Runner(
+					t,
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -432,7 +436,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{Out: map[string]string{
 					rpmLine: "gpg-pubkey\t8b1220fd-61c44f9c\t(none)\tgpg(Fedora (36) <fedora-36-primary@fedoraproject.org>)\t0\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -454,7 +458,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 				return sourcetest.Commands{Out: map[string]string{
 					rpmLine: "huge\t1.0\tx86_64\t" + strings.Repeat("x", 70000) + "\t1\n" +
 						"bash\t5.1-6.fc36\tx86_64\tshell\t2\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -472,7 +476,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 				return sourcetest.Commands{Out: map[string]string{
 					dpkgLine: "huge\t1.0\tamd64\tinstalled\t" + strings.Repeat("x", 70000) + "\n" +
 						"bash\t5.1-6\tamd64\tinstalled\n",
-				}}.Mock(t)
+				}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -489,7 +493,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{rpmLine: fmt.Errorf("exec: %w", osexec.ErrNotFound)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -507,7 +511,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{rpmLine: errors.New("exit status 1: permission denied")},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -524,7 +528,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{rpmLine: string([]byte("bash\n"))},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -544,7 +548,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 					Out: map[string]string{
 						rpmLine: string([]byte("\t1.0-1.fc36\tx86_64\nbash\t5.1-6.fc36\tx86_64\n")),
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -578,7 +582,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{brewLine: string(brewOut)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -619,7 +623,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 					Out: map[string]string{
 						brewLine: "huge " + strings.Repeat("1.", 35000) + "0\ngit 2.40.0\n",
 					},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -635,7 +639,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{brewLine: string([]byte("\ngit 2.40.0\n\n"))},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -660,7 +664,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{brewLine: string([]byte("git\n"))},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -677,7 +681,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{brewLine: fmt.Errorf("exec: %w", osexec.ErrNotFound)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -694,7 +698,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{brewLine: errors.New("exit status 1: permission denied")},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -715,7 +719,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 							"exit status 1: Error: Refusing to load cask tap/cask/neovim-nightly from untrusted tap tap/cask",
 						),
 					},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().Error(err)
@@ -747,7 +751,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 				return sourcetest.Commands{
 					Out: map[string]string{caskLine: "firefox 120.0\n"},
 					Err: map[string]error{brewLine: errors.New("exit status 1: permission denied")},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().Error(err)
@@ -774,7 +778,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 						brewLine: errors.New("exit status 1: permission denied"),
 						caskLine: errors.New("exit status 1: untrusted tap"),
 					},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().Error(err)
@@ -792,7 +796,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 						brewLine: "git 2.40.0\n",
 						caskLine: "firefox 120.0\n",
 					},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -825,7 +829,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 						brewLine: "docker 28.5.2\n",
 						caskLine: "docker 4.52.0\n",
 					},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -859,7 +863,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 						"/opt/homebrew/bin/brew list --formula --versions": "git 2.40.0\n",
 						"id -u": "501\n",
 					},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -886,7 +890,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 						"/usr/local/bin/brew list --formula --versions": "git 2.40.0\n",
 						"id -u": "501\n",
 					},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -914,7 +918,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 						"stat -L -f %u /opt/homebrew/bin/brew": "501\n",
 						"sudo -u #501 -H /opt/homebrew/bin/brew list --formula --versions": "git 2.40.0\n",
 					},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -941,7 +945,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 						"stat -L -f %u brew": "501\n",
 						brewLine:             "git 2.40.0\n",
 					},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -969,7 +973,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 						"stat -L -f %u /opt/homebrew/bin/brew": "0\n",
 						"/opt/homebrew/bin/brew list --formula --versions": "git 2.40.0\n",
 					},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -999,7 +1003,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 					Err: map[string]error{
 						"stat -L -f %u /opt/homebrew/bin/brew": errors.New("exit status 1"),
 					},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -1026,7 +1030,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 						"id -u": "nobody\n",
 						"/opt/homebrew/bin/brew list --formula --versions": "git 2.40.0\n",
 					},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -1051,7 +1055,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 					Out: map[string]string{
 						brewLine: "git 2.9.1 2.40.0 2.10\n",
 					},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -1076,7 +1080,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 					Out: map[string]string{
 						brewLine: "tool 1.20261127123456789012345 1.20261127123456789012346\n",
 					},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -1104,7 +1108,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 					Out: map[string]string{
 						brewLine: "tool 1.010 1.0011\n",
 					},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -1129,7 +1133,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 					Out: map[string]string{
 						brewLine: "git 1.2.0 1.2.0rc1\n",
 					},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -1154,7 +1158,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 					Out: map[string]string{
 						brewLine: "git 1.2.0rc1 1.2.0\n",
 					},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -1179,7 +1183,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 					Out: map[string]string{
 						brewLine: "git 1.2 1.2.1\n",
 					},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -1204,7 +1208,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 					Out: map[string]string{
 						brewLine: "git 1.2.1 1.2\n",
 					},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -1229,7 +1233,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 					Out: map[string]string{
 						brewLine: "git a1 1a b2\n",
 					},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -1254,7 +1258,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 					Out: map[string]string{
 						brewLine: "git 1b 1a_2 1c\n",
 					},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -1279,7 +1283,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 					Out: map[string]string{
 						brewLine: "git 1.0 1_0\n",
 					},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)

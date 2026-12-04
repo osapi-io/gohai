@@ -128,12 +128,12 @@ The gohai CLI does not import the code of an extension. Thus it can check the
 fact of an extension only from a schema file. The program writes the file, and
 the CLI reads it:
 
-| Function                                       | What it does                                                            |
-| ---------------------------------------------- | ----------------------------------------------------------------------- |
-| `validate.ExtensionSchema(raid)`               | Gives the JSON Schema of `T`                                            |
-| `validate.WriteExtensionSchema(fs, dir, raid)` | Writes that schema to `<dir>/acme.raid.schema.json`                     |
-| `validate.LoadExtensionSchemas(fs, paths...)`  | Reads schema files, or each `*.schema.json` file of a directory         |
-| `validate.WithExtensionSchemas(schemas)`       | Makes `validate.JSON` and `validate.JSONWith` check each extension fact |
+| Function                                       | What it does                                                    |
+| ---------------------------------------------- | --------------------------------------------------------------- |
+| `validate.ExtensionSchema(raid)`               | Gives the JSON Schema of `T`                                    |
+| `validate.WriteExtensionSchema(fs, dir, raid)` | Writes that schema to `<dir>/acme.raid.schema.json`             |
+| `validate.LoadExtensionSchemas(fs, paths...)`  | Reads schema files, or each `*.schema.json` file of a directory |
+| `validate.WithExtensionSchemas(schemas)`       | Makes `validate.JSON` check each extension fact                 |
 
 The name of the file is the name of the extension, then `.schema.json`. Generate
 the file with `go generate`, so that it changes when `T` changes.

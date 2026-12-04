@@ -41,8 +41,8 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/network"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-	"github.com/osapi-io/gohai/pkg/gohai/source/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
@@ -2620,11 +2620,11 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 				return
 			}
 			if tt.runner != nil {
-				var c network.Collector = &network.Darwin{Exec: tt.runner.Mock(s.T())}
+				var c network.Collector = &network.Darwin{Exec: tt.runner.Runner(s.T())}
 				if tt.variant == "linux" {
 					c = &network.Linux{
 						FS:   sourcetest.Links(s.T(), sourcetest.FS(s.T(), tt.files), tt.links),
-						Exec: tt.runner.Mock(s.T()),
+						Exec: tt.runner.Runner(s.T()),
 					}
 				}
 				tt.validateFunc(c.Collect(context.Background(), nil))
@@ -2651,7 +2651,7 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 				if ifsErr != nil {
 					r.Err = map[string]error{"ifconfig -a -v": ifsErr}
 				}
-				d := &network.Darwin{Exec: r.Mock(s.T())}
+				d := &network.Darwin{Exec: r.Runner(s.T())}
 				if tt.nilExec {
 					d.Exec = nil
 				}

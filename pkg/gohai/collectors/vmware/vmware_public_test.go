@@ -34,8 +34,8 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/vmware"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-	"github.com/osapi-io/gohai/pkg/gohai/source/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
@@ -195,7 +195,7 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 					),
 					fs.FileMode(0o444),
 				))
-				return &vmware.Linux{FS: f, Exec: toolboxCommands("", "", nil).Mock(s.T())}
+				return &vmware.Linux{FS: f, Exec: toolboxCommands("", "", nil).Runner(s.T())}
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -217,7 +217,7 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 					fs.FileMode(0o444)))
 				return &vmware.Linux{
 					FS:   f,
-					Exec: toolboxCommands(`{"version":"7.0.3"}`, "", nil).Mock(s.T()),
+					Exec: toolboxCommands(`{"version":"7.0.3"}`, "", nil).Runner(s.T()),
 				}
 			},
 			validateFunc: func(got any, err error) {
@@ -234,7 +234,7 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 			setupLinux: func() *vmware.Linux {
 				return &vmware.Linux{
 					FS:   memfs.New(),
-					Exec: toolboxCommands("", "", nil).Mock(s.T()),
+					Exec: toolboxCommands("", "", nil).Runner(s.T()),
 				}
 			},
 			validateFunc: func(got any, err error) {
@@ -253,7 +253,7 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 				c.Out[vmwareToolboxPath+" stat hosttime"] = "UpdateInfo failed\n"
 				return &vmware.Linux{
 					FS:   sourcetest.FS(s.T(), map[string]string{"/proc/scsi/scsi": "VMware\n"}),
-					Exec: c.Mock(s.T()),
+					Exec: c.Runner(s.T()),
 				}
 			},
 			validateFunc: func(got any, err error) {
@@ -270,7 +270,7 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 			setupLinux: func() *vmware.Linux {
 				return &vmware.Linux{
 					FS:   sourcetest.FS(s.T(), map[string]string{"/proc/scsi/scsi": "VMware\n"}),
-					Exec: toolboxCommands("not-json", "", nil).Mock(s.T()),
+					Exec: toolboxCommands("not-json", "", nil).Runner(s.T()),
 				}
 			},
 			validateFunc: func(got any, err error) {
@@ -317,7 +317,7 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 			setupLinux: func() *vmware.Linux {
 				f := memfs.New()
 				s.Require().NoError(f.MkdirAll("/proc/scsi/scsi", 0o755))
-				return &vmware.Linux{FS: f, Exec: toolboxCommands("", "", nil).Mock(s.T())}
+				return &vmware.Linux{FS: f, Exec: toolboxCommands("", "", nil).Runner(s.T())}
 			},
 			validateFunc: func(got any, err error) {
 				s.Exactly(nil, got)
@@ -368,7 +368,7 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 						`{"version":"7.0.3"}`,
 						"stat raw json session",
 						context.DeadlineExceeded,
-					).Mock(s.T()),
+					).Runner(s.T()),
 				}
 			},
 			validateFunc: func(got any, err error) {
@@ -397,7 +397,7 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 						`{"version":"7.0.3"}`,
 						"stat raw json session",
 						exitStatusError(1),
-					).Mock(s.T()),
+					).Runner(s.T()),
 				}
 			},
 			validateFunc: func(got any, err error) {
@@ -423,7 +423,7 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 						`{"version":"7.0.3"}`,
 						"stat raw json session",
 						errKilled,
-					).Mock(s.T()),
+					).Runner(s.T()),
 				}
 			},
 			validateFunc: func(got any, err error) {
@@ -464,7 +464,7 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 						`{"version":"7.0.3"}`,
 						"stat speed",
 						errors.New("signal: killed"),
-					).Mock(s.T()),
+					).Runner(s.T()),
 				}
 			},
 			validateFunc: func(got any, err error) {
@@ -493,7 +493,7 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 			name:    "darwin: toolbox-cmd present returns Info",
 			variant: "darwin",
 			setupDarwin: func() *vmware.Darwin {
-				return &vmware.Darwin{Exec: toolboxCommands("", "", nil).Mock(s.T())}
+				return &vmware.Darwin{Exec: toolboxCommands("", "", nil).Runner(s.T())}
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -510,7 +510,7 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 				// speed exits with an error, as a stat the guest does not
 				// offer does, so its field is empty.
 				return &vmware.Darwin{
-					Exec: toolboxCommands("", "stat speed", exitStatusError(1)).Mock(s.T()),
+					Exec: toolboxCommands("", "stat speed", exitStatusError(1)).Runner(s.T()),
 				}
 			},
 			validateFunc: func(got any, err error) {
@@ -576,7 +576,7 @@ func (s *VMwarePublicTestSuite) TestCollect() {
 						`{"version":"7.0.3"}`,
 						"stat hosttime",
 						context.DeadlineExceeded,
-					).Mock(s.T()),
+					).Runner(s.T()),
 				}
 			},
 			validateFunc: func(got any, err error) {

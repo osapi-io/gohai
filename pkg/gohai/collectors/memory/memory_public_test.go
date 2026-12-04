@@ -516,7 +516,7 @@ Pages bogus:                         lots.
 			case "linux":
 				c = &memory.Linux{FS: sourcetest.FS(s.T(), tt.files)}
 			case "darwin":
-				d := &memory.Darwin{Exec: tt.runner.Mock(s.T())}
+				d := &memory.Darwin{Exec: tt.runner.Runner(s.T())}
 				if tt.nilExec {
 					d.Exec = nil
 				}

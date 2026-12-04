@@ -44,8 +44,8 @@ import (
 	"github.com/avfs/avfs/vfs/osfs"
 	"go.uber.org/mock/gomock"
 
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-	"github.com/osapi-io/gohai/pkg/gohai/source/mocks"
 )
 
 // FS is an in-memory filesystem that holds files, by path.
@@ -168,7 +168,7 @@ func Host(
 		cmds.Out[line] = string(b)
 	}
 
-	return source.Sources{FS: files, Exec: cmds.Mock(t)}
+	return source.Sources{FS: files, Exec: cmds.Runner(t)}
 }
 
 // exitError is the error of a command line that exited with a status that
@@ -200,18 +200,18 @@ func (e exitError) ExitCode() int {
 
 // Commands is the output of each command line of a fake host, "name arg
 // arg", and the error of each line that fails. A test table holds it as
-// data; Mock makes the runner.
+// data; Runner makes the runner.
 type Commands struct {
 	Out map[string]string
 	Err map[string]error
 }
 
-// Mock is a generated source.Runner that answers each line of c: the
-// output, or the error with the output. Any other line fails, as a
-// command the host does not have.
-func (c Commands) Mock(
+// Runner is a source.Runner that answers each line of c: the output, or
+// the error with the output. Any other line fails, as a command the host
+// does not have.
+func (c Commands) Runner(
 	t testing.TB,
-) *mocks.MockRunner {
+) source.Runner {
 	t.Helper()
 	m := mocks.NewMockRunner(gomock.NewController(t))
 	m.EXPECT().

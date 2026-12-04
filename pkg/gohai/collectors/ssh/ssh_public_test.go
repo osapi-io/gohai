@@ -1177,13 +1177,13 @@ func (s *SSHPublicTestSuite) TestCollect() {
 			case "host":
 				c = gohaisssh.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				var exec source.Runner = tt.commands.Mock(s.T())
+				var exec source.Runner = tt.commands.Runner(s.T())
 				if tt.nilExec {
 					exec = nil
 				}
 				c = &gohaisssh.Linux{FS: tt.setupFS(), Exec: exec}
 			case "darwin":
-				var exec source.Runner = tt.commands.Mock(s.T())
+				var exec source.Runner = tt.commands.Runner(s.T())
 				if tt.nilExec {
 					exec = nil
 				}

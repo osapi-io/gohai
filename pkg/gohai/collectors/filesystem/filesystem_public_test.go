@@ -34,9 +34,9 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/filesystem"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/platform"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-	"github.com/osapi-io/gohai/pkg/gohai/source/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
@@ -1045,7 +1045,7 @@ func (s *FilesystemPublicTestSuite) TestCollect() {
 					if mock, ok := tt.exec(s.T()).(*mocks.MockRunner); ok && mock != nil {
 						// The row's mock answers lsblk and zfs; df answers
 						// come from the row's out and errs.
-						df := sourcetest.Commands{Out: tt.out, Err: tt.errs}.Mock(s.T())
+						df := sourcetest.Commands{Out: tt.out, Err: tt.errs}.Runner(s.T())
 						mock.EXPECT().
 							Execute(gomock.Any(), "df", gomock.Any()).
 							DoAndReturn(df.Execute).
@@ -1056,7 +1056,7 @@ func (s *FilesystemPublicTestSuite) TestCollect() {
 				c = &filesystem.Linux{FS: fs, Exec: exec}
 			case "darwin":
 				d := &filesystem.Darwin{
-					Exec: sourcetest.Commands{Out: tt.out, Err: tt.errs}.Mock(s.T()),
+					Exec: sourcetest.Commands{Out: tt.out, Err: tt.errs}.Runner(s.T()),
 				}
 				if tt.exec != nil {
 					d.Exec = tt.exec(s.T())

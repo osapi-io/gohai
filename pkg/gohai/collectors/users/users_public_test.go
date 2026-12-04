@@ -796,7 +796,7 @@ func (s *UsersPublicTestSuite) TestCollect() {
 			for line, err := range tt.dsclErrs {
 				r.Err[line] = err
 			}
-			var exec source.Runner = r.Mock(s.T())
+			var exec source.Runner = r.Runner(s.T())
 			if tt.nilExec {
 				exec = nil
 			}

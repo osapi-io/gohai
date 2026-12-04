@@ -41,7 +41,7 @@ const schemaFileSuffix = ".schema.json"
 // no schema, when WithExtensionSchemas is given.
 var ErrNoExtensionSchema = errors.New("no extension schema")
 
-// Option changes how JSON and JSONWith validate.
+// Option changes how JSON validates.
 type Option func(*options)
 
 // options is what the Options set.

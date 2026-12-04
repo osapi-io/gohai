@@ -388,7 +388,7 @@ func (s *UptimePublicTestSuite) TestCollect() {
 				f := sourcetest.FS(s.T(), tt.files)
 				c = &uptime.Linux{FS: sourcetest.FailRead(s.T(), f, tt.failRead...)}
 			case "darwin":
-				d := &uptime.Darwin{Exec: tt.runner.Mock(s.T()), Now: now}
+				d := &uptime.Darwin{Exec: tt.runner.Runner(s.T()), Now: now}
 				if tt.nilExec {
 					d.Exec = nil
 				}

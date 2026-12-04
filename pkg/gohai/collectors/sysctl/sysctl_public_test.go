@@ -167,7 +167,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{sysctlLine: string(linuxOutput)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -187,7 +187,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 			name:    "linux: empty output yields empty params map",
 			variant: "linux",
 			exec: func(t *testing.T) source.Runner {
-				return sourcetest.Commands{Out: map[string]string{sysctlLine: ""}}.Mock(t)
+				return sourcetest.Commands{Out: map[string]string{sysctlLine: ""}}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -202,7 +202,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{sysctlLine: "no_separator\nkernel.panic = 1\n"},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -220,7 +220,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 				// A line with a separator but no key: the key is empty, so it is skipped.
 				return sourcetest.Commands{
 					Out: map[string]string{sysctlLine: " = value\nkernel.panic = 2\n"},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -237,7 +237,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{sysctlLine: fmt.Errorf("sysctl: %w", exec.ErrNotFound)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -256,7 +256,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 					Out: map[string]string{
 						sysctlLine: "dev.cdrom.info = CD-ROM information, Id: cdrom.c 3.20\n",
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -276,7 +276,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 				return sourcetest.Commands{
 					Out: map[string]string{sysctlLine: "kernel.panic = 1\n"},
 					Err: map[string]error{sysctlLine: exitStatusError(255)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -294,7 +294,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 				return sourcetest.Commands{
 					Out: map[string]string{sysctlLine: "kernel.panic = 1\n"},
 					Err: map[string]error{sysctlLine: errKilled},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -310,7 +310,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 				return sourcetest.Commands{
 					Out: map[string]string{sysctlLine: "kernel.panic = 1\n"},
 					Err: map[string]error{sysctlLine: context.Canceled},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -328,7 +328,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 					Err: map[string]error{
 						sysctlLine: errors.New("exec sysctl: stdout is more than 1048576 bytes"),
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -345,7 +345,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 					Out: map[string]string{
 						sysctlLine: "a = 1\nbig = " + strings.Repeat("x", 1<<20) + "\nz = 2\n",
 					},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -360,7 +360,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{sysctlLine: errors.New("signal: killed")},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -386,7 +386,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Out: map[string]string{sysctlLine: string(darwinOutput)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},
@@ -408,7 +408,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{sysctlLine: fmt.Errorf("sysctl: %w", exec.ErrNotFound)},
-				}.Mock(
+				}.Runner(
 					t,
 				)
 			},

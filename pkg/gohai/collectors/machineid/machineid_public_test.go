@@ -339,7 +339,7 @@ func (s *MachineIDPublicTestSuite) TestCollect() {
 					),
 				}
 			case "darwin":
-				d := &machineid.Darwin{Exec: tt.runner.Mock(s.T())}
+				d := &machineid.Darwin{Exec: tt.runner.Runner(s.T())}
 				if tt.nilExec {
 					d.Exec = nil
 				}

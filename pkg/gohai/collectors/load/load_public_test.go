@@ -249,7 +249,7 @@ func (s *LoadPublicTestSuite) TestCollect() {
 			case "linux":
 				c = &load.Linux{FS: sourcetest.FS(s.T(), tt.files)}
 			case "darwin":
-				d := &load.Darwin{Exec: tt.runner.Mock(s.T())}
+				d := &load.Darwin{Exec: tt.runner.Runner(s.T())}
 				if tt.nilExec {
 					d.Exec = nil
 				}

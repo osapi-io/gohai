@@ -332,7 +332,7 @@ func (s *DiskPublicTestSuite) TestCollect() {
 			case "linux":
 				c = &disk.Linux{FS: sourcetest.FS(s.T(), tt.files)}
 			case "darwin":
-				d := &disk.Darwin{Exec: tt.runner.Mock(s.T())}
+				d := &disk.Darwin{Exec: tt.runner.Runner(s.T())}
 				if tt.nilExec {
 					d.Exec = nil
 				}

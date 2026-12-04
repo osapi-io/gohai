@@ -35,8 +35,8 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/services"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-	"github.com/osapi-io/gohai/pkg/gohai/source/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
@@ -182,7 +182,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 						"ssh.service loaded active running OpenSSH server daemon\n",
 					unitFilesLine: "ssh.service enabled enabled\n",
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -204,7 +204,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			variant: "linux",
 			exec: sourcetest.Commands{
 				Out: map[string]string{unitsLine: systemctlOut, unitFilesLine: unitFilesOut},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -248,7 +248,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 					unitFilesLine: "getty@.service           enabled   enabled\n" +
 						"serial-getty@.service    disabled  enabled\n",
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -276,7 +276,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 					unitFilesLine: "getty@.service           enabled   enabled\n" +
 						"getty@tty2.service       masked    enabled\n",
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -298,7 +298,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 					unitFilesLine: "getty@.service           enabled   enabled\n" +
 						"ssh.service              enabled   enabled\n",
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -325,7 +325,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 						"hidden.service masked   inactive dead hidden.service\n",
 					unitFilesLine: unitFilesOut,
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -347,7 +347,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 					unitsLine:     "ssh.service loaded active running OpenSSH server daemon\n",
 					unitFilesLine: "ssh.service enabled enabled\nlabcheck.service disabled enabled\n",
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -378,7 +378,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 						"masked.service masked enabled\n" +
 						"masked.service masked enabled\n",
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -398,7 +398,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 					unitsLine:     systemctlOut,
 					unitFilesLine: "ssh.service disabled enabled\n",
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -415,7 +415,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			exec: sourcetest.Commands{
 				Out: map[string]string{unitsLine: systemctlOut},
 				Err: map[string]error{unitFilesLine: errors.New("boom")},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -434,7 +434,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			exec: sourcetest.Commands{
 				Out: map[string]string{unitFilesLine: unitFilesOut},
 				Err: map[string]error{unitsLine: fmt.Errorf("systemctl: %w", exec.ErrNotFound)},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -450,7 +450,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			exec: sourcetest.Commands{
 				Out: map[string]string{unitFilesLine: unitFilesOut},
 				Err: map[string]error{unitsLine: errors.New("signal: killed")},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -486,7 +486,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			variant: "linux",
 			exec: sourcetest.Commands{
 				Out: map[string]string{unitsLine: "", unitFilesLine: ""},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -504,7 +504,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 					unitsLine:     "not-a-service-line\nssh.service loaded active running OpenSSH\n",
 					unitFilesLine: unitFilesOut,
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			// The unit files of the other tests add cron and NetworkManager.
@@ -537,7 +537,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			variant: "linux",
 			exec: sourcetest.Commands{
 				Out: map[string]string{unitsLine: "ssh.service loaded\n", unitFilesLine: ""},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -552,7 +552,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			variant: "darwin",
 			exec: sourcetest.Commands{
 				Out: map[string]string{launchctlLine: launchctlServices + launchctlDisabled},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -598,7 +598,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			variant: "darwin",
 			exec: sourcetest.Commands{
 				Out: map[string]string{launchctlLine: launchctlServices + "}\n"},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -644,7 +644,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 				Out: map[string]string{
 					launchctlLine: "\tservices = {\n\t\t     412      - \tcom.apple.cron\n",
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -669,7 +669,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 				Err: map[string]error{
 					launchctlLine: fmt.Errorf("exec launchctl: %w", exec.ErrNotFound),
 				},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {
@@ -684,7 +684,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			variant: "darwin",
 			exec: sourcetest.Commands{
 				Err: map[string]error{launchctlLine: errors.New("exec launchctl: exit status 5")},
-			}.Mock(
+			}.Runner(
 				s.T(),
 			),
 			validateFunc: func(got any, err error) {

@@ -33,9 +33,9 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/cpu"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/platform"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
-	"github.com/osapi-io/gohai/pkg/gohai/source/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
@@ -210,7 +210,7 @@ func (s *CPUPublicTestSuite) TestCollect() {
 				r.Out[line] = ret.out
 			}
 		}
-		return r.Mock(s.T())
+		return r.Runner(s.T())
 	}
 
 	tests := []struct {
@@ -841,7 +841,7 @@ NUMA node0 CPU(s):   5-2
 			exec: func(t *testing.T) source.Runner {
 				return sourcetest.Commands{
 					Err: map[string]error{"lscpu": errors.New("exit status 1")},
-				}.Mock(t)
+				}.Runner(t)
 			},
 			validateFunc: func(got any, err error) {
 				s.EqualError(err, "lscpu: exit status 1")
@@ -857,7 +857,11 @@ NUMA node0 CPU(s):   5-2
 			cpuinfo: linuxCPUInfo,
 			fs:      newVulnFS(s, nil),
 			exec: func(t *testing.T) source.Runner {
-				return sourcetest.Commands{Err: map[string]error{"lscpu": context.Canceled}}.Mock(t)
+				return sourcetest.Commands{
+					Err: map[string]error{"lscpu": context.Canceled},
+				}.Runner(
+					t,
+				)
 			},
 			validateFunc: func(got any, err error) {
 				s.ErrorIs(err, context.Canceled)
@@ -1260,7 +1264,7 @@ Book(s) per drawer:  1
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var c cpu.Collector
-			var exec source.Runner = tt.runner.Mock(s.T())
+			var exec source.Runner = tt.runner.Runner(s.T())
 			if tt.exec != nil {
 				exec = tt.exec(s.T())
 			}

@@ -389,7 +389,7 @@ func (s *SourcetestPublicTestSuite) TestCommands() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			r := cmds.Mock(s.T())
+			r := cmds.Runner(s.T())
 			tt.validateFunc(r.Execute(context.Background(), tt.cmd[0], tt.cmd[1:]...))
 		})
 	}

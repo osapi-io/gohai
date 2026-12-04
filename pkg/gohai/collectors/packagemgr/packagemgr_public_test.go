@@ -332,7 +332,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			var exec source.Runner = tt.runner.Mock(s.T())
+			var exec source.Runner = tt.runner.Runner(s.T())
 			if tt.nilExec {
 				exec = nil
 			}
