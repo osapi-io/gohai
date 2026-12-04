@@ -578,10 +578,15 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			case "host":
 				c = tc.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
+				exec := tt.exec
+				if exec == nil {
+					// No commands: a host with none, never the real one.
+					exec = sourcetest.Commands{}.Runner(s.T())
+				}
 				c = tc.NewWith(
 					source.Sources{
 						Family: family.Debian,
-						Exec:   tt.exec,
+						Exec:   exec,
 						FS:     sourcetest.FS(s.T(), nil),
 					},
 				)

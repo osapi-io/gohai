@@ -812,7 +812,12 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 				if !tt.noSystemd {
 					s.Require().NoError(fs.MkdirAll("/run/systemd/system", 0o755))
 				}
-				c = services.NewWith(source.Sources{Family: family.Debian, FS: fs, Exec: tt.exec})
+				exec := tt.exec
+				if exec == nil {
+					// No commands: a host with none, never the real one.
+					exec = sourcetest.Commands{}.Runner(s.T())
+				}
+				c = services.NewWith(source.Sources{Family: family.Debian, FS: fs, Exec: exec})
 			case "darwin":
 				c = services.NewWith(
 					source.Sources{

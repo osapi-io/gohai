@@ -2652,7 +2652,8 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 						!tt.noNIC,
 					)
 				}
-				var exec source.Runner
+				// No commands: a host with none, never the real one.
+				exec := sourcetest.Commands{}.Runner(s.T())
 				if tt.exec != nil {
 					// The row's mock answers route, link and ethtool; the
 					// address and neighbour reads come from the row's

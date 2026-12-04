@@ -954,16 +954,20 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			if tt.osRelease != "" && tt.fs != nil {
-				s.Require().NoError(tt.fs.MkdirAll("/etc", 0o755))
-				s.Require().NoError(tt.fs.WriteFile("/etc/os-release", []byte(tt.osRelease), 0o644))
+			fs := tt.fs
+			if fs == nil {
+				// No files: an empty filesystem, never the real host.
+				fs = sourcetest.FS(s.T(), nil)
+			} else if tt.osRelease != "" {
+				s.Require().NoError(fs.MkdirAll("/etc", 0o755))
+				s.Require().NoError(fs.WriteFile("/etc/os-release", []byte(tt.osRelease), 0o644))
 			}
 			var c collector.Collector
 			switch tt.variant {
 			case "linux":
 				src := source.Sources{
 					Family: family.Debian,
-					FS:     tt.fs,
+					FS:     fs,
 					Exec:   sourcetest.Commands{}.Runner(s.T()),
 				}
 				if tt.exec != nil {
