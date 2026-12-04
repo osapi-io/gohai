@@ -21,7 +21,6 @@
 package schemas_test
 
 import (
-	"encoding/json"
 	"regexp"
 	"strconv"
 	"strings"
@@ -29,8 +28,6 @@ import (
 
 	"github.com/avfs/avfs/vfs/osfs"
 	"github.com/stretchr/testify/suite"
-
-	"github.com/osapi-io/gohai/schemas"
 )
 
 type SchemaPublicTestSuite struct {
@@ -59,29 +56,6 @@ func mappingRows(
 	}
 
 	return rows
-}
-
-func (s *SchemaPublicTestSuite) TestSchemaJSON() {
-	tests := []struct {
-		name         string
-		validateFunc func()
-	}{
-		{
-			name: "is a JSON Schema with a Facts definition",
-			validateFunc: func() {
-				var schema struct {
-					Defs map[string]json.RawMessage `json:"$defs"`
-				}
-				s.Require().NoError(json.Unmarshal(schemas.SchemaJSON, &schema))
-				s.Contains(schema.Defs, "Facts")
-			},
-		},
-	}
-	for _, tt := range tests {
-		s.Run(tt.name, func() {
-			tt.validateFunc()
-		})
-	}
 }
 
 func (s *SchemaPublicTestSuite) TestFieldMappingRows() {

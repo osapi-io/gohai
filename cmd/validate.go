@@ -31,7 +31,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/osapi-io/gohai/internal/cli"
-	"github.com/osapi-io/gohai/internal/validate"
+	"github.com/osapi-io/gohai/pkg/gohai/validate"
 )
 
 func newValidateCommand() *cobra.Command {

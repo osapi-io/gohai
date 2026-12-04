@@ -30,9 +30,9 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/osapi-io/gohai/internal/readlog"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/readlog"
 )
 
 // CollectorSpec is what one collector is: what it returns, how a caller

@@ -31,8 +31,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/osapi-io/gohai/internal/spec"
 	"github.com/osapi-io/gohai/pkg/gohai"
+	"github.com/osapi-io/gohai/pkg/gohai/spec"
 )
 
 // errProblems is the error of validate when a collector breaks a rule.

@@ -30,8 +30,6 @@ import (
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/readlog"
-	"github.com/osapi-io/gohai/internal/validate"
 	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/cpu"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/docker"
@@ -45,7 +43,8 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/uptime"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/virtualization"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
-	"github.com/osapi-io/gohai/schemas"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/readlog"
+	"github.com/osapi-io/gohai/pkg/gohai/validate"
 )
 
 type ValidatePublicTestSuite struct {
@@ -56,6 +55,38 @@ func TestValidatePublicTestSuite(t *testing.T) {
 	suite.Run(t, new(ValidatePublicTestSuite))
 }
 
+func (s *ValidatePublicTestSuite) TestSchema() {
+	tests := []struct {
+		name         string
+		validateFunc func()
+	}{
+		{
+			name: "is a JSON Schema with a Facts definition",
+			validateFunc: func() {
+				var schema struct {
+					Defs map[string]json.RawMessage `json:"$defs"`
+				}
+				s.Require().NoError(json.Unmarshal(validate.Schema(), &schema))
+				s.Contains(schema.Defs, "Facts")
+			},
+		},
+		{
+			name: "returns a copy that a caller can change",
+			validateFunc: func() {
+				first := validate.Schema()
+				first[0] = 'x'
+				s.Equal(byte('{'), validate.Schema()[0])
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			tt.validateFunc()
+		})
+	}
+}
+
 func (s *ValidatePublicTestSuite) TestCompileSchema() {
 	tests := []struct {
 		name         string
@@ -64,7 +95,7 @@ func (s *ValidatePublicTestSuite) TestCompileSchema() {
 	}{
 		{
 			name:   "the embedded schema compiles",
-			schema: schemas.SchemaJSON,
+			schema: validate.Schema(),
 			validateFunc: func(sch *jsonschema.Schema, err error) {
 				s.NoError(err)
 				s.NotNil(sch)
@@ -131,7 +162,7 @@ func (s *ValidatePublicTestSuite) TestJSONWith() {
 	}{
 		{
 			name:   "valid minimal facts",
-			schema: schemas.SchemaJSON,
+			schema: validate.Schema(),
 			data:   mustMarshal(s.T(), &gohai.Facts{CollectTime: time.Now()}),
 			validateFunc: func(err error) {
 				s.NoError(err)
@@ -139,7 +170,7 @@ func (s *ValidatePublicTestSuite) TestJSONWith() {
 		},
 		{
 			name:   "valid fully populated facts",
-			schema: schemas.SchemaJSON,
+			schema: validate.Schema(),
 			data:   mustMarshal(s.T(), fullyPopulatedFacts()),
 			validateFunc: func(err error) {
 				s.NoError(err)
@@ -147,7 +178,7 @@ func (s *ValidatePublicTestSuite) TestJSONWith() {
 		},
 		{
 			name:   "every host collector on an empty debian host",
-			schema: schemas.SchemaJSON,
+			schema: validate.Schema(),
 			data:   emptyHostFacts(s.T(), family.Debian),
 			validateFunc: func(err error) {
 				s.NoError(err)
@@ -155,7 +186,7 @@ func (s *ValidatePublicTestSuite) TestJSONWith() {
 		},
 		{
 			name:   "every host collector on an empty rhel host",
-			schema: schemas.SchemaJSON,
+			schema: validate.Schema(),
 			data:   emptyHostFacts(s.T(), family.RHEL),
 			validateFunc: func(err error) {
 				s.NoError(err)
@@ -163,7 +194,7 @@ func (s *ValidatePublicTestSuite) TestJSONWith() {
 		},
 		{
 			name:   "every host collector on an empty darwin host",
-			schema: schemas.SchemaJSON,
+			schema: validate.Schema(),
 			data:   emptyHostFacts(s.T(), family.Darwin),
 			validateFunc: func(err error) {
 				s.NoError(err)
@@ -171,7 +202,7 @@ func (s *ValidatePublicTestSuite) TestJSONWith() {
 		},
 		{
 			name:   "docker with no container and no image has empty lists",
-			schema: schemas.SchemaJSON,
+			schema: validate.Schema(),
 			data: mustMarshal(s.T(), &gohai.Facts{Docker: &docker.Info{
 				Version:    "24.0.5",
 				Containers: []docker.Container{},
@@ -183,7 +214,7 @@ func (s *ValidatePublicTestSuite) TestJSONWith() {
 		},
 		{
 			name:   "docker lists that are null break the schema",
-			schema: schemas.SchemaJSON,
+			schema: validate.Schema(),
 			data:   mustMarshal(s.T(), &gohai.Facts{Docker: &docker.Info{Version: "24.0.5"}}),
 			validateFunc: func(err error) {
 				s.Error(err)
@@ -191,7 +222,7 @@ func (s *ValidatePublicTestSuite) TestJSONWith() {
 		},
 		{
 			name:   "invalid JSON",
-			schema: schemas.SchemaJSON,
+			schema: validate.Schema(),
 			data:   []byte(`{not json}`),
 			validateFunc: func(err error) {
 				s.Error(err)
@@ -199,7 +230,7 @@ func (s *ValidatePublicTestSuite) TestJSONWith() {
 		},
 		{
 			name:   "schema violation: wrong type",
-			schema: schemas.SchemaJSON,
+			schema: validate.Schema(),
 			data:   []byte(`{"platform": {"os": 123}}`),
 			validateFunc: func(err error) {
 				s.Error(err)

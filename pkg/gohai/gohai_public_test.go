@@ -421,7 +421,9 @@ func (s *GohaiPublicTestSuite) TestBuiltinCollectors() {
 			name: "the schema has a property for each collector",
 			src:  debian,
 			validateFunc: func(cs []collector.Collector) {
-				data, err := repo.ReadFile(repo.Join(root, "schemas", "gohai.schema.json"))
+				data, err := repo.ReadFile(
+					repo.Join(root, "pkg", "gohai", "validate", "gohai.schema.json"),
+				)
 				s.Require().NoError(err)
 				var schema struct {
 					Defs struct {

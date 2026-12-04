@@ -48,7 +48,7 @@ go-fips-check:
 
 # Fail when what go generate writes is not what is committed
 #
-# The mocks and schemas/gohai.schema.json are generated. The schema went stale
+# The mocks and pkg/gohai/validate/gohai.schema.json are generated. The schema went stale
 # on main without a failure (osapi-io/gohai#290): a collector's type changed,
 # and nobody ran go generate. Each generated file is compared, before and after
 # regenerating, so uncommitted work elsewhere does not trip it.
@@ -57,7 +57,7 @@ go-generate-check:
     set -euo pipefail
     generated() {
         find . \( -path ./.worktrees -o -path ./.git \) -prune -o \
-            -type f \( -name '*.gen.go' -o -path ./schemas/gohai.schema.json \) -print | sort | xargs shasum
+            -type f \( -name '*.gen.go' -o -path ./pkg/gohai/validate/gohai.schema.json \) -print | sort | xargs shasum
     }
     before=$(generated)
     go generate ./...

@@ -23,20 +23,30 @@ package validate
 
 import (
 	"bytes"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
-
-	"github.com/osapi-io/gohai/schemas"
 )
 
 // schemaResourceURL is the URL that the compiler gives the schema.
 const schemaResourceURL = "gohai.schema.json"
 
+// schemaJSON is the JSON Schema (draft 2020-12) of gohai.Facts. go generate
+// writes it from the Facts struct.
+//
+//go:embed gohai.schema.json
+var schemaJSON []byte
+
+// Schema returns a copy of the JSON Schema (draft 2020-12) of gohai.Facts.
+func Schema() []byte {
+	return bytes.Clone(schemaJSON)
+}
+
 // CompileSchema compiles the JSON Schema schemaJSON, such as the embedded
-// schemas.SchemaJSON, and returns it ready for validation.
+// schemaJSON, and returns it ready for validation.
 func CompileSchema(
 	schemaJSON []byte,
 ) (*jsonschema.Schema, error) {
@@ -63,7 +73,7 @@ func CompileSchema(
 func JSON(
 	data []byte,
 ) error {
-	return JSONWith(schemas.SchemaJSON, data)
+	return JSONWith(schemaJSON, data)
 }
 
 // JSONWith validates raw JSON bytes against the JSON Schema schemaJSON.

@@ -18,8 +18,8 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-// Package main generates schemas/gohai.schema.json from gohai.Facts.
+// Package main generates pkg/gohai/validate/gohai.schema.json from gohai.Facts.
 // Run via `go generate ./schemas/gen/...` or `just generate`.
 package main
 
-//go:generate go run . -out ../gohai.schema.json
+//go:generate go run . -out ../../pkg/gohai/validate/gohai.schema.json

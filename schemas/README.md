@@ -5,15 +5,13 @@ analysis for the 950 JSON fields of gohai.
 
 ## What's here
 
-| File                | Purpose                                                                                                                                      |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `field-mapping.md`  | **Source of truth.** The tier mapping of each field (965 rows). `Changed? yes/no` shows which fields need a new name to agree with OCSF/OTel |
-| `ocsf-gaps.md`      | Fields that OCSF does not cover, but that it must cover. These are candidates for upstream PRs to the OCSF schema repo                       |
-| `gohai.schema.json` | The generated JSON Schema (draft 2020-12) for `gohai.Facts`. It shows the current Go tags. Generate it again after a rename                  |
-| `schema.go`         | The `//go:embed` of the schema for the `gohai validate` command                                                                              |
-| `gen/`              | The generator tool. It reflects `gohai.Facts` into JSON Schema                                                                               |
-| `ocsf-extension/`   | The gohai vendor extension (uid 1337) for the OCSF schema compiler                                                                           |
-| `references/`       | The OCSF JSON + OTel YAML reference files for audits                                                                                         |
+| File               | Purpose                                                                                                                                      |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `field-mapping.md` | **Source of truth.** The tier mapping of each field (965 rows). `Changed? yes/no` shows which fields need a new name to agree with OCSF/OTel |
+| `ocsf-gaps.md`     | Fields that OCSF does not cover, but that it must cover. These are candidates for upstream PRs to the OCSF schema repo                       |
+| `gen/`             | The generator tool. It reflects `gohai.Facts` into JSON Schema                                                                               |
+| `ocsf-extension/`  | The gohai vendor extension (uid 1337) for the OCSF schema compiler                                                                           |
+| `references/`      | The OCSF JSON + OTel YAML reference files for audits                                                                                         |
 
 ## Three-tier naming ladder
 
@@ -34,8 +32,9 @@ that OCSF has no name for, as candidates for upstream contributions.
 ## JSON schema
 
 [`invopop/jsonschema`](https://github.com/invopop/jsonschema) generates
-`gohai.schema.json` from `gohai.Facts`. It contains 157 `$defs`. They cover the
-`Info` types of all 63 collectors and their nested structs.
+[`pkg/gohai/validate/gohai.schema.json`](../pkg/gohai/validate/gohai.schema.json)
+from `gohai.Facts`. It contains 157 `$defs`. They cover the `Info` types of all
+63 collectors and their nested structs.
 
 To generate the schema again:
 
@@ -50,8 +49,8 @@ gohai collect --pretty | gohai validate
 gohai validate --file facts.json
 ```
 
-`schema.go` embeds the schema into the `gohai` binary. Thus the validate command
-works without the source tree.
+The `validate` package embeds the schema, and `validate.Schema` returns it. Thus
+the validate command works without the source tree.
 
 ## OCSF gap analysis
 
