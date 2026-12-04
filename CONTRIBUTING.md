@@ -159,6 +159,9 @@ of the CLI.
   `Host` gives the sources of a captured host. `Commands` holds the command
   output of a table row, and its `Runner` is a `source.Runner` that answers it.
   Its helpers stop a test through `testing.TB`.
+- **`pkg/gohai/extensiontest/`.** `Check`, which an extension calls from its own
+  test. It fails the test with one error for each rule of `gohai.ExtensionRules`
+  that the extension breaks, with its fix.
 - **`pkg/gohai/validate/`.** The JSON Schema of the facts, embedded from
   `gohai.schema.json`. `Schema` returns it, and `JSON` validates a document.
   `just go-generate-check` fails when the schema, or a mock, differs from what

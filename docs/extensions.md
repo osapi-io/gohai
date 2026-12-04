@@ -102,6 +102,19 @@ and run the extension through `gohai.New`, as a caller does. `motd_test.go` in
 the example does this. To test the function alone, give the fake host to
 `NewWith`, and call `Collect` on the result.
 
+Check the extension against its rules in the same test, with
+`extensiontest.Check`. It fails the test with one error for each rule that the
+extension breaks, with the fix:
+
+```go
+func TestRules(t *testing.T) {
+	extensiontest.Check(t, raid.Raid)
+}
+```
+
+The rules are those of `gohai extension validate`. Thus `go test` finds a broken
+rule before you build a gohai binary.
+
 ## Register it and read the fact
 
 Register the extension in the `init` of its package, with `gohai.Register`:

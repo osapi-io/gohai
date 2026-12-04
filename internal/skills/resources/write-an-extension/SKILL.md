@@ -57,7 +57,9 @@ you use in `gohai extension spec get --json` first.
 
 Change the test of the skeleton to your fact. Give a row for a host that has the
 fact, a host that does not, and a read that fails. Give the fake host through
-`sourcetest`, as the skeleton does. Then run:
+`sourcetest`, as the skeleton does. Keep its `TestRules`: it calls
+`extensiontest.Check`, which fails with the fix of each rule that the extension
+breaks. Then run:
 
 ```bash
 go test ./...

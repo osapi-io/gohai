@@ -28,6 +28,7 @@ import (
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/pkg/gohai"
+	"github.com/osapi-io/gohai/pkg/gohai/extensiontest"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
@@ -38,6 +39,12 @@ type MotdPublicTestSuite struct {
 
 func TestMotdPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(MotdPublicTestSuite))
+}
+
+// TestRules checks the extension against the rules that gohai extension
+// validate applies.
+func (s *MotdPublicTestSuite) TestRules() {
+	extensiontest.Check(s.T(), motd.Motd)
 }
 
 // TestCollect runs the extension on a fake host, the way gohai tests its

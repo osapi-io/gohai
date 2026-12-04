@@ -89,6 +89,12 @@ func ExtensionSpec() Spec {
 			},
 			{
 				Kind: "test",
+				Name: "extensiontest.Check(t, ext)",
+				Does: "Fails the test with one error for each rule of the extension that ext breaks, with its fix: the rules that gohai extension validate applies.",
+				When: "In a TestRules of the module, so that go test finds a broken rule before a gohai binary is built.",
+			},
+			{
+				Kind: "test",
 				Name: "sourcetest",
 				Does: "Gives a fake host: sourcetest.FS for files, the Runner of sourcetest.Commands for commands. Give it to gohai.WithSources, or to ext.NewWith.",
 				When: "In the test of the extension, with a row for a host that has the fact, one that does not, and a failure.",

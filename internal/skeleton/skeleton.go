@@ -260,9 +260,16 @@ import (
 	$PKG "$MODULE"
 
 	"github.com/osapi-io/gohai/pkg/gohai"
+	"github.com/osapi-io/gohai/pkg/gohai/extensiontest"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
+
+// TestRules checks the extension against the rules that gohai extension
+// validate applies, with the fix of each.
+func TestRules(t *testing.T) {
+	extensiontest.Check(t, $PKG.$IDENT)
+}
 
 // TestCollect runs the extension through gohai on a fake host, as a caller
 // does, and reads its fact typed.
@@ -331,7 +338,8 @@ go mod tidy
 go test ./...
 ` + "```" + `
 
-The test runs the extension through gohai on a fake host.
+The test checks the extension against the rules of an extension, with
+` + "`extensiontest.Check`" + `, and runs it through gohai on a fake host.
 
 ## Build gohai with it
 
