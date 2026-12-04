@@ -168,11 +168,12 @@ of the CLI.
   Its helpers stop a test through `testing.TB`.
 - **`pkg/gohai/extensiontest/`.** The rules of an extension: `Rules`, and
   `Problems`, which `gohai extension validate` reports. `SourceProblems` reads
-  the Go code of a directory for a panic and for a read of the host around
-  `src`. `Check`, which an extension calls from its own test, fails the test
-  with one error for each rule that the extension or the code of its package
-  breaks, with its fix. The rules are here, not in package `gohai`, so that the
-  SDK that runs facts stays small.
+  the Go code of a package, and of the packages of its module that it imports,
+  with `go/packages` and `go/types`, for a panic and for a read of the host
+  around `src`. `Check`, which an extension calls from its own test, fails the
+  test with one error for each rule that the extension or the code of its
+  package breaks, with its fix. The rules are here, not in package `gohai`, so
+  that the SDK that runs facts stays small.
 - **`pkg/gohai/validate/`.** The JSON Schema of the facts, embedded from
   `gohai.schema.json`. `Schema` returns it, and `JSON` validates a document.
   `just go-generate-check` fails when the schema, or a mock, differs from what

@@ -32,15 +32,11 @@ package extensiontest
 import (
 	"testing"
 
-	"github.com/avfs/avfs"
-	"github.com/avfs/avfs/vfs/osfs"
-
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// sourceFS is the file system that Check reads the code from, which a test
-// replaces.
-var sourceFS avfs.VFS = osfs.NewWithNoIdm()
+// sourceFn is SourceProblems, which a test replaces.
+var sourceFn = SourceProblems
 
 // Check fails t with one error for each rule that exts break, with its fix:
 //
@@ -53,17 +49,18 @@ var sourceFS avfs.VFS = osfs.NewWithNoIdm()
 // the schema of each fact, as gohai validate does in a binary with the
 // extension, so a fact whose schema does not build fails here first.
 //
-// Check also reads the code of the package of the test, and of the
-// directories under it, with SourceProblems: go test runs a test in the
-// directory of its package. Thus a panic, or a read of the host around
-// src, fails go test whatever the lint config of the module.
+// Check also reads the code of the package of the test, and of each
+// package of its module that the package and its tests import, with
+// SourceProblems: go test runs a test in the directory of its package.
+// Thus a panic, or a read of the host around src, fails go test whatever
+// the lint config of the module.
 func Check(
 	t testing.TB,
 	exts ...collector.Extension,
 ) {
 	t.Helper()
 	problems := Problems(exts...)
-	code, err := SourceProblems(sourceFS, ".")
+	code, err := sourceFn(".")
 	if err != nil {
 		t.Errorf("%v", err)
 	}

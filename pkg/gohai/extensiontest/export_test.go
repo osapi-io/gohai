@@ -21,8 +21,6 @@
 package extensiontest
 
 import (
-	"github.com/avfs/avfs"
-
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
@@ -36,13 +34,12 @@ func SetRegistered(
 	return func() { registeredFn = gohaiExtensions }
 }
 
-// SetSourceFS replaces the file system that Check reads the code from, and
-// returns a func that puts it back.
-func SetSourceFS(
-	vfs avfs.VFS,
+// SetSource replaces the read of the code that Check runs, and returns a
+// func that puts SourceProblems back.
+func SetSource(
+	fn func(string) ([]Problem, error),
 ) func() {
-	old := sourceFS
-	sourceFS = vfs
+	sourceFn = fn
 
-	return func() { sourceFS = old }
+	return func() { sourceFn = SourceProblems }
 }

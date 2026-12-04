@@ -90,8 +90,8 @@ func Rules() []Rule {
 		},
 		{
 			Rule:     RuleHost,
-			Requires: "The code of the extension that is not a test reads the host only through src: no file read of os, no os/exec, no default client of net/http, and no time.Now. Then a test can give it a fake host. go test checks the code with extensiontest.Check.",
-			Fix:      "Read a file through src.FS, run a command through src.Exec, send a request through src.HTTP, and read the clock through src.Now.",
+			Requires: "The code of the extension that is not a test reads the host only through src, so that a test can give it a fake host. go test checks the code with extensiontest.Check, which finds these: " + HostReads() + ".",
+			Fix:      "Read a file through src.FS, run a command through src.Exec, send a request through src.HTTP, look a name up through src.Resolver, and read the clock through src.Now.",
 		},
 		{
 			Rule:     RuleFact,
