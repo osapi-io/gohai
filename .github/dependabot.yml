@@ -1,12 +1,23 @@
 ---
 version: 2
 updates:
+  # The template of gohai extension init has a CI workflow with the same
+  # pins as gohai's own. Listed with the root and grouped by dependency
+  # name, one pull request bumps both, and the test of the template, which
+  # wants the pins to agree, passes.
   - package-ecosystem: "github-actions"
-    directory: "/"
+    directories:
+      - "/"
+      - "/internal/skeleton/template"
     schedule:
       interval: "daily"
     cooldown:
       default-days: 7
+    groups:
+      github-actions:
+        group-by: dependency-name
+        patterns:
+          - "*"
     commit-message:
       prefix: chore
 

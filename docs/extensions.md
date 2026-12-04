@@ -47,11 +47,11 @@ its version in `go.mod`.
 
 init writes three kinds of file, and prints which each one is:
 
-| Owner   | Files                                                                  | What init does                                     |
-| ------- | ---------------------------------------------------------------------- | -------------------------------------------------- |
-| author  | `go.mod`, the extension and its test                                   | Writes them. Refuses when one of them is there.    |
-| seeded  | `README.md`, `AGENTS.md`, `.golangci.yml`, `.gitignore`, a CI workflow | Writes each one that is not there. Keeps the rest. |
-| managed | the skills, and the gohai section of `AGENTS.md` and `CLAUDE.md`       | `go tool gohai skill install` writes them.         |
+| Owner   | Files                                                                                       | What init does                                     |
+| ------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| author  | `go.mod`, the extension and its test                                                        | Writes them. Refuses when one of them is there.    |
+| seeded  | `README.md`, `AGENTS.md`, `.golangci.yml`, `.gitignore`, a CI workflow, a Dependabot config | Writes each one that is not there. Keeps the rest. |
+| managed | the skills, and the gohai section of `AGENTS.md` and `CLAUDE.md`                            | `go tool gohai skill install` writes them.         |
 
 Thus init also works in a repository that has a `README.md` or an `AGENTS.md`,
 and keeps them. init runs `go mod tidy` and `go tool gohai skill install` in the
