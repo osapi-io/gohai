@@ -39,7 +39,6 @@ import (
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
-	"github.com/osapi-io/gohai/internal/sourcetest"
 	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collector/mocks"
@@ -49,6 +48,7 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/internal/registry"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	sourcemocks "github.com/osapi-io/gohai/pkg/gohai/source/mocks"
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 // newFailingCollector returns a generated Collector mock whose Collect fails.

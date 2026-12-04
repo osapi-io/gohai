@@ -153,7 +153,7 @@ just deps
 - **`internal/spec/`.** The rules of a collector, which
   `gohai collector validate` prints. `Checks` lists them, and `Problems` checks
   the specs of `gohai.Collectors` against them.
-- **`internal/sourcetest/`.** The sources of a collector test. `FS` gives a
+- **`pkg/gohai/sourcetest/`.** The sources of a collector test. `FS` gives a
   memory filesystem that holds the given files. `Commands` holds the command
   output of a table row, and its `Mock` is the generated `MockRunner` that
   answers it.
@@ -642,7 +642,7 @@ Before you mark a collector as complete, each item below must be true:
     `TestHumanDuration`.
 
 06. **The seams are the sources.** A test row gives the files, the command
-    output, the clock and the name lookups, through `internal/sourcetest` and
+    output, the clock and the name lookups, through `pkg/gohai/sourcetest` and
     the generated mocks of `pkg/gohai/source/mocks`. Thus the parse runs on each
     row. No package `var` that a test replaces for a read, and no
     `readXFn = readX` wrappers in the middle of the collector.

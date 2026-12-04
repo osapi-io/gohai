@@ -33,12 +33,53 @@ import (
 	"github.com/avfs/avfs"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/sourcetest"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 type SourcetestPublicTestSuite struct {
 	suite.Suite
+}
+
+// fatalTB is a testing.TB that records a Fatal call instead of stopping.
+type fatalTB struct {
+	testing.TB
+	fatal []any
+}
+
+func (f *fatalTB) Helper() {}
+
+func (f *fatalTB) Fatal(args ...any) { f.fatal = args }
+
+func (s *SourcetestPublicTestSuite) TestMust() {
+	tests := []struct {
+		name         string
+		err          error
+		validateFunc func(*fatalTB)
+	}{
+		{
+			name: "a nil error does not stop the test",
+			err:  nil,
+			validateFunc: func(tb *fatalTB) {
+				s.Nil(tb.fatal)
+			},
+		},
+		{
+			name: "an error stops the test with that error",
+			err:  errors.New("example failure"),
+			validateFunc: func(tb *fatalTB) {
+				s.Equal([]any{errors.New("example failure")}, tb.fatal)
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			tb := &fatalTB{TB: s.T()}
+			sourcetest.Must(tb, tt.err)
+			tt.validateFunc(tb)
+		})
+	}
 }
 
 func (s *SourcetestPublicTestSuite) TestFS() {

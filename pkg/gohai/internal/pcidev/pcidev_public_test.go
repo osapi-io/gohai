@@ -30,8 +30,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/sourcetest"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/pcidev"
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 type PCIDevPublicTestSuite struct {

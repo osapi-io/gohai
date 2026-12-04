@@ -42,7 +42,6 @@ import (
 	"github.com/avfs/avfs"
 	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/avfs/avfs/vfs/osfs"
-	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
 	"github.com/osapi-io/gohai/pkg/gohai/source"
@@ -57,8 +56,8 @@ func FS(
 	t.Helper()
 	fs := memfs.New()
 	for path, content := range files {
-		require.NoError(t, fs.MkdirAll(filepath.Dir(path), 0o755))
-		require.NoError(t, fs.WriteFile(path, []byte(content), 0o644))
+		must(t, fs.MkdirAll(filepath.Dir(path), 0o755))
+		must(t, fs.WriteFile(path, []byte(content), 0o644))
 	}
 
 	return fs
@@ -93,21 +92,21 @@ func Host(
 	disk := osfs.NewWithNoIdm()
 	files := memfs.New()
 	root := filepath.Join(dir, "fs")
-	require.NoError(t, avfs.WalkDir(disk, root, func(
+	must(t, avfs.WalkDir(disk, root, func(
 		name string,
 		d fs.DirEntry,
 		err error,
 	) error {
-		require.NoError(t, err)
+		must(t, err)
 		host := path.Clean("/" + filepath.ToSlash(strings.TrimPrefix(name, root)))
 		switch {
 		case d.IsDir():
-			require.NoError(t, files.MkdirAll(host, 0o755))
+			must(t, files.MkdirAll(host, 0o755))
 		case d.Name() != ".keep":
 			// .keep holds an empty directory, which git does not keep.
 			b, err := disk.ReadFile(name)
-			require.NoError(t, err)
-			require.NoError(t, files.WriteFile(host, b, 0o644))
+			must(t, err)
+			must(t, files.WriteFile(host, b, 0o644))
 		}
 
 		return nil
@@ -117,16 +116,16 @@ func Host(
 	_, err := disk.Stat(linkRoot)
 	if !errors.Is(err, fs.ErrNotExist) {
 		// A host with no link directory has no captured link.
-		require.NoError(t, err)
-		require.NoError(t, avfs.WalkDir(disk, linkRoot, func(
+		must(t, err)
+		must(t, avfs.WalkDir(disk, linkRoot, func(
 			name string,
 			d fs.DirEntry,
 			err error,
 		) error {
-			require.NoError(t, err)
+			must(t, err)
 			if !d.IsDir() {
 				b, err := disk.ReadFile(name)
-				require.NoError(t, err)
+				must(t, err)
 				host := path.Clean("/" + filepath.ToSlash(strings.TrimPrefix(name, linkRoot)))
 				links[host] = strings.TrimSpace(string(b))
 			}
@@ -139,7 +138,7 @@ func Host(
 	entries, err := disk.ReadDir(filepath.Join(dir, "exec"))
 	if !errors.Is(err, fs.ErrNotExist) {
 		// A host with no exec directory ran no command.
-		require.NoError(t, err)
+		must(t, err)
 	}
 	for _, e := range entries {
 		if strings.HasSuffix(e.Name(), ".stderr") {
@@ -148,15 +147,15 @@ func Host(
 		}
 		name, failed := strings.CutSuffix(e.Name(), ".exit")
 		line, err := url.PathUnescape(name)
-		require.NoError(t, err)
+		must(t, err)
 		b, err := disk.ReadFile(filepath.Join(dir, "exec", e.Name()))
-		require.NoError(t, err)
+		must(t, err)
 		if failed {
 			code, err := strconv.Atoi(strings.TrimSpace(string(b)))
-			require.NoError(t, err)
+			must(t, err)
 			stderr, err := disk.ReadFile(filepath.Join(dir, "exec", name+".stderr"))
 			if !errors.Is(err, fs.ErrNotExist) {
-				require.NoError(t, err)
+				must(t, err)
 			}
 			cmds.Err[line] = exitError{
 				name:   strings.Fields(line)[0],
@@ -250,8 +249,8 @@ func Links(
 	slices.Sort(paths)
 	for _, path := range paths {
 		target := links[path]
-		require.NoError(t, fs.MkdirAll(filepath.Dir(path), 0o755))
-		require.NoError(t, fs.Symlink(target, path))
+		must(t, fs.MkdirAll(filepath.Dir(path), 0o755))
+		must(t, fs.Symlink(target, path))
 	}
 
 	return fs
@@ -268,7 +267,7 @@ func FailRead(
 ) avfs.VFS {
 	t.Helper()
 	for _, path := range paths {
-		require.NoError(t, fs.MkdirAll(path, 0o755))
+		must(t, fs.MkdirAll(path, 0o755))
 	}
 
 	return fs
@@ -383,4 +382,16 @@ func (m metadata) RoundTrip(
 		Body:       io.NopCloser(strings.NewReader(body)),
 		Request:    req,
 	}, nil
+}
+
+// must stops the test with err when err is not nil. It keeps testify out of
+// the API of this package, so a consumer does not depend on it.
+func must(
+	t testing.TB,
+	err error,
+) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
 }
