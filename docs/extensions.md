@@ -91,9 +91,24 @@ by the key of the extension. Thus the extension that you registered and a new
 one from `acmeraid.New()` give the same fact. No caller reads the fact by a
 string.
 
+The facts of a run keep the fact of an extension as JSON. Thus `From` gives a
+copy of the value that the collect function returned, after a JSON round trip.
+This is also true in the program that ran the collector. Three things do not
+come back as they were:
+
+- A field with the tag `json:"-"` comes back empty.
+- A `time.Time` loses its monotonic clock reading.
+- A type whose `MarshalJSON` and `UnmarshalJSON` do not reverse each other comes
+  back different.
+
+Give the fact a type that JSON keeps, as the built-ins do.
+
 `gohai.New` returns an error for a nil extension, for a name that is not
 `<vendor>.<name>`, for a category that is not a `collector.Category` constant,
-and for a name that is already registered. To select an extension, give its
+and for a name that is already registered. It also returns an error for a
+dependency that is not registered, for an extension that depends on itself, and
+for a dependency cycle. It returns an error for a nil collect function too. Thus
+`Collect` does not find these errors later. To select an extension, give its
 name, as for a built-in: `gohai.WithEnabled(raid.Name())`. Its status is in
 `Facts.Status`, and an error is in `Facts.Errors`. A fact that does not encode
 as JSON is an error of the extension, with the status `failed`.
@@ -112,9 +127,15 @@ built-ins:
 ```
 
 `From` also reads facts that come back from JSON. It decodes the value into `T`,
-as `encoding/json` does: a field that `T` does not have is ignored. When you
-decode a second document into the same `Facts`, it has only the extension facts
-of the second document.
+as `encoding/json` does. A field that `T` does not have is ignored, and a field
+of `T` that the JSON does not have stays zero. Thus `From` does not find an
+extension with a different `T` over the same name: it reads that fact with no
+error, and gives zero values. The guard is the name. `gohai.New` refuses two
+extensions with one name, so a run has one `T` for each name. Read a fact with
+the extension that collected it, or with one that has the same `T`.
+
+When you decode a second document into the same `Facts`, it has only the
+extension facts of the second document.
 
 The schema that the `validate` package embeds, and that `gohai validate` uses,
 has no extensions. It accepts each value under a key of the form

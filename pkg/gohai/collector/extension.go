@@ -48,8 +48,8 @@ func IsExtensionName(
 	return extensionName.MatchString(name)
 }
 
-// errNoCollect is the error of an extension that New got no collect
-// function for.
+// errNoCollect is the error of an extension with no collect function: one
+// that New got nil for, or the zero Of.
 var errNoCollect = errors.New("no collect function")
 
 // Key is the name of an extension in the facts of a run. Only New makes
@@ -134,7 +134,8 @@ type Of[T any] struct {
 // reads. The name is <vendor>.<name>, in lower case, such as "acme.raid",
 // and category is one of the Category constants: gohai.New refuses
 // another. The extension runs with the default set, and depends on no
-// collector, unless opts say otherwise.
+// collector, unless opts say otherwise. gohai.New refuses a nil collect,
+// a dependency that is not registered, the extension itself, and a cycle.
 func New[T any](
 	name string,
 	category Category,
@@ -174,8 +175,20 @@ func (o *Of[T]) NewWith(
 // From is the fact of the extension in f, as a *T. It is nil, with no
 // error, when f has no fact of the extension, and an error when the fact
 // does not decode as a T. f can come from a run, or from JSON that the
-// facts encoded. A field of the JSON that T does not have is ignored, as
-// encoding/json ignores it.
+// facts encoded.
+//
+// The facts of a run hold each extension fact as JSON. Thus From gives a
+// copy of the value that the collect function returned, after a JSON round
+// trip, also in the process that ran it. A field with the tag json:"-"
+// comes back empty, a time.Time loses its monotonic clock reading, and a
+// MarshalJSON that UnmarshalJSON does not reverse gives a different value.
+//
+// From decodes as encoding/json does. A field of the JSON that T does not
+// have is ignored, and a field of T that the JSON does not have stays
+// zero. Thus an Of with a different T over the same name reads that fact
+// with no error, and gives zero values. gohai.New refuses two extensions
+// with one name, so a run has one T for each name. Read a fact with the
+// Of that collected it, or with one that New made with the same T.
 func (o *Of[T]) From(
 	f FactReader,
 ) (*T, error) {
@@ -232,13 +245,24 @@ func (c *extensionCollector[T]) Dependencies() []string {
 	return slices.Clone(c.of.deps)
 }
 
+// Validate is the error of an extension that cannot run: one with no
+// collect function. gohai.New calls it before it registers the extension,
+// so the run does not find the error later.
+func (c *extensionCollector[T]) Validate() error {
+	if c.of.collect == nil {
+		return errNoCollect
+	}
+
+	return nil
+}
+
 // Collect runs the collect function of the extension on its host.
 func (c *extensionCollector[T]) Collect(
 	ctx context.Context,
 	prior PriorResults,
 ) (any, error) {
-	if c.of.collect == nil {
-		return nil, errNoCollect
+	if err := c.Validate(); err != nil {
+		return nil, err
 	}
 
 	return Result(c.of.collect(ctx, c.src, prior))

@@ -23,7 +23,10 @@ Read both before you start.
 
 ## 1. Write the fact type and the extension
 
-- Make `T`, a struct with JSON tags, the fact. Each field has a tag.
+- Make `T`, a struct with JSON tags, the fact. Each field has a tag. `From`
+  gives the fact after a JSON round trip, also in the program that collected
+  it. Thus do not use `json:"-"`, and do not rely on the monotonic reading of a
+  `time.Time`.
 - Write the read: `func(ctx, src source.Sources, prior collector.PriorResults)
   (*T, error)`. It returns a `*T`, `nil` for a host that does not have the fact,
   or an error for a failure only.
@@ -33,9 +36,14 @@ Read both before you start.
   and `collector.DependsOn(...)` for the built-ins that it reads.
 
 The name is lower case, with one dot: the vendor, then the name, such as
-`acme.raid`. `gohai.New` refuses a name of another form, and a category that is
-not a `collector.Category` constant. Do not keep the name in a constant that
-callers use. A caller gets the name from the extension: `raid.Name()`.
+`acme.raid`. `gohai.New` refuses a name of another form, a category that is not
+a `collector.Category` constant, a dependency that is not registered, a
+dependency on the extension itself, a dependency cycle and a nil read. Do not keep the name in a constant that callers use. A
+caller gets the name from the extension: `raid.Name()`.
+
+One name has one `T`. `From` decodes as `encoding/json` does, so an extension
+with a different `T` over the same name reads zero values with no error.
+`gohai.New` refuses two extensions with one name.
 
 ## 2. Read the host only through the sources
 

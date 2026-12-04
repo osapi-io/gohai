@@ -180,8 +180,21 @@ func (s *ExtensionPublicTestSuite) TestNew() {
 			},
 		},
 		{
-			name: "no collect function is an error of the run",
+			name: "a nil collect function is an error of Validate and of the run",
 			of:   collector.New[raidInfo]("acme.raid", collector.CategoryHardware, nil),
+			validateFunc: func(o *collector.Of[raidInfo]) {
+				c := o.NewWith(source.Sources{Family: family.Debian})
+				v, ok := c.(interface{ Validate() error })
+				s.Require().True(ok)
+				s.EqualError(v.Validate(), "no collect function")
+				out, err := c.Collect(context.Background(), collector.PriorResults{})
+				s.EqualError(err, "no collect function")
+				s.Nil(out)
+			},
+		},
+		{
+			name: "the zero Of has no collect function, an error of the run",
+			of:   &collector.Of[raidInfo]{},
 			validateFunc: func(o *collector.Of[raidInfo]) {
 				out, err := o.NewWith(source.Sources{Family: family.Debian}).
 					Collect(context.Background(), collector.PriorResults{})
@@ -199,7 +212,13 @@ func (s *ExtensionPublicTestSuite) TestNew() {
 }
 
 func (s *ExtensionPublicTestSuite) TestFrom() {
-	of := collector.New[raidInfo]("acme.raid", collector.CategoryHardware, nil)
+	of := collector.New(
+		"acme.raid",
+		collector.CategoryHardware,
+		func(context.Context, source.Sources, collector.PriorResults) (*raidInfo, error) {
+			return nil, nil
+		},
+	)
 	key := func(k collector.Key) bool { return k.Name() == "acme.raid" }
 	tests := []struct {
 		name         string

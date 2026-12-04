@@ -309,6 +309,17 @@ func (r *Registry) Run(
 	return results, nil
 }
 
+// Check is the error that Run would give for names before it ran a
+// collector: a name or a dependency that is not registered, or a
+// dependency cycle. It is nil when Run can plan names.
+func (r *Registry) Check(
+	names ...string,
+) error {
+	_, _, err := r.plan(names)
+
+	return err
+}
+
 // plan is the levels of names and their dependencies, and the collector of
 // each name. The levels find a dependency cycle, and the first level is the
 // collectors that Run starts first. It holds the registry's lock only while it reads, so that a

@@ -302,6 +302,57 @@ func (s *RegistryPublicTestSuite) TestNames() {
 	}
 }
 
+func (s *RegistryPublicTestSuite) TestCheck() {
+	tests := []struct {
+		name         string
+		setup        func(*registry.Registry)
+		names        []string
+		validateFunc func(error)
+	}{
+		{
+			name: "a name whose dependencies are registered plans",
+			setup: func(reg *registry.Registry) {
+				s.Require().NoError(reg.Register(newCollector(s.ctrl, "a", "", true)))
+				s.Require().NoError(reg.Register(newCollector(s.ctrl, "b", "", true, "a")))
+			},
+			names: []string{"b"},
+			validateFunc: func(err error) {
+				s.NoError(err)
+			},
+		},
+		{
+			name: "a dependency that is not registered is an error",
+			setup: func(reg *registry.Registry) {
+				s.Require().NoError(reg.Register(newCollector(s.ctrl, "a", "", true, "missing")))
+			},
+			names: []string{"a"},
+			validateFunc: func(err error) {
+				s.EqualError(err, `unknown collector "missing"`)
+			},
+		},
+		{
+			name: "a dependency cycle is an error",
+			setup: func(reg *registry.Registry) {
+				s.Require().NoError(reg.Register(newCollector(s.ctrl, "a", "", true, "b")))
+				s.Require().NoError(reg.Register(newCollector(s.ctrl, "b", "", true, "a")))
+			},
+			names: []string{"a"},
+			validateFunc: func(err error) {
+				s.EqualError(err, "dependency cycle detected among collectors")
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			reg := registry.NewRegistry()
+			tt.setup(reg)
+
+			tt.validateFunc(reg.Check(tt.names...))
+		})
+	}
+}
+
 func (s *RegistryPublicTestSuite) TestSelected() {
 	tests := []struct {
 		name         string

@@ -170,9 +170,9 @@ generator in `pkg/gohai/internal/gen/` reads the `Facts` struct and writes
 into its field. Do not edit `builtins.gen.go` by hand.
 
 `registerBuiltins` returns an error when a `Register` call fails, such as on a
-duplicate name or a source field of the wrong type, and `New` and `NewRegistry`
-return it. `TestBuiltinCollectors` in `pkg/gohai` fails when a collector has no
-`Facts` field of its name, no schema property or no docs page.
+duplicate name or a source field of the wrong type, and `gohai.New` returns it.
+`TestBuiltinCollectors` in `pkg/gohai` fails when a collector has no `Facts`
+field of its name, no schema property or no docs page.
 
 ## Step 5: tests (100% coverage, one test file)
 

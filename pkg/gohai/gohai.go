@@ -294,7 +294,11 @@ func registerBuiltins(
 // registerExtensions registers the collector of each extension, on the
 // host of src. It returns the name of each extension, or an error for a
 // nil extension, a name that is not <vendor>.<name>, a category that is not
-// one of the collector.Category constants, or a name already registered.
+// one of the collector.Category constants, no collect function, a name
+// already registered, an
+// extension that depends on itself, or a dependency that is not registered
+// or makes a cycle. Thus Collect does not find these errors later and lose
+// the facts of the other collectors.
 func registerExtensions(
 	reg *registry.Registry,
 	extensions []collector.Extension,
@@ -320,10 +324,23 @@ func registerExtensions(
 				c.Category(),
 			)
 		}
+		if v, ok := c.(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return nil, fmt.Errorf("extension %q: %w", name, err)
+			}
+		}
+		if slices.Contains(c.Dependencies(), name) {
+			return nil, fmt.Errorf("extension %q: depends on itself", name)
+		}
 		if err := reg.Register(c); err != nil {
 			return nil, fmt.Errorf("register extension %q: %w", name, err)
 		}
 		names[name] = true
+	}
+	for _, e := range extensions {
+		if err := reg.Check(e.Name()); err != nil {
+			return nil, fmt.Errorf("extension %q: %w", e.Name(), err)
+		}
 	}
 
 	return names, nil

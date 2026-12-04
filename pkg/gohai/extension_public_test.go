@@ -248,6 +248,85 @@ func (s *ExtensionPublicTestSuite) TestWithExtension() {
 			},
 		},
 		{
+			name: "the zero Of is an error, by its empty name",
+			opts: []gohai.Option{gohai.WithExtension(&collector.Of[raidInfo]{})},
+			validateFunc: func(_ *gohai.Facts, err error) {
+				s.EqualError(
+					err,
+					`extension "": want a name of the form <vendor>.<name>, in lower case`,
+				)
+			},
+		},
+		{
+			name: "a nil collect function is an error of New",
+			opts: []gohai.Option{
+				gohai.WithExtension(
+					collector.New[raidInfo]("acme.raid", collector.CategoryMisc, nil),
+				),
+			},
+			validateFunc: func(_ *gohai.Facts, err error) {
+				s.EqualError(err, `extension "acme.raid": no collect function`)
+			},
+		},
+		{
+			name: "a dependency that is not registered is an error of New",
+			opts: []gohai.Option{
+				gohai.WithExtension(
+					newRaid("acme.raid", giving(nil, nil), collector.DependsOn("acme.nope")),
+				),
+			},
+			validateFunc: func(_ *gohai.Facts, err error) {
+				s.EqualError(err, `extension "acme.raid": unknown collector "acme.nope"`)
+			},
+		},
+		{
+			name: "an extension that depends on itself is an error of New",
+			opts: []gohai.Option{
+				gohai.WithExtension(
+					newRaid("acme.raid", giving(nil, nil), collector.DependsOn("acme.raid")),
+				),
+			},
+			validateFunc: func(_ *gohai.Facts, err error) {
+				s.EqualError(err, `extension "acme.raid": depends on itself`)
+			},
+		},
+		{
+			name: "a dependency cycle among extensions is an error of New",
+			opts: []gohai.Option{
+				gohai.WithExtension(
+					newRaid("acme.raid", giving(nil, nil), collector.DependsOn("acme.disk")),
+				),
+				gohai.WithExtension(
+					newRaid("acme.disk", giving(nil, nil), collector.DependsOn("acme.raid")),
+				),
+			},
+			validateFunc: func(_ *gohai.Facts, err error) {
+				s.EqualError(
+					err,
+					`extension "acme.raid": dependency cycle detected among collectors`,
+				)
+			},
+		},
+		{
+			name: "an extension may depend on a later extension",
+			opts: []gohai.Option{
+				gohai.WithExtension(
+					newRaid(
+						"acme.raid",
+						giving(&raidInfo{Disks: 1}, nil),
+						collector.DependsOn("acme.disk"),
+					),
+				),
+				gohai.WithExtension(newRaid("acme.disk", giving(&raidInfo{Disks: 2}, nil))),
+				gohai.WithEnabled("acme.raid"),
+			},
+			validateFunc: func(f *gohai.Facts, err error) {
+				s.Require().NoError(err)
+				s.Equal(gohai.StatusOK, f.Status["acme.raid"])
+				s.Equal(gohai.StatusOK, f.Status["acme.disk"])
+			},
+		},
+		{
 			name: "two extensions with one name are an error",
 			opts: []gohai.Option{gohai.WithExtension(raid), gohai.WithExtension(raid)},
 			validateFunc: func(_ *gohai.Facts, err error) {
