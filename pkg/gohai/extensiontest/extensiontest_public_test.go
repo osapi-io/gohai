@@ -118,8 +118,9 @@ func (s *ExtensiontestPublicTestSuite) TestCheck() {
 				},
 			)},
 			want: []string{
-				`acme.run [schema]: extension "acme.run": the fact extensiontest_test.runInfo ` +
-					"has no JSON Schema: unsupported type func()",
+				"acme.run [fact]: the fact extensiontest_test.runInfo has no JSON Schema: " +
+					"unsupported type func(). Fix: Give each exported field of the fact a tag " +
+					"such as json:\"disks\", and keep a value that JSON cannot hold out of the fact.",
 			},
 		},
 		{

@@ -33,8 +33,8 @@ import (
 	"github.com/osapi-io/gohai/cmd"
 	"github.com/osapi-io/gohai/internal/catalog"
 	"github.com/osapi-io/gohai/internal/spec"
-	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/extensiontest"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/validate"
 )
@@ -342,10 +342,10 @@ func (s *ExtensionPublicTestSuite) TestValidate() {
 			setup: with(badExt),
 			validateFunc: func(code int, out, _ string) {
 				s.Equal(1, code)
-				var problems []gohai.ExtensionProblem
+				var problems []extensiontest.Problem
 				s.Require().NoError(json.Unmarshal([]byte(out), &problems))
 				s.Require().Len(problems, 1)
-				s.Equal(gohai.RuleExtensionName, problems[0].Rule)
+				s.Equal(extensiontest.RuleName, problems[0].Rule)
 			},
 		},
 		{

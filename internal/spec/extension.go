@@ -20,19 +20,20 @@
 
 package spec
 
-import "github.com/osapi-io/gohai/pkg/gohai"
+import "github.com/osapi-io/gohai/pkg/gohai/extensiontest"
 
 // RuleSchema is the rule of a schema file that gohai extension validate
 // --schema checks.
 const RuleSchema = "schema"
 
 // ExtensionChecks are the rules of an extension, which gohai extension
-// validate prints and checks: the rules of gohai.ExtensionRules, which
-// gohai.CheckExtensions applies, then the rule of a schema file. The rules
-// of an extension are in the SDK, so that an extension's own test checks
-// them too. This is the one place that the CLI reads them from.
+// validate prints and checks: the rules of extensiontest.Rules, which
+// extensiontest.Problems applies, then the rule of a schema file. The rules
+// of an extension are in the public extensiontest package, so that an
+// extension's own test checks them too. This is the one place that the CLI
+// reads them from.
 func ExtensionChecks() Checks {
-	rules := gohai.ExtensionRules()
+	rules := extensiontest.Rules()
 	out := make(Checks, 0, len(rules)+1)
 	for _, r := range rules {
 		out = append(out, Check{Rule: r.Rule, Requires: r.Requires, Fix: r.Fix})

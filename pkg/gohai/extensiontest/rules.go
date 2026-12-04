@@ -18,7 +18,7 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-package gohai
+package extensiontest
 
 import (
 	"fmt"
@@ -26,89 +26,97 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/factschema"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// The rules of an extension that CheckExtensions checks, by the name that a
+// gohaiExtensions is gohai.Extensions.
+var gohaiExtensions = gohai.Extensions
+
+// registeredFn is gohai.Extensions, which a test replaces.
+var registeredFn = gohaiExtensions
+
+// The rules of an extension that Problems checks, by the name that a
 // problem reports.
 const (
-	RuleExtensionName       = "name"
-	RuleExtensionCategory   = "category"
-	RuleExtensionCollect    = "collect"
-	RuleExtensionDependency = "dependency"
-	RuleExtensionFact       = "fact"
+	RuleName       = "name"
+	RuleCategory   = "category"
+	RuleCollect    = "collect"
+	RuleDependency = "dependency"
+	RuleFact       = "fact"
 )
 
-// ExtensionRule is one rule of an extension: what it requires, and how to
+// Rule is one rule of an extension: what it requires, and how to
 // fix an extension that breaks it.
-type ExtensionRule struct {
+type Rule struct {
 	Rule     string `json:"rule"`
 	Requires string `json:"requires"`
 	Fix      string `json:"fix"`
 }
 
-// ExtensionRules are the rules that CheckExtensions checks, which
+// Rules are the rules that Problems checks, which
 // gohai extension validate prints.
-func ExtensionRules() []ExtensionRule {
-	return []ExtensionRule{
+func Rules() []Rule {
+	return []Rule{
 		{
-			Rule:     RuleExtensionName,
+			Rule:     RuleName,
 			Requires: "The name is <vendor>.<name> in lower case, such as acme.raid, and no two extensions have one name.",
 			Fix:      "Give collector.New a name of your organization, a dot and the fact, such as acme.raid.",
 		},
 		{
-			Rule:     RuleExtensionCategory,
+			Rule:     RuleCategory,
 			Requires: "The category is one of the collector.Category constants.",
 			Fix:      "Give collector.New one of the collector.Category constants, such as collector.CategoryHardware.",
 		},
 		{
-			Rule:     RuleExtensionCollect,
+			Rule:     RuleCollect,
 			Requires: "The extension has a collect function.",
 			Fix:      "Give collector.New the function that reads the fact.",
 		},
 		{
-			Rule:     RuleExtensionDependency,
+			Rule:     RuleDependency,
 			Requires: "Each dependency is a built-in collector or another extension, not the extension itself, and the dependencies make no cycle.",
 			Fix:      "Name a collector that gohai collector list or gohai extension list shows in collector.DependsOn, or remove the dependency.",
 		},
 		{
-			Rule:     RuleExtensionFact,
-			Requires: "The fact is a struct, and each exported field has a JSON name in its json tag, not -: From gives the fact after a JSON round trip.",
+			Rule:     RuleFact,
+			Requires: "The fact is a struct that has a JSON Schema, and each exported field has a JSON name in its json tag, not -: From gives the fact after a JSON round trip.",
 			Fix:      "Give each exported field of the fact a tag such as json:\"disks\", and keep a value that JSON cannot hold out of the fact.",
 		},
 	}
 }
 
-// ExtensionProblem is a rule that an extension breaks.
-type ExtensionProblem struct {
+// Problem is a rule that an extension breaks.
+type Problem struct {
 	Extension string `json:"extension"`
 	Rule      string `json:"rule"`
 	Message   string `json:"message"`
 	Fix       string `json:"fix"`
 }
 
-// CheckExtensions are the rules of ExtensionRules that exts break, in the
+// Problems are the rules of Rules that exts break, in the
 // order of exts and of the rules, or nil. A dependency can be a built-in
 // collector, one of exts, or an extension that Register got. gohai.New
 // refuses an extension that breaks one of the rules but the fact rule, and
 // the fact rule finds a fact that From would not give back as it was.
-func CheckExtensions(
+func Problems(
 	exts ...collector.Extension,
-) []ExtensionProblem {
+) []Problem {
 	fix := map[string]string{}
-	for _, r := range ExtensionRules() {
+	for _, r := range Rules() {
 		fix[r.Rule] = r.Fix
 	}
-	var out []ExtensionProblem
+	var out []Problem
 	add := func(
 		name string,
 		rule string,
 		format string,
 		args ...any,
 	) {
-		out = append(out, ExtensionProblem{
+		out = append(out, Problem{
 			Extension: name,
 			Rule:      rule,
 			Message:   fmt.Sprintf(format, args...),
@@ -120,13 +128,13 @@ func CheckExtensions(
 	// reads nothing from the host.
 	src := source.Sources{Family: family.Debian}
 	known := map[string]bool{}
-	for _, c := range builtinCollectors(src) {
-		known[c.Name()] = true
+	for _, n := range gohai.BuiltinNames() {
+		known[n] = true
 	}
 	deps := map[string][]string{}
 	count := map[string]int{}
 	var valid []collector.Extension
-	for _, e := range append(Extensions(), exts...) {
+	for _, e := range append(registeredFn(), exts...) {
 		if e == nil || reflect.ValueOf(e).IsNil() {
 			continue
 		}
@@ -135,7 +143,7 @@ func CheckExtensions(
 	}
 	for _, e := range exts {
 		if e == nil || reflect.ValueOf(e).IsNil() {
-			add("", RuleExtensionCollect, "an extension is nil, not the result of collector.New.")
+			add("", RuleCollect, "an extension is nil, not the result of collector.New.")
 
 			continue
 		}
@@ -147,31 +155,31 @@ func CheckExtensions(
 		name := e.Name()
 		c := e.NewWith(src)
 		if !collector.IsExtensionName(name) {
-			add(name, RuleExtensionName, "the name %q is not <vendor>.<name> in lower case.", name)
+			add(name, RuleName, "the name %q is not <vendor>.<name> in lower case.", name)
 		}
 		if count[name] > 1 {
-			add(name, RuleExtensionName, "%d extensions have the name %s.", count[name], name)
+			add(name, RuleName, "%d extensions have the name %s.", count[name], name)
 			count[name] = 0
 		}
 		if !slices.Contains(collector.Categories(), c.Category()) {
 			add(
 				name,
-				RuleExtensionCategory,
+				RuleCategory,
 				"the category %q is not one of the collector.Category constants.",
 				c.Category(),
 			)
 		}
 		if v, ok := c.(interface{ Validate() error }); ok && v.Validate() != nil {
-			add(name, RuleExtensionCollect, "the extension has no collect function.")
+			add(name, RuleCollect, "the extension has no collect function.")
 		}
 		for _, d := range c.Dependencies() {
 			switch {
 			case d == name:
-				add(name, RuleExtensionDependency, "the extension depends on itself.")
+				add(name, RuleDependency, "the extension depends on itself.")
 			case !known[d]:
 				add(
 					name,
-					RuleExtensionDependency,
+					RuleDependency,
 					"the dependency %q is not a collector or an extension.",
 					d,
 				)
@@ -180,13 +188,17 @@ func CheckExtensions(
 		if cycle := cycleFrom(name, deps); cycle != nil {
 			add(
 				name,
-				RuleExtensionDependency,
+				RuleDependency,
 				"the dependencies make a cycle: %s.",
 				strings.Join(cycle, " -> "),
 			)
 		}
 		for _, m := range factProblems(e.FactType()) {
-			add(name, RuleExtensionFact, "%s", m)
+			add(name, RuleFact, "%s", m)
+		}
+		// gohai validate builds this schema in a binary with the extension.
+		if _, err := factschema.Extension(name, e.FactType()); err != nil {
+			add(name, RuleFact, "%v.", err)
 		}
 	}
 
