@@ -29,11 +29,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/avfs/avfs"
+	"golang.org/x/mod/module"
+	"golang.org/x/mod/semver"
 
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
@@ -41,10 +43,6 @@ import (
 // Module is the module path of gohai. A With of it gives the gohai that the
 // binary builds from, and is not an extension.
 const Module = "github.com/osapi-io/gohai"
-
-// semver is the form of a module version, such as v1.21.0 or a
-// pseudo-version.
-const semver = `^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$`
 
 // With is one --with: a package to compile in, at a version or from a
 // directory on this host.
@@ -62,7 +60,9 @@ type With struct {
 }
 
 // ParseWith is the With of s: <package>, <package>@<version> or
-// <package>=<dir>.
+// <package>=<dir>. The package is an import path, and the version is a
+// version or a query of go get, such as v1.2.0 or latest. Neither starts
+// with -, so neither is a flag of the go command.
 func ParseWith(
 	s string,
 ) (With, error) {
@@ -72,6 +72,9 @@ func ParseWith(
 				"--with %q: want <package>=<dir>, with no version: the directory is the version",
 				s,
 			)
+		}
+		if err := checkPackage(pkg); err != nil {
+			return With{}, fmt.Errorf("--with %q: %w", s, err)
 		}
 
 		return With{Package: pkg, Dir: dir}, nil
@@ -83,20 +86,49 @@ func ParseWith(
 			s,
 		)
 	}
+	if err := checkPackage(pkg); err != nil {
+		return With{}, fmt.Errorf("--with %q: %w", s, err)
+	}
+	if strings.HasPrefix(ver, "-") || strings.ContainsFunc(ver, unicode.IsSpace) {
+		return With{}, fmt.Errorf(
+			"--with %q: the version %q is not a version or a query of go get, such as v1.2.0",
+			s,
+			ver,
+		)
+	}
 
 	return With{Package: pkg, Version: ver}, nil
 }
 
-// Version is v as a module version, such as v1.21.0 for 1.21.0, or "" when v
-// is not one, such as (devel) or the version of a snapshot build.
+// checkPackage is the error of pkg when it is not an import path, such as
+// a flag of the go command or a path with a space.
+func checkPackage(
+	pkg string,
+) error {
+	if err := module.CheckImportPath(pkg); err != nil {
+		return fmt.Errorf(
+			"the package is not an import path, such as github.com/acme/gohai-raid: %w",
+			err,
+		)
+	}
+
+	return nil
+}
+
+// Version is v as the version of a gohai release, such as v1.21.0 for
+// 1.21.0, or "" when v is not one: (devel), the version of a snapshot
+// build, a pre-release, or the pseudo-version of a go build from a
+// checkout. go get cannot fetch those, or they are a commit that may not be
+// pushed. Thus a development build of gohai builds from a directory:
+// --with github.com/osapi-io/gohai=<dir> for xbuild, or --gohai-dir for
+// extension init.
 func Version(
 	v string,
 ) string {
 	if v != "" && !strings.HasPrefix(v, "v") {
 		v = "v" + v
 	}
-	re, err := regexp.Compile(semver)
-	if err != nil || !re.MatchString(v) {
+	if !semver.IsValid(v) || semver.Canonical(v) != v || semver.Prerelease(v) != "" {
 		return ""
 	}
 
@@ -121,10 +153,12 @@ type Options struct {
 }
 
 // ErrNoVersion is the error of a build from a development build of gohai,
-// which does not know its version, with no With of Module.
+// which does not know a version that go get can fetch, with no With of
+// Module.
 var ErrNoVersion = errors.New(
-	"this gohai is a development build, so it does not know its version: " +
-		"give --with " + Module + "@<version> or --with " + Module + "=<dir>",
+	"this gohai is a development or snapshot build, so go get cannot fetch its version: " +
+		"give --with " + Module + "=<dir> for a checkout of gohai, " +
+		"or --with " + Module + "@<version> for a release",
 )
 
 // Build writes the source of a gohai binary with the extensions of o in a

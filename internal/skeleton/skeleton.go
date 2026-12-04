@@ -30,7 +30,9 @@ import (
 	"strings"
 
 	"github.com/avfs/avfs"
+	"golang.org/x/mod/module"
 
+	"github.com/osapi-io/gohai/internal/xbuild"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
@@ -80,8 +82,22 @@ func Write(
 	if o.Module == "" {
 		return nil, errors.New("no module path: give --module, such as github.com/acme/gohai-raid")
 	}
+	if err := module.CheckPath(o.Module); err != nil {
+		return nil, fmt.Errorf(
+			"the module path %q is not a module path, such as github.com/acme/gohai-raid: %w",
+			o.Module,
+			err,
+		)
+	}
 	if o.GohaiVersion == "" && o.GohaiDir == "" {
 		return nil, ErrNoVersion
+	}
+	if o.GohaiVersion != "" && xbuild.Version(o.GohaiVersion) != o.GohaiVersion {
+		return nil, fmt.Errorf(
+			"--gohai-version %q is not the version of a gohai release, such as v1.21.0: "+
+				"give --gohai-dir for a checkout of gohai",
+			o.GohaiVersion,
+		)
 	}
 	if entries, err := fs.ReadDir(dir); err == nil && len(entries) > 0 {
 		return nil, fmt.Errorf("%s is not empty: give a new directory with --dir", dir)

@@ -93,6 +93,56 @@ func (s *XbuildPublicTestSuite) TestParseWith() {
 			},
 		},
 		{
+			name: "a package that is a flag of the go command is refused",
+			in:   "-u",
+			validateFunc: func(_ xbuild.With, err error) {
+				s.ErrorContains(err, "the package is not an import path")
+			},
+		},
+		{
+			name: "a package with a space is refused",
+			in:   "a b",
+			validateFunc: func(_ xbuild.With, err error) {
+				s.ErrorContains(err, "the package is not an import path")
+			},
+		},
+		{
+			name: "a relative package is refused",
+			in:   "../x",
+			validateFunc: func(_ xbuild.With, err error) {
+				s.ErrorContains(err, "the package is not an import path")
+			},
+		},
+		{
+			name: "a package from a directory that is not an import path is refused",
+			in:   "-u=../gohai-raid",
+			validateFunc: func(_ xbuild.With, err error) {
+				s.ErrorContains(err, "the package is not an import path")
+			},
+		},
+		{
+			name: "a version that is a flag is refused",
+			in:   "github.com/acme/gohai-raid@-u",
+			validateFunc: func(_ xbuild.With, err error) {
+				s.ErrorContains(err, `the version "-u" is not a version or a query of go get`)
+			},
+		},
+		{
+			name: "a version with a newline is refused",
+			in:   "github.com/acme/gohai-raid@v1.0.0\nbad",
+			validateFunc: func(_ xbuild.With, err error) {
+				s.ErrorContains(err, "is not a version or a query of go get")
+			},
+		},
+		{
+			name: "a query of go get is a version",
+			in:   "github.com/acme/gohai-raid@latest",
+			validateFunc: func(w xbuild.With, err error) {
+				s.Require().NoError(err)
+				s.Equal("latest", w.Version)
+			},
+		},
+		{
 			name: "no package is refused",
 			in:   "",
 			validateFunc: func(_ xbuild.With, err error) {
@@ -117,11 +167,16 @@ func (s *XbuildPublicTestSuite) TestVersion() {
 		{name: "a release of goreleaser gets its v", in: "1.21.0", want: "v1.21.0"},
 		{name: "a module version stays", in: "v1.21.0", want: "v1.21.0"},
 		{
-			name: "a pseudo-version stays",
-			in:   "v0.0.0-20261204010203-abcdef123456",
-			want: "v0.0.0-20261204010203-abcdef123456",
+			name: "a pseudo-version of a go build from a checkout is no version",
+			in:   "v1.20.1-0.20261204051645-21b542fbc5db",
+			want: "",
 		},
 		{name: "a go build from a checkout is no version", in: "(devel)", want: ""},
+		{name: "a goreleaser snapshot is no version", in: "0.5.0-SNAPSHOT-abc1234", want: ""},
+		{name: "a pre-release is no version", in: "1.2.3-next", want: ""},
+		{name: "a version with build metadata is no version", in: "v1.2.3+dirty", want: ""},
+		{name: "a short version is no version", in: "v1.2", want: ""},
+		{name: "a version with a space is no version", in: "v1.0.0 \n bad", want: ""},
 		{name: "a snapshot build is no version", in: "1.20.1.dev", want: ""},
 		{name: "no version is no version", in: "", want: ""},
 	}

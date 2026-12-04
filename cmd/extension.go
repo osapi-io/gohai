@@ -337,9 +337,9 @@ func newExtensionInitCommand(
 		Short: "Write the skeleton of an extension module: go.mod, the extension, its test and a README",
 		Long: `The extension reads a file and gives its lines as the fact, so that the
 skeleton builds and its test passes. Change its read and its fact to yours.
-The module requires the version of this gohai. A development build of gohai
-does not know its version: give --gohai-version, or --gohai-dir for a
-checkout of gohai.`,
+The module requires the version of this gohai. go get cannot fetch the
+version of a development or snapshot build of gohai: give --gohai-dir for a
+checkout of gohai, or --gohai-version for a release, such as v1.21.0.`,
 		Example: "  " + path + " init acme.raid" + "\n" +
 			"  " + path + " init acme.raid --module github.com/acme/gohai-raid --dir ./gohai-raid",
 		Args:          cobra.ExactArgs(1),

@@ -286,7 +286,9 @@ Then it runs `go mod tidy` and `go build`. The binary has each extension in
 `gohai collect`, `gohai validate` and `gohai extension`. `--dir <dir>` writes
 the source in `dir` and keeps it, so that you can read why a build failed.
 
-The binary builds from the version of the gohai that runs `xbuild`. A
-development build of gohai does not know its version. For that build, give
-`--with github.com/osapi-io/gohai@<version>`, or
-`--with github.com/osapi-io/gohai=<dir>` for a checkout of gohai.
+The binary builds from the version of the gohai that runs `xbuild`. `go get`
+cannot fetch the version of a development or snapshot build of gohai, such as a
+`go build` of a checkout, whose version is a commit that may not be pushed. For
+that build, give `--with github.com/osapi-io/gohai=<dir>` for the checkout, or
+`--with github.com/osapi-io/gohai@<version>` for a release. `extension init`
+takes `--gohai-dir` or `--gohai-version` in the same way.
