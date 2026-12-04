@@ -130,6 +130,7 @@ func (s *SkeletonPublicTestSuite) TestWrite() {
 				s.Contains(test, "package raid_test\n")
 				s.Contains(test, `raid "github.com/acme/gohai-raid"`)
 				s.Contains(test, "raid.Raid.From(facts)")
+				s.Contains(test, "extensiontest.Check(t, raid.Raid)")
 				s.Contains(
 					read(fs, "/ext/README.md"),
 					"gohai xbuild --with github.com/acme/gohai-raid=.",

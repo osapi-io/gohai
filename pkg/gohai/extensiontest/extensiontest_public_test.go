@@ -1,0 +1,113 @@
+// Copyright (c) 2026 John Dewey
+
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to
+// deal in the Software without restriction, including without limitation the
+// rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+// sell copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+
+// The above copyright notice and this permission notice shall be included in
+// all copies or substantial portions of the Software.
+
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+// FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+// DEALINGS IN THE SOFTWARE.
+
+package extensiontest_test
+
+import (
+	"context"
+	"fmt"
+	"testing"
+
+	"github.com/stretchr/testify/suite"
+
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/extensiontest"
+	"github.com/osapi-io/gohai/pkg/gohai/source"
+)
+
+type ExtensiontestPublicTestSuite struct {
+	suite.Suite
+}
+
+func TestExtensiontestPublicTestSuite(t *testing.T) {
+	suite.Run(t, new(ExtensiontestPublicTestSuite))
+}
+
+// recorder is a testing.TB that keeps the errors of Check, so that a test
+// reads them, not fails.
+type recorder struct {
+	testing.TB
+	errors []string
+}
+
+func (r *recorder) Helper() {}
+
+func (r *recorder) Errorf(
+	format string,
+	args ...any,
+) {
+	r.errors = append(r.errors, fmt.Sprintf(format, args...))
+}
+
+// raidInfo is the fact of the test extensions.
+type raidInfo struct {
+	Disks int `json:"disks"`
+}
+
+// raid is an extension called name, depending on deps.
+func raid(
+	name string,
+	deps ...string,
+) collector.Extension {
+	return collector.New(
+		name,
+		collector.CategoryHardware,
+		func(context.Context, source.Sources, collector.PriorResults) (*raidInfo, error) {
+			return nil, nil
+		},
+		collector.DependsOn(deps...),
+	)
+}
+
+func (s *ExtensiontestPublicTestSuite) TestCheck() {
+	tests := []struct {
+		name string
+		exts []collector.Extension
+		want []string
+	}{
+		{
+			name: "an extension that keeps each rule passes",
+			exts: []collector.Extension{raid("acme.raid", "dmi")},
+		},
+		{
+			name: "two extensions that depend on each other pass, when both are given",
+			exts: []collector.Extension{raid("acme.raid", "acme.cache"), raid("acme.cache")},
+		},
+		{
+			name: "each rule that an extension breaks is an error, with its fix",
+			exts: []collector.Extension{raid("Raid", "nope")},
+			want: []string{
+				`Raid [name]: the name "Raid" is not <vendor>.<name> in lower case. ` +
+					"Fix: Give collector.New a name of your organization, a dot and the fact, such as acme.raid.",
+				`Raid [dependency]: the dependency "nope" is not a collector or an extension. ` +
+					"Fix: Name a collector that gohai collector list or gohai extension list shows in " +
+					"collector.DependsOn, or remove the dependency.",
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			r := &recorder{TB: s.T()}
+			extensiontest.Check(r, tt.exts...)
+			s.Equal(tt.want, r.errors)
+		})
+	}
+}
