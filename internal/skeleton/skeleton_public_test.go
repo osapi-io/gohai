@@ -545,6 +545,33 @@ func (s *SkeletonPublicTestSuite) TestInitBuildsAndTests() {
 	s.Contains(string(agents), "the gohai extension acme.thing")
 	s.Contains(string(agents), "<!-- gohai:begin -->")
 
+	// A copy of the module with a panic in its code fails go test: the
+	// rule of extensiontest.Check, whatever the lint config.
+	broken := filepath.Join(s.T().TempDir(), "broken")
+	s.Require().NoError(avfs.WalkDir(host, dir, func(p string, e fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		target := filepath.Join(broken, strings.TrimPrefix(p, dir))
+		if e.IsDir() {
+			return host.MkdirAll(target, 0o755)
+		}
+		b, err := host.ReadFile(p)
+		if err != nil {
+			return err
+		}
+
+		return host.WriteFile(target, b, 0o644)
+	}))
+	s.Require().NoError(host.WriteFile(
+		filepath.Join(broken, "oops.go"),
+		[]byte("package thing\n\nfunc oops() {\n\tpanic(\"no\")\n}\n"),
+		0o644,
+	))
+	out, err := goIn(broken, "test", "./...")
+	s.Require().Error(err)
+	s.Contains(out, "oops.go:4:2 [panic]: it calls panic.")
+
 	// A gohai binary with the new extension, and what a person runs with it:
 	// the rules, a collect, and the schema of its facts, which builds the
 	// schema of the extension's fact.
@@ -575,7 +602,7 @@ func (s *SkeletonPublicTestSuite) TestInitBuildsAndTests() {
 		NoError(host.WriteFile(filepath.Join(repo, "AGENTS.md"), []byte("# Our rules\n"), 0o644))
 	s.Require().
 		NoError(host.WriteFile(filepath.Join(repo, ".golangci.yml"), []byte("version: \"2\"\n"), 0o644))
-	out := gohai("extension", "init", "acme.raid", "--dir", repo, "--gohai-dir", root)
+	out = gohai("extension", "init", "acme.raid", "--dir", repo, "--gohai-dir", root)
 	s.Contains(out, "kept "+filepath.Join(repo, "AGENTS.md")+" (seeded)")
 	agents, err = host.ReadFile(filepath.Join(repo, "AGENTS.md"))
 	s.Require().NoError(err)
