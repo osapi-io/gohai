@@ -289,3 +289,24 @@ func (s *CollectorPublicTestSuite) TestGetDep() {
 		})
 	}
 }
+
+func (s *CollectorPublicTestSuite) TestPanicError() {
+	tests := []struct {
+		name         string
+		err          *collector.PanicError
+		validateFunc func(text string)
+	}{
+		{
+			name: "the text names the collector and the value, not the stack",
+			err:  &collector.PanicError{Collector: "cpu", Value: 42, Stack: []byte("goroutine 1")},
+			validateFunc: func(text string) {
+				s.Equal("collector cpu panicked: 42", text)
+			},
+		},
+	}
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			tt.validateFunc(tt.err.Error())
+		})
+	}
+}

@@ -38,7 +38,6 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/load"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/memory"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/platform"
-	"github.com/osapi-io/gohai/pkg/gohai/internal/registry"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -386,7 +385,7 @@ func (s *FactsPublicTestSuite) TestErr() {
 			},
 			ask: "crasher",
 			validateFunc: func(facts *gohai.Facts, err error) {
-				var p *gohai.PanicError
+				var p *collector.PanicError
 				s.Require().ErrorAs(err, &p)
 				s.Equal("crasher", p.Collector)
 				s.Equal("index out of range", p.Value)
@@ -405,7 +404,7 @@ func (s *FactsPublicTestSuite) TestErr() {
 			},
 			ask: "top",
 			validateFunc: func(_ *gohai.Facts, err error) {
-				var p *gohai.PanicError
+				var p *collector.PanicError
 				s.Require().ErrorAs(err, &p)
 				s.Equal("base", p.Collector)
 				s.Equal("nil map", p.Value)
@@ -419,7 +418,7 @@ func (s *FactsPublicTestSuite) TestErr() {
 			ask: "failer",
 			validateFunc: func(_ *gohai.Facts, err error) {
 				s.ErrorIs(err, errBoom)
-				var p *gohai.PanicError
+				var p *collector.PanicError
 				s.False(errors.As(err, &p))
 			},
 		},
@@ -453,9 +452,9 @@ func (s *FactsPublicTestSuite) TestErr() {
 			},
 			ask: "top",
 			validateFunc: func(_ *gohai.Facts, err error) {
-				s.ErrorIs(err, registry.ErrDependencyFailed)
+				s.ErrorIs(err, collector.ErrDependencyFailed)
 				s.ErrorIs(err, errBoom)
-				var p *gohai.PanicError
+				var p *collector.PanicError
 				s.False(errors.As(err, &p))
 			},
 		},
@@ -502,27 +501,6 @@ func (s *FactsPublicTestSuite) TestErr() {
 			facts, err := g.Collect(context.Background())
 			s.Require().NoError(err)
 			tt.validateFunc(facts, facts.Err(tt.ask))
-		})
-	}
-}
-
-func (s *FactsPublicTestSuite) TestPanicError() {
-	tests := []struct {
-		name         string
-		err          *gohai.PanicError
-		validateFunc func(text string)
-	}{
-		{
-			name: "the text names the collector and the value, not the stack",
-			err:  &gohai.PanicError{Collector: "cpu", Value: 42, Stack: []byte("goroutine 1")},
-			validateFunc: func(text string) {
-				s.Equal("collector cpu panicked: 42", text)
-			},
-		},
-	}
-	for _, tt := range tests {
-		s.Run(tt.name, func() {
-			tt.validateFunc(tt.err.Error())
 		})
 	}
 }

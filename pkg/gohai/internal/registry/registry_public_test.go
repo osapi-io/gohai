@@ -628,7 +628,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 						mu.Lock()
 						defer mu.Unlock()
 						if n != "a" {
-							s.ErrorIs(err, registry.ErrDependencyFailed)
+							s.ErrorIs(err, collector.ErrDependencyFailed)
 						}
 						*onErr = append(*onErr, n+": "+err.Error())
 					},
@@ -663,7 +663,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 					OnError: func(_ string, err error) {
 						mu.Lock()
 						defer mu.Unlock()
-						var pe *registry.PanicError
+						var pe *collector.PanicError
 						if errors.As(err, &pe) && strings.Contains(string(pe.Stack), "goroutine") {
 							*onErr = append(*onErr, err.Error()+" (with stack)")
 

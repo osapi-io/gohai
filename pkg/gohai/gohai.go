@@ -22,7 +22,6 @@ package gohai
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"reflect"
 	"slices"
@@ -110,7 +109,7 @@ func (g *Gohai) Collect(
 				errValues = make(map[string]error)
 			}
 			errs[name] = err.Error()
-			errValues[name] = publicError(err)
+			errValues[name] = err
 		},
 		OnComplete: func(name string, dur time.Duration, _ error) {
 			statusMu.Lock()
@@ -337,17 +336,3 @@ func registerExtensions(
 
 // builtinCollectorsFn is builtinCollectors, which a test replaces.
 var builtinCollectorsFn = builtinCollectors
-
-// publicError is err, or a *PanicError, which a caller of the SDK can name,
-// when err holds a panic. The registry's panic error is internal. For a
-// collector whose dependency panicked, the PanicError names the dependency.
-func publicError(
-	err error,
-) error {
-	var p *registry.PanicError
-	if errors.As(err, &p) {
-		return &PanicError{Collector: p.Collector, Value: p.Value, Stack: p.Stack}
-	}
-
-	return err
-}

@@ -55,20 +55,6 @@ type Hooks struct {
 	OnStatus func(name string, status collector.Status, err error)
 }
 
-// ErrDependencyFailed is the error of a collector that did not run because
-// a collector it depends on failed. The error names the dependency and wraps
-// its error.
-var ErrDependencyFailed = errors.New("dependency failed")
-
-// PanicError is the error of a collector that panicked. Error names the
-// collector and the panic value, and Stack holds the goroutine's stack at the
-// panic, so that a caller can find where it was.
-type PanicError struct {
-	Collector string
-	Value     any
-	Stack     []byte
-}
-
 // Registry holds the set of registered collectors.
 type Registry struct {
 	mu         sync.RWMutex
@@ -204,7 +190,7 @@ func (r *Registry) SelectedWith(
 // collectors with no path between them run concurrently. Returns a map of
 // collector name to result. Failed collectors are omitted from the result
 // map, and their error goes to hooks.OnError. A panic in a collector is its
-// error, a *PanicError. A ctx cancelled before Run returns is ctx's error,
+// error, a *collector.PanicError. A ctx cancelled before Run returns is ctx's error,
 // and no collector starts after it. Run then also returns the results of the
 // collectors that finished, so that a caller can tell which facts it has.
 // hooks may be zero-valued; any non-nil field is invoked per collector.
@@ -350,7 +336,7 @@ func (r *Registry) plan(
 	return levels, collectors, nil
 }
 
-// collect runs c. A panic in c is its error, a *PanicError with the stack, so
+// collect runs c. A panic in c is its error, a *collector.PanicError with the stack, so
 // that one collector does not stop the process that runs gohai.
 func collect(
 	ctx context.Context,
@@ -359,17 +345,11 @@ func collect(
 ) (out any, err error) {
 	defer func() {
 		if p := recover(); p != nil {
-			out, err = nil, &PanicError{Collector: c.Name(), Value: p, Stack: debug.Stack()}
+			out, err = nil, &collector.PanicError{Collector: c.Name(), Value: p, Stack: debug.Stack()}
 		}
 	}()
 
 	return c.Collect(ctx, prior)
-}
-
-// Error names the collector and the panic value. The stack is in Stack, not in
-// the text, because the text goes into the facts' errors.
-func (e *PanicError) Error() string {
-	return fmt.Sprintf("collector %s panicked: %v", e.Collector, e.Value)
 }
 
 func (r *Registry) expandWithDeps(
@@ -452,7 +432,7 @@ func dependencyError(
 ) error {
 	for _, dep := range c.Dependencies() {
 		if err, ok := failed[dep]; ok {
-			return fmt.Errorf("%w: %s: %w", ErrDependencyFailed, dep, err)
+			return fmt.Errorf("%w: %s: %w", collector.ErrDependencyFailed, dep, err)
 		}
 	}
 

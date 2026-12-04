@@ -25,6 +25,7 @@ package collector
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os/exec"
 )
@@ -58,6 +59,29 @@ func Cancelled(
 // The registry gives it the status StatusUnsupported, not StatusFailed, and
 // it is not an error of the run.
 var ErrUnsupported = errors.New("not supported on this platform")
+
+// ErrDependencyFailed is the error of a collector that did not run because
+// a collector it depends on failed. The error names the dependency and wraps
+// its error, so errors.Is finds both.
+var ErrDependencyFailed = errors.New("dependency failed")
+
+// PanicError is the error of a collector that panicked. gohai recovers the
+// panic, so one collector does not stop the process that runs gohai. Error
+// names the collector and the panic value, and Stack is the stack of the
+// goroutine at the panic, so that a caller can log where it was. For a
+// collector whose dependency panicked, the error wraps ErrDependencyFailed
+// and the PanicError of the dependency: errors.As finds it.
+type PanicError struct {
+	Collector string
+	Value     any
+	Stack     []byte
+}
+
+// Error names the collector and the panic value. The stack is in Stack, not
+// in the text, because the text goes into the facts' errors.
+func (e *PanicError) Error() string {
+	return fmt.Sprintf("collector %s panicked: %v", e.Collector, e.Value)
+}
 
 // Status is why a collector has its fact, or has none. gohai.Status is an
 // alias of it.
