@@ -60,6 +60,10 @@ Give --with for each package whose init registers an extension:
   <package>@<version>  that version of its module
   <package>=<dir>      the module in dir, such as one that you change
 
+A replace directive in the go.mod of an extension does nothing here, as Go
+reads replace only in the main module: give the replace as its own --with,
+such as --with github.com/osapi-io/gohai=<dir>.
+
 The binary builds from the version of this gohai. go get cannot fetch the
 version of a development or snapshot build of gohai, such as a go build of
 a checkout: give --with github.com/osapi-io/gohai=<dir> for the checkout,
@@ -98,7 +102,8 @@ or --with github.com/osapi-io/gohai@<version> for a release.`,
 		nil,
 		"A package whose init registers an extension: <package>, <package>@<version> or <package>=<dir> (repeatable)",
 	)
-	cmd.Flags().StringVarP(&output, "output", "o", "gohai", "The path of the binary to write")
+	cmd.Flags().
+		StringVarP(&output, "output", "o", "gohai", "The path of the binary to write, which xbuild replaces when it is there")
 	cmd.Flags().StringVar(
 		&dir,
 		"dir",

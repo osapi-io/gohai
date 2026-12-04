@@ -40,6 +40,9 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
+// buildModule is the module path of the source that Build writes.
+const buildModule = "gohai.invalid/xbuild"
+
 // Module is the module path of gohai. A With of it gives the gohai that the
 // binary builds from, and is not an extension.
 const Module = "github.com/osapi-io/gohai"
@@ -221,7 +224,9 @@ func Build(
 		return fmt.Errorf("write main.go: %w", err)
 	}
 
-	steps := [][]string{{"mod", "init", "gohai-xbuild"}}
+	// The module path has a dot, as go mod tidy wants of a module path,
+	// and the .invalid domain, which is never a real module.
+	steps := [][]string{{"mod", "init", buildModule}}
 	if len(edits) > 0 {
 		steps = append(steps, append([]string{"mod", "edit"}, edits...))
 	}

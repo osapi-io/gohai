@@ -55,6 +55,15 @@ func (s *ToolchainPublicTestSuite) TestExecute() {
 			},
 		},
 		{
+			name: "a GOFLAGS of the user is empty for the command",
+			cmd:  "go",
+			args: []string{"env", "GOFLAGS"},
+			validateFunc: func(out []byte, err error) {
+				s.Require().NoError(err)
+				s.Equal("\n", string(out))
+			},
+		},
+		{
 			name: "a command that fails gives its stderr in the error",
 			cmd:  "go",
 			args: []string{"no-such-subcommand"},
@@ -72,6 +81,7 @@ func (s *ToolchainPublicTestSuite) TestExecute() {
 		},
 	}
 
+	s.T().Setenv("GOFLAGS", "-mod=vendor")
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			tt.validateFunc(xbuild.Toolchain().Execute(context.Background(), tt.cmd, tt.args...))

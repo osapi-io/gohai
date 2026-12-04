@@ -192,8 +192,8 @@ func (s *XbuildPublicTestSuite) TestVersion() {
 // gohai at v1.21.0 and acme.raid from /src/raid runs, and that answer.
 func buildLines() map[string]string {
 	return map[string]string{
-		"go version":                         "go version go1.27.3 linux/amd64\n",
-		"go -C /build mod init gohai-xbuild": "",
+		"go version": "go version go1.27.3 linux/amd64\n",
+		"go -C /build mod init gohai.invalid/xbuild": "",
 		"go -C /build mod edit -require=github.com/acme/gohai-raid@v0.0.0 " +
 			"-replace=github.com/acme/gohai-raid=/src/raid": "",
 		"go -C /build get github.com/osapi-io/gohai@v1.21.0": "",
@@ -325,8 +325,8 @@ func (s *XbuildPublicTestSuite) TestBuild() {
 				"/src/gohai/go.mod": "module github.com/osapi-io/gohai\n",
 			},
 			out: map[string]string{
-				"go version":                         "",
-				"go -C /build mod init gohai-xbuild": "",
+				"go version": "",
+				"go -C /build mod init gohai.invalid/xbuild": "",
 				"go -C /build mod edit -require=github.com/osapi-io/gohai@v0.0.0 " +
 					"-replace=github.com/osapi-io/gohai=/src/gohai " +
 					"-require=github.com/acme/gohai-raid@v0.0.0 " +
@@ -350,7 +350,7 @@ func (s *XbuildPublicTestSuite) TestBuild() {
 			files: map[string]string{"/src/raid/go.mod": "module github.com/acme/gohai-raid\n"},
 			out:   map[string]string{"go version": ""},
 			validateFunc: func(fs avfs.VFS, err error) {
-				s.ErrorContains(err, "go mod init gohai-xbuild")
+				s.ErrorContains(err, "go mod init gohai.invalid/xbuild")
 				entries, rerr := fs.ReadDir(fs.TempDir())
 				s.Require().NoError(rerr)
 				s.Empty(entries)

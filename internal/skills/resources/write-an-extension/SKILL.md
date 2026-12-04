@@ -41,25 +41,17 @@ skeleton builds, and its test passes. Its `README.md` has the next commands.
 
 ## 2. Write the read and the fact
 
-Change the read and the fact type of the skeleton to yours. Read each part that
-you use in `gohai extension spec get --json` first.
-
-- Read the host only through the sources that the read gets: each file through
-  `src.FS`, each command through `src.Exec`, the clock through `src.Now`. Never
-  use `os` or `os/exec`. A test cannot give a fake host to a read that does.
-- Return `nil` and no error for a host that does not have the fact. Return an
-  error only for a failure.
-- To read a built-in fact, name the built-in in `collector.DependsOn`, and read
-  its fact with `collector.GetDep`. `gohai collector get --name <name> --json`
-  gives its fields.
+Change the read and the fact type of the skeleton to yours. First read the
+`collector.New` and `collector.DependsOn` parts in
+`gohai extension spec get --json`: they say how a read reads the host, what it
+returns for a host that does not have the fact, and how it reads a built-in
+fact. `gohai collector get --name <name> --json` gives the fields of a built-in.
 
 ## 3. Test it on a fake host
 
-Change the test of the skeleton to your fact. Give a row for a host that has the
-fact, a host that does not, and a read that fails. Give the fake host through
-`sourcetest`, as the skeleton does. Keep its `TestRules`: it calls
-`extensiontest.Check`, which fails with the fix of each rule that the extension
-breaks. Then run:
+Change the test of the skeleton to your fact, with a row for each host that the
+read meets. Give the fake host through `sourcetest`, as the skeleton does. Keep
+its `TestRules`, which calls `extensiontest.Check`. Then run:
 
 ```bash
 go test ./...
@@ -73,9 +65,8 @@ gohai xbuild --with <module path>=. -o ./gohai
 ./gohai collect --no-defaults --collector.<vendor>.<name> --pretty | ./gohai validate
 ```
 
-`extension validate` gives each problem with its fix, and exits 1. Fix each
-problem, build again, and run it again until it exits 0. `gohai validate` checks
-the fact against the schema of the extension.
+Fix each problem that `extension validate` gives, build again, and run it again
+until it exits 0.
 
 ## 5. Read the fact in a program
 

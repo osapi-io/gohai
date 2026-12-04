@@ -37,8 +37,9 @@ import (
 type toolchain struct{}
 
 // Toolchain is the source.Runner that Build runs the go command with. A
-// command has no timeout but ctx, and runs with GOWORK=off, so that a
-// go.work of the user does not change the build.
+// command has no timeout but ctx, and runs with GOWORK=off and an empty
+// GOFLAGS, so that a go.work or a GOFLAGS of the user, such as
+// -mod=vendor, does not change the build of the new module.
 func Toolchain() source.Runner {
 	return toolchain{}
 }
@@ -52,7 +53,7 @@ func (toolchain) Execute(
 ) ([]byte, error) {
 	var stdout, stderr bytes.Buffer
 	cmd := exec.CommandContext(ctx, name, args...)
-	cmd.Env = append(os.Environ(), "GOWORK=off")
+	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=")
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {
