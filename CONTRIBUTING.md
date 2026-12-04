@@ -137,8 +137,12 @@ of the CLI.
     holds the shared `Name()`/`DefaultEnabled()`/ `Dependencies()`. The file
     also has `NewWith(src)`, which selects the variant from the family of `src`
     and gives the variant the sources of `src` through `wire.Wire`. `New()` is
-    `NewWith(source.Sources{})`. The file also has the helpers that all OS
-    variants share, such as shared parsing and shared constants.
+    `NewWith(source.Sources{})`. Both return `collector.Collector`, as
+    `sha256.New` returns `hash.Hash`: the variant is unexported, and a package
+    has no `Collector` type of its own. A read that the collector does not give,
+    such as one process, is a function of the package that takes the sources,
+    such as `process.Read(ctx, src, pid)`. The file also has the helpers that
+    all OS variants share, such as shared parsing and shared constants.
   - `linux.go`. `type linux struct { base; FS avfs.VFS; Exec source.Runner }`,
     with `newLinux()` and the `(l *linux) Collect(ctx)` method. The variants are
     unexported: a caller builds the collector with `New` or `NewWith`. A

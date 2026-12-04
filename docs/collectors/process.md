@@ -99,6 +99,13 @@ for _, p := range facts.Process.Processes {
 }
 ```
 
+`process.Read` reads one process, with the same fields, and does not read the
+others. It is an error when there is no such process:
+
+```go
+p, err := process.Read(ctx, source.Sources{}, 1234)
+```
+
 ## Enable/disable
 
 ```bash

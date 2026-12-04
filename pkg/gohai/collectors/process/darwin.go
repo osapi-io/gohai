@@ -48,15 +48,11 @@ func newDarwin() *darwin {
 	return &darwin{Exec: source.Commands()}
 }
 
-// Collect returns a process snapshot. With no Exec it gives no fact, as
-// the processes come from ps.
+// Collect returns a process snapshot, from ps.
 func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	if d.Exec == nil {
-		return nil, nil
-	}
 	procs, err := d.list(ctx, "-ax")
 	if err != nil {
 		return nil, err
@@ -65,15 +61,11 @@ func (d *darwin) Collect(
 	return &Info{Count: len(procs), Processes: procs}, nil
 }
 
-// Read is the process pid, from `ps -p <pid>` alone. With no Exec it is
-// an error, as no command can read the process.
+// Read is the process pid, from `ps -p <pid>` alone.
 func (d *darwin) Read(
 	ctx context.Context,
 	pid int32,
 ) (*Process, error) {
-	if d.Exec == nil {
-		return nil, fmt.Errorf("no process %d: no command runner", pid)
-	}
 	procs, err := d.list(ctx, "-p", strconv.Itoa(int(pid)))
 	if err != nil {
 		return nil, err

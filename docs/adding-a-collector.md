@@ -76,6 +76,12 @@ func NewWith(src source.Sources) collector.Collector {
 // Cross-OS helpers (shared parsers, shared constants) live here too.
 ```
 
+`New` and `NewWith` return `collector.Collector`, not a type of the package. The
+variant is unexported, and the caller selects it with the family of `src`, as
+`sha256.New` returns `hash.Hash`. Do not add a `Collector` interface to the
+package. A read that the collector does not give, such as one process, is a
+function of the package that takes the sources: `process.Read(ctx, src, pid)`.
+
 ## Step 3: per-OS struct implementations (no build tags)
 
 Each file declares an unexported struct for its OS. A caller builds the

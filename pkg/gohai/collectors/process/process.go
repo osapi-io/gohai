@@ -68,8 +68,8 @@ type Process struct {
 	OpenFiles int `json:"open_files,omitempty"`
 }
 
-// Collector is the public interface every process variant satisfies.
-type Collector interface {
+// reader is a variant of the collector, which also reads one process.
+type reader interface {
 	collector.Collector
 
 	// Read is the one process pid, through the same sources as Collect,
@@ -91,7 +91,7 @@ func (base) Dependencies() []string { return nil }
 
 // New returns the process variant for the host OS: Linux reads /proc,
 // and macOS runs ps.
-func New() Collector {
+func New() collector.Collector {
 	return NewWith(source.Sources{})
 }
 
@@ -99,7 +99,25 @@ func New() Collector {
 // src: its filesystem, its commands and its clock.
 func NewWith(
 	src source.Sources,
-) Collector {
+) collector.Collector {
+	return variant(src)
+}
+
+// Read is the one process pid on the host of src, read as the collector
+// reads each process, without reading the others. It is an error when
+// there is no such process. A zero field of src is the real host's.
+func Read(
+	ctx context.Context,
+	src source.Sources,
+	pid int32,
+) (*Process, error) {
+	return variant(src).Read(ctx, pid)
+}
+
+// variant is the variant for src's family, reading the host through src.
+func variant(
+	src source.Sources,
+) reader {
 	if collector.IsDarwin(src) {
 		return wire.Wire(newDarwin(), src)
 	}
