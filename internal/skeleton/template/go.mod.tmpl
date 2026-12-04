@@ -1,0 +1,13 @@
+module {{.Module}}
+{{- if .GoVersion}}
+
+go {{.GoVersion}}
+{{- end}}
+
+require {{.Gohai}} {{.GohaiVersion}}
+{{- if .GohaiDir}}
+
+replace {{.Gohai}} => {{.GohaiDir}}
+{{- end}}
+
+tool {{.Gohai}}

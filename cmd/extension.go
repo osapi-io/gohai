@@ -47,6 +47,13 @@ var extensionsFn = gohai.Extensions
 // extensionSpecsFn is catalog.ExtensionSpecs, which a test replaces.
 var extensionSpecsFn = catalog.ExtensionSpecs
 
+// initSteps are the go commands that gohai extension init runs in the new
+// module, after it writes the files.
+var initSteps = [][]string{
+	{"mod", "tidy"},
+	{"tool", "gohai", "skill", "install", "--tool", "claude", "--tool", "codex"},
+}
+
 // goVersion is runtime.Version, which a test replaces.
 var goVersion = runtime.Version
 
@@ -334,9 +341,23 @@ func newExtensionInitCommand(
 	)
 	cmd := &cobra.Command{
 		Use:   "init <vendor>.<name>",
-		Short: "Write the skeleton of an extension module: go.mod, the extension, its test and a README",
-		Long: `The extension reads a file and gives its lines as the fact, so that the
-skeleton builds and its test passes. Change its read and its fact to yours.
+		Short: "Write an extension module: the extension, its test, and what an agent needs to work on it",
+		Long: `init writes three kinds of file, and says which each one is:
+
+  author   go.mod and the Go files: the extension, which reads a file and
+           gives its lines as the fact, and its test. Change them to your
+           fact. init refuses when one of them is there.
+  seeded   README.md, AGENTS.md, .golangci.yml, .gitignore and a CI workflow.
+           init writes each one that is not there, and keeps one that is.
+  managed  the skills, and the gohai section of AGENTS.md and CLAUDE.md.
+           go tool gohai skill install writes them; run it again after an
+           upgrade of gohai.
+
+gohai is a tool of the module (the tool directive of go.mod), so
+go tool gohai runs the gohai that the module requires. init runs go mod tidy
+and go tool gohai skill install in the module, so the go command must be on
+PATH. Then go test ./... passes with no change.
+
 The module requires the version of this gohai. go get cannot fetch the
 version of a development or snapshot build of gohai: give --gohai-dir for a
 checkout of gohai, or --gohai-version for a release, such as v1.21.0.`,
@@ -360,7 +381,7 @@ checkout of gohai, or --gohai-version for a release, such as v1.21.0.`,
 			if gohaiVersion == "" && gohaiDir == "" {
 				gohaiVersion = gohaiVersionFn()
 			}
-			written, err := skeleton.Write(hostFS, dir, skeleton.Options{
+			files, err := skeleton.Write(hostFS, dir, skeleton.Options{
 				Name:         name,
 				Module:       module,
 				GoVersion:    goDirective(),
@@ -371,19 +392,40 @@ checkout of gohai, or --gohai-version for a release, such as v1.21.0.`,
 				return fmt.Errorf("init: %w", err)
 			}
 			out := c.OutOrStdout()
-			for _, f := range written {
-				cli.Print(out, cli.Success(out, "wrote "+f))
+			for _, f := range files {
+				line := fmt.Sprintf("%s %s (%s)", f.Status, f.Path, f.Owner)
+				if f.Status == skeleton.Kept {
+					cli.Print(out, line)
+
+					continue
+				}
+				cli.Print(out, cli.Success(out, line))
+			}
+			// gohai is a tool of the module, so the gohai of go.mod writes the
+			// files that it manages: the skills, and its section of AGENTS.md
+			// and CLAUDE.md. go mod tidy first gives go.sum for it.
+			for _, step := range initSteps {
+				args := append([]string{"-C", dir}, step...)
+				if _, err := xbuildRunner.Execute(c.Context(), "go", args...); err != nil {
+					return fmt.Errorf(
+						"init wrote the files, but go %s failed: run it in %s again: %w",
+						strings.Join(step, " "),
+						dir,
+						err,
+					)
+				}
+				cli.Print(out, cli.Success(out, "ran go "+strings.Join(step, " ")))
 			}
 			cli.Print(out, "")
 			cli.Print(out, "Next:")
-			cli.Print(out, "  cd "+dir+" && go mod tidy && go test ./...")
-			cli.Print(out, "  gohai xbuild --with "+module+"="+dir)
+			cli.Print(out, "  cd "+dir+" && go test ./...")
+			cli.Print(out, "  go tool gohai xbuild --with "+module+"=. -o bin/gohai")
 
 			return nil
 		},
 	}
 	cmd.Flags().
-		StringVar(&dir, "dir", "", "The directory to write, which must be new or empty (default: <vendor>-<name>)")
+		StringVar(&dir, "dir", "", "The directory to write, new or a repository with no go.mod (default: <vendor>-<name>)")
 	cmd.Flags().StringVar(
 		&module,
 		"module",

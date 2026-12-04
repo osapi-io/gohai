@@ -21,21 +21,43 @@ fact, and checks the facts against the schema of the extension.
 
 ## Start an extension
 
-`gohai extension init` writes the skeleton of an extension module:
+`gohai extension init` writes an extension module, with what an agent needs to
+work on it:
 
 ```bash
 gohai extension init acme.raid --module github.com/acme/gohai-raid
+cd acme-raid && go test ./...
 ```
 
-It writes a `go.mod` that requires the version of the gohai that runs it, the
-extension with `collector.New` and `gohai.Register`, a test on a fake host, and
-a `README.md`. The extension reads a file and gives its lines as the fact, so
-the skeleton builds and its test passes. Change its read and its fact to yours.
+The test passes with no change. The extension reads a file and gives its lines
+as the fact. Change its read and its fact to yours.
 
-`gohai extension spec get` prints each part of an extension, what it does and
-when to use it. `gohai skill get --name write-an-extension` prints the skill
-that teaches an agent the steps, and `gohai skill install` writes it into a
-repository.
+gohai is a tool of the module: `go.mod` has a `tool` directive for it. Thus
+`go tool gohai` runs the gohai that the module requires, and the rules, the
+skills and `xbuild` agree with `go.mod`. Use `go tool gohai` in the module, not
+a `gohai` on PATH, which can be a different version. To upgrade gohai, change
+its version in `go.mod`.
+
+init writes three kinds of file, and prints which each one is:
+
+| Owner   | Files                                                                  | What init does                                     |
+| ------- | ---------------------------------------------------------------------- | -------------------------------------------------- |
+| author  | `go.mod`, the extension and its test                                   | Writes them. Refuses when one of them is there.    |
+| seeded  | `README.md`, `AGENTS.md`, `.golangci.yml`, `.gitignore`, a CI workflow | Writes each one that is not there. Keeps the rest. |
+| managed | the skills, and the gohai section of `AGENTS.md` and `CLAUDE.md`       | `go tool gohai skill install` writes them.         |
+
+Thus init also works in a repository that has a `README.md` or an `AGENTS.md`,
+and keeps them. init runs `go mod tidy` and `go tool gohai skill install` in the
+module, so the go command must be on PATH. Run `go tool gohai skill install`
+again after you upgrade gohai.
+
+The files come from `internal/skeleton/template/` in gohai. Each `.tmpl` file is
+a Go `text/template` that [gosod](https://github.com/leaanthony/gosod) renders
+with the name, the module and the package of the extension.
+
+`go tool gohai extension spec get` prints each part of an extension, what it
+does and when to use it. `go tool gohai skill get --name write-an-extension`
+prints the skill that teaches an agent the steps.
 
 ## Write the extension
 

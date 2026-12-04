@@ -36,8 +36,8 @@ func ExtensionSpec() Spec {
 			{
 				Kind: "start",
 				Name: "gohai extension init <vendor>.<name>",
-				Does: "Writes the skeleton of an extension module: go.mod, the extension with collector.New and Register, a test on a fake host, and a README.",
-				When: "To start an extension. Then change its read and its fact.",
+				Does: "Writes an extension module: a go.mod with gohai as a tool, the extension with collector.New and Register, a test on a fake host, and a README, AGENTS.md, lint config and CI workflow when they are not there. Then it runs go mod tidy and go tool gohai skill install, so go test ./... passes with no change.",
+				When: "To start an extension, in a new directory or a repository with no go.mod. Then change its read and its fact, and run gohai as go tool gohai in the module.",
 			},
 			{
 				Kind: "write",

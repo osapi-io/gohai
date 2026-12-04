@@ -1,0 +1,40 @@
+# {{.Name}}
+
+{{.Name}} is an extension of [gohai](https://github.com/osapi-io/gohai). It
+is a collector of a fact that only your program needs. Change the read and the
+fact of the extension to the fact that you need.
+
+gohai is a tool of this module, so `go tool gohai` runs the gohai of go.mod.
+
+## Test it
+
+```bash
+go test ./...
+```
+
+The test checks the extension against the rules of an extension, with
+`extensiontest.Check`, and runs it through gohai on a fake host.
+
+## Build gohai with it
+
+```bash
+go tool gohai xbuild --with {{.Module}}=. -o bin/gohai
+bin/gohai extension validate
+bin/gohai collect --no-defaults --collector.{{.Name}} --pretty
+```
+
+After you publish the module, a program builds gohai with its version:
+
+```bash
+gohai xbuild --with {{.Module}}@<version>
+```
+
+A program that imports the module has the extension too, because the init of
+its package registers it.
+
+## Learn more
+
+```bash
+go tool gohai extension spec get
+go tool gohai skill get --name write-an-extension
+```

@@ -115,8 +115,12 @@ of the CLI.
   repository for each agent tool, with a section between markers in its
   `CLAUDE.md` or `AGENTS.md`. A skill sends the agent to the commands of the
   binary, and does not copy their output.
-- **`internal/skeleton/`.** The skeleton of an extension module that
-  `gohai extension init` writes.
+- **`internal/skeleton/`.** The extension module that `gohai extension init`
+  writes. `template/` holds its files. gosod renders each `.tmpl` file as a
+  `text/template`, and the Go files end in `.tmpl`, so the gohai module does not
+  build them. `Write` keeps the seeded files that a repository has, and refuses
+  an author file that is there. `TestInitBuildsAndTests` runs init, then
+  `go test` and `go tool gohai` in the new module, with the go command.
 - **`internal/xbuild/`.** The build of `gohai xbuild`. It writes a `main.go`
   that blank-imports each extension and a `go.mod`, and runs the go command
   through `Toolchain`, a `source.Runner` with no timeout.

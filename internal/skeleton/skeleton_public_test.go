@@ -24,11 +24,13 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/avfs/avfs"
 	"github.com/avfs/avfs/vfs/osfs"
@@ -88,6 +90,29 @@ func (mkdirFail) MkdirAll(
 	return errors.New("read-only")
 }
 
+// mkdirTempFail is a host whose MkdirTemp fails.
+type mkdirTempFail struct {
+	avfs.VFS
+}
+
+func (mkdirTempFail) MkdirTemp(
+	string,
+	string,
+) (string, error) {
+	return "", errors.New("no temporary directory")
+}
+
+// readFail is a host whose ReadFile fails.
+type readFail struct {
+	avfs.VFS
+}
+
+func (readFail) ReadFile(
+	string,
+) ([]byte, error) {
+	return nil, errors.New("bad sector")
+}
+
 func (s *SkeletonPublicTestSuite) TestWrite() {
 	raid := skeleton.Options{
 		Name:         "acme.raid",
@@ -101,24 +126,40 @@ func (s *SkeletonPublicTestSuite) TestWrite() {
 
 		return string(b)
 	}
+	paths := func(files []skeleton.File) []string {
+		out := make([]string, 0, len(files))
+		for _, f := range files {
+			out = append(out, f.Path+" "+string(f.Owner)+" "+f.Status)
+		}
+
+		return out
+	}
 	tests := []struct {
 		name         string
 		opts         skeleton.Options
 		files        map[string]string
 		wrap         func(avfs.VFS) avfs.VFS
-		validateFunc func(fs avfs.VFS, written []string, err error)
+		validateFunc func(fs avfs.VFS, files []skeleton.File, err error)
 	}{
 		{
-			name: "it writes the module, the extension, its test and a README",
+			name: "it renders the module, its code and the seeded files, with the owner of each",
 			opts: raid,
-			validateFunc: func(fs avfs.VFS, written []string, err error) {
+			validateFunc: func(fs avfs.VFS, files []skeleton.File, err error) {
 				s.Require().NoError(err)
 				s.Equal([]string{
-					"/ext/go.mod", "/ext/raid.go", "/ext/raid_public_test.go", "/ext/README.md",
-				}, written)
+					"/ext/.github/workflows/test.yml seeded created",
+					"/ext/.gitignore seeded created",
+					"/ext/.golangci.yml seeded created",
+					"/ext/AGENTS.md seeded created",
+					"/ext/README.md seeded created",
+					"/ext/go.mod author created",
+					"/ext/raid.go author created",
+					"/ext/raid_public_test.go author created",
+				}, paths(files))
 				s.Equal(
 					"module github.com/acme/gohai-raid\n\ngo 1.27.3\n\n"+
-						"require github.com/osapi-io/gohai v1.21.0\n",
+						"require github.com/osapi-io/gohai v1.21.0\n\n"+
+						"tool github.com/osapi-io/gohai\n",
 					read(fs, "/ext/go.mod"),
 				)
 				src := read(fs, "/ext/raid.go")
@@ -134,10 +175,35 @@ func (s *SkeletonPublicTestSuite) TestWrite() {
 				s.Contains(test, `raid "github.com/acme/gohai-raid"`)
 				s.Contains(test, "raid.Raid.From(facts)")
 				s.Contains(test, "extensiontest.Check(t, raid.Raid)")
+				s.Contains(read(fs, "/ext/AGENTS.md"), "the gohai extension acme.raid")
 				s.Contains(
 					read(fs, "/ext/README.md"),
-					"gohai xbuild --with github.com/acme/gohai-raid=.",
+					"go tool gohai xbuild --with github.com/acme/gohai-raid=.",
 				)
+			},
+		},
+		{
+			name:  "a seeded file that is there stays, and the others are written",
+			opts:  raid,
+			files: map[string]string{"/ext/AGENTS.md": "# Our rules\n", "/ext/notes.txt": "mine\n"},
+			validateFunc: func(fs avfs.VFS, files []skeleton.File, err error) {
+				s.Require().NoError(err)
+				s.Contains(paths(files), "/ext/AGENTS.md seeded kept")
+				s.Contains(paths(files), "/ext/raid.go author created")
+				s.Equal("# Our rules\n", read(fs, "/ext/AGENTS.md"))
+				s.Equal("mine\n", read(fs, "/ext/notes.txt"))
+			},
+		},
+		{
+			name:  "an author file that is there is refused, and nothing is written",
+			opts:  raid,
+			files: map[string]string{"/ext/raid.go": "package mine\n"},
+			validateFunc: func(fs avfs.VFS, files []skeleton.File, err error) {
+				s.ErrorContains(err, "/ext/raid.go is there: init writes a new extension")
+				s.Empty(files)
+				s.Equal("package mine\n", read(fs, "/ext/raid.go"))
+				_, statErr := fs.Stat("/ext/go.mod")
+				s.Error(statErr)
 			},
 		},
 		{
@@ -147,16 +213,32 @@ func (s *SkeletonPublicTestSuite) TestWrite() {
 				Module:   "example.com/cache",
 				GohaiDir: "/src/gohai",
 			},
-			validateFunc: func(fs avfs.VFS, written []string, err error) {
+			validateFunc: func(fs avfs.VFS, files []skeleton.File, err error) {
 				s.Require().NoError(err)
-				s.Contains(written, "/ext/diskcache.go")
+				s.Contains(paths(files), "/ext/diskcache.go author created")
 				s.Equal(
 					"module example.com/cache\n\n"+
 						"require github.com/osapi-io/gohai v0.0.0\n\n"+
-						"replace github.com/osapi-io/gohai => /src/gohai\n",
+						"replace github.com/osapi-io/gohai => /src/gohai\n\n"+
+						"tool github.com/osapi-io/gohai\n",
 					read(fs, "/ext/go.mod"),
 				)
 				s.Contains(read(fs, "/ext/diskcache.go"), "var DiskCache = collector.New")
+			},
+		},
+		{
+			name: "a checkout with a space in its path is quoted in go.mod",
+			opts: skeleton.Options{
+				Name:     "acme.raid",
+				Module:   "example.com/raid",
+				GohaiDir: "/src/my gohai",
+			},
+			validateFunc: func(fs avfs.VFS, _ []skeleton.File, err error) {
+				s.Require().NoError(err)
+				s.Contains(
+					read(fs, "/ext/go.mod"),
+					`replace github.com/osapi-io/gohai => "/src/my gohai"`,
+				)
 			},
 		},
 		{
@@ -166,7 +248,7 @@ func (s *SkeletonPublicTestSuite) TestWrite() {
 				Module:       "example.com/ninep",
 				GohaiVersion: "v1.21.0",
 			},
-			validateFunc: func(fs avfs.VFS, _ []string, err error) {
+			validateFunc: func(fs avfs.VFS, _ []skeleton.File, err error) {
 				s.Require().NoError(err)
 				src := read(fs, "/ext/x9p.go")
 				s.Contains(src, "package x9p\n")
@@ -180,14 +262,14 @@ func (s *SkeletonPublicTestSuite) TestWrite() {
 				Module:       "example.com/raid",
 				GohaiVersion: "v1.21.0",
 			},
-			validateFunc: func(_ avfs.VFS, _ []string, err error) {
+			validateFunc: func(_ avfs.VFS, _ []skeleton.File, err error) {
 				s.ErrorContains(err, `the name "raid" is not <vendor>.<name>`)
 			},
 		},
 		{
 			name: "no module path is refused",
 			opts: skeleton.Options{Name: "acme.raid", GohaiVersion: "v1.21.0"},
-			validateFunc: func(_ avfs.VFS, _ []string, err error) {
+			validateFunc: func(_ avfs.VFS, _ []skeleton.File, err error) {
 				s.ErrorContains(err, "no module path: give --module")
 			},
 		},
@@ -196,9 +278,9 @@ func (s *SkeletonPublicTestSuite) TestWrite() {
 			opts: skeleton.Options{
 				Name: "acme.raid", Module: "-u bad", GohaiVersion: "v1.21.0",
 			},
-			validateFunc: func(_ avfs.VFS, written []string, err error) {
+			validateFunc: func(_ avfs.VFS, files []skeleton.File, err error) {
 				s.ErrorContains(err, `the module path "-u bad" is not a module path`)
-				s.Empty(written)
+				s.Empty(files)
 			},
 		},
 		{
@@ -208,12 +290,12 @@ func (s *SkeletonPublicTestSuite) TestWrite() {
 				Module:       "github.com/acme/gohai-raid",
 				GohaiVersion: "v1.0.0 \n bad",
 			},
-			validateFunc: func(_ avfs.VFS, written []string, err error) {
+			validateFunc: func(_ avfs.VFS, files []skeleton.File, err error) {
 				s.ErrorContains(
 					err,
 					`--gohai-version "v1.0.0 \n bad" is not the version of a gohai release`,
 				)
-				s.Empty(written)
+				s.Empty(files)
 			},
 		},
 		{
@@ -223,25 +305,63 @@ func (s *SkeletonPublicTestSuite) TestWrite() {
 				Module:       "github.com/acme/gohai-raid",
 				GohaiVersion: "v1.20.1-0.20261204051645-21b542fbc5db",
 			},
-			validateFunc: func(_ avfs.VFS, written []string, err error) {
+			validateFunc: func(_ avfs.VFS, files []skeleton.File, err error) {
 				s.ErrorContains(err, "give --gohai-dir for a checkout of gohai")
-				s.Empty(written)
+				s.Empty(files)
+			},
+		},
+		{
+			name: "a Go version that is not one is refused, so it cannot add to go.mod",
+			opts: skeleton.Options{
+				Name:         "acme.raid",
+				Module:       "github.com/acme/gohai-raid",
+				GoVersion:    "1.27\nreplace x => y",
+				GohaiVersion: "v1.21.0",
+			},
+			validateFunc: func(_ avfs.VFS, _ []skeleton.File, err error) {
+				s.ErrorContains(err, "is not one, such as 1.27.3")
+			},
+		},
+		{
+			name: "a Go version with one part, or an empty part, is refused",
+			opts: skeleton.Options{
+				Name:         "acme.raid",
+				Module:       "github.com/acme/gohai-raid",
+				GoVersion:    "1..3",
+				GohaiVersion: "v1.21.0",
+			},
+			validateFunc: func(_ avfs.VFS, _ []skeleton.File, err error) {
+				s.ErrorContains(err, `the Go version "1..3" is not one`)
+			},
+		},
+		{
+			name: "a Go version of one number is refused",
+			opts: skeleton.Options{
+				Name:         "acme.raid",
+				Module:       "github.com/acme/gohai-raid",
+				GoVersion:    "1",
+				GohaiVersion: "v1.21.0",
+			},
+			validateFunc: func(_ avfs.VFS, _ []skeleton.File, err error) {
+				s.ErrorContains(err, `the Go version "1" is not one`)
 			},
 		},
 		{
 			name: "no version and no checkout of gohai is refused",
 			opts: skeleton.Options{Name: "acme.raid", Module: "example.com/raid"},
-			validateFunc: func(_ avfs.VFS, _ []string, err error) {
+			validateFunc: func(_ avfs.VFS, _ []skeleton.File, err error) {
 				s.ErrorIs(err, skeleton.ErrNoVersion)
 			},
 		},
 		{
-			name:  "a directory that is not empty is refused, and keeps its files",
-			opts:  raid,
-			files: map[string]string{"/ext/main.go": "package main\n"},
-			validateFunc: func(fs avfs.VFS, _ []string, err error) {
-				s.ErrorContains(err, "/ext is not empty")
-				s.Equal("package main\n", read(fs, "/ext/main.go"))
+			name: "a checkout with a line break in its path is refused",
+			opts: skeleton.Options{
+				Name:     "acme.raid",
+				Module:   "example.com/raid",
+				GohaiDir: "/src/gohai\nreplace x => y",
+			},
+			validateFunc: func(_ avfs.VFS, _ []skeleton.File, err error) {
+				s.ErrorContains(err, "has a line break")
 			},
 		},
 		{
@@ -252,7 +372,7 @@ func (s *SkeletonPublicTestSuite) TestWrite() {
 				GohaiDir: "gohai",
 			},
 			wrap: func(fs avfs.VFS) avfs.VFS { return absFail{VFS: fs} },
-			validateFunc: func(_ avfs.VFS, _ []string, err error) {
+			validateFunc: func(_ avfs.VFS, _ []skeleton.File, err error) {
 				s.ErrorContains(err, "the checkout of gohai gohai: no working directory")
 			},
 		},
@@ -260,17 +380,17 @@ func (s *SkeletonPublicTestSuite) TestWrite() {
 			name: "a directory that cannot be made is an error",
 			opts: raid,
 			wrap: func(fs avfs.VFS) avfs.VFS { return mkdirFail{VFS: fs} },
-			validateFunc: func(_ avfs.VFS, _ []string, err error) {
-				s.ErrorContains(err, "make /ext: read-only")
+			validateFunc: func(_ avfs.VFS, _ []skeleton.File, err error) {
+				s.ErrorContains(err, "make /ext/.github/workflows: read-only")
 			},
 		},
 		{
 			name: "a file that cannot be written is an error, with the files that were",
 			opts: raid,
-			wrap: func(fs avfs.VFS) avfs.VFS { return writeFail{VFS: fs, name: "/ext/raid.go"} },
-			validateFunc: func(_ avfs.VFS, written []string, err error) {
-				s.ErrorContains(err, "write /ext/raid.go: disk full")
-				s.Equal([]string{"/ext/go.mod"}, written)
+			wrap: func(fs avfs.VFS) avfs.VFS { return writeFail{VFS: fs, name: "/ext/go.mod"} },
+			validateFunc: func(_ avfs.VFS, files []skeleton.File, err error) {
+				s.ErrorContains(err, "write /ext/go.mod: disk full")
+				s.Len(files, 5)
 			},
 		},
 	}
@@ -281,16 +401,105 @@ func (s *SkeletonPublicTestSuite) TestWrite() {
 			if tt.wrap != nil {
 				fs = tt.wrap(fs)
 			}
-			written, err := skeleton.Write(fs, "/ext", tt.opts)
-			tt.validateFunc(fs, written, err)
+			files, err := skeleton.Write(fs, "/ext", tt.opts)
+			tt.validateFunc(fs, files, err)
 		})
 	}
 }
 
-// TestWriteBuildsAndTests writes a skeleton against this checkout of gohai,
-// and runs go mod tidy, go vet and go test in it. It needs the go command,
-// which runs this test, so -short skips it.
-func (s *SkeletonPublicTestSuite) TestWriteBuildsAndTests() {
+func (s *SkeletonPublicTestSuite) TestWriteRenderFails() {
+	defer skeleton.SetRender(func(skeleton.Data) (map[string][]byte, error) {
+		return nil, errors.New("no temporary directory")
+	})()
+	_, err := skeleton.Write(sourcetest.FS(s.T(), nil), "/ext", skeleton.Options{
+		Name: "acme.raid", Module: "example.com/raid", GohaiVersion: "v1.21.0",
+	})
+	s.ErrorContains(err, "no temporary directory")
+}
+
+func (s *SkeletonPublicTestSuite) TestRender() {
+	data := skeleton.Data{
+		Name: "acme.raid", Module: "example.com/raid", Package: "raid", Ident: "Raid",
+		Path: "/etc/acme/raid.conf", Gohai: skeleton.Module, GohaiVersion: "v1.21.0",
+	}
+	tests := []struct {
+		name         string
+		host         func() avfs.VFS
+		tmpl         fs.FS
+		validateFunc func(map[string][]byte, error)
+	}{
+		{
+			name: "the template renders each file, with .tmpl removed from its name",
+			host: func() avfs.VFS { return osfs.NewWithNoIdm() },
+			tmpl: skeleton.Template(),
+			validateFunc: func(out map[string][]byte, err error) {
+				s.Require().NoError(err)
+				s.Contains(out, "raid.go")
+				s.Contains(out, ".github/workflows/test.yml")
+				s.NotContains(out, "go.mod.tmpl")
+			},
+		},
+		{
+			name: "no temporary directory is an error",
+			host: func() avfs.VFS { return mkdirTempFail{VFS: osfs.NewWithNoIdm()} },
+			tmpl: skeleton.Template(),
+			validateFunc: func(_ map[string][]byte, err error) {
+				s.ErrorContains(err, "make the directory to render in: no temporary directory")
+			},
+		},
+		{
+			name: "a template that does not parse is an error",
+			host: func() avfs.VFS { return osfs.NewWithNoIdm() },
+			tmpl: fstest.MapFS{"bad.txt.tmpl": {Data: []byte("{{ .Name")}},
+			validateFunc: func(_ map[string][]byte, err error) {
+				s.ErrorContains(err, "render the skeleton")
+			},
+		},
+		{
+			name: "a rendered file that cannot be read is an error",
+			host: func() avfs.VFS { return readFail{VFS: osfs.NewWithNoIdm()} },
+			tmpl: skeleton.Template(),
+			validateFunc: func(_ map[string][]byte, err error) {
+				s.ErrorContains(err, "read the skeleton: bad sector")
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			tt.validateFunc(skeleton.RenderWith(tt.host(), tt.tmpl, data))
+		})
+	}
+}
+
+func (s *SkeletonPublicTestSuite) TestRenderUsesTheEmbeddedTemplate() {
+	out, err := skeleton.Render(skeleton.Data{
+		Name: "acme.raid", Module: "example.com/raid", Package: "raid", Ident: "Raid",
+		Path: "/etc/acme/raid.conf", Gohai: skeleton.Module, GohaiVersion: "v1.21.0",
+	})
+	s.Require().NoError(err)
+	s.Contains(string(out["raid_public_test.go"]), "extensiontest.Check(t, raid.Raid)")
+}
+
+func (s *SkeletonPublicTestSuite) TestOwnerOf() {
+	for path, want := range map[string]skeleton.Owner{
+		"go.mod":                     skeleton.Author,
+		"raid.go":                    skeleton.Author,
+		"raid_public_test.go":        skeleton.Author,
+		"README.md":                  skeleton.Seeded,
+		".github/workflows/test.yml": skeleton.Seeded,
+	} {
+		s.Equal(want, skeleton.OwnerOf(path), path)
+	}
+}
+
+// TestInitBuildsAndTests runs gohai extension init against this checkout of
+// gohai, as a person does: in a new directory, then in a repository that
+// has its own AGENTS.md. Then it runs what the person runs next in the
+// module, with no change to it: go vet, go test, go tool gohai, and a gohai
+// binary that gohai xbuild builds with the extension. It needs the go
+// command, which runs this test, so -short skips it.
+func (s *SkeletonPublicTestSuite) TestInitBuildsAndTests() {
 	if testing.Short() {
 		s.T().Skip("runs the go command on a new module")
 	}
@@ -299,39 +508,53 @@ func (s *SkeletonPublicTestSuite) TestWriteBuildsAndTests() {
 	}
 	root, err := filepath.Abs("../..")
 	s.Require().NoError(err)
-	dir := filepath.Join(s.T().TempDir(), "acme-raid")
-	_, err = skeleton.Write(osfs.NewWithNoIdm(), dir, skeleton.Options{
-		Name:     "acme.raid",
-		Module:   "example.com/acme/gohai-raid",
-		GohaiDir: root,
-	})
-	s.Require().NoError(err)
-	for _, args := range [][]string{{"mod", "tidy"}, {"vet", "./..."}, {"test", "./..."}} {
-		cmd := exec.CommandContext(context.Background(), "go", args...)
-		cmd.Dir = dir
-		// GODEBUG of the test, such as fips140=only, is not for the go
-		// command, and a go.work of the user is not for the new module.
-		cmd.Env = append(os.Environ(), "GODEBUG=", "GOWORK=off")
-		out, err := cmd.CombinedOutput()
-		s.T().Log(string(out))
-		s.Require().NoError(err)
-	}
-
-	// Build a gohai binary with the new extension, and run what a person
-	// runs next: the rules, a collect, and the schema of its facts, which
-	// builds the schema of the extension's fact.
+	// GODEBUG of the test, such as fips140=only, is not for the go command,
+	// and a go.work of the user is not for the new module.
 	s.T().Setenv("GODEBUG", "")
 	s.T().Setenv("GOWORK", "off")
+	gohai := func(args ...string) string {
+		var out, errOut bytes.Buffer
+		code := gohaicmd.Execute(context.Background(), args, bytes.NewReader(nil), &out, &errOut)
+		s.T().Log(out.String(), errOut.String())
+		s.Require().Zero(code, "gohai %v", args)
+
+		return out.String()
+	}
+	goIn := func(dir string, args ...string) (string, error) {
+		cmd := exec.CommandContext(context.Background(), "go", args...)
+		cmd.Dir = dir
+
+		out, err := cmd.CombinedOutput()
+		s.T().Log(string(out))
+
+		return string(out), err
+	}
+
+	host := osfs.NewWithNoIdm()
+	dir := filepath.Join(s.T().TempDir(), "acme-thing")
+	gohai("extension", "init", "acme.thing", "--dir", dir, "--gohai-dir", root)
+	for _, args := range [][]string{{"vet", "./..."}, {"test", "./..."}} {
+		_, err := goIn(dir, args...)
+		s.Require().NoError(err, "go %v", args)
+	}
+	spec, err := goIn(dir, "tool", "gohai", "extension", "spec", "get")
+	s.Require().NoError(err)
+	s.Contains(spec, "collector.New(name, category, collect, opts...)")
+	agents, err := host.ReadFile(filepath.Join(dir, "AGENTS.md"))
+	s.Require().NoError(err)
+	s.Contains(string(agents), "the gohai extension acme.thing")
+	s.Contains(string(agents), "<!-- gohai:begin -->")
+
+	// A gohai binary with the new extension, and what a person runs with it:
+	// the rules, a collect, and the schema of its facts, which builds the
+	// schema of the extension's fact.
 	bin := filepath.Join(s.T().TempDir(), "gohai")
-	var errOut bytes.Buffer
-	code := gohaicmd.Execute(context.Background(), []string{
+	gohai(
 		"xbuild",
-		"--with", "github.com/osapi-io/gohai=" + root,
-		"--with", "example.com/acme/gohai-raid=" + dir,
+		"--with", "github.com/osapi-io/gohai="+root,
+		"--with", "example.com/acme/gohai-thing="+dir,
 		"-o", bin,
-	}, bytes.NewReader(nil), io.Discard, &errOut)
-	s.T().Log(errOut.String())
-	s.Require().Zero(code)
+	)
 	run := func(stdin []byte, args ...string) []byte {
 		cmd := exec.CommandContext(context.Background(), bin, args...)
 		cmd.Stdin = bytes.NewReader(stdin)
@@ -342,6 +565,25 @@ func (s *SkeletonPublicTestSuite) TestWriteBuildsAndTests() {
 		return out
 	}
 	s.Contains(string(run(nil, "extension", "validate")), "Each extension passes each rule.")
-	facts := run(nil, "collect", "--no-defaults", "--collector.acme.raid")
+	facts := run(nil, "collect", "--no-defaults", "--collector.acme.thing")
 	run(facts, "validate")
+
+	// A repository with its own AGENTS.md and lint config keeps them, and
+	// gets the gohai section after its own text.
+	repo := s.T().TempDir()
+	s.Require().
+		NoError(host.WriteFile(filepath.Join(repo, "AGENTS.md"), []byte("# Our rules\n"), 0o644))
+	s.Require().
+		NoError(host.WriteFile(filepath.Join(repo, ".golangci.yml"), []byte("version: \"2\"\n"), 0o644))
+	out := gohai("extension", "init", "acme.raid", "--dir", repo, "--gohai-dir", root)
+	s.Contains(out, "kept "+filepath.Join(repo, "AGENTS.md")+" (seeded)")
+	agents, err = host.ReadFile(filepath.Join(repo, "AGENTS.md"))
+	s.Require().NoError(err)
+	s.True(strings.HasPrefix(string(agents), "# Our rules\n"), string(agents))
+	s.Contains(string(agents), "<!-- gohai:begin -->")
+	lint, err := host.ReadFile(filepath.Join(repo, ".golangci.yml"))
+	s.Require().NoError(err)
+	s.Equal("version: \"2\"\n", string(lint))
+	_, err = goIn(repo, "test", "./...")
+	s.Require().NoError(err)
 }

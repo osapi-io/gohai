@@ -36,6 +36,7 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/extensiontest"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 	"github.com/osapi-io/gohai/pkg/gohai/validate"
 )
 
@@ -404,14 +405,42 @@ func (s *ExtensionPublicTestSuite) TestValidate() {
 
 func (s *ExtensionPublicTestSuite) TestInit() {
 	var fs avfs.VFS
-	host := func() func() {
-		fs = memfs.New()
+	host := func(files map[string]string) func() func() {
+		return func() func() {
+			fs = memfs.New()
+			for p, body := range files {
+				s.Require().NoError(fs.MkdirAll(fs.Dir(p), 0o755))
+				s.Require().NoError(fs.WriteFile(p, []byte(body), 0o644))
+			}
 
-		return cmd.SetHostFS(fs)
+			return cmd.SetHostFS(fs)
+		}
 	}
 	version := func(v string) func() func() {
 		return func() func() {
 			return cmd.SetGohaiVersionFn(func() string { return v })
+		}
+	}
+	// goIn is a go command that answers the steps of init in dir, and fails
+	// the one of fail.
+	goIn := func(dir string, fail string) func() func() {
+		return func() func() {
+			out := map[string]string{}
+			errs := map[string]error{}
+			for _, step := range []string{
+				"mod tidy",
+				"tool gohai skill install --tool claude --tool codex",
+			} {
+				line := "go -C " + dir + " " + step
+				if step == fail {
+					errs[line] = errors.New("no network")
+
+					continue
+				}
+				out[line] = ""
+			}
+
+			return cmd.SetXbuildRunner(sourcetest.Commands{Out: out, Err: errs}.Runner(s.T()))
 		}
 	}
 	read := func(path string) string {
@@ -422,30 +451,53 @@ func (s *ExtensionPublicTestSuite) TestInit() {
 	}
 	tests := []executeCase{
 		{
-			name:  "init writes the skeleton, and says what to run next",
+			name:  "init writes the module, runs tidy and skill install, and says what to run next",
 			args:  []string{"extension", "init", "acme.raid", "--dir", "/ext"},
-			setup: both(host, version("v1.21.0")),
+			setup: both(both(host(nil), version("v1.21.0")), goIn("/ext", "")),
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
-				s.Contains(out, "wrote /ext/go.mod")
-				s.Contains(out, "wrote /ext/raid.go")
-				s.Contains(out, "gohai xbuild --with example.com/acme/gohai-raid=/ext")
+				s.Contains(out, "created /ext/go.mod (author)")
+				s.Contains(out, "created /ext/raid.go (author)")
+				s.Contains(out, "created /ext/AGENTS.md (seeded)")
+				s.Contains(out, "ran go mod tidy")
+				s.Contains(out, "ran go tool gohai skill install --tool claude --tool codex")
+				s.Contains(
+					out,
+					"go tool gohai xbuild --with example.com/acme/gohai-raid=. -o bin/gohai",
+				)
 				s.Contains(read("/ext/go.mod"), "module example.com/acme/gohai-raid\n")
 				s.Contains(read("/ext/go.mod"), "require github.com/osapi-io/gohai v1.21.0\n")
+				s.Contains(read("/ext/go.mod"), "tool github.com/osapi-io/gohai\n")
+			},
+		},
+		{
+			name: "init into a repository keeps its seeded files, and refuses no file of its own",
+			args: []string{"extension", "init", "acme.raid", "--dir", "/repo"},
+			setup: both(both(host(map[string]string{
+				"/repo/AGENTS.md": "# Our rules\n",
+				"/repo/README.md": "# Our module\n",
+			}), version("v1.21.0")), goIn("/repo", "")),
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				s.Contains(out, "kept /repo/AGENTS.md (seeded)")
+				s.Contains(out, "kept /repo/README.md (seeded)")
+				s.Contains(out, "created /repo/.golangci.yml (seeded)")
+				s.Equal("# Our rules\n", read("/repo/AGENTS.md"))
 			},
 		},
 		{
 			name: "init names the directory and the module from the name, and takes a checkout of gohai",
 			args: []string{"extension", "init", "acme.raid", "--gohai-dir", "/src/gohai"},
-			setup: both(both(host, version("")), func() func() {
+			setup: both(both(both(host(nil), version("")), func() func() {
 				return cmd.SetGoVersion(func() string { return "devel go1.28-abc" })
-			}),
+			}), goIn("acme-raid", "")),
 			validateFunc: func(code int, _, _ string) {
 				s.Zero(code)
 				s.Equal(
 					"module example.com/acme/gohai-raid\n\n"+
 						"require github.com/osapi-io/gohai v0.0.0\n\n"+
-						"replace github.com/osapi-io/gohai => /src/gohai\n",
+						"replace github.com/osapi-io/gohai => /src/gohai\n\n"+
+						"tool github.com/osapi-io/gohai\n",
 					read("acme-raid/go.mod"),
 				)
 			},
@@ -456,7 +508,7 @@ func (s *ExtensionPublicTestSuite) TestInit() {
 				"extension", "init", "acme.raid", "--dir", "/ext",
 				"--module", "github.com/acme/gohai-raid", "--gohai-version", "v1.30.0",
 			},
-			setup: both(host, version("")),
+			setup: both(both(host(nil), version("")), goIn("/ext", "")),
 			validateFunc: func(code int, _, _ string) {
 				s.Zero(code)
 				s.Contains(read("/ext/go.mod"), "module github.com/acme/gohai-raid\n")
@@ -464,9 +516,35 @@ func (s *ExtensionPublicTestSuite) TestInit() {
 			},
 		},
 		{
+			name:  "a go command that fails says that the files are written, and what to run again",
+			args:  []string{"extension", "init", "acme.raid", "--dir", "/ext"},
+			setup: both(both(host(nil), version("v1.21.0")), goIn("/ext", "mod tidy")),
+			validateFunc: func(code int, _, errOut string) {
+				s.Equal(1, code)
+				s.Contains(
+					errOut,
+					"init wrote the files, but go mod tidy failed: run it in /ext again",
+				)
+				s.Contains(errOut, "no network")
+				s.Contains(read("/ext/raid.go"), "package raid")
+			},
+		},
+		{
+			name: "init into a module that has a go.mod is refused",
+			args: []string{"extension", "init", "acme.raid", "--dir", "/ext"},
+			setup: both(
+				host(map[string]string{"/ext/go.mod": "module mine\n"}),
+				version("v1.21.0"),
+			),
+			validateFunc: func(code int, _, errOut string) {
+				s.Equal(1, code)
+				s.Contains(errOut, "/ext/go.mod is there")
+			},
+		},
+		{
 			name:  "init from a development build with no version says what to give",
 			args:  []string{"extension", "init", "acme.raid", "--dir", "/ext"},
-			setup: both(host, version("")),
+			setup: both(host(nil), version("")),
 			validateFunc: func(code int, _, errOut string) {
 				s.Equal(1, code)
 				s.Contains(errOut, "init: this gohai is a development build")
@@ -475,7 +553,7 @@ func (s *ExtensionPublicTestSuite) TestInit() {
 		{
 			name:  "init of a name that is not <vendor>.<name> is refused",
 			args:  []string{"extension", "init", "raid", "--dir", "/ext"},
-			setup: both(host, version("v1.21.0")),
+			setup: both(host(nil), version("v1.21.0")),
 			validateFunc: func(code int, _, errOut string) {
 				s.Equal(1, code)
 				s.Contains(errOut, `the name "raid" is not <vendor>.<name>`)
@@ -484,7 +562,7 @@ func (s *ExtensionPublicTestSuite) TestInit() {
 		{
 			name:  "init needs the name",
 			args:  []string{"extension", "init"},
-			setup: host,
+			setup: host(nil),
 			validateFunc: func(code int, _, errOut string) {
 				s.Equal(1, code)
 				s.Contains(errOut, "accepts 1 arg(s)")
