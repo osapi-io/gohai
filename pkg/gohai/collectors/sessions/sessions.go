@@ -166,6 +166,12 @@ func cString(
 // --no-ask-password list-sessions` output. Each non-empty line is
 // whitespace-split into `session uid user [seat]`. Lines with fewer
 // than 3 fields are skipped (to be safe, because Ohai assumes the format).
+//
+// systemd 256 and later print `session uid user seat leader class tty idle
+// since`, and list each user's service manager as a session of the class
+// manager (or manager-early) next to the login. That session is not a
+// login, so it is skipped. In the older format the sixth field is the
+// state (active, online or closing), which is never a manager class.
 func parseLoginctlSessions(
 	raw []byte,
 ) []Session {
@@ -175,6 +181,9 @@ func parseLoginctlSessions(
 	for line := range strings.Lines(string(raw)) {
 		fields := strings.Fields(line)
 		if len(fields) < 3 {
+			continue
+		}
+		if len(fields) >= 6 && strings.HasPrefix(fields[5], "manager") {
 			continue
 		}
 		s := Session{
