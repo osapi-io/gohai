@@ -92,6 +92,7 @@ func newRootCommand() *cobra.Command {
 	cmd.AddCommand(newValidateCommand())
 	cmd.AddCommand(NewCollectorCommand("gohai collector"))
 	cmd.AddCommand(NewExtensionCommand("gohai extension"))
+	cmd.AddCommand(newSkillCommand())
 	cmd.AddCommand(newVersionCommand())
 	cmd.AddCommand(newXbuildCommand())
 

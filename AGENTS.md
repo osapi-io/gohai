@@ -41,12 +41,17 @@ A reviewer returns a collector that does not follow them.
 
 ## Skills
 
-The skills are in `.claude/skills`. `.agents/skills` is a link to that
-directory, so each coding agent uses the same skills.
+The skills of gohai are in the binary, under `internal/skills/resources/`.
+`gohai skill list` lists them, `gohai skill get --name <skill>` prints one, and
+`gohai skill install` writes them into a repository for Claude Code or Codex.
+Each skill sends the agent to the commands of the binary, such as
+`gohai extension spec get --json`. Do not copy the output of a command into a
+skill.
 
-| Skill                                                            | Use it to                                                      |
-| ---------------------------------------------------------------- | -------------------------------------------------------------- |
-| [write-an-extension](.claude/skills/write-an-extension/SKILL.md) | Write a collector outside gohai, test it, and check its schema |
+| Skill                                                                       | Use it to                                                         |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| [gohai](internal/skills/resources/gohai/SKILL.md)                           | Read the facts of a host, and validate them                       |
+| [write-an-extension](internal/skills/resources/write-an-extension/SKILL.md) | Write a collector outside gohai, test it, and build gohai with it |
 
 ## Where the rules come from
 

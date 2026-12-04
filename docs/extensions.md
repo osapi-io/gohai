@@ -33,7 +33,9 @@ a `README.md`. The extension reads a file and gives its lines as the fact, so
 the skeleton builds and its test passes. Change its read and its fact to yours.
 
 `gohai extension spec get` prints each part of an extension, what it does and
-when to use it.
+when to use it. `gohai skill get --name write-an-extension` prints the skill
+that teaches an agent the steps, and `gohai skill install` writes it into a
+repository.
 
 ## Write the extension
 

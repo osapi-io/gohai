@@ -1,0 +1,51 @@
+---
+name: gohai
+description: Read the facts of a host with gohai, the collectors of a Go program or the gohai CLI, and check the facts against their schema. Use when asked what gohai can read from a host, which collector has a fact, what a collector reads on each platform, to collect facts, to select collectors, or to validate facts.
+license: MIT
+metadata:
+  author: osapi-io
+  source: https://github.com/osapi-io/gohai
+---
+
+# Read the facts of a host with gohai
+
+gohai reads the facts of a host with collectors, such as `cpu` or `services`. A
+Go program uses its SDK, `github.com/osapi-io/gohai/pkg/gohai`. A person or a
+script uses the `gohai` CLI.
+
+The gohai binary describes its collectors. Read them from the binary, with
+`--json`. Do not copy them into a page or a skill: a copy is not correct after
+the next release.
+
+| Command                                    | What it gives                                                              |
+| ------------------------------------------ | -------------------------------------------------------------------------- |
+| `gohai collector list --json`              | Each collector: its category, whether it runs by default, its dependencies |
+| `gohai collector get --name <name> --json` | Its fields, its constructor, and what it reads on each platform            |
+| `gohai collector spec get --json`          | Each part of a collector                                                   |
+| `gohai extension list --json`              | Each extension of this binary                                              |
+| `gohai collect --help`                     | How to select collectors and the output format                             |
+| `gohai validate --help`                    | How to check facts against the schema                                      |
+
+## Collect the facts
+
+```bash
+gohai collect --pretty
+gohai collect --no-defaults --collector.cpu --collector.memory --pretty
+gohai collect --pretty | gohai validate
+```
+
+In Go, `gohai.New` takes options, and `Collect` gives the facts:
+
+```go
+g, err := gohai.New(gohai.WithDefaults())
+facts, err := g.Collect(ctx)
+```
+
+`gohai collector get --name <name> --json` gives the constructor of a collector.
+A program that reads one fact on a host of its own, such as a fake host in a
+test, builds that collector with its `NewWith(src)`.
+
+## A fact that gohai does not have
+
+A fact that each host has is a new built-in collector in gohai. A fact that only
+one program needs is an extension: use the write-an-extension skill.

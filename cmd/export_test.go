@@ -21,6 +21,7 @@
 package cmd
 
 import (
+	"io/fs"
 	"runtime/debug"
 
 	"github.com/avfs/avfs"
@@ -156,4 +157,15 @@ func SetExtensionSpecsFn(
 	extensionSpecsFn = fn
 
 	return func() { extensionSpecsFn = old }
+}
+
+// SetSkillsFS replaces the skills of the binary, and returns a func that
+// puts them back.
+func SetSkillsFS(
+	fn func() fs.FS,
+) func() {
+	old := skillsFS
+	skillsFS = fn
+
+	return func() { skillsFS = old }
 }
