@@ -143,14 +143,22 @@ func TestRules(t *testing.T) {
 The rules are those of `gohai extension validate`. Thus `go test` finds a broken
 rule before you build a gohai binary.
 
-`Check` also reads the code of the package of the test, and of the packages
-under it, with `extensiontest.SourceProblems`. `go test` runs a test in the
-directory of its package. The code that is not a test must not call `panic` or a
-helper that panics, such as `regexp.MustCompile`. It must read the host only
-through `src`: no file read of `os`, no `os/exec`, no default client of
-`net/http`, and no `time.Now`. Each problem has its file and line, and its fix.
-These rules come from gohai, not from the lint config of the module, so a module
-that changes its `.golangci.yml` still keeps them.
+`Check` also reads the code with `extensiontest.SourceProblems`: the package of
+the test, and each package of the same module that the package or its tests
+import. `go test` runs a test in the directory of its package, so a test in a
+package of its own checks the extension that it imports. `go list` picks the
+files, so a file that a build constraint leaves out, such as a `tools/main.go`
+with `//go:build ignore`, is not read. A package `main`, a test file and
+generated code are not read either.
+
+The code that is not a test must not call `panic` or a helper that panics, such
+as `regexp.MustCompile`. It must read the host only through `src`.
+`gohai extension spec get` lists the functions that read the host, such as a
+file read of `os`, `os/exec`, a client of `net/http`, a lookup of `net`, and
+`time.Now`. The check resolves each name with `go/types`, so a parameter called
+`time` is not a problem, and a dot import of `os` is. Each problem has its file
+and line, and its fix. These rules come from gohai, not from the lint config of
+the module, so a module that changes its `.golangci.yml` still keeps them.
 
 ## Register it and read the fact
 
