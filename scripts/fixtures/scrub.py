@@ -119,6 +119,14 @@ SOFTWARE_DIR = re.compile(
     r"SystemExtensions|PrivilegedHelperTools|LaunchDaemons|LaunchAgents|"
     r"Frameworks|PreferencePanes)))/([^/\"\n\t]+)"
 )
+# The app that made a network agent, as `ifconfig -v` names it in plain
+# words in an interface's agent description, desc:"VPN: <app>", and for a
+# content filter and a DNS proxy the same way.
+APP_DESC = re.compile(r'(\b(?:VPN|Content Filter|DNS Proxy): )([^"\n]+)')
+# The vendor domain of a network agent, as `ifconfig -v` gives it:
+# agent domain:<vendor>. Apple's own domains are APPLE_AGENT_DOMAINS.
+AGENT_DOMAIN = re.compile(r"(\bagent domain:)(\S+)")
+APPLE_AGENT_DOMAINS = {"NetworkExtension", "Skywalk", "WiFiManager"}
 # A number on a line of launchctl or ioreg output: a pid, a status or a
 # mach port.
 FIELD_NUMBER = re.compile(r"(?<![\w.-])(0x[0-9a-f]+|\d+)(?![\w.-])")
@@ -189,6 +197,8 @@ class Scrubber:
             "word": f"redacted{n}",
             "bundle": f"com.example.service.{n}",
             "software": f"Software {n}",
+            # One word, as an agent domain is.
+            "vendor": f"Vendor{n}",
             "number": str(90000 + n),
             "port": f"0x{0xE0000 + n:x}",
             "disk": f"disk{n}",
@@ -268,6 +278,17 @@ class Scrubber:
 
             line = BUNDLE_ID.sub(bundle, line)
             line = SOFTWARE_DIR.sub(entry, line)
+            # The app's name only: the flags on that line are not its own.
+            line = APP_DESC.sub(
+                lambda m: m.group(1)
+                + (m.group(2) if apple_name(m.group(2)) else self.placeholder(m.group(2), "software")),
+                line,
+            )
+            line = AGENT_DOMAIN.sub(
+                lambda m: m.group(1)
+                + (m.group(2) if apple_agent(m.group(2)) else self.placeholder(m.group(2), "vendor")),
+                line,
+            )
             if replaced:
                 line = FIELD_NUMBER.sub(self.number, line)
             lines.append(line)
@@ -539,6 +560,17 @@ def real_ipv6(value):
     return ip
 
 
+def apple_name(name):
+    """Whether a plain name of software is Apple's own."""
+    return name.startswith(("Apple", "com.apple"))
+
+
+def apple_agent(domain):
+    """Whether a network agent's domain is Apple's own, such as
+    NetworkExtension or ids501."""
+    return domain in APPLE_AGENT_DOMAINS or apple_name(domain) or re.fullmatch(r"ids\d+", domain)
+
+
 def third_party(name):
     """Whether a reverse-DNS name is software that is not Apple's."""
     return not (
@@ -737,6 +769,12 @@ def main(raw, sources, collectors_dir):
                 for m in BUNDLE_ID.finditer(text):
                     if third_party(m.group(1)):
                         leaks.append((f, "bundle", len(m.group(1))))
+                for m in APP_DESC.finditer(text):
+                    if not (apple_name(m.group(2)) or re.fullmatch(r"Software \d+", m.group(2))):
+                        leaks.append((f, "software", len(m.group(2))))
+                for m in AGENT_DOMAIN.finditer(text):
+                    if not (apple_agent(m.group(2)) or re.fullmatch(r"Vendor\d+", m.group(2))):
+                        leaks.append((f, "vendor", len(m.group(2))))
     if leaks:
         for d in out_dirs.values():
             shutil.rmtree(d, ignore_errors=True)
