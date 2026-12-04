@@ -28,10 +28,15 @@ import (
 	"embed"
 	"errors"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"go/types"
 	"io/fs"
 	"maps"
 	"path"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/avfs/avfs"
@@ -172,6 +177,9 @@ func Write(
 	if err != nil {
 		return nil, err
 	}
+	if err := checkNames(data, rendered); err != nil {
+		return nil, err
+	}
 	names := slices.Sorted(maps.Keys(rendered))
 	for _, n := range names {
 		p := fs.Join(dir, n)
@@ -242,6 +250,9 @@ func dataOf(
 	}
 	pkg, ident := names(o.Name)
 	vendor, last, _ := strings.Cut(o.Name, ".")
+	if why := packageNameProblem(pkg); why != "" {
+		return Data{}, nameError(o.Name, "makes the package "+pkg+", which "+why)
+	}
 	d := Data{
 		Name:         o.Name,
 		Module:       o.Module,
@@ -350,4 +361,133 @@ func names(
 	}
 
 	return pkg, ident.String()
+}
+
+// packageNameProblem is why Go does not build or import a package called
+// pkg, or "".
+func packageNameProblem(
+	pkg string,
+) string {
+	switch {
+	case token.IsKeyword(pkg):
+		return "is a keyword of Go"
+	case pkg == "main":
+		return "is the package of a program, which no package can import"
+	case pkg == "init":
+		return "Go does not allow as the name of a package"
+	case types.Universe.Lookup(pkg) != nil:
+		return "is a name that Go declares, so the code of the skeleton cannot use it"
+	}
+
+	return ""
+}
+
+// nameError is the error of the name of an extension that the skeleton
+// cannot use, with a name to give in its place.
+func nameError(
+	name string,
+	why string,
+) error {
+	return fmt.Errorf(
+		"the name %q %s: give another name, such as %s-fact",
+		name,
+		why,
+		name,
+	)
+}
+
+// checkNames refuses a package name or a Go name of d that a name of the
+// rendered code already has: the name of another package that a test
+// imports with the package of d, or a name that the package declares. The
+// code would not build.
+func checkNames(
+	d Data,
+	rendered map[string][]byte,
+) error {
+	declared := 0
+	for _, n := range slices.Sorted(maps.Keys(rendered)) {
+		if path.Ext(n) != ".go" {
+			continue
+		}
+		fset := token.NewFileSet()
+		file, err := parser.ParseFile(fset, n, rendered[n], parser.SkipObjectResolution)
+		if err != nil {
+			return fmt.Errorf("read the code of the skeleton: %w", err)
+		}
+		if clash := importClash(file, d); clash != "" {
+			return nameError(
+				d.Name,
+				"makes the package "+d.Package+", which is the name of "+clash+
+					", which "+n+" imports with it",
+			)
+		}
+		if !strings.HasSuffix(n, "_test.go") {
+			declared += countDeclared(file, d.Ident)
+		}
+	}
+	if declared > 1 {
+		return nameError(d.Name, "makes the Go name "+d.Ident+", which the skeleton declares")
+	}
+
+	return nil
+}
+
+// importClash is the import path of file whose name is the package of d,
+// when file imports the package of d too, or "". Two imports of one name
+// do not build. The package of d itself may import a package of its own
+// name.
+func importClash(
+	file *ast.File,
+	d Data,
+) string {
+	var mod bool
+	var clash string
+	for _, imp := range file.Imports {
+		// ParseFile checks that each import path is a quoted string.
+		importPath, _ := strconv.Unquote(imp.Path.Value) //nolint:errcheck
+		switch {
+		case importPath == d.Module:
+			mod = true
+		case path.Base(importPath) == d.Package:
+			clash = importPath
+		}
+	}
+	if !mod {
+		return ""
+	}
+
+	return clash
+}
+
+// countDeclared is how many names that file declares at the top are name.
+func countDeclared(
+	file *ast.File,
+	name string,
+) int {
+	n := 0
+	for _, decl := range file.Decls {
+		switch decl := decl.(type) {
+		case *ast.FuncDecl:
+			if decl.Recv == nil && decl.Name.Name == name {
+				n++
+			}
+		case *ast.GenDecl:
+			for _, spec := range decl.Specs {
+				switch spec := spec.(type) {
+				case *ast.TypeSpec:
+					if spec.Name.Name == name {
+						n++
+					}
+				case *ast.ValueSpec:
+					for _, id := range spec.Names {
+						if id.Name == name {
+							n++
+						}
+					}
+				}
+			}
+		}
+	}
+
+	return n
 }

@@ -32,6 +32,13 @@ cd acme-raid && go test ./...
 The test passes with no change. The extension reads a file and gives its lines
 as the fact. Change its read and its fact to yours.
 
+The last part of the name is the Go package, such as `raid` for `acme.raid`.
+init refuses a name whose package Go cannot build or import: a keyword such as
+`acme.func`, a name that Go declares such as `acme.string`, `acme.main` and
+`acme.init`. It also refuses a name that the code of the skeleton already has,
+such as `acme.context` or `acme.info`. The error gives a name to use in its
+place.
+
 gohai is a tool of the module: `go.mod` has a `tool` directive for it. Thus
 `go tool gohai` runs the gohai that the module requires, and the rules, the
 skills and `xbuild` agree with `go.mod`. Use `go tool gohai` in the module, not
@@ -48,7 +55,8 @@ init writes three kinds of file, and prints which each one is:
 
 Thus init also works in a repository that has a `README.md` or an `AGENTS.md`,
 and keeps them. init runs `go mod tidy` and `go tool gohai skill install` in the
-module, so the go command must be on PATH.
+module, so the go command must be on PATH. When one of them fails, init says
+that the files are written, and names each command to run in the module.
 
 The gohai section of `AGENTS.md` names the commands and the skills, and copies
 no rule. `CLAUDE.md` gets a section that imports `AGENTS.md`, unless it already

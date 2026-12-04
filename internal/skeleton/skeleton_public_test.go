@@ -267,6 +267,142 @@ func (s *SkeletonPublicTestSuite) TestWrite() {
 			},
 		},
 		{
+			name: "the name acme.func is refused, as its code would not build",
+			opts: skeleton.Options{
+				Name:         "acme.func",
+				Module:       "example.com/x",
+				GohaiVersion: "v1.21.0",
+			},
+			validateFunc: func(fs avfs.VFS, _ []skeleton.File, err error) {
+				s.ErrorContains(
+					err,
+					`the name "acme.func" makes the package func, which is a keyword of Go`,
+				)
+				s.ErrorContains(err, "give another name, such as acme.func-fact")
+				_, statErr := fs.Stat("/ext/go.mod")
+				s.Error(statErr)
+			},
+		},
+		{
+			name: "the name acme.type is refused, as its code would not build",
+			opts: skeleton.Options{
+				Name:         "acme.type",
+				Module:       "example.com/x",
+				GohaiVersion: "v1.21.0",
+			},
+			validateFunc: func(fs avfs.VFS, _ []skeleton.File, err error) {
+				s.ErrorContains(
+					err,
+					`the name "acme.type" makes the package type, which is a keyword of Go`,
+				)
+				s.ErrorContains(err, "give another name, such as acme.type-fact")
+				_, statErr := fs.Stat("/ext/go.mod")
+				s.Error(statErr)
+			},
+		},
+		{
+			name: "the name acme.go is refused, as its code would not build",
+			opts: skeleton.Options{
+				Name:         "acme.go",
+				Module:       "example.com/x",
+				GohaiVersion: "v1.21.0",
+			},
+			validateFunc: func(fs avfs.VFS, _ []skeleton.File, err error) {
+				s.ErrorContains(
+					err,
+					`the name "acme.go" makes the package go, which is a keyword of Go`,
+				)
+				s.ErrorContains(err, "give another name, such as acme.go-fact")
+				_, statErr := fs.Stat("/ext/go.mod")
+				s.Error(statErr)
+			},
+		},
+		{
+			name: "the name acme.init is refused, as its code would not build",
+			opts: skeleton.Options{
+				Name:         "acme.init",
+				Module:       "example.com/x",
+				GohaiVersion: "v1.21.0",
+			},
+			validateFunc: func(fs avfs.VFS, _ []skeleton.File, err error) {
+				s.ErrorContains(
+					err,
+					`the name "acme.init" makes the package init, which Go does not allow as the name of a package`,
+				)
+				s.ErrorContains(err, "give another name, such as acme.init-fact")
+				_, statErr := fs.Stat("/ext/go.mod")
+				s.Error(statErr)
+			},
+		},
+		{
+			name: "the name acme.string is refused, as its code would not build",
+			opts: skeleton.Options{
+				Name:         "acme.string",
+				Module:       "example.com/x",
+				GohaiVersion: "v1.21.0",
+			},
+			validateFunc: func(fs avfs.VFS, _ []skeleton.File, err error) {
+				s.ErrorContains(
+					err,
+					`the name "acme.string" makes the package string, which is a name that Go declares`,
+				)
+				s.ErrorContains(err, "give another name, such as acme.string-fact")
+				_, statErr := fs.Stat("/ext/go.mod")
+				s.Error(statErr)
+			},
+		},
+		{
+			name: "the name acme.main is refused, as its code would not build",
+			opts: skeleton.Options{
+				Name:         "acme.main",
+				Module:       "example.com/x",
+				GohaiVersion: "v1.21.0",
+			},
+			validateFunc: func(fs avfs.VFS, _ []skeleton.File, err error) {
+				s.ErrorContains(
+					err,
+					`the name "acme.main" makes the package main, which is the package of a program`,
+				)
+				s.ErrorContains(err, "give another name, such as acme.main-fact")
+				_, statErr := fs.Stat("/ext/go.mod")
+				s.Error(statErr)
+			},
+		},
+		{
+			name: "the name acme.context is refused, as its code would not build",
+			opts: skeleton.Options{
+				Name:         "acme.context",
+				Module:       "example.com/x",
+				GohaiVersion: "v1.21.0",
+			},
+			validateFunc: func(fs avfs.VFS, _ []skeleton.File, err error) {
+				s.ErrorContains(
+					err,
+					`the name "acme.context" makes the package context, which is the name of context, which context_public_test.go imports with it`,
+				)
+				s.ErrorContains(err, "give another name, such as acme.context-fact")
+				_, statErr := fs.Stat("/ext/go.mod")
+				s.Error(statErr)
+			},
+		},
+		{
+			name: "the name acme.info is refused, as its code would not build",
+			opts: skeleton.Options{
+				Name:         "acme.info",
+				Module:       "example.com/x",
+				GohaiVersion: "v1.21.0",
+			},
+			validateFunc: func(fs avfs.VFS, _ []skeleton.File, err error) {
+				s.ErrorContains(
+					err,
+					`the name "acme.info" makes the Go name Info, which the skeleton declares`,
+				)
+				s.ErrorContains(err, "give another name, such as acme.info-fact")
+				_, statErr := fs.Stat("/ext/go.mod")
+				s.Error(statErr)
+			},
+		},
+		{
 			name: "no module path is refused",
 			opts: skeleton.Options{Name: "acme.raid", GohaiVersion: "v1.21.0"},
 			validateFunc: func(_ avfs.VFS, _ []skeleton.File, err error) {
@@ -415,6 +551,51 @@ func (s *SkeletonPublicTestSuite) TestWriteRenderFails() {
 		Name: "acme.raid", Module: "example.com/raid", GohaiVersion: "v1.21.0",
 	})
 	s.ErrorContains(err, "no temporary directory")
+}
+
+func (s *SkeletonPublicTestSuite) TestWriteChecksTheNames() {
+	tests := []struct {
+		name         string
+		code         string
+		validateFunc func(err error)
+	}{
+		{
+			name: "a rendered Go file that does not parse is an error",
+			code: "package raid\n\nfunc {\n",
+			validateFunc: func(err error) {
+				s.ErrorContains(err, "read the code of the skeleton: raid.go:3:6")
+			},
+		},
+		{
+			name: "a function with the Go name of the extension is a clash",
+			code: "package raid\n\nvar Raid = 1\n\nfunc Raid() {}\n",
+			validateFunc: func(err error) {
+				s.ErrorContains(err, "makes the Go name Raid, which the skeleton declares")
+			},
+		},
+		{
+			name: "a method with the Go name of the extension is not a clash",
+			code: "package raid\n\nvar Raid = 1\n\ntype T int\n\nfunc (T) Raid() {}\n",
+			validateFunc: func(err error) {
+				s.NoError(err)
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			defer skeleton.SetRender(func(skeleton.Data) (map[string][]byte, error) {
+				return map[string][]byte{
+					"raid.go":   []byte(tt.code),
+					"README.md": []byte("# r\n"),
+				}, nil
+			})()
+			_, err := skeleton.Write(sourcetest.FS(s.T(), nil), "/ext", skeleton.Options{
+				Name: "acme.raid", Module: "example.com/raid", GohaiVersion: "v1.21.0",
+			})
+			tt.validateFunc(err)
+		})
+	}
 }
 
 func (s *SkeletonPublicTestSuite) TestRender() {
