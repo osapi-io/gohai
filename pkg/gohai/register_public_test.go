@@ -22,6 +22,7 @@ package gohai_test
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"testing"
 
@@ -67,24 +68,6 @@ func (s *RegisterPublicTestSuite) TestRegister() {
 			},
 		},
 		{
-			name: "a second Register of one extension keeps it once",
-			register: func() []collector.Extension {
-				r := newRaid("acme.raid", giving(&raidInfo{Disks: 1}, nil))
-				gohai.Register(r)
-				gohai.Register(r)
-
-				return []collector.Extension{r}
-			},
-			opts: func([]collector.Extension) []gohai.Option {
-				return []gohai.Option{gohai.WithEnabled("acme.raid")}
-			},
-			validateFunc: func(_ []collector.Extension, f *gohai.Facts, err error) {
-				s.Require().NoError(err)
-				s.Len(gohai.Extensions(), 1)
-				s.Equal(gohai.StatusOK, f.Status["acme.raid"])
-			},
-		},
-		{
 			name: "WithExtension of a registered extension adds nothing",
 			register: func() []collector.Extension {
 				r := newRaid("acme.raid", giving(&raidInfo{Disks: 1}, nil))
@@ -126,6 +109,75 @@ func (s *RegisterPublicTestSuite) TestRegister() {
 			},
 		},
 		{
+			name: "a second Register of one extension keeps it once",
+			register: func() []collector.Extension {
+				r := newRaid("acme.raid", giving(&raidInfo{Disks: 1}, nil))
+				gohai.Register(r)
+				gohai.Register(r)
+
+				return []collector.Extension{r}
+			},
+			opts: func([]collector.Extension) []gohai.Option {
+				return []gohai.Option{gohai.WithEnabled("acme.raid")}
+			},
+			validateFunc: func(_ []collector.Extension, f *gohai.Facts, err error) {
+				s.Require().NoError(err)
+				s.Len(gohai.Extensions(), 1)
+				s.Equal(gohai.StatusOK, f.Status["acme.raid"])
+			},
+		},
+		{
+			name: "two registered extensions with one name are an error of New that names Register",
+			register: func() []collector.Extension {
+				a := newRaid("acme.raid", giving(nil, nil))
+				b := newRaid("acme.raid", giving(nil, nil))
+				gohai.Register(a)
+				gohai.Register(b)
+
+				return []collector.Extension{a, b}
+			},
+			opts: func([]collector.Extension) []gohai.Option {
+				return []gohai.Option{gohai.WithCollectors("platform")}
+			},
+			validateFunc: func(_ []collector.Extension, f *gohai.Facts, err error) {
+				s.EqualError(
+					err,
+					`gohai.Register got two extensions named "acme.raid": `+
+						"two modules in this binary register one name, and each needs its own",
+				)
+				s.Nil(f)
+			},
+		},
+		{
+			name: "a nil Register is an error of New that names Register",
+			register: func() []collector.Extension {
+				gohai.Register(nil)
+
+				return nil
+			},
+			opts: func([]collector.Extension) []gohai.Option { return nil },
+			validateFunc: func(_ []collector.Extension, f *gohai.Facts, err error) {
+				s.EqualError(
+					err,
+					"gohai.Register got a nil extension, not the result of collector.New",
+				)
+				s.Nil(f)
+			},
+		},
+		{
+			name: "a typed nil Register is an error of New that names Register",
+			register: func() []collector.Extension {
+				gohai.Register((*collector.Of[raidInfo])(nil))
+
+				return nil
+			},
+			opts: func([]collector.Extension) []gohai.Option { return nil },
+			validateFunc: func(_ []collector.Extension, f *gohai.Facts, err error) {
+				s.ErrorContains(err, "gohai.Register got a nil extension")
+				s.Nil(f)
+			},
+		},
+		{
 			name: "New returns the error of a registered extension, since Register cannot",
 			register: func() []collector.Extension {
 				r := newRaid("raid", giving(nil, nil))
@@ -136,22 +188,6 @@ func (s *RegisterPublicTestSuite) TestRegister() {
 			opts: func([]collector.Extension) []gohai.Option { return nil },
 			validateFunc: func(_ []collector.Extension, f *gohai.Facts, err error) {
 				s.ErrorContains(err, `extension "raid": want a name of the form <vendor>.<name>`)
-				s.Nil(f)
-			},
-		},
-		{
-			name: "two registered extensions with one name are an error of New",
-			register: func() []collector.Extension {
-				a := newRaid("acme.raid", giving(nil, nil))
-				b := newRaid("acme.raid", giving(nil, nil))
-				gohai.Register(a)
-				gohai.Register(b)
-
-				return []collector.Extension{a, b}
-			},
-			opts: func([]collector.Extension) []gohai.Option { return nil },
-			validateFunc: func(_ []collector.Extension, f *gohai.Facts, err error) {
-				s.ErrorContains(err, `register extension "acme.raid"`)
 				s.Nil(f)
 			},
 		},
@@ -205,9 +241,9 @@ func (s *RegisterPublicTestSuite) TestExtensions() {
 			name: "Register from many goroutines keeps each extension",
 			register: func() {
 				var wg sync.WaitGroup
-				for range 16 {
+				for i := range 16 {
 					wg.Go(func() {
-						gohai.Register(newRaid("acme.raid", giving(nil, nil)))
+						gohai.Register(newRaid(fmt.Sprintf("acme.raid%d", i), giving(nil, nil)))
 						_ = gohai.Extensions()
 					})
 				}

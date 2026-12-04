@@ -72,7 +72,7 @@ func ExtensionSpec() Spec {
 			{
 				Kind: "register",
 				Name: "gohai.Register(ext)",
-				Does: "Adds the extension to each gohai.New of the binary, and to what the gohai CLI lists, collects and validates. gohai.New returns the errors of a registered extension.",
+				Does: "Adds the extension to each gohai.New of the binary, and to what the gohai CLI lists, collects and validates. gohai.New returns the errors of a registered extension, and names gohai.Register for a nil extension and for two extensions with one name.",
 				When: "In the init of the package of the extension, so that an import, or gohai xbuild, compiles it in.",
 			},
 			{

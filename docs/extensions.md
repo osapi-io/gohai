@@ -139,9 +139,12 @@ info, err := acmeraid.Raid.From(facts)
 
 `gohai.Register` is the one global state of gohai, as `sql.Register` is the one
 of `database/sql`. An import that registers is how a binary gets a module that
-no code names. `Register` runs in `init`, so it returns no error. `gohai.New`
-checks each registered extension, and returns the error. `gohai.Extensions`
-gives the registered extensions.
+no code names. `Register` runs in `init`, so it returns no error, and gohai code
+does not panic. `gohai.New` returns the error and names `gohai.Register` as its
+cause: for a nil extension, and for two registered extensions with one name,
+such as two modules that use one name. The binary cannot run with both.
+`gohai.New` also checks the rest of each registered extension.
+`gohai.Extensions` gives the registered extensions.
 
 To add an extension to one `Gohai` only, give it to `gohai.WithExtension`, and
 do not register it. A registered extension that you also give to
