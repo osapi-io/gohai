@@ -76,6 +76,9 @@ of the CLI.
     `pkg/gohai/validate`, from stdin or from `--file`.
   - `version.go`. `gohai version`. The build-time identity, through
     `caarlos0/go-version`.
+  - `xbuild.go`. `gohai xbuild`. It builds a gohai binary with extensions
+    compiled in, through `internal/xbuild`, and finds the version of gohai that
+    the binary builds from.
 - **`internal/catalog/`.** What the CLI prints about the built-in collectors.
   `pkg/gohai/` never imports it.
   - `catalog.go`. `Specs` and `Spec`: what each collector returns and what it
@@ -91,6 +94,9 @@ of the CLI.
   the specs of `catalog.Specs` against them.
 - **`internal/readlog/`.** The empty host that logs each read, which
   `catalog.Specs` runs the collectors on.
+- **`internal/xbuild/`.** The build of `gohai xbuild`. It writes a `main.go`
+  that blank-imports each extension and a `go.mod`, and runs the go command
+  through `Toolchain`, a `source.Runner` with no timeout.
 - **`internal/cli/`.** The CLI output helpers. `pkg/gohai/` never imports them.
   - `theme.go`. The Maxheadroom palette (`#b4a7d6` lavender accent), `Banner()`,
     and the color helpers for each role (`Mute`, `Accent`, `OK`, `Err`, `Info`,
@@ -107,6 +113,9 @@ of the CLI.
     built-in collector list and the setter of each `Facts` field.
   - `options.go`. The functional options (`WithEnabled`, `WithDisabled`,
     `WithCollectors`, `WithSources`, `WithExtension`).
+  - `register.go`. `Register`, which an extension calls from `init`, and
+    `Extensions`. It is the one global state of gohai, as `sql.Register` is of
+    `database/sql`.
 - **`pkg/gohai/collector/`.** The public contract of a collector.
   - `collector.go`. The `Collector` interface, `Category`, `Status`, `Result`,
     `GetDep`, and the errors `ErrUnsupported`, `ErrDependencyFailed` and
@@ -641,10 +650,10 @@ The collector contract is public in `pkg/gohai/collector`. A program uses a
 built-in collector with `pkg.NewWith(src).Collect(ctx, nil)`, or `pkg.New()` for
 the real host. A program that needs a fact that only it uses writes an
 extension: `collector.New` makes it from its name, its category and its read,
-and the program registers it with `gohai.WithExtension`.
-[docs/extensions.md](docs/extensions.md) has the steps, and the
-`write-an-extension` skill teaches them to an agent. A fact that each host has
-goes into gohai as a built-in.
+and its package registers it with `gohai.Register` from `init`. `gohai xbuild`
+builds a gohai binary with it. [docs/extensions.md](docs/extensions.md) has the
+steps, and the `write-an-extension` skill teaches them to an agent. A fact that
+each host has goes into gohai as a built-in.
 
 ### Done-definition (every collector, every time)
 

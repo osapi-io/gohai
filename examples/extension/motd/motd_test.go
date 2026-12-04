@@ -68,10 +68,9 @@ func (s *MotdPublicTestSuite) TestCollect() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			m := motd.New()
+			m := motd.Motd
 			g, err := gohai.New(
-				gohai.WithExtension(m),
-				gohai.WithCollectors("example.motd"),
+				gohai.WithCollectors(m.Name()),
 				gohai.WithSources(source.Sources{FS: sourcetest.FS(s.T(), tt.files)}),
 			)
 			s.Require().NoError(err)

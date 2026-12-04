@@ -20,7 +20,8 @@
 
 // Package motd is an extension of gohai: a collector of a fact that only its
 // program needs. collector.New makes it from its name, its category and its
-// read, and a caller reads its fact typed with From.
+// read, its init registers it with gohai.Register, and a caller reads its
+// fact typed with From.
 package motd
 
 import (
@@ -28,6 +29,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/platform"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
@@ -42,15 +44,22 @@ type Info struct {
 	Platform string `json:"platform,omitempty"`
 }
 
-// New is the extension, named example.motd: <vendor>.<name>. It runs after
+// Motd is the extension, named example.motd: <vendor>.<name>. It runs after
 // the built-in platform collector, whose fact it reads.
-func New() *collector.Of[Info] {
-	return collector.New(
-		"example.motd",
-		collector.CategoryMisc,
-		collect,
-		collector.DependsOn("platform"),
-	)
+var Motd = collector.New(
+	"example.motd",
+	collector.CategoryMisc,
+	collect,
+	collector.DependsOn("platform"),
+)
+
+// init registers Motd. Thus a program that imports this package, or a gohai
+// binary that gohai xbuild built with it, has the extension with no other
+// code:
+//
+//	gohai xbuild --with example.com/extension/motd=./examples/extension
+func init() {
+	gohai.Register(Motd)
 }
 
 // collect gives the first line of /etc/motd, or no fact when the file is not

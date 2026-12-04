@@ -367,7 +367,10 @@ func (s *OptionsPublicTestSuite) TestWithExtension() {
 		},
 		{
 			name: "two extensions with one name are an error",
-			opts: []gohai.Option{gohai.WithExtension(raid), gohai.WithExtension(raid)},
+			opts: []gohai.Option{
+				gohai.WithExtension(raid),
+				gohai.WithExtension(newRaid("acme.raid", giving(nil, nil))),
+			},
 			validateFunc: func(_ *gohai.Facts, err error) {
 				s.ErrorContains(err, `register extension "acme.raid"`)
 			},

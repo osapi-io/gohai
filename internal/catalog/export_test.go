@@ -20,6 +20,8 @@
 
 package catalog
 
+import "github.com/osapi-io/gohai/pkg/gohai/collector"
+
 // BuildSpecs exposes buildSpecs, so a test can build the list from its own
 // collectors and its own empty hosts.
 var BuildSpecs = buildSpecs
@@ -35,3 +37,14 @@ var CloneSpecs = cloneSpecs
 
 // HasHTTP exposes hasHTTP.
 var HasHTTP = hasHTTP
+
+// SetExtensionsFn replaces how NewRegistry gets the registered extensions,
+// and returns a func that puts it back.
+func SetExtensionsFn(
+	fn func() []collector.Extension,
+) func() {
+	old := extensionsFn
+	extensionsFn = fn
+
+	return func() { extensionsFn = old }
+}

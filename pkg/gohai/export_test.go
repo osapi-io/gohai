@@ -75,3 +75,20 @@ func (f *Facts) Set(
 // NewWith exposes newWith, so a test gives gohai its own built-in
 // collectors.
 var NewWith = newWith
+
+// SetRegistered replaces the extensions that Register got with list, and
+// returns a func that puts them back.
+func SetRegistered(
+	list ...collector.Extension,
+) func() {
+	registered.Lock()
+	defer registered.Unlock()
+	old := registered.list
+	registered.list = list
+
+	return func() {
+		registered.Lock()
+		defer registered.Unlock()
+		registered.list = old
+	}
+}

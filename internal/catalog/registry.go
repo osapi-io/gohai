@@ -23,21 +23,31 @@ package catalog
 import (
 	"slices"
 
+	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Registry is the names and the categories of the built-in collectors. The
-// CLI reads it to list the collectors and to build its flags.
+// Registry is the names and the categories of the built-in collectors and
+// of the registered extensions. The CLI reads it to list the collectors and
+// to build its flags.
 type Registry struct {
 	category map[string]collector.Category
 }
 
-// NewRegistry is the Registry of the built-in collectors.
+// extensionsFn is gohai.Extensions, which a test replaces.
+var extensionsFn = gohai.Extensions
+
+// NewRegistry is the Registry of the built-in collectors, and of each
+// extension that gohai.Register got, such as in a binary that gohai xbuild
+// built.
 func NewRegistry() *Registry {
 	r := &Registry{category: map[string]collector.Category{}}
 	for _, c := range builtins(source.Sources{}) {
 		r.category[c.Name()] = c.Category()
+	}
+	for _, e := range extensionsFn() {
+		r.category[e.Name()] = e.NewWith(source.Sources{}).Category()
 	}
 
 	return r

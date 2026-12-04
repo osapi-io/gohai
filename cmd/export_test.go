@@ -21,9 +21,12 @@
 package cmd
 
 import (
+	"runtime/debug"
+
 	"github.com/avfs/avfs"
 
 	"github.com/osapi-io/gohai/internal/catalog"
+	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
 // WriteProblems is writeProblems, for a list of problems: the built-in
@@ -83,3 +86,29 @@ func SetHostFS(
 
 	return func() { hostFS = old }
 }
+
+// SetXbuildRunner replaces the runner of the go command of gohai xbuild,
+// and returns a func that puts it back.
+func SetXbuildRunner(
+	r source.Runner,
+) func() {
+	old := xbuildRunner
+	xbuildRunner = r
+
+	return func() { xbuildRunner = old }
+}
+
+// SetReadBuildInfo replaces how gohai reads its build information, and
+// returns a func that puts it back.
+func SetReadBuildInfo(
+	fn func() (*debug.BuildInfo, bool),
+) func() {
+	old := readBuildInfo
+	readBuildInfo = fn
+
+	return func() { readBuildInfo = old }
+}
+
+// GohaiVersion exposes gohaiVersion, whose sources of the version are its
+// own contract.
+var GohaiVersion = gohaiVersion
