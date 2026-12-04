@@ -136,6 +136,17 @@ func (s *XbuildPublicTestSuite) TestGohaiVersion() {
 			want: "v1.21.0",
 		},
 		{
+			name: "go tool gohai in a module that replaces gohai with a directory is a development build",
+			info: &debug.BuildInfo{
+				Main: debug.Module{
+					Path:    "github.com/osapi-io/gohai",
+					Version: "v0.0.0",
+					Replace: &debug.Module{Path: "../gohai", Version: "(devel)"},
+				},
+			},
+			want: "",
+		},
+		{
 			name: "a build from a checkout is a development build",
 			info: &debug.BuildInfo{
 				Main: debug.Module{Path: "github.com/osapi-io/gohai", Version: "(devel)"},

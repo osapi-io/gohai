@@ -127,6 +127,13 @@ func gohaiVersion() string {
 		return ""
 	}
 	if info.Main.Path == xbuild.Module {
+		// go tool gohai in a module that replaces gohai with a directory
+		// gives the version of its require, such as v0.0.0, which go get
+		// cannot fetch.
+		if info.Main.Replace != nil {
+			return ""
+		}
+
 		return xbuild.Version(info.Main.Version)
 	}
 	for _, d := range info.Deps {

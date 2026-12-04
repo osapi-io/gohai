@@ -1,0 +1,57 @@
+// Package {{.Package}} is the {{.Name}} extension of gohai: a collector of a fact
+// that only your program needs. Its init registers it, so a program that
+// imports the package, or a gohai binary that gohai xbuild built with it,
+// has it.
+package {{.Package}}
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/osapi-io/gohai/pkg/gohai"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/source"
+)
+
+// path is the file that the extension reads. Change it, and collect, to
+// read your fact.
+const path = "{{.Path}}"
+
+// Info is the fact of {{.Name}}. Give each exported field a JSON name.
+type Info struct {
+	// Lines are the lines of the file that are not empty.
+	Lines []string `json:"lines"`
+}
+
+// {{.Ident}} is the extension {{.Name}}. Read its fact with {{.Ident}}.From(facts).
+var {{.Ident}} = collector.New("{{.Name}}", collector.CategoryMisc, collect)
+
+func init() {
+	gohai.Register({{.Ident}})
+}
+
+// collect reads the fact from the host of src, or gives nil when the host
+// does not have it. It reads the host only through src, so that a test
+// gives it a fake host.
+func collect(
+	_ context.Context,
+	src source.Sources,
+	_ collector.PriorResults,
+) (*Info, error) {
+	b, err := src.FS.ReadFile(path)
+	if collector.Absent(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", path, err)
+	}
+	info := &Info{Lines: []string{}}
+	for line := range strings.Lines(string(b)) {
+		if line = strings.TrimSpace(line); line != "" {
+			info.Lines = append(info.Lines, line)
+		}
+	}
+
+	return info, nil
+}

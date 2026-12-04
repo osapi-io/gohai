@@ -19,17 +19,25 @@
 // DEALINGS IN THE SOFTWARE.
 
 // Package skeleton writes the skeleton of an extension module, for gohai
-// extension init: a go.mod, the extension with collector.New and
-// gohai.Register, a test on a fake host, and a README. It is not part of
-// the SDK.
+// extension init. The skeleton is the template directory: files that gosod
+// renders with text/template, each .tmpl file with the Data of the
+// extension. It is not part of the SDK.
 package skeleton
 
 import (
+	"embed"
 	"errors"
 	"fmt"
+	"io/fs"
+	"maps"
+	"path"
+	"slices"
 	"strings"
 
 	"github.com/avfs/avfs"
+	"github.com/avfs/avfs/vfs/osfs"
+	"github.com/leaanthony/gosod"
+	"golang.org/x/mod/modfile"
 	"golang.org/x/mod/module"
 
 	"github.com/osapi-io/gohai/internal/xbuild"
@@ -38,6 +46,65 @@ import (
 
 // Module is the module path of gohai, which the skeleton requires.
 const Module = "github.com/osapi-io/gohai"
+
+// The template is a directory of files. A file whose name has .tmpl is a
+// text/template that gets Data, and loses .tmpl. A name can hold
+// {{.Package}}. The Go files end in .tmpl, so the gohai module does not
+// build them.
+//
+//go:embed all:template
+var templates embed.FS
+
+// Template is the template directory of the skeleton.
+func Template() fs.FS {
+	// template is a directory of the embed, so Sub cannot fail.
+	sub, _ := fs.Sub(templates, "template") //nolint:errcheck
+
+	return sub
+}
+
+// renderFn is Render, which a test replaces.
+var renderFn = Render
+
+// Owner is who owns a file of the skeleton after init writes it.
+type Owner string
+
+// The owners of a file of the skeleton.
+const (
+	// Author is code that the author changes: go.mod and the Go files.
+	// Write refuses to write one that exists.
+	Author Owner = "author"
+	// Seeded is a file that Write writes when it is not there, and keeps
+	// when it is: the README, AGENTS.md, the lint config and the CI
+	// workflow. The author changes it as they like.
+	Seeded Owner = "seeded"
+)
+
+// OwnerOf is the owner of the file at the path rel of the skeleton.
+func OwnerOf(
+	rel string,
+) Owner {
+	if rel == "go.mod" || path.Ext(rel) == ".go" {
+		return Author
+	}
+
+	return Seeded
+}
+
+// The statuses of a file that Write looked at.
+const (
+	// Created is a file that Write wrote.
+	Created = "created"
+	// Kept is a seeded file that was there, which Write did not change.
+	Kept = "kept"
+)
+
+// File is one file of the skeleton, and what Write did with it.
+type File struct {
+	Path   string `json:"path"`
+	Owner  Owner  `json:"owner"`
+	Status string `json:"status"`
+}
 
 // Options is the extension that Write writes.
 type Options struct {
@@ -58,6 +125,29 @@ type Options struct {
 	GohaiDir string
 }
 
+// Data is what the template gets.
+type Data struct {
+	// Name is the name of the extension, such as acme.raid.
+	Name string
+	// Module is the module path of the extension.
+	Module string
+	// Package is the Go package name, such as raid.
+	Package string
+	// Ident is the Go name of the extension, such as Raid.
+	Ident string
+	// Path is the file that the skeleton reads, such as /etc/acme/raid.conf.
+	Path string
+	// GoVersion is the version of the go directive, or "".
+	GoVersion string
+	// Gohai is the module path of gohai.
+	Gohai string
+	// GohaiVersion is the version of gohai that go.mod requires.
+	GohaiVersion string
+	// GohaiDir is the checkout of gohai of a replace directive, quoted for
+	// go.mod when it has to be, or "".
+	GohaiDir string
+}
+
 // ErrNoVersion is the error of a skeleton with no version of gohai and no
 // checkout of it.
 var ErrNoVersion = errors.New(
@@ -65,70 +155,180 @@ var ErrNoVersion = errors.New(
 		"give --gohai-version <version> or --gohai-dir <dir>",
 )
 
-// Write writes the skeleton of o in dir of fs, and returns the path of each
-// file that it wrote. dir must be empty or not exist, so that Write changes
-// no file of the user.
+// Write renders the template for o and writes it in dir of fs. A seeded
+// file that is there stays, so dir can be a repository that has a README
+// or an AGENTS.md. Write refuses, and writes nothing, when an author file
+// is there: go.mod or a Go file of the skeleton.
 func Write(
 	fs avfs.VFS,
 	dir string,
 	o Options,
-) ([]string, error) {
+) ([]File, error) {
+	data, err := dataOf(fs, o)
+	if err != nil {
+		return nil, err
+	}
+	rendered, err := renderFn(data)
+	if err != nil {
+		return nil, err
+	}
+	names := slices.Sorted(maps.Keys(rendered))
+	for _, n := range names {
+		p := fs.Join(dir, n)
+		if _, err := fs.Stat(p); err == nil && OwnerOf(n) == Author {
+			return nil, fmt.Errorf(
+				"%s is there: init writes a new extension, so give a new --dir, or remove the file",
+				p,
+			)
+		}
+	}
+	var files []File
+	for _, n := range names {
+		p := fs.Join(dir, n)
+		f := File{Path: p, Owner: OwnerOf(n), Status: Created}
+		if _, err := fs.Stat(p); err == nil {
+			f.Status = Kept
+			files = append(files, f)
+
+			continue
+		}
+		if err := fs.MkdirAll(fs.Dir(p), 0o755); err != nil {
+			return files, fmt.Errorf("make %s: %w", fs.Dir(p), err)
+		}
+		if err := fs.WriteFile(p, rendered[n], 0o644); err != nil {
+			return files, fmt.Errorf("write %s: %w", p, err)
+		}
+		files = append(files, f)
+	}
+
+	return files, nil
+}
+
+// dataOf checks o, and gives the Data of the template for it.
+func dataOf(
+	fs avfs.VFS,
+	o Options,
+) (Data, error) {
 	if !collector.IsExtensionName(o.Name) {
-		return nil, fmt.Errorf(
+		return Data{}, fmt.Errorf(
 			"the name %q is not <vendor>.<name> in lower case, such as acme.raid",
 			o.Name,
 		)
 	}
 	if o.Module == "" {
-		return nil, errors.New("no module path: give --module, such as github.com/acme/gohai-raid")
+		return Data{}, errors.New(
+			"no module path: give --module, such as github.com/acme/gohai-raid",
+		)
 	}
 	if err := module.CheckPath(o.Module); err != nil {
-		return nil, fmt.Errorf(
+		return Data{}, fmt.Errorf(
 			"the module path %q is not a module path, such as github.com/acme/gohai-raid: %w",
 			o.Module,
 			err,
 		)
 	}
 	if o.GohaiVersion == "" && o.GohaiDir == "" {
-		return nil, ErrNoVersion
+		return Data{}, ErrNoVersion
 	}
 	if o.GohaiVersion != "" && xbuild.Version(o.GohaiVersion) != o.GohaiVersion {
-		return nil, fmt.Errorf(
+		return Data{}, fmt.Errorf(
 			"--gohai-version %q is not the version of a gohai release, such as v1.21.0: "+
 				"give --gohai-dir for a checkout of gohai",
 			o.GohaiVersion,
 		)
 	}
-	if entries, err := fs.ReadDir(dir); err == nil && len(entries) > 0 {
-		return nil, fmt.Errorf("%s is not empty: give a new directory with --dir", dir)
-	}
-	gomod, err := goMod(fs, o)
-	if err != nil {
-		return nil, err
+	if o.GoVersion != "" && !goVersion(o.GoVersion) {
+		return Data{}, fmt.Errorf("the Go version %q is not one, such as 1.27.3", o.GoVersion)
 	}
 	pkg, ident := names(o.Name)
-	files := []struct {
-		name string
-		body string
-	}{
-		{"go.mod", gomod},
-		{pkg + ".go", source(o, pkg, ident)},
-		{pkg + "_public_test.go", test(o, pkg, ident)},
-		{"README.md", readme(o)},
+	vendor, last, _ := strings.Cut(o.Name, ".")
+	d := Data{
+		Name:         o.Name,
+		Module:       o.Module,
+		Package:      pkg,
+		Ident:        ident,
+		Path:         "/etc/" + vendor + "/" + last + ".conf",
+		GoVersion:    o.GoVersion,
+		Gohai:        Module,
+		GohaiVersion: o.GohaiVersion,
 	}
-	if err := fs.MkdirAll(dir, 0o755); err != nil {
-		return nil, fmt.Errorf("make %s: %w", dir, err)
-	}
-	written := make([]string, 0, len(files))
-	for _, f := range files {
-		path := fs.Join(dir, f.name)
-		if err := fs.WriteFile(path, []byte(f.body), 0o644); err != nil {
-			return written, fmt.Errorf("write %s: %w", path, err)
+	if o.GohaiDir != "" {
+		abs, err := fs.Abs(o.GohaiDir)
+		if err != nil {
+			return Data{}, fmt.Errorf("the checkout of gohai %s: %w", o.GohaiDir, err)
 		}
-		written = append(written, path)
+		if strings.ContainsAny(abs, "\r\n") {
+			return Data{}, fmt.Errorf("the checkout of gohai %q has a line break", abs)
+		}
+		d.GohaiVersion = "v0.0.0"
+		d.GohaiDir = modfile.AutoQuote(abs)
 	}
 
-	return written, nil
+	return d, nil
+}
+
+// goVersion tells whether v is a version of Go, such as 1.27 or 1.27.3.
+func goVersion(
+	v string,
+) bool {
+	parts := strings.Split(v, ".")
+	if len(parts) < 2 || len(parts) > 3 {
+		return false
+	}
+	for _, p := range parts {
+		if p == "" || strings.Trim(p, "0123456789") != "" {
+			return false
+		}
+	}
+
+	return true
+}
+
+// Render renders the template with d, and gives each file by its path in
+// the module.
+func Render(
+	d Data,
+) (map[string][]byte, error) {
+	return render(osfs.NewWithNoIdm(), Template(), d)
+}
+
+// render renders tmpl with d. gosod writes the files of the operating
+// system, so it renders into a temporary directory of host, which render
+// reads and then removes.
+func render(
+	host avfs.VFS,
+	tmpl fs.FS,
+	d Data,
+) (map[string][]byte, error) {
+	tmp, err := host.MkdirTemp("", "gohai-skeleton-")
+	if err != nil {
+		return nil, fmt.Errorf("make the directory to render in: %w", err)
+	}
+	// The directory is a temporary copy, so a failure to remove it loses
+	// nothing of the author.
+	defer func() { _ = host.RemoveAll(tmp) }() //nolint:errcheck
+	if err := gosod.New(tmpl).Extract(tmp, d); err != nil {
+		return nil, fmt.Errorf("render the skeleton: %w", err)
+	}
+	out := map[string][]byte{}
+	err = avfs.WalkDir(host, tmp, func(p string, e fs.DirEntry, err error) error {
+		if err != nil || e.IsDir() {
+			return err
+		}
+		b, err := host.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		rel := strings.TrimPrefix(strings.TrimPrefix(p, tmp), "/")
+		out[rel] = b
+
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("read the skeleton: %w", err)
+	}
+
+	return out, nil
 }
 
 // names are the package name and the Go name of the extension called name:
@@ -150,239 +350,4 @@ func names(
 	}
 
 	return pkg, ident.String()
-}
-
-// goMod is the go.mod of the module: it requires gohai at its version, or
-// at the checkout of o.GohaiDir.
-func goMod(
-	fs avfs.VFS,
-	o Options,
-) (string, error) {
-	var b strings.Builder
-	fmt.Fprintf(&b, "module %s\n\n", o.Module)
-	if o.GoVersion != "" {
-		fmt.Fprintf(&b, "go %s\n\n", o.GoVersion)
-	}
-	if o.GohaiDir == "" {
-		fmt.Fprintf(&b, "require %s %s\n", Module, o.GohaiVersion)
-
-		return b.String(), nil
-	}
-	abs, err := fs.Abs(o.GohaiDir)
-	if err != nil {
-		return "", fmt.Errorf("the checkout of gohai %s: %w", o.GohaiDir, err)
-	}
-	fmt.Fprintf(&b, "require %s v0.0.0\n\nreplace %s => %s\n", Module, Module, abs)
-
-	return b.String(), nil
-}
-
-// source is the extension: its fact, its read, and its registration.
-func source(
-	o Options,
-	pkg string,
-	ident string,
-) string {
-	_, last, _ := strings.Cut(o.Name, ".")
-	vendor, _, _ := strings.Cut(o.Name, ".")
-	r := strings.NewReplacer(
-		"$NAME", o.Name,
-		"$PKG", pkg,
-		"$IDENT", ident,
-		"$PATH", "/etc/"+vendor+"/"+last+".conf",
-	)
-
-	return r.Replace(`// Package $PKG is the $NAME extension of gohai: a collector of a fact that
-// only your program needs. Its init registers it, so a program that imports
-// the package, or a gohai binary that gohai xbuild built with it, has it.
-package $PKG
-
-import (
-	"context"
-	"fmt"
-	"strings"
-
-	"github.com/osapi-io/gohai/pkg/gohai"
-	"github.com/osapi-io/gohai/pkg/gohai/collector"
-	"github.com/osapi-io/gohai/pkg/gohai/source"
-)
-
-// path is the file that the extension reads. Change it, and collect, to
-// read your fact.
-const path = "$PATH"
-
-// Info is the fact of $NAME. Give each exported field a JSON name.
-type Info struct {
-	// Lines are the lines of the file that are not empty.
-	Lines []string ` + "`json:\"lines\"`" + `
-}
-
-// $IDENT is the extension $NAME. Read its fact with $IDENT.From(facts).
-var $IDENT = collector.New("$NAME", collector.CategoryMisc, collect)
-
-func init() {
-	gohai.Register($IDENT)
-}
-
-// collect reads the fact from the host of src, or gives nil when the host
-// does not have it. It reads the host only through src, so that a test
-// gives it a fake host.
-func collect(
-	_ context.Context,
-	src source.Sources,
-	_ collector.PriorResults,
-) (*Info, error) {
-	b, err := src.FS.ReadFile(path)
-	if collector.Absent(err) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", path, err)
-	}
-	info := &Info{Lines: []string{}}
-	for line := range strings.Lines(string(b)) {
-		if line = strings.TrimSpace(line); line != "" {
-			info.Lines = append(info.Lines, line)
-		}
-	}
-
-	return info, nil
-}
-`)
-}
-
-// test is the test of the extension, on a fake host.
-func test(
-	o Options,
-	pkg string,
-	ident string,
-) string {
-	_, last, _ := strings.Cut(o.Name, ".")
-	vendor, _, _ := strings.Cut(o.Name, ".")
-	r := strings.NewReplacer(
-		"$MODULE", o.Module,
-		"$PKG", pkg,
-		"$IDENT", ident,
-		"$PATH", "/etc/"+vendor+"/"+last+".conf",
-	)
-
-	return r.Replace(`package $PKG` + `_test
-
-import (
-	"context"
-	"slices"
-	"testing"
-
-	$PKG "$MODULE"
-
-	"github.com/osapi-io/gohai/pkg/gohai"
-	"github.com/osapi-io/gohai/pkg/gohai/extensiontest"
-	"github.com/osapi-io/gohai/pkg/gohai/source"
-	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
-)
-
-// TestRules checks the extension against the rules that gohai extension
-// validate applies, with the fix of each.
-func TestRules(t *testing.T) {
-	extensiontest.Check(t, $PKG.$IDENT)
-}
-
-// TestCollect runs the extension through gohai on a fake host, as a caller
-// does, and reads its fact typed.
-func TestCollect(t *testing.T) {
-	tests := []struct {
-		name  string
-		files map[string]string
-		want  []string
-	}{
-		{
-			name:  "the lines of the file are the fact",
-			files: map[string]string{"$PATH": "first\n\nsecond\n"},
-			want:  []string{"first", "second"},
-		},
-		{
-			name:  "a host with no file has no fact",
-			files: map[string]string{},
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			g, err := gohai.New(
-				gohai.WithCollectors($PKG.$IDENT.Name()),
-				gohai.WithSources(source.Sources{FS: sourcetest.FS(t, tt.files)}),
-			)
-			if err != nil {
-				t.Fatal(err)
-			}
-			facts, err := g.Collect(context.Background())
-			if err != nil {
-				t.Fatal(err)
-			}
-			info, err := $PKG.$IDENT.From(facts)
-			if err != nil {
-				t.Fatal(err)
-			}
-			switch {
-			case tt.want == nil && info != nil:
-				t.Fatalf("want no fact, got %+v", info)
-			case tt.want != nil && (info == nil || !slices.Equal(tt.want, info.Lines)):
-				t.Fatalf("want the lines %q, got %+v", tt.want, info)
-			}
-		})
-	}
-}
-`)
-}
-
-// readme is the README of the module.
-func readme(
-	o Options,
-) string {
-	r := strings.NewReplacer("$NAME", o.Name, "$MODULE", o.Module)
-
-	return r.Replace(`# $NAME
-
-$NAME is an extension of [gohai](https://github.com/osapi-io/gohai). It is a
-collector of a fact that only your program needs. Change the read and the fact
-of the extension to the fact that you need.
-
-## Test it
-
-` + "```bash" + `
-go mod tidy
-go test ./...
-` + "```" + `
-
-The test checks the extension against the rules of an extension, with
-` + "`extensiontest.Check`" + `, and runs it through gohai on a fake host.
-
-## Build gohai with it
-
-` + "```bash" + `
-gohai xbuild --with $MODULE=. -o ./gohai
-./gohai extension validate
-./gohai collect --no-defaults --collector.$NAME --pretty
-` + "```" + `
-
-After you publish the module, build with its version:
-
-` + "```bash" + `
-gohai xbuild --with $MODULE@<version>
-` + "```" + `
-
-A program that imports the module has the extension too, because the init of
-its package registers it.
-
-## Learn more
-
-` + "```bash" + `
-gohai extension spec get
-gohai skill get --name write-an-extension
-gohai skill install
-` + "```" + `
-
-` + "`gohai skill install`" + ` writes the skills of gohai into this module, for
-an agent.
-`)
 }
