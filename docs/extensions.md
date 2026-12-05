@@ -15,7 +15,7 @@ in:
   [Build a gohai binary with it](#build-a-gohai-binary-with-it) has the steps.
 
 osapi does not use extensions yet. You cannot add an extension to the facts of
-an osapi agent without a change to osapi. osapi-io/osapi#1064 has the design.
+an osapi agent without a change to osapi. osapi-io/osapi#1930 tracks it.
 
 [`examples/extension`](../examples/extension/main.go) is a complete program. Its
 `motd` package is the extension, with a test on a fake host. The `init` of the
