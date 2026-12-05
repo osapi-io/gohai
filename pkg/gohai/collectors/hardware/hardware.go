@@ -124,7 +124,10 @@ type base struct{}
 func (base) Name() string                 { return "hardware" }
 func (base) Category() collector.Category { return collector.CategoryHardware }
 func (base) DefaultEnabled() bool         { return false }
-func (base) Dependencies() []string       { return nil }
+
+// Privilege returns NoPrivilege: it reads nothing that only root can read.
+func (base) Privilege() collector.Privilege { return collector.NoPrivilege() }
+func (base) Dependencies() []string         { return nil }
 
 // New returns the hardware variant for the host OS. The Linux variant
 // returns collector.ErrUnsupported, because this collector is

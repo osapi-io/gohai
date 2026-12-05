@@ -57,6 +57,12 @@ func CollectorSpec() Spec {
 			},
 			{
 				Kind: "contract",
+				Name: "Privilege() collector.Privilege",
+				Does: "Says what the collector reads that only root can read, and what a run that is not root gives: collector.NeedsPrivilege(needs, without, status), with the fields that it leaves empty and its status, ok, partial, failed or absent. collector.NoPrivilege() says that it reads nothing that only root can read. gohai collector get prints it.",
+				When: "Always. gohai collector validate refuses a collector that does not say. Run the collector as a user that is not root to find what it lacks.",
+			},
+			{
+				Kind: "contract",
 				Name: "Collect(ctx, prior) (any, error)",
 				Does: "Reads the host and returns the collector's typed facts, or nil when the host does not have them.",
 				When: "Always. Return an error only for a failure, not for a fact that the host does not have.",

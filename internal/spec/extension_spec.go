@@ -59,6 +59,12 @@ func ExtensionSpec() Spec {
 			},
 			{
 				Kind: "write",
+				Name: "collector.Unprivileged() or collector.Privileged(needs, without, status)",
+				Does: "Says what the extension reads that only root can read, and what a run that is not root gives: the fields that it leaves empty, and its status, ok, partial, failed or absent. Unprivileged says that it reads nothing that only root can read. gohai extension get prints it.",
+				When: "Always, one of the two. gohai extension validate refuses an extension that gives neither. Run the extension as a user that is not root to find what it lacks.",
+			},
+			{
+				Kind: "write",
 				Name: "collector.OptIn()",
 				Does: "Runs the extension only when a caller names it, not with the default set.",
 				When: "For a read that is slow, needs privilege, or returns a lot.",

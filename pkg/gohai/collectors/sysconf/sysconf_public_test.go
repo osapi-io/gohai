@@ -103,6 +103,8 @@ func (s *SysconfPublicTestSuite) TestNew() {
 			s.Equal("sysconf", c.Name())
 			s.Equal("misc", string(c.Category()))
 			s.False(c.DefaultEnabled())
+			s.True(c.Privilege().None)
+			s.Empty(c.Privilege().Problem())
 			s.Empty(c.Dependencies())
 			tt.validateFunc(c)
 		})

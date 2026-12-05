@@ -104,6 +104,16 @@ func (base) Category() collector.Category { return collector.CategorySecurity }
 // DefaultEnabled returns false, because host key collection is opt-in.
 func (base) DefaultEnabled() bool { return false }
 
+// Privilege says what ssh reads that only root can read, and what a run
+// that is not root gives.
+func (base) Privilege() collector.Privilege {
+	return collector.NeedsPrivilege(
+		"sshd -T, for AuthorizedKeysFile, and the authorized_keys files of other users",
+		"the default AuthorizedKeysFile, and only the authorized_keys files that the user can read",
+		collector.StatusOK,
+	)
+}
+
 // Dependencies returns no dependencies.
 func (base) Dependencies() []string { return nil }
 

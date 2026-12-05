@@ -70,6 +70,8 @@ func (s *DNSPublicTestSuite) TestNew() {
 			s.Equal("dns", c.Name())
 			s.Equal(collector.CategoryNetwork, c.Category())
 			s.False(c.DefaultEnabled())
+			s.True(c.Privilege().None)
+			s.Empty(c.Privilege().Problem())
 			s.Nil(c.Dependencies())
 			tt.validateFunc(c)
 		})

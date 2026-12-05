@@ -98,6 +98,16 @@ func (base) Category() collector.Category { return collector.CategoryHardware }
 // can enable it directly.
 func (base) DefaultEnabled() bool { return false }
 
+// Privilege says what dmi reads that only root can read, and what a run
+// that is not root gives.
+func (base) Privilege() collector.Privilege {
+	return collector.NeedsPrivilege(
+		"the serial numbers and the product UUID under /sys/class/dmi/id, which only root can read on Linux",
+		"those fields read \"unknown\"",
+		collector.StatusOK,
+	)
+}
+
 // Dependencies returns no dependencies.
 func (base) Dependencies() []string { return nil }
 

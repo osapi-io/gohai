@@ -70,6 +70,9 @@ func (base) Category() collector.Category { return collector.CategoryVirtualizat
 // DefaultEnabled returns false, because vmware is opt-in only.
 func (base) DefaultEnabled() bool { return false }
 
+// Privilege returns NoPrivilege: it reads nothing that only root can read.
+func (base) Privilege() collector.Privilege { return collector.NoPrivilege() }
+
 // Dependencies returns no dependencies.
 func (base) Dependencies() []string { return nil }
 

@@ -91,6 +91,8 @@ func (s *PCIPublicTestSuite) TestNew() {
 			s.Equal("pci", c.Name())
 			s.Equal("hardware", string(c.Category()))
 			s.False(c.DefaultEnabled())
+			s.True(c.Privilege().None)
+			s.Empty(c.Privilege().Problem())
 			s.Empty(c.Dependencies())
 			tt.validateFunc(c)
 		})

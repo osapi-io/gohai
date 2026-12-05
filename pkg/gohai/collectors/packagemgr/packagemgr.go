@@ -47,7 +47,10 @@ type base struct{}
 func (base) Name() string                 { return "package_mgr" }
 func (base) Category() collector.Category { return collector.CategorySoftware }
 func (base) DefaultEnabled() bool         { return true }
-func (base) Dependencies() []string       { return nil }
+
+// Privilege returns NoPrivilege: it reads nothing that only root can read.
+func (base) Privilege() collector.Privilege { return collector.NoPrivilege() }
+func (base) Dependencies() []string         { return nil }
 
 // New returns the package_mgr variant for the host OS. The distro
 // family drives the variant: Debian → apt; RHEL, Fedora and Amazon →

@@ -110,6 +110,8 @@ func (s *SystemdPathsPublicTestSuite) TestNew() {
 			s.Equal("systemd_paths", c.Name())
 			s.Equal("linux", string(c.Category()))
 			s.False(c.DefaultEnabled())
+			s.True(c.Privilege().None)
+			s.Empty(c.Privilege().Problem())
 			s.Empty(c.Dependencies())
 			tt.validateFunc(c)
 		})

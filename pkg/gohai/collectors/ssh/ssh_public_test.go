@@ -173,6 +173,8 @@ func (s *SSHPublicTestSuite) TestNew() {
 			s.Equal("ssh", c.Name())
 			s.Equal("security", string(c.Category()))
 			s.False(c.DefaultEnabled())
+			s.False(c.Privilege().None)
+			s.Empty(c.Privilege().Problem())
 			s.Empty(c.Dependencies())
 			tt.validateFunc(c)
 		})

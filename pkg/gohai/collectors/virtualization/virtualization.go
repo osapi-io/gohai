@@ -82,6 +82,16 @@ func (base) Name() string                 { return "virtualization" }
 func (base) Category() collector.Category { return collector.CategoryVirtualization }
 func (base) DefaultEnabled() bool         { return true }
 
+// Privilege says what virtualization reads that only root can read, and what a run
+// that is not root gives.
+func (base) Privilege() collector.Privilege {
+	return collector.NeedsPrivilege(
+		"/proc/1/environ, for container variables that only init has",
+		"detection reads only its own environment and the other signals",
+		collector.StatusOK,
+	)
+}
+
 // Dependencies declares cpu, because the Linux cascade consults the cpu
 // prior result's HypervisorVendor/VirtualizationType as a KVM
 // fallback when /sys/devices/virtual/misc/kvm isn't exposed

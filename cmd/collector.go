@@ -33,6 +33,7 @@ import (
 
 	"github.com/osapi-io/gohai/internal/catalog"
 	"github.com/osapi-io/gohai/internal/spec"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
 // errProblems is the error of validate when a collector breaks a rule.
@@ -247,6 +248,7 @@ func writeCollector(
 	if c.Network != "" {
 		fmt.Fprintf(&b, "Network:      %s\n", c.Network)
 	}
+	writePrivilege(&b, c.Privilege)
 	fmt.Fprintf(&b, "\nFields (%d):\n", len(c.Fields))
 	for _, f := range c.Fields {
 		fmt.Fprintf(&b, "  %s  %s\n", f.Name, f.Type)
@@ -328,4 +330,19 @@ func orNone(
 	}
 
 	return strings.Join(list, ", ")
+}
+
+// writePrivilege writes what a collector reads that only root can read,
+// and what a run that is not root gives.
+func writePrivilege(
+	b *strings.Builder,
+	p collector.Privilege,
+) {
+	if p.None {
+		b.WriteString("Privilege:    none\n")
+
+		return
+	}
+	fmt.Fprintf(b, "Privilege:    %s\n", p.Needs)
+	fmt.Fprintf(b, "Without it:   %s (status %s)\n", p.Without, p.Status)
 }

@@ -111,3 +111,17 @@ func (mr *MockCollectorMockRecorder) Name() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Name", reflect.TypeOf((*MockCollector)(nil).Name))
 }
+
+// Privilege mocks base method.
+func (m *MockCollector) Privilege() collector.Privilege {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Privilege")
+	ret0, _ := ret[0].(collector.Privilege)
+	return ret0
+}
+
+// Privilege indicates an expected call of Privilege.
+func (mr *MockCollectorMockRecorder) Privilege() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Privilege", reflect.TypeOf((*MockCollector)(nil).Privilege))
+}

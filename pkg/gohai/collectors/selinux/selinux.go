@@ -74,6 +74,9 @@ func (base) Category() collector.Category { return collector.CategorySecurity }
 // DefaultEnabled returns false, because SELinux collection is opt-in.
 func (base) DefaultEnabled() bool { return false }
 
+// Privilege returns NoPrivilege: it reads nothing that only root can read.
+func (base) Privilege() collector.Privilege { return collector.NoPrivilege() }
+
 // Dependencies returns no dependencies.
 func (base) Dependencies() []string { return nil }
 

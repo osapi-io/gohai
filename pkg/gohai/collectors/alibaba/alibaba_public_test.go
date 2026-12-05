@@ -140,6 +140,8 @@ func (s *AlibabaPublicTestSuite) TestNew() {
 				s.Equal("alibaba", c.Name())
 				s.Equal(collector.CategoryCloud, c.Category())
 				s.False(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
 				s.Equal([]string{"dmi"}, c.Dependencies())
 			},
 		},

@@ -176,6 +176,9 @@ func (*metadata) Category() collector.Category { return collector.CategoryCloud 
 // DefaultEnabled returns false, because cloud collectors are opt-in.
 func (*metadata) DefaultEnabled() bool { return false }
 
+// Privilege returns NoPrivilege: it reads nothing that only root can read.
+func (*metadata) Privilege() collector.Privilege { return collector.NoPrivilege() }
+
 // Dependencies declares dmi for the bios_vendor pre-check. Matches
 // Ohai's has_do_dmi? gate.
 func (*metadata) Dependencies() []string { return []string{"dmi"} }

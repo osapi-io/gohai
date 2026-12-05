@@ -53,7 +53,10 @@ type base struct{}
 func (base) Name() string                 { return "sysconf" }
 func (base) Category() collector.Category { return collector.CategoryMisc }
 func (base) DefaultEnabled() bool         { return false }
-func (base) Dependencies() []string       { return nil }
+
+// Privilege returns NoPrivilege: it reads nothing that only root can read.
+func (base) Privilege() collector.Privilege { return collector.NoPrivilege() }
+func (base) Dependencies() []string         { return nil }
 
 // New returns the sysconf variant for the host OS.
 func New() collector.Collector {

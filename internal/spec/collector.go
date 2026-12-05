@@ -33,6 +33,7 @@ const (
 	RuleCategory   = "category"
 	RuleFacts      = "facts"
 	RuleDependency = "dependency"
+	RulePrivilege  = "privilege"
 )
 
 // CollectorChecks are the rules of a collector, which gohai collector
@@ -58,6 +59,11 @@ func CollectorChecks() Checks {
 			Rule:     RuleDependency,
 			Requires: "Each dependency of a collector is another registered collector.",
 			Fix:      "Name a collector that gohai collector list shows, or remove the dependency.",
+		},
+		{
+			Rule:     RulePrivilege,
+			Requires: "Each collector says what it reads that only root can read, and what a run that is not root gives, or that it reads nothing that only root can read.",
+			Fix:      "Return collector.NoPrivilege() or collector.NeedsPrivilege(needs, without, status) from Privilege. Run the collector as a user that is not root to find what it lacks.",
 		},
 	}
 }
@@ -103,6 +109,9 @@ func Problems(
 		}
 		if !slices.Contains(collector.Categories(), collector.Category(c.Category)) {
 			add(c.Name, RuleCategory, "the category "+c.Category+" is not one of the categories.")
+		}
+		if msg := c.Privilege.Problem(); msg != "" {
+			add(c.Name, RulePrivilege, msg)
 		}
 		if c.Fields == nil {
 			add(c.Name, RuleFacts, "gohai.Facts has no field named "+c.Name+".")

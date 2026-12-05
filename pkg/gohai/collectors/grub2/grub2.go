@@ -69,6 +69,16 @@ func (base) Category() collector.Category { return collector.CategoryLinux }
 // DefaultEnabled returns false, because grub2 is opt-in.
 func (base) DefaultEnabled() bool { return false }
 
+// Privilege says what grub2 reads that only root can read, and what a run
+// that is not root gives.
+func (base) Privilege() collector.Privilege {
+	return collector.NeedsPrivilege(
+		"the grubenv file, which only root can read on hosts of the rhel family",
+		"no fact and an error on such a host",
+		collector.StatusFailed,
+	)
+}
+
 // Dependencies returns no dependencies.
 func (base) Dependencies() []string { return nil }
 

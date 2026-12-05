@@ -167,6 +167,8 @@ func (s *LibvirtPublicTestSuite) TestNew() {
 			s.Equal("libvirt", c.Name())
 			s.Equal("virtualization", string(c.Category()))
 			s.False(c.DefaultEnabled())
+			s.False(c.Privilege().None)
+			s.Empty(c.Privilege().Problem())
 			s.Empty(c.Dependencies())
 			tt.validateFunc(c)
 		})

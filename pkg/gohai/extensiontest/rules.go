@@ -49,6 +49,7 @@ const (
 	RuleCollect    = "collect"
 	RuleDependency = "dependency"
 	RuleFact       = "fact"
+	RulePrivilege  = "privilege"
 )
 
 // Rule is one rule of an extension: what it requires, and how to
@@ -82,6 +83,11 @@ func Rules() []Rule {
 			Rule:     RuleDependency,
 			Requires: "Each dependency is a built-in collector or another extension, not the extension itself, and the dependencies make no cycle.",
 			Fix:      "Name a collector that gohai collector list or gohai extension list shows in collector.DependsOn, or remove the dependency.",
+		},
+		{
+			Rule:     RulePrivilege,
+			Requires: "The extension says what it reads that only root can read, and what a run that is not root gives, or that it reads nothing that only root can read.",
+			Fix:      "Give collector.New the option collector.Unprivileged() or collector.Privileged(needs, without, status). Run the extension as a user that is not root to find what it lacks.",
 		},
 		{
 			Rule:     RulePanic,
@@ -184,6 +190,9 @@ func Problems(
 				"the category %q is not one of the collector.Category constants.",
 				c.Category(),
 			)
+		}
+		if msg := c.Privilege().Problem(); msg != "" {
+			add(name, RulePrivilege, "%s", msg)
 		}
 		if v, ok := c.(interface{ Validate() error }); ok && v.Validate() != nil {
 			add(name, RuleCollect, "the extension has no collect function.")

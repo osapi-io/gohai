@@ -119,6 +119,8 @@ func (s *NetworkPublicTestSuite) TestNew() {
 			s.Equal("network", c.Name())
 			s.Equal("network", string(c.Category()))
 			s.True(c.DefaultEnabled())
+			s.True(c.Privilege().None)
+			s.Empty(c.Privilege().Problem())
 			s.Empty(c.Dependencies())
 			tt.validateFunc(c)
 		})

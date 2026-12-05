@@ -50,7 +50,10 @@ type base struct{}
 func (base) Name() string                 { return "kernel_modules" }
 func (base) Category() collector.Category { return collector.CategorySystem }
 func (base) DefaultEnabled() bool         { return false }
-func (base) Dependencies() []string       { return nil }
+
+// Privilege returns NoPrivilege: it reads nothing that only root can read.
+func (base) Privilege() collector.Privilege { return collector.NoPrivilege() }
+func (base) Dependencies() []string         { return nil }
 
 // New returns the kernel_modules variant for the host OS.
 func New() collector.Collector {

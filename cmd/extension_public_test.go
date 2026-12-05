@@ -65,6 +65,7 @@ var raidExt = collector.New(
 	func(context.Context, source.Sources, collector.PriorResults) (*raidFact, error) {
 		return &raidFact{Disks: 2}, nil
 	},
+	collector.Unprivileged(),
 )
 
 // badExt is an extension that breaks the name rule.
@@ -74,6 +75,7 @@ var badExt = collector.New(
 	func(context.Context, source.Sources, collector.PriorResults) (*raidFact, error) {
 		return nil, nil
 	},
+	collector.Unprivileged(),
 )
 
 // with makes the binary have exts, and returns the restore.
@@ -99,6 +101,7 @@ func (s *ExtensionPublicTestSuite) schemaFS() func() {
 		func(context.Context, source.Sources, collector.PriorResults) (*levelFact, error) {
 			return nil, nil
 		},
+		collector.Unprivileged(),
 	)
 	_, err = validate.WriteExtensionSchema(mkdir(s, fs, "/stale"), "/stale", stale)
 	s.Require().NoError(err)
@@ -110,6 +113,7 @@ func (s *ExtensionPublicTestSuite) schemaFS() func() {
 		func(context.Context, source.Sources, collector.PriorResults) (*raidFact, error) {
 			return nil, nil
 		},
+		collector.Unprivileged(),
 	)
 	_, err = validate.WriteExtensionSchema(mkdir(s, fs, "/other"), "/other", other)
 	s.Require().NoError(err)

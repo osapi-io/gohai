@@ -100,7 +100,8 @@ type Info struct {
 }
 
 func New() *collector.Of[Info] {
-	return collector.New("acme.raid", collector.CategoryHardware, collect)
+	return collector.New("acme.raid", collector.CategoryHardware, collect,
+		collector.Unprivileged())
 }
 
 func collect(
@@ -131,6 +132,19 @@ change that:
 | ---------------------------- | -------------------------------------------------------------------- |
 | `collector.OptIn()`          | Runs the extension only when a caller names it, not with the default |
 | `collector.DependsOn("dmi")` | Runs the named collectors first. `collector.GetDep` reads their fact |
+
+An extension also says what it reads that only root can read. Give one of these
+options. `gohai extension validate` refuses an extension that gives neither:
+
+| Option                                         | What it says                                                                                                                                                                                                                  |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `collector.Unprivileged()`                     | It reads nothing that only root can read                                                                                                                                                                                      |
+| `collector.Privileged(needs, without, status)` | `needs` is what it reads that only root can read, `without` is what the fact of a run that is not root lacks, and `status` is the status of that run: `collector.StatusOK`, `StatusPartial`, `StatusFailed` or `StatusAbsent` |
+
+A program such as the agent of osapi runs gohai as a user that is not root. It
+reads this to tell which facts that run cannot have. To find what an extension
+lacks, run it as a user that is not root, and compare the fact with a run as
+root. `gohai extension get` prints what the extension says.
 
 ## Read the host through the sources
 
@@ -188,7 +202,8 @@ the module, so a module that changes its `.golangci.yml` still keeps them.
 Register the extension in the `init` of its package, with `gohai.Register`:
 
 ```go
-var Raid = collector.New("acme.raid", collector.CategoryHardware, collect)
+var Raid = collector.New("acme.raid", collector.CategoryHardware, collect,
+	collector.Unprivileged())
 
 func init() {
 	gohai.Register(Raid)
@@ -291,7 +306,8 @@ commands with it. Each command takes `--json`:
 | `gohai extension validate --schema dir` | Also checks that each schema file is the schema of the extension of its name |
 
 `extensiontest.Problems` does the same checks in Go, and `extensiontest.Rules`
-gives the rules. The rules are the checks of `gohai.New`, and one more: the fact
+gives the rules. The rules are the checks of `gohai.New`, and two more: the
+extension gives `collector.Unprivileged` or `collector.Privileged`, and the fact
 is a struct that has a JSON Schema, and each exported field, also in an embedded
 or a nested struct, has a json tag that is not `json:"-"`, because `From` gives
 the fact after a JSON round trip.

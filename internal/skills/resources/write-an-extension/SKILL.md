@@ -45,10 +45,10 @@ and keeps its `README.md` and `AGENTS.md`.
 ## 2. Write the read and the fact
 
 Change the read and the fact type of the module to yours. First read the
-`collector.New` and `collector.DependsOn` parts in
+`collector.New`, `collector.DependsOn` and `collector.Unprivileged` parts in
 `go tool gohai extension spec get --json`: they say how a read reads the host,
-what it returns for a host that does not have the fact, and how it reads a
-built-in fact.
+what it returns for a host that does not have the fact, how it reads a built-in
+fact, and how it says what it needs privilege for.
 
 ## 3. Test it on a fake host
 

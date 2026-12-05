@@ -112,6 +112,8 @@ func (s *OCIPublicTestSuite) TestNew() {
 				s.Equal("oci", c.Name())
 				s.Equal("cloud", string(c.Category()))
 				s.False(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
 				s.Equal([]string{"dmi"}, c.Dependencies())
 			},
 		},
