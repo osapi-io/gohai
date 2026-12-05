@@ -14,6 +14,9 @@ in:
 - **In a gohai binary.** `gohai xbuild` builds the gohai CLI with the extension.
   [Build a gohai binary with it](#build-a-gohai-binary-with-it) has the steps.
 
+osapi does not use extensions yet. You cannot add an extension to the facts of
+an osapi agent without a change to osapi. osapi-io/osapi#1930 tracks it.
+
 [`examples/extension`](../examples/extension/main.go) is a complete program. Its
 `motd` package is the extension, with a test on a fake host. The `init` of the
 package registers the extension. Its `main.go` runs the extension, reads the
@@ -31,6 +34,11 @@ cd acme-raid && go test ./...
 
 The test passes with no change. The extension reads a file and gives its lines
 as the fact. Change its read and its fact to yours.
+
+`TestCollect` in the test file tests the fact of the skeleton: the lines of a
+file. When you change the read and the fact, `TestCollect` fails or does not
+compile. Write its cases again for your fact: the files of each fake host, and
+the fact that you expect. `TestRules` needs no change.
 
 The last part of the name is the Go package, such as `raid` for `acme.raid`.
 init refuses a name whose package Go cannot build or import: a keyword such as
