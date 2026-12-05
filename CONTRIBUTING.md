@@ -361,6 +361,18 @@ test file keeps its production file.
   under one package.
   [A Go package is one thing](https://github.com/osapi-io/specs/blob/main/CONSTITUTION.md#a-go-package-is-one-thing)
   tells why.
+- A read of a store gives "not found" only when the store says that the item is
+  absent. Return each other error of the read. If you do not, an outage looks
+  like a missing item: a 404, a short list, or a delete that reports success.
+- Give the ctx of the caller to each call that can block, such as a request, a
+  read of a store or a command. Do not call `context.Background()` in a function
+  that has a ctx. Then a stop or a timeout cancels the call. For work that must
+  continue after the caller stops, use `context.WithoutCancel(ctx)`, and write a
+  comment that tells why.
+- A change of more than one file can stop after each write, for example when the
+  process stops or the disk is full. Put the writes in an order where each state
+  between two writes is valid. If no order is valid, write a record first, and
+  let the next run read the record and complete the change.
 
 ### Test doubles
 
@@ -475,6 +487,12 @@ package is counted.
 - Use `testify/suite` with table-driven cases.
 - Do not write a custom assertion message. Write `s.Equal(want, got)`, not
   `s.Equal(want, got, "expected equal")`. The name of the row tells what failed.
+- Each row can fail, and it tests what its name says. A row whose check passes
+  for any result, or that keeps a defect as the expected result, is not a test.
+- Use example values in a test, a sample, a comment and a page: `example.com`,
+  `192.0.2.0/24`, `2001:db8::/32`, and users such as `alice`. Do not copy a
+  value from a real host, such as its hostname, its address, its users or the
+  names of its applications. The repository is public.
 - Write one suite method for each function under test. Success, errors and edge
   cases are rows in one table, not different methods.
 - `export_test.go` gives external tests access to unexported symbols, through an
