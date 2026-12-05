@@ -120,6 +120,8 @@ func (s *CACertificatesPublicTestSuite) TestNew() {
 			s.Equal("ca_certificates", c.Name())
 			s.Equal(collector.CategorySecurity, c.Category())
 			s.False(c.DefaultEnabled())
+			s.True(c.Privilege().None)
+			s.Empty(c.Privilege().Problem())
 			s.Empty(c.Dependencies())
 			tt.validateFunc(c)
 		})

@@ -89,8 +89,9 @@ type Option func(*options)
 
 // options are the settings of an extension that its Options give.
 type options struct {
-	optIn bool
-	deps  []string
+	optIn     bool
+	deps      []string
+	privilege Privilege
 }
 
 // OptIn makes the extension run only when a caller names it, such as with
@@ -99,6 +100,28 @@ type options struct {
 func OptIn() Option {
 	return func(o *options) {
 		o.optIn = true
+	}
+}
+
+// Unprivileged says that the extension reads nothing that only root can
+// read. An extension gives Unprivileged or Privileged: gohai extension
+// validate refuses one that gives neither.
+func Unprivileged() Option {
+	return func(o *options) {
+		o.privilege = NoPrivilege()
+	}
+}
+
+// Privileged says what the extension reads that only root can read: needs
+// is what it reads, without is what the fact of a run that is not root
+// lacks, and status is the status of that run.
+func Privileged(
+	needs string,
+	without string,
+	status Status,
+) Option {
+	return func(o *options) {
+		o.privilege = NeedsPrivilege(needs, without, status)
 	}
 }
 
@@ -243,6 +266,12 @@ func (c *extensionCollector[T]) DefaultEnabled() bool {
 // Dependencies are the collectors of DependsOn.
 func (c *extensionCollector[T]) Dependencies() []string {
 	return slices.Clone(c.of.deps)
+}
+
+// Privilege is what Unprivileged or Privileged gave, or the zero
+// Privilege when the extension gave neither.
+func (c *extensionCollector[T]) Privilege() Privilege {
+	return c.of.privilege
 }
 
 // Validate is the error of an extension that cannot run: one with no

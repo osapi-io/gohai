@@ -230,6 +230,9 @@ func (*metadata) Category() collector.Category { return collector.CategoryCloud 
 // DefaultEnabled returns false, because cloud collectors are opt-in.
 func (*metadata) DefaultEnabled() bool { return false }
 
+// Privilege returns NoPrivilege: it reads nothing that only root can read.
+func (*metadata) Privilege() collector.Privilege { return collector.NoPrivilege() }
+
 // Dependencies returns dmi: a Scaleway instance's DMI sys_vendor is
 // Scaleway. The kernel cmdline signature of the old bootscript boot is a
 // second signal.

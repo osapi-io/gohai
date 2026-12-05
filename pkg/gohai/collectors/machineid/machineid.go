@@ -38,7 +38,17 @@ type base struct{}
 func (base) Name() string                 { return "machine_id" }
 func (base) Category() collector.Category { return collector.CategorySystem }
 func (base) DefaultEnabled() bool         { return true }
-func (base) Dependencies() []string       { return nil }
+
+// Privilege says what machineid reads that only root can read, and what a run
+// that is not root gives.
+func (base) Privilege() collector.Privilege {
+	return collector.NeedsPrivilege(
+		"the DMI product UUID, which it reads only when the host has no /etc/machine-id and no dbus machine-id",
+		"no fact on such a host",
+		collector.StatusAbsent,
+	)
+}
+func (base) Dependencies() []string { return nil }
 
 // New returns the machine_id variant appropriate for the detected host.
 // linux and Darwin have substantially different sources of truth, so

@@ -74,6 +74,16 @@ func (base) Category() collector.Category { return collector.CategorySystem }
 
 func (base) DefaultEnabled() bool { return true }
 
+// Privilege says what shard reads that only root can read, and what a run
+// that is not root gives.
+func (base) Privilege() collector.Privilege {
+	return collector.NeedsPrivilege(
+		"the DMI serial number and product UUID, through dmi",
+		"the seed comes from \"unknown\" for them, so it is not the seed of a run as root",
+		collector.StatusOK,
+	)
+}
+
 func (base) Dependencies() []string { return []string{"hostname", "dmi"} }
 
 // New returns the shard variant for the host OS.

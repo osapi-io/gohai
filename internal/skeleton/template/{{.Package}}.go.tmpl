@@ -25,7 +25,13 @@ type Info struct {
 }
 
 // {{.Ident}} is the extension {{.Name}}. Read its fact with {{.Ident}}.From(facts).
-var {{.Ident}} = collector.New("{{.Name}}", collector.CategoryMisc, collect)
+// It reads only a file that each user can read, so it needs no privilege.
+var {{.Ident}} = collector.New(
+	"{{.Name}}",
+	collector.CategoryMisc,
+	collect,
+	collector.Unprivileged(),
+)
 
 func init() {
 	gohai.Register({{.Ident}})

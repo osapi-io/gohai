@@ -44,7 +44,12 @@ func newRaid(
 	read collector.CollectFunc[extInfo],
 	opts ...collector.Option,
 ) *collector.Of[extInfo] {
-	return collector.New(name, collector.CategoryMisc, read, opts...)
+	return collector.New(
+		name,
+		collector.CategoryMisc,
+		read,
+		append([]collector.Option{collector.Unprivileged()}, opts...)...,
+	)
 }
 
 // giving is a collect function that gives out and err.
@@ -158,7 +163,9 @@ func (s *RulesPublicTestSuite) TestProblems() {
 		{
 			name: "a category that is not a constant breaks the category rule",
 			exts: func() []collector.Extension {
-				return []collector.Extension{collector.New("acme.raid", "disks", none)}
+				return []collector.Extension{
+					collector.New("acme.raid", "disks", none, collector.Unprivileged()),
+				}
 			},
 			validateFunc: func(got []extensiontest.Problem) {
 				s.Equal([]string{extensiontest.RuleCategory}, rules(got))
@@ -242,6 +249,39 @@ func (s *RulesPublicTestSuite) TestProblems() {
 			},
 		},
 		{
+			name: "an extension that does not say what it needs privilege for breaks the privilege rule",
+			exts: func() []collector.Extension {
+				return []collector.Extension{
+					collector.New("acme.raid", collector.CategoryMisc, giving(nil, nil)),
+					newRaid(
+						"acme.disk",
+						giving(nil, nil),
+						collector.Privileged("raw disks", "no fact", collector.Status("maybe")),
+					),
+					newRaid(
+						"acme.smart",
+						giving(nil, nil),
+						collector.Privileged(
+							"the SMART data of each disk",
+							"no fact",
+							collector.StatusAbsent,
+						),
+					),
+				}
+			},
+			validateFunc: func(got []extensiontest.Problem) {
+				s.Equal(
+					[]string{extensiontest.RulePrivilege, extensiontest.RulePrivilege},
+					rules(got),
+				)
+				s.Equal("it does not say what it needs privilege for.", got[0].Message)
+				s.Equal(
+					"the status of a run that is not root is not ok, partial, failed or absent.",
+					got[1].Message,
+				)
+			},
+		},
+		{
 			name: "an unexported field is not part of the fact",
 			exts: func() []collector.Extension {
 				return []collector.Extension{
@@ -251,6 +291,7 @@ func (s *RulesPublicTestSuite) TestProblems() {
 						func(context.Context, source.Sources, collector.PriorResults) (*private, error) {
 							return &private{note: "not in the fact"}, nil
 						},
+						collector.Unprivileged(),
 					),
 				}
 			},
@@ -267,6 +308,7 @@ func (s *RulesPublicTestSuite) TestProblems() {
 					func(context.Context, source.Sources, collector.PriorResults) (*int, error) {
 						return nil, nil
 					},
+					collector.Unprivileged(),
 				)}
 			},
 			validateFunc: func(got []extensiontest.Problem) {
@@ -284,6 +326,7 @@ func (s *RulesPublicTestSuite) TestProblems() {
 						func(context.Context, source.Sources, collector.PriorResults) (*untagged, error) {
 							return nil, nil
 						},
+						collector.Unprivileged(),
 					),
 				}
 			},
@@ -311,6 +354,7 @@ func (s *RulesPublicTestSuite) TestProblems() {
 						func(context.Context, source.Sources, collector.PriorResults) (*nested, error) {
 							return nil, nil
 						},
+						collector.Unprivileged(),
 					),
 				}
 			},
@@ -351,6 +395,7 @@ func (s *RulesPublicTestSuite) TestRules() {
 		extensiontest.RuleCategory,
 		extensiontest.RuleCollect,
 		extensiontest.RuleDependency,
+		extensiontest.RulePrivilege,
 		extensiontest.RulePanic,
 		extensiontest.RuleHost,
 		extensiontest.RuleFact,

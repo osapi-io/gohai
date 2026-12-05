@@ -195,7 +195,21 @@ func (s *CollectorPublicTestSuite) TestWriteCollector() {
 				s.Zero(code)
 				s.Empty(errOut)
 				s.Contains(out, "Collector:    uptime")
+				s.Contains(out, "Privilege:    none")
 				s.Contains(out, "Reads on")
+			},
+		},
+		{
+			name: "collector get of a collector that needs privilege says what a run without it gives",
+			args: []string{"collector", "get", "--name", "users"},
+			validateFunc: func(code int, out, errOut string) {
+				s.Zero(code)
+				s.Empty(errOut)
+				s.Contains(out, "Privilege:    /etc/shadow")
+				s.Contains(
+					out,
+					"Without it:   locked is unset for each account on Linux (status ok)",
+				)
 			},
 		},
 		{

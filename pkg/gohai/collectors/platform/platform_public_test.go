@@ -124,6 +124,8 @@ func (s *PlatformPublicTestSuite) TestNew() {
 			s.Equal("platform", c.Name())
 			s.Equal("system", string(c.Category()))
 			s.True(c.DefaultEnabled())
+			s.True(c.Privilege().None)
+			s.Empty(c.Privilege().Problem())
 			s.Empty(c.Dependencies())
 			tt.validateFunc(c)
 		})

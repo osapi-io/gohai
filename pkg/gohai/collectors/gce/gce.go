@@ -286,6 +286,9 @@ func (*metadata) Category() collector.Category { return collector.CategoryCloud 
 // DefaultEnabled returns false, because cloud collectors are opt-in.
 func (*metadata) DefaultEnabled() bool { return false }
 
+// Privilege returns NoPrivilege: it reads nothing that only root can read.
+func (*metadata) Privilege() collector.Privilege { return collector.NoPrivilege() }
+
 // Dependencies declares dmi, because the DMI pre-check lets us skip the
 // metadata-endpoint timeout, metadataTimeout, on non-GCE hosts. Matches Ohai's
 // has_gce_dmi? gate in lib/ohai/plugins/gce.rb.

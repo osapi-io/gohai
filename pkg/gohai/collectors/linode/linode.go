@@ -117,6 +117,9 @@ func (*host) Category() collector.Category { return collector.CategoryCloud }
 // DefaultEnabled returns false, because cloud collectors are opt-in.
 func (*host) DefaultEnabled() bool { return false }
 
+// Privilege returns NoPrivilege: it reads nothing that only root can read.
+func (*host) Privilege() collector.Privilege { return collector.NoPrivilege() }
+
 // Dependencies declares dmi, for the vendor of a Linode VM, and hostname
 // so the FQDN/Domain check can run against the host's resolved name
 // (matches Ohai's has_linode_domain? signal which reads node['domain']).

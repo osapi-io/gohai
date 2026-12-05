@@ -27,6 +27,7 @@ import (
 
 	"github.com/osapi-io/gohai/internal/catalog"
 	"github.com/osapi-io/gohai/internal/spec"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
 type CollectorPublicTestSuite struct {
@@ -39,6 +40,7 @@ func TestCollectorPublicTestSuite(t *testing.T) {
 
 func (s *CollectorPublicTestSuite) TestProblems() {
 	fields := []catalog.Field{{Name: "x", Type: "string"}}
+	none := collector.NoPrivilege()
 	builtins, err := catalog.Specs()
 	s.Require().NoError(err)
 	tests := []struct {
@@ -56,8 +58,8 @@ func (s *CollectorPublicTestSuite) TestProblems() {
 		{
 			name: "when two collectors have one name",
 			specs: []catalog.Spec{
-				{Name: "a", Category: "system", Fields: fields},
-				{Name: "a", Category: "system", Fields: fields},
+				{Name: "a", Category: "system", Fields: fields, Privilege: none},
+				{Name: "a", Category: "system", Fields: fields, Privilege: none},
 			},
 			validateFunc: func(rules []string) {
 				s.Equal([]string{spec.RuleName}, rules)
@@ -66,25 +68,27 @@ func (s *CollectorPublicTestSuite) TestProblems() {
 		{
 			name: "when a name is not lowercase letters, digits and underscores",
 			specs: []catalog.Spec{
-				{Name: "Upper", Category: "system", Fields: fields},
-				{Name: "9lives", Category: "system", Fields: fields},
-				{Name: "has-dash", Category: "system", Fields: fields},
-				{Name: "", Category: "system", Fields: fields},
+				{Name: "Upper", Category: "system", Fields: fields, Privilege: none},
+				{Name: "9lives", Category: "system", Fields: fields, Privilege: none},
+				{Name: "has-dash", Category: "system", Fields: fields, Privilege: none},
+				{Name: "", Category: "system", Fields: fields, Privilege: none},
 			},
 			validateFunc: func(rules []string) {
 				s.Equal([]string{spec.RuleName, spec.RuleName, spec.RuleName, spec.RuleName}, rules)
 			},
 		},
 		{
-			name:  "when the category is not one of the categories",
-			specs: []catalog.Spec{{Name: "a", Category: "kitchen", Fields: fields}},
+			name: "when the category is not one of the categories",
+			specs: []catalog.Spec{
+				{Name: "a", Category: "kitchen", Fields: fields, Privilege: none},
+			},
 			validateFunc: func(rules []string) {
 				s.Equal([]string{spec.RuleCategory}, rules)
 			},
 		},
 		{
 			name:  "when gohai.Facts has no field for it",
-			specs: []catalog.Spec{{Name: "a", Category: "system"}},
+			specs: []catalog.Spec{{Name: "a", Category: "system", Privilege: none}},
 			validateFunc: func(rules []string) {
 				s.Equal([]string{spec.RuleFacts}, rules)
 			},
@@ -97,10 +101,53 @@ func (s *CollectorPublicTestSuite) TestProblems() {
 					Category:     "system",
 					Fields:       fields,
 					Dependencies: []string{"a", "missing"},
+					Privilege:    none,
 				},
 			},
 			validateFunc: func(rules []string) {
 				s.Equal([]string{spec.RuleDependency, spec.RuleDependency}, rules)
+			},
+		},
+		{
+			name: "when a collector does not say what it needs privilege for",
+			specs: []catalog.Spec{
+				{Name: "a", Category: "system", Fields: fields},
+				{
+					Name:      "b",
+					Category:  "system",
+					Fields:    fields,
+					Privilege: collector.Privilege{None: true, Needs: "/etc/shadow"},
+				},
+				{
+					Name:      "c",
+					Category:  "system",
+					Fields:    fields,
+					Privilege: collector.Privilege{Without: "locked", Status: collector.StatusOK},
+				},
+				{
+					Name:     "d",
+					Category: "system",
+					Fields:   fields,
+					Privilege: collector.Privilege{
+						Needs:  "/etc/shadow",
+						Status: collector.StatusOK,
+					},
+				},
+				{
+					Name:     "e",
+					Category: "system",
+					Fields:   fields,
+					Privilege: collector.NeedsPrivilege(
+						"/etc/shadow",
+						"locked",
+						collector.StatusOK,
+					),
+				},
+			},
+			validateFunc: func(rules []string) {
+				s.Equal([]string{
+					spec.RulePrivilege, spec.RulePrivilege, spec.RulePrivilege, spec.RulePrivilege,
+				}, rules)
 			},
 		},
 	}

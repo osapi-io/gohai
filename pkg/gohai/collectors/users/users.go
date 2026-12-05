@@ -190,7 +190,17 @@ func (base) Category() collector.Category { return collector.CategoryUsers }
 
 // DefaultEnabled is false. Enumerating /etc/passwd is opt-in
 // because consumers rarely need a full account dump.
-func (base) DefaultEnabled() bool   { return false }
+func (base) DefaultEnabled() bool { return false }
+
+// Privilege says what users reads that only root can read, and what a run
+// that is not root gives.
+func (base) Privilege() collector.Privilege {
+	return collector.NeedsPrivilege(
+		"/etc/shadow, for the locked state of each account on Linux",
+		"locked is unset for each account on Linux",
+		collector.StatusOK,
+	)
+}
 func (base) Dependencies() []string { return nil }
 
 // parsePasswd turns the contents of /etc/passwd into a name→entry map.

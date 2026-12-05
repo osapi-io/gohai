@@ -66,8 +66,11 @@ func (base) Category() collector.Category { return collector.CategoryUsers }
 
 // DefaultEnabled is false: sessions are niche and change per-invocation.
 // Opt in via --collector.sessions or WithEnabled("sessions").
-func (base) DefaultEnabled() bool   { return false }
-func (base) Dependencies() []string { return nil }
+func (base) DefaultEnabled() bool { return false }
+
+// Privilege returns NoPrivilege: it reads nothing that only root can read.
+func (base) Privilege() collector.Privilege { return collector.NoPrivilege() }
+func (base) Dependencies() []string         { return nil }
 
 // New returns the sessions variant for the host OS.
 func New() collector.Collector {

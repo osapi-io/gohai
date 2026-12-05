@@ -45,13 +45,14 @@ type Info struct {
     Flags     []string `json:"flags,omitempty"`      // No direct schema
 }
 
-// base holds the identity (Name/DefaultEnabled/Dependencies) common to
-// every per-OS variant.
+// base holds the identity (Name/DefaultEnabled/Dependencies/Privilege)
+// common to every per-OS variant.
 type base struct{}
 
-func (base) Name() string           { return "cpu" }
-func (base) DefaultEnabled() bool   { return true }
-func (base) Dependencies() []string { return nil }
+func (base) Name() string                     { return "cpu" }
+func (base) DefaultEnabled() bool             { return true }
+func (base) Dependencies() []string           { return nil }
+func (base) Privilege() collector.Privilege   { return collector.NoPrivilege() }
 
 // New returns the cpu variant for the real host.
 func New() collector.Collector {
@@ -75,6 +76,17 @@ func NewWith(src source.Sources) collector.Collector {
 
 // Cross-OS helpers (shared parsers, shared constants) live here too.
 ```
+
+`Privilege` says what the collector reads that only root can read. Return
+`collector.NoPrivilege()` when it reads nothing that only root can read. Else
+return `collector.NeedsPrivilege(needs, without, status)`: `needs` is what it
+reads, such as `/etc/shadow`, `without` is what the facts of a run that is not
+root lack, and `status` is the status of that run, `collector.StatusOK` when it
+leaves the fields empty, or `StatusPartial`, `StatusFailed` or `StatusAbsent`.
+To find it, run the collector as root and as a user that is not root, and
+compare the facts. `gohai collector validate` refuses a collector that does not
+say. A program that runs gohai as a user that is not root, such as the agent of
+osapi, reads it to tell which facts that run cannot have.
 
 `New` and `NewWith` return `collector.Collector`, not a type of the package. The
 variant is unexported, and the caller selects it with the family of `src`, as
@@ -200,7 +212,8 @@ The file must have these contents, in this order:
 1. `TestNew`. It gives `NewWith` a `source.Sources` with a `Family`, and calls
    `New` one time. It asserts the variant that the factory selects for each OS,
    by its type name: `s.Equal("*cpu.darwin", fmt.Sprintf("%T", c))`. It also
-   asserts `Name()` / `DefaultEnabled()` / `Dependencies()`. It is table-driven.
+   asserts `Name()` / `DefaultEnabled()` / `Dependencies()` / `Privilege()`. It
+   is table-driven.
 2. `TestCollect`. **One** table-driven method, with a
    `variant: "linux" | "darwin"` column. Each row gives its files and its
    command output. The loop builds the collector for each OS:
@@ -286,11 +299,12 @@ from 🚧 to ✅, with the source in parentheses: `✅ (procfs + sysctl)`,
 ## Step 8: verify
 
 Run `gohai collector validate`, and read what
-`gohai collector get --name <name>` shows: the constructor, the fields, and the
-files and commands that the collector reads on each platform.
-`gohai collector spec get` lists each part of a collector. A program that embeds
-gohai mounts the same commands with `cmd.NewCollectorCommand(path)`, so it
-prints the same list. osapi mounts them as `osapi agent collector`.
+`gohai collector get --name <name>` shows: the constructor, what it needs
+privilege for, the fields, and the files and commands that the collector reads
+on each platform. `gohai collector spec get` lists each part of a collector. A
+program that embeds gohai mounts the same commands with
+`cmd.NewCollectorCommand(path)`, so it prints the same list. osapi mounts them
+as `osapi agent collector`.
 
 ```bash
 go build ./...

@@ -127,6 +127,8 @@ func (s *KernelModulesPublicTestSuite) TestNew() {
 			s.Equal("kernel_modules", c.Name())
 			s.Equal("system", string(c.Category()))
 			s.False(c.DefaultEnabled())
+			s.True(c.Privilege().None)
+			s.Empty(c.Privilege().Problem())
 			s.Empty(c.Dependencies())
 			tt.validateFunc(c)
 		})

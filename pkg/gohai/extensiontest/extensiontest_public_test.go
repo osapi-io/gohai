@@ -86,6 +86,7 @@ func raid(
 			return nil, nil
 		},
 		collector.DependsOn(deps...),
+		collector.Unprivileged(),
 	)
 }
 
@@ -107,6 +108,7 @@ func (s *ExtensiontestPublicTestSuite) TestCheck() {
 				func(context.Context, source.Sources, collector.PriorResults) (*arrayInfo, error) {
 					return nil, nil
 				},
+				collector.Unprivileged(),
 			)},
 		},
 		{
@@ -117,6 +119,7 @@ func (s *ExtensiontestPublicTestSuite) TestCheck() {
 				func(context.Context, source.Sources, collector.PriorResults) (*runInfo, error) {
 					return nil, nil
 				},
+				collector.Unprivileged(),
 			)},
 			want: []string{
 				"acme.run [fact]: the fact extensiontest_test.runInfo has no JSON Schema: " +

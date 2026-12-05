@@ -213,6 +213,11 @@ type Collector interface {
 	// Dependencies returns names of collectors that must run before this one.
 	Dependencies() []string
 
+	// Privilege returns what the collector reads that only root can read,
+	// and what a run that is not root gives: NoPrivilege, or
+	// NeedsPrivilege. gohai collector get prints it.
+	Privilege() Privilege
+
 	// Collect gathers facts and returns a typed struct, nil when the host
 	// does not have them, or ErrUnsupported on a platform with nothing to
 	// read. prior contains the typed outputs of collectors that finished

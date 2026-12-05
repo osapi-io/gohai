@@ -98,6 +98,16 @@ func (base) Category() collector.Category { return collector.CategoryLinux }
 // DefaultEnabled returns false, because mdadm is opt-in.
 func (base) DefaultEnabled() bool { return false }
 
+// Privilege says what mdadm reads that only root can read, and what a run
+// that is not root gives.
+func (base) Privilege() collector.Privilege {
+	return collector.NeedsPrivilege(
+		"mdadm --detail, which opens the array devices",
+		"each array has only the fields of /proc/mdstat, with an error",
+		collector.StatusPartial,
+	)
+}
+
 // Dependencies returns no dependencies.
 func (base) Dependencies() []string { return nil }
 

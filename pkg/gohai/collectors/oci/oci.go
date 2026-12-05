@@ -330,6 +330,9 @@ func (*metadata) Category() collector.Category { return collector.CategoryCloud 
 // DefaultEnabled returns false, because cloud collectors are opt-in.
 func (*metadata) DefaultEnabled() bool { return false }
 
+// Privilege returns NoPrivilege: it reads nothing that only root can read.
+func (*metadata) Privilege() collector.Privilege { return collector.NoPrivilege() }
+
 // Dependencies declares dmi, because OCI's signature is chassis.asset_tag
 // containing "OracleCloud.com". Matches Ohai's oci_chassis_asset_tag?.
 func (*metadata) Dependencies() []string { return []string{"dmi"} }

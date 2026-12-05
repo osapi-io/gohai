@@ -68,6 +68,9 @@ type Spec struct {
 	// HTTP, such as the metadata service of a cloud. Empty for a collector
 	// that reads only the host.
 	Network string `json:"network,omitempty"`
+	// Privilege is what it reads that only root can read, and what a run
+	// that is not root gives.
+	Privilege collector.Privilege `json:"privilege"`
 }
 
 // Field is one field of a collector's facts.
@@ -167,6 +170,7 @@ func buildSpecs(
 			Package:        pkg,
 			Constructor:    path.Base(pkg) + ".NewWith(src)",
 			Fields:         fields[c.Name()],
+			Privilege:      c.Privilege(),
 		}
 		if hasHTTP(c) {
 			spec.Network = "the metadata service of " + c.Name() + ", over HTTP"

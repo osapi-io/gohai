@@ -168,7 +168,7 @@ func (s *SkeletonPublicTestSuite) TestWrite() {
 				s.Contains(src, "package raid\n")
 				s.Contains(
 					src,
-					`var Raid = collector.New("acme.raid", collector.CategoryMisc, collect)`,
+					"var Raid = collector.New(\n\t\"acme.raid\",\n\tcollector.CategoryMisc,\n\tcollect,\n\tcollector.Unprivileged(),\n)",
 				)
 				s.Contains(src, "gohai.Register(Raid)")
 				s.Contains(src, `const path = "/etc/acme/raid.conf"`)

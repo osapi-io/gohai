@@ -51,6 +51,7 @@ var Motd = collector.New(
 	collector.CategoryMisc,
 	collect,
 	collector.DependsOn("platform"),
+	collector.Unprivileged(),
 )
 
 // init registers Motd. Thus a program that imports this package, or a gohai

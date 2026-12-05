@@ -71,6 +71,8 @@ func (s *DMIPublicTestSuite) TestNew() {
 			s.Equal("dmi", c.Name())
 			s.Equal("hardware", string(c.Category()))
 			s.False(c.DefaultEnabled())
+			s.False(c.Privilege().None)
+			s.Empty(c.Privilege().Problem())
 			s.Nil(c.Dependencies())
 
 			tt.validateFunc(c)

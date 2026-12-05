@@ -188,6 +188,8 @@ func (s *VirtualizationPublicTestSuite) TestNew() {
 			s.Equal("virtualization", c.Name())
 			s.Equal("virtualization", string(c.Category()))
 			s.True(c.DefaultEnabled())
+			s.False(c.Privilege().None)
+			s.Empty(c.Privilege().Problem())
 			s.Equal([]string{"cpu"}, c.Dependencies())
 			tt.validateFunc(c)
 		})

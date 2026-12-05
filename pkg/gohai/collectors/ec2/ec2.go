@@ -334,6 +334,9 @@ func (*metadata) Category() collector.Category { return collector.CategoryCloud 
 // DefaultEnabled returns false, because cloud collectors are opt-in.
 func (*metadata) DefaultEnabled() bool { return false }
 
+// Privilege returns NoPrivilege: it reads nothing that only root can read.
+func (*metadata) Privilege() collector.Privilege { return collector.NoPrivilege() }
+
 // Dependencies declares dmi, because EC2 writes "Amazon" as bios_vendor
 // and/or "amazon" in bios_version. Matches Ohai's DMI-based gates.
 func (*metadata) Dependencies() []string { return []string{"dmi"} }

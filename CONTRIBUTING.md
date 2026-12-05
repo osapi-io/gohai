@@ -153,9 +153,11 @@ of the CLI.
     `GetDep`, and the errors `ErrUnsupported`, `ErrDependencyFailed` and
     `PanicError`.
   - `extension.go`. `New`, which makes an extension `Of[T]` from its name, its
-    category and its read, the options `OptIn` and `DependsOn`, `Key`, and the
-    `Extension` interface that only `Of` has. `From` reads the fact of an
-    extension typed.
+    category and its read, the options `OptIn`, `DependsOn`, `Unprivileged` and
+    `Privileged`, `Key`, and the `Extension` interface that only `Of` has.
+    `From` reads the fact of an extension typed.
+  - `privilege.go`. `Privilege`, what a collector reads that only root can read,
+    with `NoPrivilege`, `NeedsPrivilege` and `Problem`.
   - `sources.go`. `IsDarwin(src)` and `Family(src)` select a variant.
 - **`pkg/gohai/source/`.** `Sources`: the filesystem, the command runner, the
   clock, the platform family and the name resolver that a collector reads. A

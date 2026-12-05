@@ -110,6 +110,16 @@ func (base) Category() collector.Category { return collector.CategorySoftware }
 // DefaultEnabled returns false, because docker may not be on the host.
 func (base) DefaultEnabled() bool { return false }
 
+// Privilege says what docker reads that only root can read, and what a run
+// that is not root gives.
+func (base) Privilege() collector.Privilege {
+	return collector.NeedsPrivilege(
+		"the socket of the Docker daemon, which root and the docker group can open",
+		"no fact and an error",
+		collector.StatusFailed,
+	)
+}
+
 // Dependencies returns no dependencies.
 func (base) Dependencies() []string { return nil }
 

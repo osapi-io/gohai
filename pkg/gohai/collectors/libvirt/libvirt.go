@@ -64,6 +64,16 @@ func (base) Category() collector.Category { return collector.CategoryVirtualizat
 // DefaultEnabled returns false, because libvirt is opt-in only.
 func (base) DefaultEnabled() bool { return false }
 
+// Privilege says what libvirt reads that only root can read, and what a run
+// that is not root gives.
+func (base) Privilege() collector.Privilege {
+	return collector.NeedsPrivilege(
+		"the socket of qemu:///system, which root and the libvirt group can open",
+		"no fact and an error",
+		collector.StatusFailed,
+	)
+}
+
 // Dependencies returns no dependencies.
 func (base) Dependencies() []string { return nil }
 

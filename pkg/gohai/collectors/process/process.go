@@ -86,7 +86,17 @@ func (base) Category() collector.Category { return collector.CategoryMisc }
 // DefaultEnabled is false: process enumeration scales with process
 // count and isn't useful on every invocation. Opt in via
 // --collector.process or WithEnabled("process").
-func (base) DefaultEnabled() bool   { return false }
+func (base) DefaultEnabled() bool { return false }
+
+// Privilege says what process reads that only root can read, and what a run
+// that is not root gives.
+func (base) Privilege() collector.Privilege {
+	return collector.NeedsPrivilege(
+		"the fd directory of a process of another user",
+		"open_files is empty for each process of another user",
+		collector.StatusOK,
+	)
+}
 func (base) Dependencies() []string { return nil }
 
 // New returns the process variant for the host OS: Linux reads /proc,

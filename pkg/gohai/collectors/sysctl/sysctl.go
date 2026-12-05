@@ -48,7 +48,17 @@ type base struct{}
 func (base) Name() string                 { return "sysctl" }
 func (base) Category() collector.Category { return collector.CategoryLinux }
 func (base) DefaultEnabled() bool         { return false }
-func (base) Dependencies() []string       { return nil }
+
+// Privilege says what sysctl reads that only root can read, and what a run
+// that is not root gives.
+func (base) Privilege() collector.Privilege {
+	return collector.NeedsPrivilege(
+		"the parameters that only root can read, such as kernel.cad_pid",
+		"those parameters are not in params",
+		collector.StatusOK,
+	)
+}
+func (base) Dependencies() []string { return nil }
 
 // New returns the sysctl variant for the host OS.
 func New() collector.Collector {
