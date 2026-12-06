@@ -158,6 +158,7 @@ On Linux:
    (`inodes_total`, `inodes_used`, `inodes_free`). When `total > 0`, the
    collector calculates `inodes_used_percent` as `used / total * 100`. Thus
    gohai also has Ohai's `filesystem[mount][:inodes_percent_used]` field. See
+   [Mounts that df cannot read](#mounts-that-df-cannot-read) and
    [Network mounts](#network-mounts).
 2. When `lsblk` is on the PATH, the collector runs
    `lsblk -J -p -o NAME,UUID,LABEL,FSTYPE,MOUNTPOINT,PARTUUID,PARTLABEL` through
@@ -200,6 +201,16 @@ On macOS, `mount` gives the mount table: the device, the mount point, the type
 and the options. `df -ki` gives the capacity and the inode counts of each mount
 in one run. The btrfs and ZFS data are on Linux only.
 
+### Mounts that df cannot read
+
+`df` exits with an error when it cannot read a mount, and still prints the
+others. A mount under a directory that the user of gohai cannot search is one
+such mount, such as `/run/user/1000/doc` or the overlay mounts of Docker for a
+user that is not root. On both platforms, such a mount stays in `mounts` with no
+sizes and no inodes. The collector keeps the error of `df`, whose stderr names
+each mount that it could not read, so the status is `partial`. A host without
+`df` gives mounts with no sizes, and no error.
+
 ### Network mounts
 
 A df of a network mount, such as NFS or SMB, waits for its server. A server that
@@ -211,7 +222,8 @@ df of all the mounts. It runs one df of the local mounts, as
 `df -akP -- <mount point>...`, and one df for each network mount. These commands
 run at the same time, with a maximum of eight network commands at a time. A
 server that does not answer costs only the sizes of its own mount, and the
-collector waits for one command timeout at most.
+collector waits for one command timeout at most. Its error names the mount, and
+the status is `partial`.
 
 The network types are `nfs`, `nfs4`, `cifs`, `smb3`, `smbfs`, `afpfs`, `webdav`,
 `9p`, `afs`, `ceph`, `glusterfs`, `fuse.glusterfs`, `fuse.sshfs`, `davfs`,

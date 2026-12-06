@@ -55,9 +55,11 @@ func newLinux() *linux {
 	return &linux{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}
 }
 
-// Collect returns filesystem Info. The df sizes and the lsblk and zfs
-// enrichments are best-effort: a df that does not answer for a mount, an
-// lsblk that fails (as in a container without /sys/dev/block) and a zfs
+// Collect returns filesystem Info. A df that fails or does not answer for
+// a mount, such as one under a directory that the user of gohai cannot
+// search, leaves that mount without sizes and inodes, and keeps the error,
+// so the status is partial. The lsblk and zfs enrichments are best-effort:
+// an lsblk that fails (as in a container without /sys/dev/block) and a zfs
 // that refuses a caller who is not root leave those fields empty, and
 // docs/collectors/filesystem.md says which. A cancelled or expired
 // context is an error, so a stopped collection never looks complete.
@@ -65,14 +67,27 @@ func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
 ) (any, error) {
-	mounts, err := l.mounts(ctx)
+	mounts, err := l.mounts()
 	if err != nil {
 		return nil, err
+	}
+	// -a: without it, df leaves out some real filesystems, such as udev
+	// on /dev. A pseudo filesystem prints "-" and stays without sizes.
+	sizeRows, sizeErr := df(ctx, l.Exec, mounts, 4, "-akP")
+	inodeRows, inodeErr := df(ctx, l.Exec, mounts, 4, "-aiP")
+	for i := range mounts {
+		if r, ok := sizeRows[mounts[i].Mountpoint]; ok {
+			usage(&mounts[i], r[0], r[1], r[2])
+		}
+		if r, ok := inodeRows[mounts[i].Mountpoint]; ok {
+			inodes(&mounts[i], r[1], r[2])
+		}
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	info := &Info{Mounts: mounts}
+	errs := []error{sizeErr, inodeErr}
 	// lsblk enrichment is best-effort, and a failure is not fatal.
 	out, err := l.Exec.Execute(ctx,
 		"lsblk", "-J", "-p", "-o", "NAME,UUID,LABEL,FSTYPE,MOUNTPOINT,PARTUUID,PARTLABEL")
@@ -109,7 +124,6 @@ func (l *linux) Collect(
 	// reads via FS; missing /sys/fs/btrfs paths skip cleanly.
 	// A counter that cannot be read or parsed keeps the facts with the
 	// error, so the status is partial.
-	var errs []error
 	for i := range info.Mounts {
 		m := &info.Mounts[i]
 		if m.Type == "btrfs" && m.UUID != "" {
@@ -126,12 +140,8 @@ func (l *linux) Collect(
 // procMounts is the kernel's mount table.
 const procMounts = "/proc/mounts"
 
-// mounts is each mount of /proc/mounts, with its sizes from df -akP and
-// its inodes from df -aiP. A mount that df does not list, or whose df did
-// not answer in time, keeps no sizes.
-func (l *linux) mounts(
-	ctx context.Context,
-) ([]Mount, error) {
+// mounts is each mount of /proc/mounts, without its sizes.
+func (l *linux) mounts() ([]Mount, error) {
 	b, err := l.FS.ReadFile(procMounts)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", procMounts, err)
@@ -147,18 +157,6 @@ func (l *linux) mounts(
 			Type: f[2], Opts: strings.Split(f[3], ","),
 		}
 		mounts = append(mounts, m)
-	}
-	// -a: without it, df leaves out some real filesystems, such as udev
-	// on /dev. A pseudo filesystem prints "-" and stays without sizes.
-	sizeRows := df(ctx, l.Exec, mounts, 4, "-akP")
-	inodeRows := df(ctx, l.Exec, mounts, 4, "-aiP")
-	for i := range mounts {
-		if r, ok := sizeRows[mounts[i].Mountpoint]; ok {
-			usage(&mounts[i], r[0], r[1], r[2])
-		}
-		if r, ok := inodeRows[mounts[i].Mountpoint]; ok {
-			inodes(&mounts[i], r[1], r[2])
-		}
 	}
 
 	return mounts, nil

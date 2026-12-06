@@ -22,12 +22,31 @@ package shard
 
 import (
 	"context"
+	"errors"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
-	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
+	"github.com/osapi-io/gohai/pkg/gohai/collectors/machineid"
 )
 
-// linux computes a shard seed from machinename + DMI serial + DMI uuid.
+// machineIDFiles are the files of machine_id that each user can read:
+// systemd's, then the dbus one of hosts before systemd. The DMI product
+// UUID, the last fallback of machine_id, is not one: only root can read
+// it, so a run as a different user would seed from a different ID.
+var machineIDFiles = map[string]bool{
+	"/etc/machine-id":          true,
+	"/var/lib/dbus/machine-id": true,
+}
+
+// ErrNoMachineID is the error of Collect on Linux when machine_id gave no
+// ID from /etc/machine-id or /var/lib/dbus/machine-id. A seed from the
+// machine name alone would put the host in a different shard once it has
+// a machine ID, so shard gives none, as Ohai gives none when it cannot
+// read its inputs.
+var ErrNoMachineID = errors.New(
+	"shard: machine_id gave no ID from /etc/machine-id or /var/lib/dbus/machine-id",
+)
+
+// linux computes a shard seed from machinename + machine ID.
 type linux struct {
 	base
 }
@@ -37,7 +56,9 @@ func newLinux() *linux {
 	return &linux{}
 }
 
-// Collect derives the shard seed from hostname + dmi prior results.
+// Collect derives the shard seed from the hostname and machine_id prior
+// results. It is ErrNoMachineName or ErrNoMachineID, and no seed, when one
+// of them is missing.
 func (l *linux) Collect(
 	_ context.Context,
 	prior collector.PriorResults,
@@ -46,10 +67,13 @@ func (l *linux) Collect(
 	if err != nil {
 		return nil, err
 	}
-	// DMI is optional: a container or an ARM board has none, and Ohai
-	// then seeds from the machine name alone.
-	dmiInfo, _ := collector.GetDep[*dmi.Info](prior, "dmi")
-	serial := getDMISerial(dmiInfo)
-	uuid := getDMIUUID(dmiInfo)
-	return newInfo(machinename, serial, uuid), nil
+	info, ok := collector.GetDep[*machineid.Info](prior, "machine_id")
+	if !ok || info == nil || info.ID == "" || !machineIDFiles[info.Source] {
+		return nil, ErrNoMachineID
+	}
+
+	return &Info{
+		Seed:   computeSeed(machinename + info.ID),
+		Inputs: []string{"machinename", "machine_id"},
+	}, nil
 }

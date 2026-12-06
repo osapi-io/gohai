@@ -19,11 +19,12 @@
 // DEALINGS IN THE SOFTWARE.
 
 // Package shard derives a deterministic shard seed from stable host
-// identity: concatenate machinename + DMI serial + DMI uuid, hash it
-// with SHA-256, and take the first 7 hex chars as an integer. The same
-// host always maps to the same bucket. Ohai's shard plugin uses MD5,
-// which is not a FIPS 140-3 approved algorithm, so the seeds differ
-// from Ohai's.
+// identity. On Linux it hashes the machine name and the machine ID; on
+// macOS, the machine name, the hardware serial and the IOPlatformUUID. It
+// takes the first 7 hex chars of the SHA-256 digest as an integer, so the
+// same host always maps to the same bucket. Ohai's shard plugin uses MD5
+// when FIPS is off, which is not a FIPS 140-3 approved algorithm, so the
+// seeds differ from Ohai's.
 package shard
 
 import (
@@ -33,7 +34,6 @@ import (
 	"strings"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
-	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/hostname"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
@@ -42,11 +42,9 @@ import (
 // Info holds the derived shard seed.
 type Info struct {
 	Seed int `json:"seed"`
-	// Inputs names the sources that went into Seed: machinename, and
-	// serial and uuid when the collector could read them. DMI's serial and
-	// UUID are readable only by root on Linux, so a seed made by a
-	// non-root run has fewer inputs, and differs from a root run's on the
-	// same host. Inputs shows which one a seed is.
+	// Inputs names the sources that went into Seed. On Linux it is
+	// machinename and machine_id. On macOS it is machinename, then serial
+	// and uuid when the host has them.
 	Inputs []string `json:"inputs"`
 }
 
@@ -64,7 +62,7 @@ func newInfo(
 		inputs = append(inputs, "uuid")
 	}
 
-	return &Info{Seed: computeSeed(machinename, serial, uuid), Inputs: inputs}
+	return &Info{Seed: computeSeed(machinename + serial + uuid), Inputs: inputs}
 }
 
 type base struct{}
@@ -74,17 +72,13 @@ func (base) Category() collector.Category { return collector.CategorySystem }
 
 func (base) DefaultEnabled() bool { return true }
 
-// Privilege says what shard reads that only root can read, and what a run
-// that is not root gives.
-func (base) Privilege() collector.Privilege {
-	return collector.NeedsPrivilege(
-		"the DMI serial number and product UUID, through dmi",
-		"the seed comes from \"unknown\" for them, so it is not the seed of a run as root",
-		collector.StatusOK,
-	)
-}
+// Privilege returns NoPrivilege: each user can read the machine ID, the
+// machine name, and the serial and UUID of macOS.
+func (base) Privilege() collector.Privilege { return collector.NoPrivilege() }
 
-func (base) Dependencies() []string { return []string{"hostname", "dmi"} }
+// Dependencies returns hostname, for the machine name, and machine_id, for
+// the machine ID of Linux.
+func (base) Dependencies() []string { return []string{"hostname", "machine_id"} }
 
 // New returns the shard variant for the host OS.
 func New() collector.Collector {
@@ -120,75 +114,11 @@ func getMachineName(
 	return info.MachineName, nil
 }
 
-// getDMISerial mirrors Ohai's get_dmi_property for serial_number: it
-// cascades system → baseboard → chassis, and takes the first non-blank.
-func getDMISerial(
-	info *dmi.Info,
-) string {
-	if info == nil {
-		return ""
-	}
-	for _, s := range []string{
-		prodSerial(info.Product),
-		bbSerial(info.Baseboard),
-		chSerial(info.Chassis),
-	} {
-		if strings.TrimSpace(s) != "" {
-			return s
-		}
-	}
-	return ""
-}
-
-// getDMIUUID mirrors Ohai's get_dmi_property for uuid. Only
-// Product carries it in sysfs.
-func getDMIUUID(
-	info *dmi.Info,
-) string {
-	if info == nil || info.Product == nil {
-		return ""
-	}
-	return info.Product.UUID
-}
-
-// prodSerial returns the serial number of the product, or "" when sysfs has none.
-func prodSerial(
-	p *dmi.Product,
-) string {
-	if p == nil {
-		return ""
-	}
-	return p.SerialNumber
-}
-
-// bbSerial returns the serial number of the baseboard, or "" when sysfs has none.
-func bbSerial(
-	b *dmi.Baseboard,
-) string {
-	if b == nil {
-		return ""
-	}
-	return b.SerialNumber
-}
-
-// chSerial returns the serial number of the chassis, or "" when sysfs has none.
-func chSerial(
-	c *dmi.Chassis,
-) string {
-	if c == nil {
-		return ""
-	}
-	return c.SerialNumber
-}
-
-// computeSeed concatenates the sources (no separator), hashes them
-// with SHA-256, and reads the first 7 hex chars as a base-16 integer.
+// computeSeed hashes data, the sources joined with no separator, with
+// SHA-256, and reads the first 7 hex chars as a base-16 integer.
 func computeSeed(
-	machinename string,
-	serial string,
-	uuid string,
+	data string,
 ) int {
-	data := machinename + serial + uuid
 	h := sha256.Sum256([]byte(data))
 	// The first 7 hex digits of the digest, as Ohai takes them: its top
 	// 28 bits.

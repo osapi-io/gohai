@@ -154,9 +154,17 @@ func (base) Name() string                 { return "filesystem" }
 func (base) Category() collector.Category { return collector.CategoryHardware }
 func (base) DefaultEnabled() bool         { return true }
 
-// Privilege returns NoPrivilege: it reads nothing that only root can read.
-func (base) Privilege() collector.Privilege { return collector.NoPrivilege() }
-func (base) Dependencies() []string         { return nil }
+// Privilege says what filesystem reads that only root can read, and what a
+// run that is not root gives.
+func (base) Privilege() collector.Privilege {
+	return collector.NeedsPrivilege(
+		"the sizes and inodes, through df, of a mount under a directory that only root can search",
+		"such a mount has no sizes and no inodes, with an error",
+		collector.StatusPartial,
+	)
+}
+
+func (base) Dependencies() []string { return nil }
 
 // New returns the filesystem variant for the host OS.
 func New() collector.Collector {
@@ -222,15 +230,18 @@ const maxNetworkDF = 8
 // answer costs the rows of its own mount only, and the collector waits
 // one command timeout at most, not one for each df.
 //
-// df exits non-zero when one mount cannot be read, and still prints the
-// others. Thus its error is not used: the rows that it printed are.
+// df exits non-zero when one mount cannot be read, such as a mount under a
+// directory that the user of gohai cannot search, and still prints the
+// others. Thus the rows that it printed are used, and its error is
+// returned with them: its stderr names each mount that it could not read.
+// A host without df gives no rows and no error.
 func df(
 	ctx context.Context,
 	exec source.Runner,
 	mounts []Mount,
 	n int,
 	flags string,
-) map[string][]uint64 {
+) (map[string][]uint64, error) {
 	var local, network []string
 	for _, m := range mounts {
 		if networkTypes[m.Type] {
@@ -242,10 +253,9 @@ func df(
 	// With no network mount, one df of all the mounts cannot wait for a
 	// server. It is the command line that a fake host answers.
 	if len(network) == 0 {
-		// See df: its error is not used.
-		out, _ := exec.Execute(ctx, "df", flags) //nolint:errcheck
+		out, err := exec.Execute(ctx, "df", flags)
 
-		return dfRows(out, local, n)
+		return dfRows(out, local, n), dfErr(err, nil)
 	}
 	groups := [][]string{}
 	if len(local) > 0 {
@@ -258,6 +268,7 @@ func df(
 	// The local command takes no slot, so that hung network mounts never
 	// make it wait.
 	outs := make([][]byte, len(groups))
+	errs := make([]error, len(groups))
 	slots := make(chan struct{}, maxNetworkDF)
 	var wg sync.WaitGroup
 	for i, points := range groups {
@@ -270,8 +281,13 @@ func df(
 				defer func() { <-slots }()
 			}
 			args := append([]string{flags, "--"}, points...)
-			// See df: its error is not used.
-			outs[i], _ = exec.Execute(ctx, "df", args...) //nolint:errcheck
+			var err error
+			outs[i], err = exec.Execute(ctx, "df", args...)
+			if isNetwork {
+				errs[i] = dfErr(err, points)
+			} else {
+				errs[i] = dfErr(err, nil)
+			}
 		}()
 	}
 	wg.Wait()
@@ -283,7 +299,24 @@ func df(
 		}
 	}
 
-	return rows
+	return rows, errors.Join(errs...)
+}
+
+// dfErr is the error of one df, or nil when df is not on the host. The
+// error of a df of network mounts names them, because a df that stops at
+// its timeout prints no stderr that would.
+func dfErr(
+	err error,
+	network []string,
+) error {
+	switch {
+	case err == nil || collector.Absent(err):
+		return nil
+	case len(network) > 0:
+		return fmt.Errorf("df %s: %w", strings.Join(network, " "), err)
+	default:
+		return err
+	}
 }
 
 // dfRows is the numbers of each line of df output, by mountpoint: the n

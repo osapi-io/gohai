@@ -5,11 +5,15 @@
 ## Description
 
 The collector calculates a deterministic shard seed from the stable identity of
-the host. The algorithm is the same as Ohai's `shard` plugin in FIPS mode:
+the host. The hash is the same as Ohai's `shard` plugin in FIPS mode:
 
-1. Join `machinename + DMI serial + DMI uuid`.
+1. Join the inputs: `machinename + machine ID` on Linux, and
+   `machinename + serial + uuid` on macOS.
 2. Make the SHA-256 hash of the result.
 3. Read the first 7 hex characters as a base-16 integer.
+
+Each user can read these inputs, so a run as root and a run as a different user
+give the same seed.
 
 The same host always gets the same bucket. Different hosts spread evenly across
 the buckets.
@@ -24,16 +28,16 @@ Consumers use this data to:
 
 ## Collected fields
 
-| Field    | Type       | Description                                                                                                                                                                                                                                                                           | Schema mapping                                                  |
-| -------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `seed`   | `int`      | The first 7 hex characters of SHA-256(`machinename + serial + uuid`), read as a base-16 integer. It does not change across reboots if the DMI identity does not change.                                                                                                               | No direct schema mapping. Shard is a gohai and Ohai convention. |
-| `inputs` | `[]string` | The sources that went into `seed`: `machinename`, then `serial` and `uuid` when the collector could read them. On Linux, DMI serial and UUID are readable only by root, so a non-root run seeds from fewer inputs and gives a different seed. Compare `inputs` to tell the two apart. | No direct schema mapping.                                       |
+| Field    | Type       | Description                                                                                                                                                                      | Schema mapping                                                  |
+| -------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `seed`   | `int`      | The first 7 hex characters of the SHA-256 of the inputs, read as a base-16 integer. A reboot does not change it. A reinstall of Linux makes a new machine ID, and so a new seed. | No direct schema mapping. Shard is a gohai and Ohai convention. |
+| `inputs` | `[]string` | The sources that went into `seed`. On Linux it is `machinename` and `machine_id`. On macOS it is `machinename`, then `serial` and `uuid` when the host has them.                 | No direct schema mapping.                                       |
 
 ## Platform support
 
 | Platform | Supported                                                                           |
 | -------- | ----------------------------------------------------------------------------------- |
-| Linux    | ✅ (inputs: machinename from hostname, serial and uuid from DMI)                    |
+| Linux    | ✅ (inputs: machinename from hostname, the machine ID from machine_id)              |
 | macOS    | ✅ (inputs: machinename from hostname, serial from system_profiler, IOPlatformUUID) |
 
 ## Example output
@@ -41,8 +45,8 @@ Consumers use this data to:
 ```json
 {
   "shard": {
-    "seed": 27767217,
-    "inputs": ["machinename", "serial", "uuid"]
+    "seed": 191826131,
+    "inputs": ["machinename", "machine_id"]
   }
 }
 ```
@@ -66,11 +70,10 @@ gohai collect --no-collector.shard   # disable
 
 ## Dependencies
 
-`hostname`, `dmi`. The collector calculates the shard seed from
-`hostname.Info.MachineName` and from the DMI serial number and UUID in
-`dmi.Info`. On macOS, `dmi` has no fact. There, the serial comes from
-`system_profiler SPHardwareDataType`, and the UUID is the IOPlatformUUID from
-`ioreg`.
+`hostname`, `machine_id`. On Linux, the collector calculates the shard seed from
+`hostname.Info.MachineName` and `machineid.Info.ID`. On macOS, the serial comes
+from `system_profiler SPHardwareDataType`, and the UUID is the IOPlatformUUID
+from `ioreg`.
 
 ## Data sources
 
@@ -78,15 +81,21 @@ On Linux:
 
 1. The collector reads `machinename` from the earlier result of `hostname`
    (`hostname.Info.MachineName`).
-2. The collector reads `serial` from the DMI sections in the earlier result of
-   `dmi`, in this order: `Product.SerialNumber` → `Baseboard.SerialNumber` →
-   `Chassis.SerialNumber`. It uses the first value that is not blank. This order
-   is the same as the fallback chain of Ohai's `get_dmi_property` (system →
-   base_board → chassis).
-3. The collector reads `uuid` from `dmi.Info.Product.UUID`.
-4. The collector joins the three strings with no separator and makes the SHA-256
+2. The collector reads the machine ID from the earlier result of `machine_id`
+   (`machineid.Info.ID`). It takes the ID only when it came from
+   `/etc/machine-id` or `/var/lib/dbus/machine-id` (`machineid.Info.Source`).
+   Each user can read those files. `machine_id` falls back to the DMI product
+   UUID, which only root can read, so an ID from it would give a run as a
+   different user a different seed. The collector does not use it.
+3. The collector joins the two strings with no separator and makes the SHA-256
    hash. It reads the first 7 hex characters of the digest as a base-16 integer.
    This is the same as Ohai's `hexdigest(data)[0...7].to_i(16)`.
+4. A host with no machine ID in those files, such as a container without
+   `/etc/machine-id`, gets no seed. `Collect` returns `shard.ErrNoMachineID`,
+   and the status is `failed`. A seed from the machine name alone would put the
+   host in a different shard once it has a machine ID. Ohai also gives no seed
+   when it cannot read its inputs. With no machine name, `Collect` returns
+   `shard.ErrNoMachineName`.
 
 On macOS:
 
@@ -107,13 +116,16 @@ On macOS:
 5. The collector does the same SHA-256 → 7 hex characters → integer calculation
    as on Linux.
 
-The algorithm is the same as Ohai's `shard.rb` in FIPS mode. It uses the same
-default sources (`machinename`, `serial`, `uuid`) and the same SHA-256 → integer
-output. Ohai uses MD5 when FIPS is off, so the seed of a host differs from
-Ohai's seed there. gohai always uses SHA-256, because MD5 is not a FIPS 140-3
-approved algorithm, and osapi's agent embeds gohai in FIPS 140-3 mode. gohai
-cannot configure `[:sources]` for each plugin, as Ohai can. gohai can add it if
-a consumer needs it.
+The hash is the same as Ohai's `shard.rb` in FIPS mode. On macOS the inputs are
+Ohai's default inputs (`machinename`, `serial`, `uuid`). On Linux they are
+`machinename` and `machine_id`, which Ohai can take as inputs. Ohai's default
+Linux inputs are the DMI serial and UUID, which only root can read
+(osapi-io/gohai#824). Ohai gives no seed when it cannot read them. Ohai uses MD5
+when FIPS is off, so the seed of a host differs from Ohai's seed there. gohai
+always uses SHA-256, because MD5 is not a FIPS 140-3 approved algorithm, and
+osapi's agent embeds gohai in FIPS 140-3 mode. gohai cannot configure
+`[:sources]` for each plugin, as Ohai can. gohai can add it if a consumer needs
+it.
 
 ## Backing library
 
