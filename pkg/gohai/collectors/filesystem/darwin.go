@@ -47,7 +47,9 @@ func newDarwin() *darwin {
 	return &darwin{Exec: source.Commands()}
 }
 
-// Collect returns filesystem Info. mount and df give every value.
+// Collect returns filesystem Info. mount and df give every value. A df
+// that fails or does not answer for a mount leaves that mount without
+// sizes and inodes, and keeps the error, so the status is partial.
 func (d *darwin) Collect(
 	ctx context.Context,
 	_ collector.PriorResults,
@@ -68,7 +70,10 @@ func (d *darwin) Collect(
 		}
 		mounts = append(mounts, mount)
 	}
-	rows := df(ctx, d.Exec, mounts, 7, "-ki")
+	rows, err := df(ctx, d.Exec, mounts, 7, "-ki")
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return nil, ctxErr
+	}
 	for i := range mounts {
 		if r, ok := rows[mounts[i].Mountpoint]; ok {
 			usage(&mounts[i], r[0], r[1], r[2])
@@ -76,5 +81,5 @@ func (d *darwin) Collect(
 		}
 	}
 
-	return &Info{Mounts: mounts}, nil
+	return &Info{Mounts: mounts}, err
 }

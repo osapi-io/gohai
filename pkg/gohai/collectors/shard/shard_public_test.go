@@ -22,9 +22,12 @@ package shard_test
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os/exec"
+	"strconv"
 	"testing"
 
 	"github.com/avfs/avfs/vfs/memfs"
@@ -33,8 +36,8 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
-	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/hostname"
+	"github.com/osapi-io/gohai/pkg/gohai/collectors/machineid"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/shard"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
@@ -46,16 +49,25 @@ const (
 	machinename = "somehost004"
 	serial      = "234du3m4i498xdjr2"
 	uuid        = "48555CF4-5BB1-21D9-BC4C-E8B73DDE5801"
+	machineID   = "4c4c4544004a3510804cb4c04f4e3332"
 )
 
-func priorWithDMI() collector.PriorResults {
+// priorWithMachineID is the prior results of a host whose machine_id read
+// id from source.
+func priorWithMachineID(
+	id string,
+	source string,
+) collector.PriorResults {
 	return collector.PriorResults{
-		"hostname": &hostname.Info{MachineName: machinename},
-		"dmi": &dmi.Info{
-			Product: &dmi.Product{SerialNumber: serial, UUID: uuid},
-		},
+		"hostname":   &hostname.Info{MachineName: machinename},
+		"machine_id": &machineid.Info{ID: id, Source: source},
 	}
 }
+
+// machineIDSeed is the seed of machinename and machineID: the first 7 hex
+// chars of SHA-256("somehost004" + "4c4c4544004a3510804cb4c04f4e3332"),
+// read as a base-16 integer, computed outside the collector.
+const machineIDSeed = 191826131
 
 // The seed of Ohai's test input: SHA-256("somehost004" + "234du3m4i498xdjr2" +
 // "48555CF4-5BB1-21D9-BC4C-E8B73DDE5801")[0:7] → 117055036
@@ -122,35 +134,27 @@ func (s *ShardPublicTestSuite) TestNew() {
 			s.Equal("shard", c.Name())
 			s.Equal("system", string(c.Category()))
 			s.True(c.DefaultEnabled())
-			s.False(c.Privilege().None)
+			s.True(c.Privilege().None)
 			s.Empty(c.Privilege().Problem())
-			s.Equal([]string{"hostname", "dmi"}, c.Dependencies())
+			s.Equal([]string{"hostname", "machine_id"}, c.Dependencies())
 			tt.validateFunc(c)
 		})
 	}
 }
 
-// seedOf is the seed of the machine name with serial and uuid, as the
-// Linux variant computes it from dmi, so a macOS row can name the seed of
-// the inputs it expects.
+// seedOf is the seed of the machine name with serial and uuid: the first 7
+// hex chars of their SHA-256, read as a base-16 integer. It does not call
+// the collector, so a macOS row names the seed of the inputs it expects.
 func seedOf(
 	t *testing.T,
 	serial string,
 	uuid string,
 ) int {
-	got, err := shard.NewWith(source.Sources{Family: family.Debian, FS: sourcetest.FS(t, nil), Exec: sourcetest.Commands{}.Runner(t)}).
-		Collect(
-			context.Background(),
-			collector.PriorResults{
-				"hostname": &hostname.Info{MachineName: machinename},
-				"dmi":      &dmi.Info{Product: &dmi.Product{SerialNumber: serial, UUID: uuid}},
-			},
-		)
+	sum := sha256.Sum256([]byte(machinename + serial + uuid))
+	seed, err := strconv.ParseInt(hex.EncodeToString(sum[:])[:7], 16, 64)
 	require.NoError(t, err)
-	info, ok := got.(*shard.Info)
-	require.True(t, ok)
 
-	return info.Seed
+	return int(seed)
 }
 
 func (s *ShardPublicTestSuite) TestCollect() {
@@ -175,90 +179,69 @@ func (s *ShardPublicTestSuite) TestCollect() {
 			nilExec: true,
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
-				// The same seed as a host with an empty serial and UUID.
-				want, wantErr := shard.NewWith(source.Sources{Family: family.Debian, FS: sourcetest.FS(s.T(), nil), Exec: sourcetest.Commands{}.Runner(s.T())}).
-					Collect(
-						context.Background(),
-						collector.PriorResults{
-							"hostname": &hostname.Info{MachineName: machinename},
-							"dmi":      &dmi.Info{},
-						},
-					)
-				s.Require().NoError(wantErr)
-				s.Equal(want, got)
-			},
-		},
-		{
-			name:    "linux: gives the seed of Ohai's test input (machinename + serial + uuid)",
-			variant: "linux",
-			prior:   priorWithDMI(),
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				info, ok := got.(*shard.Info)
-				s.Require().True(ok)
-				s.Equal([]string{"machinename", "serial", "uuid"}, info.Inputs)
-
-				s.Equal(defaultSeed, info.Seed)
-			},
-		},
-		{
-			name:    "linux: baseboard serial fallback when product serial empty",
-			variant: "linux",
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{MachineName: machinename},
-				"dmi": &dmi.Info{
-					Product:   &dmi.Product{UUID: uuid},
-					Baseboard: &dmi.Baseboard{SerialNumber: serial},
-				},
-			},
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				info, ok := got.(*shard.Info)
-				s.Require().True(ok)
-
-				s.Equal(defaultSeed, info.Seed)
-			},
-		},
-		{
-			name:    "linux: chassis serial fallback",
-			variant: "linux",
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{MachineName: machinename},
-				"dmi": &dmi.Info{
-					Product: &dmi.Product{UUID: uuid},
-					Chassis: &dmi.Chassis{SerialNumber: serial},
-				},
-			},
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				info, ok := got.(*shard.Info)
-				s.Require().True(ok)
-
-				s.Equal(defaultSeed, info.Seed)
-			},
-		},
-		{
-			name:    "linux: no dmi → seed from machinename only",
-			variant: "linux",
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{MachineName: machinename},
-			},
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
 				info, ok := got.(*shard.Info)
 				s.Require().True(ok)
 				s.Equal([]string{"machinename"}, info.Inputs)
-
 				s.Equal(machinenameSeed, info.Seed)
+			},
+		},
+		{
+			name:    "linux: seeds from machinename + /etc/machine-id",
+			variant: "linux",
+			prior:   priorWithMachineID(machineID, "/etc/machine-id"),
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info, ok := got.(*shard.Info)
+				s.Require().True(ok)
+				s.Equal([]string{"machinename", "machine_id"}, info.Inputs)
+				s.Equal(machineIDSeed, info.Seed)
+			},
+		},
+		{
+			name:    "linux: the dbus machine-id gives the same seed",
+			variant: "linux",
+			prior:   priorWithMachineID(machineID, "/var/lib/dbus/machine-id"),
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info, ok := got.(*shard.Info)
+				s.Require().True(ok)
+				s.Equal(machineIDSeed, info.Seed)
+			},
+		},
+		{
+			name:    "linux: an ID from the root-only DMI product_uuid → ErrNoMachineID, no seed",
+			variant: "linux",
+			prior:   priorWithMachineID(uuid, "/sys/class/dmi/id/product_uuid"),
+			validateFunc: func(got any, err error) {
+				s.Require().ErrorIs(err, shard.ErrNoMachineID)
+				s.Exactly(nil, got)
+			},
+		},
+		{
+			name:    "linux: an empty machine ID → ErrNoMachineID, no seed",
+			variant: "linux",
+			prior:   priorWithMachineID("", "/etc/machine-id"),
+			validateFunc: func(got any, err error) {
+				s.Require().ErrorIs(err, shard.ErrNoMachineID)
+				s.Exactly(nil, got)
+			},
+		},
+		{
+			name:    "linux: no machine_id prior → ErrNoMachineID, no seed",
+			variant: "linux",
+			prior: collector.PriorResults{
+				"hostname": &hostname.Info{MachineName: machinename},
+			},
+			validateFunc: func(got any, err error) {
+				s.Require().ErrorIs(err, shard.ErrNoMachineID)
+				s.Exactly(nil, got)
 			},
 		},
 		{
 			name:    "linux: no hostname prior → ErrNoMachineName, no seed",
 			variant: "linux",
 			prior: collector.PriorResults{
-				"dmi": &dmi.Info{
-					Product: &dmi.Product{SerialNumber: serial, UUID: uuid},
-				},
+				"machine_id": &machineid.Info{ID: machineID, Source: "/etc/machine-id"},
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().ErrorIs(err, shard.ErrNoMachineName)
@@ -293,21 +276,6 @@ func (s *ShardPublicTestSuite) TestCollect() {
 			validateFunc: func(got any, err error) {
 				s.Require().ErrorIs(err, shard.ErrNoMachineName)
 				s.Exactly(nil, got)
-			},
-		},
-		{
-			name:    "linux: nil dmi sub-structs → empty serial+uuid",
-			variant: "linux",
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{MachineName: machinename},
-				"dmi":      &dmi.Info{},
-			},
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				info, ok := got.(*shard.Info)
-				s.Require().True(ok)
-
-				s.Equal(machinenameSeed, info.Seed)
 			},
 		},
 		{

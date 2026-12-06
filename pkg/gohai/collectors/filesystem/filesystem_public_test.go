@@ -199,7 +199,8 @@ func (s *FilesystemPublicTestSuite) TestNew() {
 			s.Equal("filesystem", c.Name())
 			s.Equal("hardware", string(c.Category()))
 			s.True(c.DefaultEnabled())
-			s.True(c.Privilege().None)
+			s.False(c.Privilege().None)
+			s.Equal(collector.StatusPartial, c.Privilege().Status)
 			s.Empty(c.Privilege().Problem())
 			s.Empty(c.Dependencies())
 			tt.validateFunc(c)
@@ -245,6 +246,16 @@ func (s *FilesystemPublicTestSuite) TestCollect() {
 			mounts:  baseMounts,
 			out:     baseDF,
 			exec:    func(t *testing.T) source.Runner { return noLsblkExec(t) },
+			ctx:     cancelled,
+			validateFunc: func(got any, err error) {
+				s.ErrorIs(err, context.Canceled)
+				s.Exactly(nil, got)
+			},
+		},
+		{
+			name:    "darwin: a cancelled context is an error",
+			variant: "darwin",
+			out:     darwinOut,
 			ctx:     cancelled,
 			validateFunc: func(got any, err error) {
 				s.ErrorIs(err, context.Canceled)
@@ -457,7 +468,7 @@ func (s *FilesystemPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: df fails, mounts kept without usage",
+			name:    "linux: no df on the host, mounts kept without usage and no error",
 			variant: "linux",
 			mounts:  baseMounts,
 			exec:    func(t *testing.T) source.Runner { return noLsblkExec(t) },
@@ -493,7 +504,10 @@ func (s *FilesystemPublicTestSuite) TestCollect() {
 			},
 			exec: func(t *testing.T) source.Runner { return noLsblkExec(t) },
 			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
+				s.EqualError(
+					err,
+					"df /mnt/nfs: exec df: stopped after 30s\ndf /mnt/nfs: exec df: stopped after 30s",
+				)
 				i, ok := got.(*filesystem.Info)
 				s.Require().True(ok)
 				s.Require().Len(i.Mounts, 3)
@@ -502,6 +516,41 @@ func (s *FilesystemPublicTestSuite) TestCollect() {
 				s.Equal("/data", i.Mounts[2].Mountpoint)
 				s.Equal(uint64(200*1024), i.Mounts[2].Total)
 				s.Equal(uint64(2000), i.Mounts[2].InodesTotal)
+			},
+		},
+		{
+			name:    "linux: a mount that df cannot read keeps no sizes, and df's error makes it partial",
+			variant: "linux",
+			mounts: "/dev/sda1 / ext4 rw 0 0\n" +
+				"tmpfs /run/user/1000/doc tmpfs rw 0 0\n",
+			out: map[string]string{
+				"df -akP": dfHead + "/dev/sda1 100 50 50 50% /\n",
+				"df -aiP": "Filesystem Inodes IUsed IFree IUse% Mounted on\n" +
+					"/dev/sda1 1000 250 750 25% /\n",
+			},
+			errs: map[string]error{
+				"df -akP": errors.New(
+					"exec df: exit status 1: df: /run/user/1000/doc: Permission denied",
+				),
+				"df -aiP": errors.New(
+					"exec df: exit status 1: df: /run/user/1000/doc: Permission denied",
+				),
+			},
+			exec: func(t *testing.T) source.Runner { return noLsblkExec(t) },
+			validateFunc: func(got any, err error) {
+				s.EqualError(
+					err,
+					"exec df: exit status 1: df: /run/user/1000/doc: Permission denied\n"+
+						"exec df: exit status 1: df: /run/user/1000/doc: Permission denied",
+				)
+				i, ok := got.(*filesystem.Info)
+				s.Require().True(ok)
+				s.Require().Len(i.Mounts, 2)
+				s.Equal(uint64(100*1024), i.Mounts[0].Total)
+				s.Equal(uint64(1000), i.Mounts[0].InodesTotal)
+				s.Equal("/run/user/1000/doc", i.Mounts[1].Mountpoint)
+				s.Zero(i.Mounts[1].Total)
+				s.Zero(i.Mounts[1].InodesTotal)
 			},
 		},
 		{
@@ -878,12 +927,39 @@ func (s *FilesystemPublicTestSuite) TestCollect() {
 				"df -ki -- /Volumes/share": errors.New("exec df: stopped after 30s"),
 			},
 			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
+				s.EqualError(err, "df /Volumes/share: exec df: stopped after 30s")
 				i, ok := got.(*filesystem.Info)
 				s.Require().True(ok)
 				s.Require().Len(i.Mounts, 3)
 				s.Zero(i.Mounts[1].Total)
 				s.Equal(uint64(800*1024), i.Mounts[2].Total)
+			},
+		},
+		{
+			name:    "darwin: a mount that df cannot read keeps no sizes, and df's error makes it partial",
+			variant: "darwin",
+			out: map[string]string{
+				"mount": "/dev/disk3s1 on / (apfs, local, journaled)\n" +
+					"/dev/disk5s1 on /Volumes/private (apfs, local)\n",
+				"df -ki": "Filesystem 1024-blocks Used Available Capacity iused ifree %iused Mounted on\n" +
+					"/dev/disk3s1 500 200 300 40% 10 90 10% /\n",
+			},
+			errs: map[string]error{
+				"df -ki": errors.New(
+					"exec df: exit status 1: df: /Volumes/private: Permission denied",
+				),
+			},
+			validateFunc: func(got any, err error) {
+				s.EqualError(
+					err,
+					"exec df: exit status 1: df: /Volumes/private: Permission denied",
+				)
+				i, ok := got.(*filesystem.Info)
+				s.Require().True(ok)
+				s.Require().Len(i.Mounts, 2)
+				s.Equal(uint64(500*1024), i.Mounts[0].Total)
+				s.Zero(i.Mounts[1].Total)
+				s.Zero(i.Mounts[1].InodesTotal)
 			},
 		},
 		{

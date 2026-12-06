@@ -67,21 +67,21 @@ to read and which special cases of each distribution to handle.
 
 ## System
 
-| Collector                           | Key              | Description                            | Default | Implemented | Depends On        |
-| ----------------------------------- | ---------------- | -------------------------------------- | ------- | ----------- | ----------------- |
-| [platform](platform.md)             | `platform`       | OS name, version, family, architecture | ✅      | ✅          | None              |
-| [hostname](hostname.md)             | `hostname`       | FQDN, domain, hostname, machine name   | ✅      | ✅          | None              |
-| [kernel](kernel.md)                 | `kernel`         | Kernel identity (uname + Rosetta)      | ✅      | ✅          | None              |
-| [kernel_modules](kernel_modules.md) | `kernel_modules` | Loaded kernel modules / kexts          | ❌      | ✅          | None              |
-| [uptime](uptime.md)                 | `uptime`         | Boot time, uptime duration, idle time  | ✅      | ✅          | None              |
-| [timezone](timezone.md)             | `timezone`       | System timezone                        | ✅      | ✅          | None              |
-| [os_release](os_release.md)         | `os_release`     | `/etc/os-release` fields               | ✅      | ✅          | None              |
-| [init](init.md)                     | `init`           | Detected init system                   | ✅      | ✅          | None              |
-| [fips](fips.md)                     | `fips`           | FIPS mode status                       | ✅      | ✅          | None              |
-| [machine_id](machine_id.md)         | `machine_id`     | Machine ID                             | ✅      | ✅          | None              |
-| [root_group](root_group.md)         | `root_group`     | Root's primary group                   | ✅      | ✅          | None              |
-| [shells](shells.md)                 | `shells`         | Available shells                       | ✅      | ✅          | None              |
-| [shard](shard.md)                   | `shard`          | Deterministic shard seed               | ✅      | ✅          | `hostname`, `dmi` |
+| Collector                           | Key              | Description                            | Default | Implemented | Depends On               |
+| ----------------------------------- | ---------------- | -------------------------------------- | ------- | ----------- | ------------------------ |
+| [platform](platform.md)             | `platform`       | OS name, version, family, architecture | ✅      | ✅          | None                     |
+| [hostname](hostname.md)             | `hostname`       | FQDN, domain, hostname, machine name   | ✅      | ✅          | None                     |
+| [kernel](kernel.md)                 | `kernel`         | Kernel identity (uname + Rosetta)      | ✅      | ✅          | None                     |
+| [kernel_modules](kernel_modules.md) | `kernel_modules` | Loaded kernel modules / kexts          | ❌      | ✅          | None                     |
+| [uptime](uptime.md)                 | `uptime`         | Boot time, uptime duration, idle time  | ✅      | ✅          | None                     |
+| [timezone](timezone.md)             | `timezone`       | System timezone                        | ✅      | ✅          | None                     |
+| [os_release](os_release.md)         | `os_release`     | `/etc/os-release` fields               | ✅      | ✅          | None                     |
+| [init](init.md)                     | `init`           | Detected init system                   | ✅      | ✅          | None                     |
+| [fips](fips.md)                     | `fips`           | FIPS mode status                       | ✅      | ✅          | None                     |
+| [machine_id](machine_id.md)         | `machine_id`     | Machine ID                             | ✅      | ✅          | None                     |
+| [root_group](root_group.md)         | `root_group`     | Root's primary group                   | ✅      | ✅          | None                     |
+| [shells](shells.md)                 | `shells`         | Available shells                       | ✅      | ✅          | None                     |
+| [shard](shard.md)                   | `shard`          | Deterministic shard seed               | ✅      | ✅          | `hostname`, `machine_id` |
 
 ## Hardware
 
