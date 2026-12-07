@@ -52,18 +52,20 @@ LOAD   = Reflects whether the unit definition was properly loaded.
 `
 
 // unitFilesOut is list-unit-files: ssh starts at boot, cron is enabled at
-// runtime only, and NetworkManager is disabled although it is installed.
+// runtime only, and NetworkManager is disabled although it is installed. A
+// timer is a unit of a type that the collector does not list.
 const unitFilesOut = `ssh.service                 enabled         enabled
 cron.service                enabled-runtime enabled
 NetworkManager.service      disabled        enabled
 getty@.service              static          -
+apt-daily.timer             enabled         enabled
 not-a-unit
 `
 
 // The command lines that the rows answer, as sourcetest.Commands keys them.
 const (
-	unitsLine     = "systemctl list-units --type=service --all --no-pager --plain"
-	unitFilesLine = "systemctl list-unit-files --type=service --no-legend --no-pager"
+	unitsLine     = "systemctl list-units --type=service,socket --all --no-pager --plain"
+	unitFilesLine = "systemctl list-unit-files --type=service,socket --no-legend --no-pager"
 	launchctlLine = "launchctl print system"
 )
 
@@ -206,6 +208,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 				s.Equal([]services.Service{
 					{
 						Name:          "ssh",
+						Kind:          "service",
 						State:         "running",
 						Enabled:       true,
 						Loaded:        true,
@@ -214,6 +217,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 					},
 					{
 						Name:          "cron",
+						Kind:          "service",
 						State:         "running",
 						Enabled:       true,
 						Loaded:        true,
@@ -222,6 +226,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 					},
 					{
 						Name:          "NetworkManager",
+						Kind:          "service",
 						State:         "dead",
 						Enabled:       false,
 						Loaded:        true,
@@ -250,6 +255,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 				s.Equal([]services.Service{
 					{
 						Name:          "getty@tty1",
+						Kind:          "service",
 						State:         "running",
 						Enabled:       true,
 						Loaded:        true,
@@ -349,13 +355,20 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 				s.Equal([]services.Service{
 					{
 						Name:          "ssh",
+						Kind:          "service",
 						State:         "running",
 						Enabled:       true,
 						Loaded:        true,
 						UnitFileState: "enabled",
 						Description:   "OpenSSH server daemon",
 					},
-					{Name: "labcheck", State: "dead", Enabled: false, UnitFileState: "disabled"},
+					{
+						Name:          "labcheck",
+						Kind:          "service",
+						State:         "dead",
+						Enabled:       false,
+						UnitFileState: "disabled",
+					},
 				}, info.Services)
 			},
 		},
@@ -378,7 +391,13 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 				info, ok := got.(*services.Info)
 				s.Require().True(ok)
 				s.Equal([]services.Service{
-					{Name: "masked", State: "dead", Enabled: false, UnitFileState: "masked"},
+					{
+						Name:          "masked",
+						Kind:          "service",
+						State:         "dead",
+						Enabled:       false,
+						UnitFileState: "masked",
+					},
 				}, info.Services)
 			},
 		},
@@ -489,11 +508,60 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: lines without .service are skipped",
+			name:    "linux: a socket and a service of the same name are two units",
 			variant: "linux",
 			exec: sourcetest.Commands{
 				Out: map[string]string{
-					unitsLine:     "not-a-service-line\nssh.service loaded active running OpenSSH\n",
+					unitsLine: "ssh.service loaded active running OpenSSH server daemon\n" +
+						"ssh.socket loaded active listening OpenBSD Secure Shell server socket\n",
+					unitFilesLine: "ssh.service disabled enabled\n" +
+						"ssh.socket enabled enabled\n" +
+						"osapi-app@.socket static -\n" +
+						"osapi-broker.socket disabled enabled\n",
+				},
+			}.Runner(
+				s.T(),
+			),
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info, ok := got.(*services.Info)
+				s.Require().True(ok)
+				s.Equal([]services.Service{
+					{
+						Name:          "ssh",
+						Kind:          "service",
+						State:         "running",
+						Enabled:       false,
+						Loaded:        true,
+						UnitFileState: "disabled",
+						Description:   "OpenSSH server daemon",
+					},
+					{
+						Name:          "ssh",
+						Kind:          "socket",
+						State:         "listening",
+						Enabled:       true,
+						Loaded:        true,
+						UnitFileState: "enabled",
+						Description:   "OpenBSD Secure Shell server socket",
+					},
+					{
+						Name:          "osapi-broker",
+						Kind:          "socket",
+						State:         "dead",
+						UnitFileState: "disabled",
+					},
+				}, info.Services)
+			},
+		},
+		{
+			name:    "linux: a unit of another type is skipped",
+			variant: "linux",
+			exec: sourcetest.Commands{
+				Out: map[string]string{
+					unitsLine: "not-a-service-line\n" +
+						"apt-daily.timer loaded active waiting Daily apt download activities\n" +
+						"ssh.service loaded active running OpenSSH\n",
 					unitFilesLine: unitFilesOut,
 				},
 			}.Runner(
@@ -508,15 +576,23 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 				s.Equal([]services.Service{
 					{
 						Name:          "ssh",
+						Kind:          "service",
 						State:         "running",
 						Enabled:       true,
 						Loaded:        true,
 						UnitFileState: "enabled",
 						Description:   "OpenSSH",
 					},
-					{Name: "cron", State: "dead", Enabled: true, UnitFileState: "enabled-runtime"},
+					{
+						Name:          "cron",
+						Kind:          "service",
+						State:         "dead",
+						Enabled:       true,
+						UnitFileState: "enabled-runtime",
+					},
 					{
 						Name:          "NetworkManager",
+						Kind:          "service",
 						State:         "dead",
 						Enabled:       false,
 						UnitFileState: "disabled",
@@ -554,6 +630,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 				s.Equal([]services.Service{
 					{
 						Name:    "com.apple.cron",
+						Kind:    "service",
 						State:   "running",
 						Enabled: true,
 						Loaded:  true,
@@ -561,6 +638,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 					},
 					{
 						Name:    "io.osapi.app",
+						Kind:    "service",
 						State:   "dead",
 						Enabled: false,
 						Loaded:  true,
@@ -568,6 +646,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 					},
 					{
 						Name:    "io.osapi.web",
+						Kind:    "service",
 						State:   "failed",
 						Enabled: true,
 						Loaded:  true,
@@ -575,13 +654,26 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 					},
 					{
 						Name:    "com.apple.lskdd",
+						Kind:    "service",
 						State:   "dead",
 						Enabled: true,
 						Loaded:  true,
 						Type:    "launchd",
 					},
-					{Name: "io.osapi.idle", State: "dead", Enabled: true, Type: "launchd"},
-					{Name: "io.osapi.off", State: "dead", Enabled: false, Type: "launchd"},
+					{
+						Name:    "io.osapi.idle",
+						Kind:    "service",
+						State:   "dead",
+						Enabled: true,
+						Type:    "launchd",
+					},
+					{
+						Name:    "io.osapi.off",
+						Kind:    "service",
+						State:   "dead",
+						Enabled: false,
+						Type:    "launchd",
+					},
 				}, info.Services)
 			},
 		},
@@ -600,6 +692,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 				s.Equal([]services.Service{
 					{
 						Name:    "com.apple.cron",
+						Kind:    "service",
 						State:   "running",
 						Enabled: true,
 						Loaded:  true,
@@ -607,6 +700,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 					},
 					{
 						Name:    "io.osapi.app",
+						Kind:    "service",
 						State:   "dead",
 						Enabled: true,
 						Loaded:  true,
@@ -614,6 +708,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 					},
 					{
 						Name:    "io.osapi.web",
+						Kind:    "service",
 						State:   "failed",
 						Enabled: true,
 						Loaded:  true,
@@ -621,6 +716,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 					},
 					{
 						Name:    "com.apple.lskdd",
+						Kind:    "service",
 						State:   "dead",
 						Enabled: true,
 						Loaded:  true,
@@ -646,6 +742,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 				s.Equal([]services.Service{
 					{
 						Name:    "com.apple.cron",
+						Kind:    "service",
 						State:   "running",
 						Enabled: true,
 						Loaded:  true,
@@ -693,7 +790,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 				info := got.(*services.Info)
 				i := slices.IndexFunc(
 					info.Services,
-					func(v services.Service) bool { return v.Name == "ssh" },
+					func(v services.Service) bool { return v.Name == "ssh" && v.Kind == "service" },
 				)
 				s.Require().GreaterOrEqual(i, 0)
 				s.Equal("running", info.Services[i].State)
@@ -702,10 +799,19 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 				s.False(info.Services[i].Enabled)
 				j := slices.IndexFunc(
 					info.Services,
-					func(v services.Service) bool { return v.Name == "systemd-journald" },
+					func(v services.Service) bool { return v.Name == "systemd-journald" && v.Kind == "service" },
 				)
 				s.Require().GreaterOrEqual(j, 0)
 				s.Equal("static", info.Services[j].UnitFileState)
+				k := slices.IndexFunc(
+					info.Services,
+					func(v services.Service) bool {
+						return v.Name == "systemd-journald" && v.Kind == "socket"
+					},
+				)
+				s.Require().GreaterOrEqual(k, 0)
+				s.Equal("running", info.Services[k].State)
+				s.Equal("static", info.Services[k].UnitFileState)
 			},
 		},
 		{
@@ -717,7 +823,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 				info := got.(*services.Info)
 				i := slices.IndexFunc(
 					info.Services,
-					func(v services.Service) bool { return v.Name == "ssh" },
+					func(v services.Service) bool { return v.Name == "ssh" && v.Kind == "service" },
 				)
 				s.Require().GreaterOrEqual(i, 0)
 				s.Equal("running", info.Services[i].State)
@@ -726,14 +832,23 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 				s.True(info.Services[i].Enabled)
 				j := slices.IndexFunc(
 					info.Services,
-					func(v services.Service) bool { return v.Name == "systemd-journald" },
+					func(v services.Service) bool { return v.Name == "systemd-journald" && v.Kind == "service" },
 				)
 				s.Require().GreaterOrEqual(j, 0)
 				s.Equal("static", info.Services[j].UnitFileState)
+				k := slices.IndexFunc(
+					info.Services,
+					func(v services.Service) bool {
+						return v.Name == "systemd-journald" && v.Kind == "socket"
+					},
+				)
+				s.Require().GreaterOrEqual(k, 0)
+				s.Equal("running", info.Services[k].State)
+				s.Equal("static", info.Services[k].UnitFileState)
 				s.False(
 					slices.ContainsFunc(
 						info.Services,
-						func(v services.Service) bool { return v.Name == "sshd" },
+						func(v services.Service) bool { return v.Name == "sshd" && v.Kind == "service" },
 					),
 				)
 			},
@@ -747,7 +862,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 				info := got.(*services.Info)
 				i := slices.IndexFunc(
 					info.Services,
-					func(v services.Service) bool { return v.Name == "sshd" },
+					func(v services.Service) bool { return v.Name == "sshd" && v.Kind == "service" },
 				)
 				s.Require().GreaterOrEqual(i, 0)
 				s.Equal("running", info.Services[i].State)
@@ -756,10 +871,19 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 				s.True(info.Services[i].Enabled)
 				j := slices.IndexFunc(
 					info.Services,
-					func(v services.Service) bool { return v.Name == "systemd-journald" },
+					func(v services.Service) bool { return v.Name == "systemd-journald" && v.Kind == "service" },
 				)
 				s.Require().GreaterOrEqual(j, 0)
 				s.Equal("static", info.Services[j].UnitFileState)
+				k := slices.IndexFunc(
+					info.Services,
+					func(v services.Service) bool {
+						return v.Name == "systemd-journald" && v.Kind == "socket"
+					},
+				)
+				s.Require().GreaterOrEqual(k, 0)
+				s.Equal("running", info.Services[k].State)
+				s.Equal("static", info.Services[k].UnitFileState)
 			},
 		},
 		{
@@ -771,7 +895,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 				info := got.(*services.Info)
 				i := slices.IndexFunc(
 					info.Services,
-					func(v services.Service) bool { return v.Name == "sshd" },
+					func(v services.Service) bool { return v.Name == "sshd" && v.Kind == "service" },
 				)
 				s.Require().GreaterOrEqual(i, 0)
 				s.Equal("running", info.Services[i].State)
@@ -780,10 +904,19 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 				s.True(info.Services[i].Enabled)
 				j := slices.IndexFunc(
 					info.Services,
-					func(v services.Service) bool { return v.Name == "systemd-journald" },
+					func(v services.Service) bool { return v.Name == "systemd-journald" && v.Kind == "service" },
 				)
 				s.Require().GreaterOrEqual(j, 0)
 				s.Equal("static", info.Services[j].UnitFileState)
+				k := slices.IndexFunc(
+					info.Services,
+					func(v services.Service) bool {
+						return v.Name == "systemd-journald" && v.Kind == "socket"
+					},
+				)
+				s.Require().GreaterOrEqual(k, 0)
+				s.Equal("running", info.Services[k].State)
+				s.Equal("static", info.Services[k].UnitFileState)
 			},
 		},
 		{

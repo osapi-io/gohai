@@ -1,0 +1,161 @@
+UNIT                                        LOAD      ACTIVE   SUB       DESCRIPTION
+audit-rules.service                         loaded    inactive dead      Load Audit Rules
+auditd.service                              loaded    active   running   Security Audit Logging Service
+chronyd.service                             loaded    active   running   NTP client/server
+cloud-config.service                        loaded    active   exited    Cloud-init: Config Stage
+cloud-final.service                         loaded    active   exited    Cloud-init: Final Stage
+cloud-init-local.service                    loaded    active   exited    Cloud-init: Local Stage (pre-network)
+cloud-init.service                          loaded    active   exited    Cloud-init: Network Stage
+containerd.service                          loaded    active   running   containerd container runtime
+dbus-broker.service                         loaded    active   running   D-Bus System Message Bus
+display-manager.service                     not-found inactive dead      display-manager.service
+dm-event.service                            loaded    inactive dead      Device-mapper event daemon
+dnf-makecache.service                       loaded    inactive dead      dnf5 makecache
+docker.service                              loaded    active   running   Docker Application Container Engine
+dracut-cmdline.service                      loaded    inactive dead      dracut cmdline hook
+dracut-initqueue.service                    loaded    inactive dead      dracut initqueue hook
+dracut-mount.service                        loaded    inactive dead      dracut mount hook
+dracut-pre-mount.service                    loaded    inactive dead      dracut pre-mount hook
+dracut-pre-pivot.service                    loaded    inactive dead      dracut pre-pivot and cleanup hook
+dracut-pre-trigger.service                  loaded    inactive dead      dracut pre-trigger hook
+dracut-pre-udev.service                     loaded    inactive dead      dracut pre-udev hook
+dracut-shutdown-onfailure.service           loaded    inactive dead      Service executing upon dracut-shutdown failure to perform cleanup
+dracut-shutdown.service                     loaded    active   exited    Restore /run/initramfs on shutdown
+emergency.service                           loaded    inactive dead      Emergency Shell
+fips-crypto-policy-overlay.service          loaded    inactive dead      Bind-mount FIPS crypto-policy in FIPS mode
+firewalld.service                           not-found inactive dead      firewalld.service
+fstrim.service                              loaded    inactive dead      Discard unused blocks on filesystems from /etc/fstab
+getty@tty1.service                          loaded    active   running   Getty on tty1
+hv_kvp_daemon.service                       not-found inactive dead      hv_kvp_daemon.service
+initrd-cleanup.service                      loaded    inactive dead      Cleaning Up and Shutting Down Daemons
+initrd-parse-etc.service                    loaded    inactive dead      Mountpoints Configured in the Real Root
+initrd-switch-root.service                  loaded    inactive dead      Switch Root
+initrd-udevadm-cleanup-db.service           loaded    inactive dead      Cleanup udev Database
+kmod-static-nodes.service                   loaded    active   exited    Create List of Static Device Nodes
+ldconfig.service                            loaded    inactive dead      Rebuild Dynamic Linker Cache
+logrotate.service                           loaded    inactive dead      Rotate log files
+lvm2-lvmpolld.service                       loaded    inactive dead      LVM2 poll daemon
+lvm2-monitor.service                        loaded    active   exited    Monitoring of LVM2 mirrors, snapshots etc. using dmeventd or progress polling
+modprobe@configfs.service                   loaded    inactive dead      Load Kernel Module configfs
+modprobe@dm_mod.service                     loaded    inactive dead      Load Kernel Module dm_mod
+modprobe@drm.service                        loaded    inactive dead      Load Kernel Module drm
+modprobe@efi_pstore.service                 loaded    inactive dead      Load Kernel Module efi_pstore
+modprobe@fuse.service                       loaded    inactive dead      Load Kernel Module fuse
+modprobe@loop.service                       loaded    inactive dead      Load Kernel Module loop
+network.service                             not-found inactive dead      network.service
+NetworkManager-wait-online.service          loaded    active   exited    Network Manager Wait Online
+NetworkManager.service                      loaded    active   running   Network Manager
+ntpd.service                                not-found inactive dead      ntpd.service
+ntpdate.service                             not-found inactive dead      ntpdate.service
+osapi-agent.service                         loaded    active   running   osapi agent
+osapi-rescue-boot.service                   loaded    inactive dead      osapi rescue of the pending changes at boot
+pcscd.service                               loaded    inactive dead      PC/SC Smart Card Daemon
+plymouth-quit-wait.service                  not-found inactive dead      plymouth-quit-wait.service
+plymouth-start.service                      not-found inactive dead      plymouth-start.service
+polkit.service                              loaded    active   running   Authorization Manager
+rc-local.service                            loaded    inactive dead      /etc/rc.d/rc.local Compatibility
+rescue.service                              loaded    inactive dead      Rescue Shell
+selinux-autorelabel-mark.service            loaded    inactive dead      Mark the need to relabel after reboot
+sntp.service                                not-found inactive dead      sntp.service
+ssh-host-keys-migration.service             loaded    inactive dead      Update OpenSSH host key permissions
+sshd-keygen.service                         not-found inactive dead      sshd-keygen.service
+sshd-keygen@ecdsa.service                   loaded    inactive dead      OpenSSH ecdsa Server Key Generation
+sshd-keygen@ed25519.service                 loaded    inactive dead      OpenSSH ed25519 Server Key Generation
+sshd-keygen@rsa.service                     loaded    inactive dead      OpenSSH rsa Server Key Generation
+sshd.service                                loaded    active   running   OpenSSH server daemon
+sssd-kcm.service                            loaded    inactive dead      SSSD Kerberos Cache Manager
+sssd.service                                loaded    inactive dead      System Security Services Daemon
+syslog.service                              not-found inactive dead      syslog.service
+systemd-ask-password-console.service        loaded    inactive dead      Dispatch Password Requests to Console
+systemd-ask-password-wall.service           loaded    inactive dead      Forward Password Requests to Wall
+systemd-battery-check.service               loaded    inactive dead      Check battery level during early boot
+systemd-binfmt.service                      loaded    active   exited    Set Up Additional Binary Formats
+systemd-boot-random-seed.service            loaded    inactive dead      Update Boot Loader Random Seed
+systemd-bsod.service                        loaded    inactive dead      Display Boot-Time Emergency Messages In Full Screen
+systemd-confext.service                     loaded    inactive dead      Merge System Configuration Images into /etc/
+systemd-firstboot.service                   loaded    inactive dead      First Boot Wizard
+systemd-fsck-root.service                   loaded    active   exited    File System Check on Root Device
+systemd-hibernate-clear.service             loaded    inactive dead      Clear Stale Hibernate Storage Info
+systemd-hibernate-resume.service            loaded    inactive dead      Resume from hibernation
+systemd-homed-activate.service              loaded    active   exited    Home Area Activation
+systemd-homed.service                       loaded    active   running   Home Area Manager
+systemd-hostnamed.service                   loaded    inactive dead      Hostname Service
+systemd-hwdb-update.service                 loaded    inactive dead      Rebuild Hardware Database
+systemd-initctl.service                     loaded    inactive dead      initctl Compatibility Daemon
+systemd-journal-catalog-update.service      loaded    inactive dead      Rebuild Journal Catalog
+systemd-journal-flush.service               loaded    active   exited    Flush Journal to Persistent Storage
+systemd-journald.service                    loaded    active   running   Journal Service
+systemd-logind.service                      loaded    active   running   User Login Management
+systemd-machine-id-commit.service           loaded    active   exited    Save Transient machine-id to Disk
+systemd-modules-load.service                loaded    active   exited    Load Kernel Modules
+systemd-networkd-persistent-storage.service loaded    inactive dead      Enable Persistent Storage in systemd-networkd
+systemd-networkd-wait-online.service        loaded    inactive dead      Wait for Network to be Configured
+systemd-networkd.service                    loaded    inactive dead      Network Configuration
+systemd-oomd.service                        loaded    active   running   Userspace Out-Of-Memory (OOM) Killer
+systemd-pcrmachine.service                  loaded    inactive dead      TPM PCR Machine ID Measurement
+systemd-pcrphase-initrd.service             loaded    inactive dead      TPM PCR Barrier (initrd)
+systemd-pcrphase-sysinit.service            loaded    inactive dead      TPM PCR Barrier (Initialization)
+systemd-pcrphase.service                    loaded    inactive dead      TPM PCR Barrier (User)
+systemd-pstore.service                      loaded    inactive dead      Platform Persistent Storage Archival
+systemd-quotacheck-root.service             loaded    inactive dead      Root File System Quota Check
+systemd-random-seed.service                 loaded    active   exited    Load/Save OS Random Seed
+systemd-remount-fs.service                  loaded    active   exited    Remount Root and Kernel File Systems
+systemd-repart.service                      loaded    inactive dead      Repartition Root Disk
+systemd-resolved.service                    loaded    active   running   Network Name Resolution
+systemd-soft-reboot.service                 loaded    inactive dead      Reboot System Userspace
+systemd-sysctl.service                      loaded    active   exited    Apply Kernel Variables
+systemd-sysext.service                      loaded    inactive dead      Merge System Extension Images into /usr/ and /opt/
+systemd-sysusers.service                    loaded    inactive dead      Create System Users
+systemd-timesyncd.service                   loaded    inactive dead      Network Time Synchronization
+systemd-tmpfiles-clean.service              loaded    inactive dead      Cleanup of Temporary Directories
+systemd-tmpfiles-setup-dev-early.service    loaded    active   exited    Create Static Device Nodes in /dev gracefully
+systemd-tmpfiles-setup-dev.service          loaded    active   exited    Create Static Device Nodes in /dev
+systemd-tmpfiles-setup.service              loaded    active   exited    Create System Files and Directories
+systemd-tpm2-setup-early.service            loaded    inactive dead      Early TPM SRK Setup
+systemd-tpm2-setup.service                  loaded    inactive dead      TPM SRK Setup
+systemd-udev-load-credentials.service       loaded    active   exited    Load udev Rules from Credentials
+systemd-udev-settle.service                 loaded    inactive dead      Wait for udev To Complete Device Initialization
+systemd-udev-trigger.service                loaded    active   exited    Coldplug All udev Devices
+systemd-udevd.service                       loaded    active   running   Rule-based Manager for Device Events and Files
+systemd-update-done.service                 loaded    inactive dead      Update is Completed
+systemd-update-utmp-runlevel.service        loaded    inactive dead      Record Runlevel Change in UTMP
+systemd-update-utmp.service                 loaded    active   exited    Record System Boot/Shutdown in UTMP
+systemd-user-sessions.service               loaded    active   exited    Permit User Sessions
+systemd-userdbd.service                     loaded    active   running   User Database Manager
+systemd-vconsole-setup.service              loaded    active   exited    Virtual Console Setup
+systemd-zram-setup@zram0.service            loaded    active   exited    Create swap on /dev/zram0
+tart-guest-agent.service                    loaded    active   running   Guest agent for Tart VMs
+unbound-anchor.service                      loaded    inactive dead      update of the root trust anchor for DNSSEC validation in unbound
+user-runtime-dir@1000.service               loaded    active   exited    User Runtime Directory /run/user/1000
+user@1000.service                           loaded    active   running   User Manager for UID 1000
+dbus.socket                                 loaded    active   running   D-Bus System Message Bus Socket
+dm-event.socket                             loaded    active   listening Device-mapper event daemon FIFOs
+docker.socket                               loaded    active   running   Docker Socket for the API
+lvm2-lvmpolld.socket                        loaded    active   listening LVM2 poll daemon socket
+osapi-privileged.socket                     loaded    active   listening osapi root broker socket
+pcscd.socket                                loaded    active   listening PC/SC Smart Card Daemon Activation Socket
+sshd-unix-local.socket                      loaded    active   listening OpenSSH Server Socket (systemd-ssh-generator, AF_UNIX Local)
+sshd-vsock.socket                           loaded    active   listening OpenSSH Server Socket (systemd-ssh-generator, AF_VSOCK)
+sssd-kcm.socket                             loaded    active   listening SSSD Kerberos Cache Manager responder socket
+syslog.socket                               loaded    inactive dead      Syslog Socket
+systemd-bootctl.socket                      loaded    active   listening Boot Entries Service Socket
+systemd-coredump.socket                     loaded    active   listening Process Core Dump Socket
+systemd-creds.socket                        loaded    active   listening Credential Encryption/Decryption
+systemd-hostnamed.socket                    loaded    active   listening Hostname Service Socket
+systemd-initctl.socket                      loaded    active   listening initctl Compatibility Named Pipe
+systemd-journald-audit.socket               loaded    active   running   Journal Audit Socket
+systemd-journald-dev-log.socket             loaded    active   running   Journal Socket (/dev/log)
+systemd-journald.socket                     loaded    active   running   Journal Sockets
+systemd-networkd.socket                     loaded    inactive dead      Network Service Netlink Socket
+systemd-oomd.socket                         loaded    active   running   Userspace Out-Of-Memory (OOM) Killer Socket
+systemd-pcrextend.socket                    loaded    inactive dead      TPM PCR Measurements
+systemd-pcrlock.socket                      loaded    inactive dead      Make TPM PCR Policy
+systemd-sysext.socket                       loaded    active   listening System Extension Image Management
+systemd-udevd-control.socket                loaded    active   running   udev Control Socket
+systemd-udevd-kernel.socket                 loaded    active   running   udev Kernel Socket
+systemd-userdbd.socket                      loaded    active   running   User Database Manager Socket
+Legend: LOAD   → Reflects whether the unit definition was properly loaded.
+        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.
+        SUB    → The low-level unit activation state, values depend on unit type.
+155 loaded units listed.
+To show all installed unit files use 'systemctl list-unit-files'.

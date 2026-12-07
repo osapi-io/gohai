@@ -5,27 +5,31 @@
 ## Description
 
 The collector reports the states of the services of the host: the systemd
-services on Linux, and the launchd daemons on macOS. On Linux, it runs
-`systemctl list-units --type=service --all --no-pager --plain` for the state and
-the description of each unit, and `systemctl list-unit-files` for the state of
-each unit file. `list-units --all` lists only the units that systemd has loaded,
-and a unit that is stopped and disabled is usually not loaded. Thus each unit of
-`list-unit-files` that `list-units` did not give is in the list too, with the
-state `dead` and no description. A template, such as `getty@`, is not a unit
-that runs, and an alias is a second name of a unit, so the list has neither. On
-macOS, it runs `launchctl print system`. Its `services` block gives the PID, the
-last exit and the label of each daemon that launchd has loaded in the system
-domain, where `/Library/LaunchDaemons` loads. Its `disabled services` block
-gives launchd's override of each label. A user can read the system domain, so
-the result is the same as for root. `launchctl list` is not used: as a user, it
-gives the domain of that user. A daemon with a PID that is not 0 is `running`.
-One with no PID is `failed` when its last exit is a number that is not 0, and
-`dead` otherwise. A daemon is `enabled` unless the `disabled services` block
-says disabled. The name is the label, such as `io.osapi.agent`. launchd has no
-description and no unit file, so both are empty. A daemon that launchd has not
-loaded is not in the `services` block. Each one that the `disabled services`
-block names is in the list too, with the state `dead`, as on Linux. Its `loaded`
-is `false`, so a caller can tell it from a loaded daemon that does not run.
+service and socket units on Linux, and the launchd daemons on macOS. On Linux,
+it runs `systemctl list-units --type=service,socket --all --no-pager --plain`
+for the state and the description of each unit, and `systemctl list-unit-files`
+for the state of each unit file. `list-units --all` lists only the units that
+systemd has loaded, and a unit that is stopped and disabled is usually not
+loaded. Thus each unit of `list-unit-files` that `list-units` did not give is in
+the list too, with the state `dead` and no description. A template, such as
+`getty@`, is not a unit that runs, and an alias is a second name of a unit, so
+the list has neither. A socket unit, such as `ssh.socket`, starts its service
+when a connection comes. Thus a service and its socket are two items with the
+same name, and `kind` tells them apart. The state of a socket that waits for a
+connection is `listening`. On macOS, it runs `launchctl print system`. Its
+`services` block gives the PID, the last exit and the label of each daemon that
+launchd has loaded in the system domain, where `/Library/LaunchDaemons` loads.
+Its `disabled services` block gives launchd's override of each label. A user can
+read the system domain, so the result is the same as for root. `launchctl list`
+is not used: as a user, it gives the domain of that user. A daemon with a PID
+that is not 0 is `running`. One with no PID is `failed` when its last exit is a
+number that is not 0, and `dead` otherwise. A daemon is `enabled` unless the
+`disabled services` block says disabled. The name is the label, such as
+`io.osapi.agent`. launchd has no description and no unit file, so both are
+empty. A daemon that launchd has not loaded is not in the `services` block. Each
+one that the `disabled services` block names is in the list too, with the state
+`dead`, as on Linux. Its `loaded` is `false`, so a caller can tell it from a
+loaded daemon that does not run.
 
 Ohai has no direct equivalent of this collector. Ohai has no plugin that lists
 services. This collector is a gohai addition.
@@ -35,7 +39,8 @@ services. This collector is a gohai addition.
 | Field                        | Type     | Description                                                                                                                                                                                                              | Schema mapping              |
 | ---------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
 | `services`                   | `list`   | The list of service objects                                                                                                                                                                                              | No mapping                  |
-| `services[].name`            | `string` | The unit name without the `.service` suffix                                                                                                                                                                              | No direct OCSF/OTel mapping |
+| `services[].name`            | `string` | The unit name without its `.service` or `.socket` suffix                                                                                                                                                                 | No direct OCSF/OTel mapping |
+| `services[].kind`            | `string` | The type of the unit: `service` or `socket`. A launchd daemon is a `service`                                                                                                                                             | No direct OCSF/OTel mapping |
 | `services[].state`           | `string` | The systemd SUB state, for example `running` or `dead`                                                                                                                                                                   | No direct OCSF/OTel mapping |
 | `services[].enabled`         | `bool`   | `true` when the unit file is `enabled` or `enabled-runtime`: the unit starts at boot                                                                                                                                     | No direct OCSF/OTel mapping |
 | `services[].loaded`          | `bool`   | `true` when the init system has the service loaded: systemd's `LOAD` column is `loaded`, or launchd's `services` block has the label. A unit that has only a unit file, or a label that has only an override, is `false` | No direct OCSF/OTel mapping |
@@ -58,6 +63,7 @@ services. This collector is a gohai addition.
     "services": [
       {
         "name": "ssh",
+        "kind": "service",
         "state": "running",
         "enabled": true,
         "loaded": true,
@@ -65,7 +71,17 @@ services. This collector is a gohai addition.
         "description": "OpenSSH server daemon"
       },
       {
+        "name": "ssh",
+        "kind": "socket",
+        "state": "listening",
+        "enabled": false,
+        "loaded": true,
+        "unit_file_state": "disabled",
+        "description": "OpenBSD Secure Shell server socket"
+      },
+      {
         "name": "NetworkManager",
+        "kind": "service",
         "state": "dead",
         "enabled": false,
         "loaded": true,
@@ -74,6 +90,7 @@ services. This collector is a gohai addition.
       },
       {
         "name": "console-getty",
+        "kind": "service",
         "state": "dead",
         "enabled": false,
         "loaded": false,
@@ -113,19 +130,21 @@ services. This collector is a gohai addition.
 On Linux:
 
 1. The collector runs
-   `systemctl list-units --type=service --all --no-pager --plain`.
+   `systemctl list-units --type=service,socket --all --no-pager --plain`.
 2. It parses the columns, which whitespace separates:
    `UNIT LOAD ACTIVE SUB DESCRIPTION`.
-3. It skips the header line (the line with `UNIT`), blank lines, and legend or
-   summary lines that do not contain `.service`.
-4. It skips lines with fewer than 4 fields.
+3. It skips lines with fewer than 4 fields, such as blank lines.
+4. It skips each line whose first field does not end in `.service` or `.socket`,
+   such as the header line and the legend. The suffix gives `kind`, and the name
+   is the unit without it.
 5. The collector keeps the SUB state in `state`, for example `running`, `dead`,
    `failed` or `exited`, and the rest of the line in `description`.
-6. It runs `systemctl list-unit-files --type=service --no-legend --no-pager`. A
+6. It runs
+   `systemctl list-unit-files --type=service,socket --no-legend --no-pager`. A
    unit whose state is `enabled` or `enabled-runtime` is `enabled: true`. A unit
    that runs now, but is disabled, is `enabled: false`. An instance of a
    template, such as `getty@tty1`, usually has no unit file of its own. Thus it
-   gets the state of the template file, `getty@.service`, as
+   gets the state of the template file of the same kind, `getty@.service`, as
    `systemctl is-enabled` does. An instance that has its own unit file keeps the
    state of that file. When this command fails, the collector returns the loaded
    services from `list-units` with the error, so the status is `partial`. Each

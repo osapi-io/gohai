@@ -4595,6 +4595,9 @@
         "name": {
           "type": "string"
         },
+        "kind": {
+          "type": "string"
+        },
         "state": {
           "type": "string"
         },
@@ -4618,6 +4621,7 @@
       "type": "object",
       "required": [
         "name",
+        "kind",
         "state",
         "enabled",
         "loaded"
