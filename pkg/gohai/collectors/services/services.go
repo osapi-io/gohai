@@ -30,9 +30,15 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Service holds metadata for a single systemd service unit.
+// Service holds metadata for a single systemd service or socket unit, or a
+// launchd daemon.
 type Service struct {
-	Name    string `json:"name"`
+	// Name is the unit without its suffix, such as ssh for ssh.service and
+	// ssh.socket. Kind tells the two apart.
+	Name string `json:"name"`
+	// Kind is the type of the unit: service or socket. A launchd daemon is
+	// a service.
+	Kind    string `json:"kind"`
 	State   string `json:"state"`
 	Enabled bool   `json:"enabled"`
 	// Loaded is whether the init system has the service loaded: systemd's
@@ -90,7 +96,25 @@ func NewWith(
 	return wire.Wire(newLinux(), src)
 }
 
-// parseSystemctlOutput parses `systemctl list-units --type=service
+// kinds are the unit types that the collector lists, by their suffix.
+var kinds = []string{"service", "socket"}
+
+// split returns the name and the kind of unit, such as ssh and socket for
+// ssh.socket, and false for a unit of a type that the collector does not
+// list.
+func split(
+	unit string,
+) (string, string, bool) {
+	for _, k := range kinds {
+		if name, ok := strings.CutSuffix(unit, "."+k); ok {
+			return name, k, true
+		}
+	}
+
+	return "", "", false
+}
+
+// parseSystemctlOutput parses `systemctl list-units --type=service,socket
 // --all --no-pager --plain` output, then adds each unit of files that
 // list-units did not give.
 //
@@ -103,42 +127,38 @@ func NewWith(
 // so it is in the list from its unit file, with the state dead and no
 // description. A template, such as getty@, is not a unit that runs, and an
 // alias is a second name of a unit that is in the list already, so the list
-// has neither.
+// has neither. The state of a socket is listening when it waits for a
+// connection.
 func parseSystemctlOutput(
 	output string,
 	files []unitFile,
 ) *Info {
 	state := map[string]string{}
 	for _, f := range files {
-		state[f.name] = f.state
+		state[f.unit] = f.state
 	}
 	info := &Info{Services: []Service{}}
 	seen := map[string]bool{}
 	// strings.Lines, not a bufio.Scanner, which stops with no error at a
 	// line over 64 KiB and drops every line after it.
 	for rawLine := range strings.Lines(output) {
-		line := strings.TrimRight(rawLine, "\r\n")
-		// Skip header, blank lines, and legend lines that start with spaces
-		// or contain "UNIT".
-		trimmed := strings.TrimSpace(line)
-		if trimmed == "" || strings.HasPrefix(trimmed, "UNIT") {
-			continue
-		}
-		// Skip legend/summary lines (e.g. "LOAD   = Reflects whether the unit...").
-		if !strings.Contains(line, ".service") {
-			continue
-		}
-		fields := strings.Fields(trimmed)
+		fields := strings.Fields(rawLine)
+		// The header, a blank line, the legend and a short line are not
+		// units, nor is a unit of another type.
 		if len(fields) < 4 {
 			continue
 		}
-		name := strings.TrimSuffix(fields[0], ".service")
-		seen[name] = true
-		fileState := unitFileState(state, name)
+		name, kind, ok := split(fields[0])
+		if !ok {
+			continue
+		}
+		seen[fields[0]] = true
+		fileState := unitFileState(state, name, kind)
 		// fields[1] = LOAD, fields[2] = ACTIVE, fields[3] = SUB, then the
 		// description, which can have spaces.
 		info.Services = append(info.Services, Service{
 			Name:          name,
+			Kind:          kind,
 			State:         fields[3],
 			Loaded:        fields[1] == "loaded",
 			Enabled:       enabled(fileState),
@@ -147,12 +167,14 @@ func parseSystemctlOutput(
 		})
 	}
 	for _, f := range files {
-		if seen[f.name] || strings.HasSuffix(f.name, "@") || f.state == "alias" {
+		name, kind, _ := split(f.unit)
+		if seen[f.unit] || strings.HasSuffix(name, "@") || f.state == "alias" {
 			continue
 		}
-		seen[f.name] = true
+		seen[f.unit] = true
 		info.Services = append(info.Services, Service{
-			Name:          f.name,
+			Name:          name,
+			Kind:          kind,
 			State:         "dead",
 			Enabled:       enabled(f.state),
 			UnitFileState: f.state,
@@ -162,14 +184,14 @@ func parseSystemctlOutput(
 	return info
 }
 
-// unitFile is one line of systemctl list-unit-files: the unit, without
-// .service, and the state of its file.
+// unitFile is one line of systemctl list-unit-files: the unit, with its
+// suffix, and the state of its file.
 type unitFile struct {
-	name  string
+	unit  string
 	state string
 }
 
-// parseUnitFiles parses `systemctl list-unit-files --type=service
+// parseUnitFiles parses `systemctl list-unit-files --type=service,socket
 // --no-legend --no-pager`: each line is a unit, its state and its preset,
 // in the order that systemctl prints them.
 func parseUnitFiles(
@@ -178,31 +200,32 @@ func parseUnitFiles(
 	var files []unitFile
 	for _, line := range strings.Split(output, "\n") {
 		fields := strings.Fields(line)
-		if len(fields) < 2 || !strings.HasSuffix(fields[0], ".service") {
+		if len(fields) < 2 {
 			continue
 		}
-		files = append(
-			files,
-			unitFile{name: strings.TrimSuffix(fields[0], ".service"), state: fields[1]},
-		)
+		if _, _, ok := split(fields[0]); !ok {
+			continue
+		}
+		files = append(files, unitFile{unit: fields[0], state: fields[1]})
 	}
 
 	return files
 }
 
-// unitFileState returns the state of a unit's file. An instance of a
-// template, such as getty@tty1, has no file of its own unless somebody
-// made one, so it takes the state of its template's file, getty@: the
-// same answer that `systemctl is-enabled` gives.
+// unitFileState returns the state of the file of the unit name of kind. An
+// instance of a template, such as getty@tty1, has no file of its own unless
+// somebody made one, so it takes the state of its template's file, getty@:
+// the same answer that `systemctl is-enabled` gives.
 func unitFileState(
 	state map[string]string,
 	name string,
+	kind string,
 ) string {
-	if s, ok := state[name]; ok {
+	if s, ok := state[name+"."+kind]; ok {
 		return s
 	}
 	if i := strings.Index(name, "@"); i > 0 {
-		return state[name[:i+1]]
+		return state[name[:i+1]+"."+kind]
 	}
 
 	return ""

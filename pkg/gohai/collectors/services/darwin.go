@@ -106,7 +106,12 @@ func parsePrintSystem(
 		}
 		loaded[f[2]] = true
 		info.Services = append(info.Services, Service{
-			Name: f[2], State: state, Enabled: !disabled[f[2]], Loaded: true, Type: "launchd",
+			Name:    f[2],
+			Kind:    "service",
+			State:   state,
+			Enabled: !disabled[f[2]],
+			Loaded:  true,
+			Type:    "launchd",
 		})
 	}
 	labels := make([]string, 0, len(disabled))
@@ -118,7 +123,7 @@ func parsePrintSystem(
 	sort.Strings(labels)
 	for _, label := range labels {
 		info.Services = append(info.Services, Service{
-			Name: label, State: "dead", Enabled: !disabled[label], Type: "launchd",
+			Name: label, Kind: "service", State: "dead", Enabled: !disabled[label], Type: "launchd",
 		})
 	}
 
