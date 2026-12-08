@@ -5,6 +5,7 @@ package gohai
 import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/alibaba"
+	"github.com/osapi-io/gohai/pkg/gohai/collectors/apparmor"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/azure"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/blockdevice"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/cacertificates"
@@ -132,6 +133,7 @@ func builtinCollectors(
 		packages.NewWith(src),
 		rpm.NewWith(src),
 		selinux.NewWith(src),
+		apparmor.NewWith(src),
 		services.NewWith(src),
 		ssh.NewWith(src),
 		sysconf.NewWith(src),
@@ -421,6 +423,11 @@ func (f *Facts) set(
 	case "selinux":
 		if v, ok := result.(*selinux.Info); ok {
 			f.SELinux = v
+			return true
+		}
+	case "apparmor":
+		if v, ok := result.(*apparmor.Info); ok {
+			f.AppArmor = v
 			return true
 		}
 	case "services":

@@ -34,6 +34,7 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/alibaba"
+	"github.com/osapi-io/gohai/pkg/gohai/collectors/apparmor"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/azure"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/blockdevice"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/cacertificates"
@@ -158,6 +159,7 @@ type Facts struct {
 	Packages       *packages.Info       `json:"packages,omitempty"`
 	RPM            *rpm.Info            `json:"rpm,omitempty"`
 	SELinux        *selinux.Info        `json:"selinux,omitempty"`
+	AppArmor       *apparmor.Info       `json:"apparmor,omitempty"`
 	Services       *services.Info       `json:"services,omitempty"`
 	SSH            *ssh.Info            `json:"ssh,omitempty"`
 	Sysconf        *sysconf.Info        `json:"sysconf,omitempty"`

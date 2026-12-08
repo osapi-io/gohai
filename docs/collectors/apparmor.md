@@ -1,0 +1,103 @@
+# AppArmor
+
+> **Status:** Implemented ✅
+
+## Description
+
+AppArmor is the security module of the Linux kernel that Debian, Ubuntu and
+openSUSE turn on by default. It confines a program with a profile: a list of the
+files, the programs and the sockets that the program may use. This collector
+tells whether the kernel has AppArmor on, and which profiles it has loaded, with
+the mode of each.
+
+A program that ships its own profile reads this fact to know whether the kernel
+loaded its profile. On an Ubuntu host the list has tens of profiles, such as
+`/usr/bin/man (enforce)`. On a Fedora host, AppArmor is `disabled`.
+
+## Collected fields
+
+| Field             | Type     | Description                                                                     | Schema mapping                                                                   |
+| ----------------- | -------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `status`          | `string` | Tells if the kernel has AppArmor on: `"enabled"` or `"disabled"`.               | No direct OCSF mapping. OTel has no AppArmor object. gohai convention: `status`. |
+| `profiles`        | `array`  | The profiles that the kernel has loaded, in its order. Empty in a run as user.  | No direct OCSF or OTel mapping. gohai convention: `profiles`.                    |
+| `profiles[].name` | `string` | The name of the profile, such as `docker-default` or `/usr/bin/man`.            | No direct OCSF or OTel mapping. gohai convention: `name`.                        |
+| `profiles[].mode` | `string` | The mode of the profile: `enforce`, `complain`, `kill`, `unconfined`, `prompt`. | No direct OCSF or OTel mapping. gohai convention: `mode`.                        |
+
+## Platform support
+
+| Platform | Supported                                                                  |
+| -------- | -------------------------------------------------------------------------- |
+| Linux    | ✅                                                                         |
+| macOS    | No fact, with the status `unsupported`. AppArmor is not available on macOS |
+
+## Example output
+
+Linux, as root:
+
+```json
+{
+  "apparmor": {
+    "status": "enabled",
+    "profiles": [
+      { "name": "docker-default", "mode": "enforce" },
+      { "name": "osapi-agent", "mode": "complain" }
+    ]
+  }
+}
+```
+
+Linux, as a user that is not root:
+
+```json
+{
+  "apparmor": {
+    "status": "enabled"
+  }
+}
+```
+
+## SDK usage
+
+```go
+import (
+    "context"
+    "fmt"
+
+    "github.com/osapi-io/gohai/pkg/gohai"
+)
+
+g, _ := gohai.New(gohai.WithCollectors("apparmor"))
+facts, _ := g.Collect(context.Background())
+
+if facts.AppArmor != nil {
+    fmt.Printf("AppArmor: %s, %d profiles\n", facts.AppArmor.Status, len(facts.AppArmor.Profiles))
+}
+```
+
+## Enable/disable
+
+```bash
+gohai collect --collector.apparmor       # enable (opt-in)
+gohai collect --no-collector.apparmor    # disable
+```
+
+This collector is opt-in (`DefaultEnabled: false`), as `selinux` is.
+
+## Dependencies
+
+None.
+
+## Data sources
+
+1. Read `/sys/module/apparmor/parameters/enabled`. When the file is not there,
+   the kernel has no AppArmor, and the status is `disabled`. When it is not `Y`,
+   AppArmor is off, and the status is `disabled`.
+2. Read `/sys/kernel/security/apparmor/profiles`. securityfs lists one profile
+   on each line, as `name (mode)`. The kernel lets only root read this file. A
+   run that is not root gets a permission error, and the fact has no profiles
+   and no error.
+
+## Backing library
+
+- [`github.com/avfs/avfs`](https://github.com/avfs/avfs) to read the files of
+  sysfs and securityfs. Production uses `osfs`. Tests use `memfs`.

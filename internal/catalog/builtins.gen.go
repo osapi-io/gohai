@@ -5,6 +5,7 @@ package catalog
 import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/alibaba"
+	"github.com/osapi-io/gohai/pkg/gohai/collectors/apparmor"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/azure"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/blockdevice"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/cacertificates"
@@ -131,6 +132,7 @@ func builtins(
 		packages.NewWith(src),
 		rpm.NewWith(src),
 		selinux.NewWith(src),
+		apparmor.NewWith(src),
 		services.NewWith(src),
 		ssh.NewWith(src),
 		sysconf.NewWith(src),
