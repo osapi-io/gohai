@@ -60,6 +60,10 @@ type Info struct {
 	// LoadedPolicyName is the name of the loaded policy module
 	// (e.g. "targeted", "mls", "minimum").
 	LoadedPolicyName string `json:"loaded_policy_name,omitempty"`
+	// Modules are the modules in the store of the loaded policy, sorted, such
+	// as "apache" and "osapi". Only root can read the store, so a run that is
+	// not root has none.
+	Modules []string `json:"modules,omitempty"`
 }
 
 // base holds the fields every OS variant has in common.
@@ -74,8 +78,15 @@ func (base) Category() collector.Category { return collector.CategorySecurity }
 // DefaultEnabled returns false, because SELinux collection is opt-in.
 func (base) DefaultEnabled() bool { return false }
 
-// Privilege returns NoPrivilege: it reads nothing that only root can read.
-func (base) Privilege() collector.Privilege { return collector.NoPrivilege() }
+// Privilege returns what a run that is not root lacks: only root can read
+// the store of the policy, which lists its modules.
+func (base) Privilege() collector.Privilege {
+	return collector.NeedsPrivilege(
+		"/var/lib/selinux, the store of the policy and its modules, which only root can read",
+		"modules is empty",
+		collector.StatusOK,
+	)
+}
 
 // Dependencies returns no dependencies.
 func (base) Dependencies() []string { return nil }

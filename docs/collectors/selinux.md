@@ -40,14 +40,15 @@ Consumers use this data to:
 
 ## Collected fields
 
-| Field                       | Type     | Description                                                                          | Schema mapping                                                                  |
-| --------------------------- | -------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| `status`                    | `string` | Tells if SELinux is available: `"enabled"` or `"disabled"`.                          | No direct OCSF mapping. OTel has no SELinux object. gohai convention: `status`. |
-| `current_mode`              | `string` | The runtime enforcement mode from `sestatus` (`enforcing`/`permissive`).             | No direct OCSF or OTel mapping. gohai convention: `current_mode`.               |
-| `config_mode`               | `string` | The SELINUX= value from `/etc/selinux/config` (`enforcing`/`permissive`/`disabled`). | No direct OCSF or OTel mapping. gohai convention: `config_mode`.                |
-| `policy_version`            | `string` | The version number of the running policy, for example `"33"`.                        | No direct OCSF or OTel mapping. gohai convention: `policy_version`.             |
-| `max_kernel_policy_version` | `string` | The maximum policy version that the kernel supports, for example `"33"`.             | No direct OCSF or OTel mapping. gohai convention: `max_kernel_policy_version`.  |
-| `loaded_policy_name`        | `string` | The name of the loaded SELinux policy module (`targeted`, `mls`, `minimum`).         | No direct OCSF or OTel mapping. gohai convention: `loaded_policy_name`.         |
+| Field                       | Type     | Description                                                                                     | Schema mapping                                                                  |
+| --------------------------- | -------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `status`                    | `string` | Tells if SELinux is available: `"enabled"` or `"disabled"`.                                     | No direct OCSF mapping. OTel has no SELinux object. gohai convention: `status`. |
+| `current_mode`              | `string` | The runtime enforcement mode from `sestatus` (`enforcing`/`permissive`).                        | No direct OCSF or OTel mapping. gohai convention: `current_mode`.               |
+| `config_mode`               | `string` | The SELINUX= value from `/etc/selinux/config` (`enforcing`/`permissive`/`disabled`).            | No direct OCSF or OTel mapping. gohai convention: `config_mode`.                |
+| `policy_version`            | `string` | The version number of the running policy, for example `"33"`.                                   | No direct OCSF or OTel mapping. gohai convention: `policy_version`.             |
+| `max_kernel_policy_version` | `string` | The maximum policy version that the kernel supports, for example `"33"`.                        | No direct OCSF or OTel mapping. gohai convention: `max_kernel_policy_version`.  |
+| `loaded_policy_name`        | `string` | The name of the loaded SELinux policy module (`targeted`, `mls`, `minimum`).                    | No direct OCSF or OTel mapping. gohai convention: `loaded_policy_name`.         |
+| `modules`                   | `array`  | The modules in the store of the loaded policy, sorted, such as `osapi`. Empty in a run as user. | No direct OCSF or OTel mapping. gohai convention: `modules`.                    |
 
 ## Platform support
 
@@ -154,6 +155,13 @@ On Linux:
    them. A missing `sestatus` leaves the versions empty. A `sestatus` that is
    installed and fails returns the kernel and config facts with the error, so
    the status is `partial`.
+
+5. List the modules in the store of the loaded policy, from the policy that
+   `sestatus` or the config names, or `targeted`. The store,
+   `/var/lib/selinux/<policy>/active/modules`, has a directory for each
+   priority, such as `100` and `400`, with a directory for each module. The
+   directory `disabled` is not a priority, and the list leaves it out. Only root
+   can read the store, so a run that is not root has no modules.
 
 Note: Ohai uses `sestatus -v -b`, which also collects policy booleans and
 process contexts. gohai uses plain `sestatus` and collects only the status, mode
