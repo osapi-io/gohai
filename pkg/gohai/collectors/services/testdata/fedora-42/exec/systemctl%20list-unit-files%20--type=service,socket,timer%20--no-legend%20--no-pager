@@ -257,3 +257,12 @@ systemd-sysext.socket                                       disabled        disa
 systemd-udevd-control.socket                                static          -
 systemd-udevd-kernel.socket                                 static          -
 systemd-userdbd.socket                                      enabled         enabled
+dnf-makecache.timer                                         enabled         enabled
+dnf5-makecache.timer                                        alias           -
+fstrim.timer                                                enabled         enabled
+logrotate.timer                                             enabled         enabled
+podman-auto-update.timer                                    disabled        disabled
+systemd-sysupdate-reboot.timer                              disabled        disabled
+systemd-sysupdate.timer                                     disabled        disabled
+systemd-tmpfiles-clean.timer                                static          -
+unbound-anchor.timer                                        enabled         enabled

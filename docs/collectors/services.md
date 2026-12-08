@@ -5,10 +5,11 @@
 ## Description
 
 The collector reports the states of the services of the host: the systemd
-service and socket units on Linux, and the launchd daemons on macOS. On Linux,
-it runs `systemctl list-units --type=service,socket --all --no-pager --plain`
-for the state and the description of each unit, and `systemctl list-unit-files`
-for the state of each unit file. `list-units --all` lists only the units that
+service, socket and timer units on Linux, and the launchd daemons on macOS. On
+Linux, it runs
+`systemctl list-units --type=service,socket,timer --all --no-pager --plain` for
+the state and the description of each unit, and `systemctl list-unit-files` for
+the state of each unit file. `list-units --all` lists only the units that
 systemd has loaded, and a unit that is stopped and disabled is usually not
 loaded. Thus each unit of `list-unit-files` that `list-units` did not give is in
 the list too, with the state `dead` and no description. A template, such as
@@ -40,7 +41,7 @@ services. This collector is a gohai addition.
 | ---------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
 | `services`                   | `list`   | The list of service objects                                                                                                                                                                                              | No mapping                  |
 | `services[].name`            | `string` | The unit name without its `.service` or `.socket` suffix                                                                                                                                                                 | No direct OCSF/OTel mapping |
-| `services[].kind`            | `string` | The type of the unit: `service` or `socket`. A launchd daemon is a `service`                                                                                                                                             | No direct OCSF/OTel mapping |
+| `services[].kind`            | `string` | The type of the unit: `service`, `socket` or `timer`. A launchd daemon is a `service`                                                                                                                                    | No direct OCSF/OTel mapping |
 | `services[].state`           | `string` | The systemd SUB state, for example `running` or `dead`                                                                                                                                                                   | No direct OCSF/OTel mapping |
 | `services[].enabled`         | `bool`   | `true` when the unit file is `enabled` or `enabled-runtime`: the unit starts at boot                                                                                                                                     | No direct OCSF/OTel mapping |
 | `services[].loaded`          | `bool`   | `true` when the init system has the service loaded: systemd's `LOAD` column is `loaded`, or launchd's `services` block has the label. A unit that has only a unit file, or a label that has only an override, is `false` | No direct OCSF/OTel mapping |
@@ -130,19 +131,20 @@ services. This collector is a gohai addition.
 On Linux:
 
 1. The collector runs
-   `systemctl list-units --type=service,socket --all --no-pager --plain`.
+   `systemctl list-units --type=service,socket,timer --all --no-pager --plain`.
 2. It parses the columns, which whitespace separates:
    `UNIT LOAD ACTIVE SUB DESCRIPTION`.
 3. It skips lines with fewer than 4 fields, such as blank lines.
-4. It skips each line whose first field does not end in `.service` or `.socket`,
-   such as the header line and the legend. The suffix gives `kind`, and the name
-   is the unit without it.
+4. It skips each line whose first field does not end in `.service`, `.socket` or
+   `.timer`, such as the header line and the legend. The suffix gives `kind`,
+   and the name is the unit without it.
 5. The collector keeps the SUB state in `state`, for example `running`, `dead`,
-   `failed` or `exited`, and the rest of the line in `description`.
+   `failed` or `exited`, and the rest of the line in `description`. A timer
+   between its times is `waiting`.
 6. It runs
-   `systemctl list-unit-files --type=service,socket --no-legend --no-pager`. A
-   unit whose state is `enabled` or `enabled-runtime` is `enabled: true`. A unit
-   that runs now, but is disabled, is `enabled: false`. An instance of a
+   `systemctl list-unit-files --type=service,socket,timer --no-legend --no-pager`.
+   A unit whose state is `enabled` or `enabled-runtime` is `enabled: true`. A
+   unit that runs now, but is disabled, is `enabled: false`. An instance of a
    template, such as `getty@tty1`, usually has no unit file of its own. Thus it
    gets the state of the template file of the same kind, `getty@.service`, as
    `systemctl is-enabled` does. An instance that has its own unit file keeps the

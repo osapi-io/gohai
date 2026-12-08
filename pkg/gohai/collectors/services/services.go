@@ -30,14 +30,14 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// Service holds metadata for a single systemd service or socket unit, or a
-// launchd daemon.
+// Service holds metadata for a single systemd service, socket or timer unit,
+// or a launchd daemon.
 type Service struct {
 	// Name is the unit without its suffix, such as ssh for ssh.service and
-	// ssh.socket. Kind tells the two apart.
+	// ssh.socket. Kind tells them apart.
 	Name string `json:"name"`
-	// Kind is the type of the unit: service or socket. A launchd daemon is
-	// a service.
+	// Kind is the type of the unit: service, socket or timer. A launchd
+	// daemon is a service.
 	Kind    string `json:"kind"`
 	State   string `json:"state"`
 	Enabled bool   `json:"enabled"`
@@ -97,7 +97,7 @@ func NewWith(
 }
 
 // kinds are the unit types that the collector lists, by their suffix.
-var kinds = []string{"service", "socket"}
+var kinds = []string{"service", "socket", "timer"}
 
 // split returns the name and the kind of unit, such as ssh and socket for
 // ssh.socket, and false for a unit of a type that the collector does not
@@ -114,7 +114,7 @@ func split(
 	return "", "", false
 }
 
-// parseSystemctlOutput parses `systemctl list-units --type=service,socket
+// parseSystemctlOutput parses `systemctl list-units --type=service,socket,timer
 // --all --no-pager --plain` output, then adds each unit of files that
 // list-units did not give.
 //
@@ -128,7 +128,7 @@ func split(
 // description. A template, such as getty@, is not a unit that runs, and an
 // alias is a second name of a unit that is in the list already, so the list
 // has neither. The state of a socket is listening when it waits for a
-// connection.
+// connection, and the state of a timer is waiting between its times.
 func parseSystemctlOutput(
 	output string,
 	files []unitFile,
@@ -191,7 +191,7 @@ type unitFile struct {
 	state string
 }
 
-// parseUnitFiles parses `systemctl list-unit-files --type=service,socket
+// parseUnitFiles parses `systemctl list-unit-files --type=service,socket,timer
 // --no-legend --no-pager`: each line is a unit, its state and its preset,
 // in the order that systemctl prints them.
 func parseUnitFiles(

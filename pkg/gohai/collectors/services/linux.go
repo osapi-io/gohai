@@ -33,8 +33,8 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// linux collects the systemd service and socket units of Linux hosts by
-// running `systemctl list-units --type=service,socket --all --no-pager
+// linux collects the systemd service, socket and timer units of Linux hosts by
+// running `systemctl list-units --type=service,socket,timer --all --no-pager
 // --plain` for each unit's state and description, and `systemctl
 // list-unit-files` for whether it is enabled.
 type linux struct {
@@ -68,7 +68,7 @@ func (l *linux) Collect(
 		ctx,
 		"systemctl",
 		"list-units",
-		"--type=service,socket",
+		"--type=service,socket,timer",
 		"--all",
 		"--no-pager",
 		"--plain",
@@ -84,7 +84,7 @@ func (l *linux) Collect(
 		ctx,
 		"systemctl",
 		"list-unit-files",
-		"--type=service,socket",
+		"--type=service,socket,timer",
 		"--no-legend",
 		"--no-pager",
 	)

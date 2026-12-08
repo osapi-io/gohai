@@ -43,6 +43,7 @@ modprobe@efi_pstore.service                 loaded    inactive dead      Load Ke
 modprobe@fuse.service                       loaded    inactive dead      Load Kernel Module fuse
 modprobe@loop.service                       loaded    inactive dead      Load Kernel Module loop
 network.service                             not-found inactive dead      network.service
+NetworkManager-dispatcher.service           loaded    active   running   Network Manager Script Dispatcher Service
 NetworkManager-wait-online.service          loaded    active   exited    Network Manager Wait Online
 NetworkManager.service                      loaded    active   running   Network Manager
 ntpd.service                                not-found inactive dead      ntpd.service
@@ -86,7 +87,7 @@ systemd-journal-catalog-update.service      loaded    inactive dead      Rebuild
 systemd-journal-flush.service               loaded    active   exited    Flush Journal to Persistent Storage
 systemd-journald.service                    loaded    active   running   Journal Service
 systemd-logind.service                      loaded    active   running   User Login Management
-systemd-machine-id-commit.service           loaded    active   exited    Save Transient machine-id to Disk
+systemd-machine-id-commit.service           loaded    inactive dead      Save Transient machine-id to Disk
 systemd-modules-load.service                loaded    active   exited    Load Kernel Modules
 systemd-networkd-persistent-storage.service loaded    inactive dead      Enable Persistent Storage in systemd-networkd
 systemd-networkd-wait-online.service        loaded    inactive dead      Wait for Network to be Configured
@@ -154,8 +155,13 @@ systemd-sysext.socket                       loaded    active   listening System 
 systemd-udevd-control.socket                loaded    active   running   udev Control Socket
 systemd-udevd-kernel.socket                 loaded    active   running   udev Kernel Socket
 systemd-userdbd.socket                      loaded    active   running   User Database Manager Socket
+dnf-makecache.timer                         loaded    active   waiting   dnf5 makecache
+fstrim.timer                                loaded    active   waiting   Discard unused filesystem blocks once a week
+logrotate.timer                             loaded    active   waiting   Daily rotation of log files
+systemd-tmpfiles-clean.timer                loaded    active   waiting   Daily Cleanup of Temporary Directories
+unbound-anchor.timer                        loaded    active   waiting   daily update of the root trust anchor for DNSSEC
 Legend: LOAD   → Reflects whether the unit definition was properly loaded.
         ACTIVE → The high-level unit activation state, i.e. generalization of SUB.
         SUB    → The low-level unit activation state, values depend on unit type.
-155 loaded units listed.
+161 loaded units listed.
 To show all installed unit files use 'systemctl list-unit-files'.

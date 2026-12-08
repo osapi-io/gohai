@@ -53,19 +53,19 @@ LOAD   = Reflects whether the unit definition was properly loaded.
 
 // unitFilesOut is list-unit-files: ssh starts at boot, cron is enabled at
 // runtime only, and NetworkManager is disabled although it is installed. A
-// timer is a unit of a type that the collector does not list.
+// mount is a unit of a type that the collector does not list.
 const unitFilesOut = `ssh.service                 enabled         enabled
 cron.service                enabled-runtime enabled
 NetworkManager.service      disabled        enabled
 getty@.service              static          -
-apt-daily.timer             enabled         enabled
+tmp.mount                   static          -
 not-a-unit
 `
 
 // The command lines that the rows answer, as sourcetest.Commands keys them.
 const (
-	unitsLine     = "systemctl list-units --type=service,socket --all --no-pager --plain"
-	unitFilesLine = "systemctl list-unit-files --type=service,socket --no-legend --no-pager"
+	unitsLine     = "systemctl list-units --type=service,socket,timer --all --no-pager --plain"
+	unitFilesLine = "systemctl list-unit-files --type=service,socket,timer --no-legend --no-pager"
 	launchctlLine = "launchctl print system"
 )
 
@@ -555,12 +555,50 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			},
 		},
 		{
+			name:    "linux: a timer is a unit of the kind timer",
+			variant: "linux",
+			exec: sourcetest.Commands{
+				Out: map[string]string{
+					unitsLine: "fstrim.service loaded inactive dead Discard unused blocks\n" +
+						"fstrim.timer loaded active waiting Discard unused blocks once a week\n",
+					unitFilesLine: "fstrim.service static -\n" +
+						"fstrim.timer enabled enabled\n",
+				},
+			}.Runner(
+				s.T(),
+			),
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info, ok := got.(*services.Info)
+				s.Require().True(ok)
+				s.Equal([]services.Service{
+					{
+						Name:          "fstrim",
+						Kind:          "service",
+						State:         "dead",
+						Loaded:        true,
+						UnitFileState: "static",
+						Description:   "Discard unused blocks",
+					},
+					{
+						Name:          "fstrim",
+						Kind:          "timer",
+						State:         "waiting",
+						Enabled:       true,
+						Loaded:        true,
+						UnitFileState: "enabled",
+						Description:   "Discard unused blocks once a week",
+					},
+				}, info.Services)
+			},
+		},
+		{
 			name:    "linux: a unit of another type is skipped",
 			variant: "linux",
 			exec: sourcetest.Commands{
 				Out: map[string]string{
 					unitsLine: "not-a-service-line\n" +
-						"apt-daily.timer loaded active waiting Daily apt download activities\n" +
+						"tmp.mount loaded active mounted Temporary Directory\n" +
 						"ssh.service loaded active running OpenSSH\n",
 					unitFilesLine: unitFilesOut,
 				},

@@ -143,8 +143,15 @@ systemd-sysext.socket                                                           
 systemd-udevd-control.socket                                                                  loaded    active   running   udev Control Socket
 systemd-udevd-kernel.socket                                                                   loaded    active   running   udev Kernel Socket
 uuidd.socket                                                                                  loaded    active   listening UUID daemon activation socket
+apt-daily-upgrade.timer                                                                       loaded    active   waiting   Daily apt upgrade and clean activities
+apt-daily.timer                                                                               loaded    active   waiting   Daily apt download activities
+dpkg-db-backup.timer                                                                          loaded    active   waiting   Daily dpkg database backup timer
+e2scrub_all.timer                                                                             loaded    active   waiting   Periodic ext4 Online Metadata Check for All Filesystems
+fstrim.timer                                                                                  loaded    active   waiting   Discard unused filesystem blocks once a week
+man-db.timer                                                                                  loaded    active   waiting   Daily man-db regeneration
+systemd-tmpfiles-clean.timer                                                                  loaded    active   waiting   Daily Cleanup of Temporary Directories
 Legend: LOAD   → Reflects whether the unit definition was properly loaded.
         ACTIVE → The high-level unit activation state, i.e. generalization of SUB.
         SUB    → The low-level unit activation state, values depend on unit type.
-144 loaded units listed.
+151 loaded units listed.
 To show all installed unit files use 'systemctl list-unit-files'.
