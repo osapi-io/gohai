@@ -187,3 +187,12 @@ systemd-sysext.socket                        disabled        enabled
 systemd-udevd-control.socket                 static          -
 systemd-udevd-kernel.socket                  static          -
 uuidd.socket                                 enabled         enabled
+apt-daily-upgrade.timer                      enabled         enabled
+apt-daily.timer                              enabled         enabled
+apt-listchanges.timer                        disabled        enabled
+chrony-dnssrv@.timer                         disabled        enabled
+dpkg-db-backup.timer                         enabled         enabled
+e2scrub_all.timer                            enabled         enabled
+fstrim.timer                                 enabled         enabled
+man-db.timer                                 enabled         enabled
+systemd-tmpfiles-clean.timer                 static          -

@@ -31,6 +31,7 @@ finalrd.service                                loaded    active   exited    Crea
 firewalld.service                              not-found inactive dead      firewalld.service
 fstrim.service                                 loaded    inactive dead      Discard unused blocks on filesystems from /etc/fstab
 fwupd-refresh.service                          loaded    inactive dead      Refresh fwupd metadata and update motd
+fwupd.service                                  loaded    active   running   Firmware update daemon
 getty-static.service                           loaded    inactive dead      getty on tty2-tty6 if dbus and logind are not available
 getty@tty1.service                             loaded    active   running   Getty on tty1
 grub-common.service                            loaded    inactive dead      Record successful boot for GRUB
@@ -59,6 +60,7 @@ modprobe@drm.service                           loaded    inactive dead      Load
 modprobe@efi_pstore.service                    loaded    inactive dead      Load Kernel Module efi_pstore
 modprobe@fuse.service                          loaded    inactive dead      Load Kernel Module fuse
 modprobe@loop.service                          loaded    inactive dead      Load Kernel Module loop
+modprobe@sd_mod.service                        loaded    inactive dead      Load Kernel Module sd_mod
 motd-news.service                              loaded    inactive dead      Message of the Day
 multipathd.service                             loaded    active   running   Device-Mapper Multipath Device Controller
 netplan-ovs-cleanup.service                    loaded    inactive dead      OpenVSwitch configuration for cleanup
@@ -199,8 +201,25 @@ systemd-sysext.socket                          loaded    active   listening Syst
 systemd-udevd-control.socket                   loaded    active   running   udev Control Socket
 systemd-udevd-kernel.socket                    loaded    active   running   udev Kernel Socket
 uuidd.socket                                   loaded    active   listening UUID daemon activation socket
+apport-autoreport.timer                        loaded    inactive dead      Process error reports when automatic reporting is enabled (timer based)
+apt-daily-upgrade.timer                        loaded    active   waiting   Daily apt upgrade and clean activities
+apt-daily.timer                                loaded    active   waiting   Daily apt download activities
+dpkg-db-backup.timer                           loaded    active   waiting   Daily dpkg database backup timer
+e2scrub_all.timer                              loaded    active   waiting   Periodic ext4 Online Metadata Check for All Filesystems
+fstrim.timer                                   loaded    active   waiting   Discard unused filesystem blocks once a week
+fwupd-refresh.timer                            loaded    active   waiting   Refresh fwupd metadata regularly
+logrotate.timer                                loaded    active   waiting   Daily rotation of log files
+man-db.timer                                   loaded    active   waiting   Daily man-db regeneration
+motd-news.timer                                loaded    active   waiting   Message of the Day
+snapd.snap-repair.timer                        loaded    inactive dead      Timer to automatically fetch and run repair assertions
+sysstat-collect.timer                          loaded    active   waiting   Run system activity accounting tool every 10 minutes
+sysstat-summary.timer                          loaded    active   waiting   Generate summary of yesterday's process accounting
+systemd-tmpfiles-clean.timer                   loaded    active   waiting   Daily Cleanup of Temporary Directories
+ua-timer.timer                                 loaded    inactive dead      Ubuntu Pro Timer for running repeated jobs
+update-notifier-download.timer                 loaded    active   waiting   Download data for packages that failed at package install time
+update-notifier-motd.timer                     loaded    active   waiting   Check to see whether there is a new version of Ubuntu available
 Legend: LOAD   → Reflects whether the unit definition was properly loaded.
         ACTIVE → The high-level unit activation state, i.e. generalization of SUB.
         SUB    → The low-level unit activation state, values depend on unit type.
-200 loaded units listed.
+219 loaded units listed.
 To show all installed unit files use 'systemctl list-unit-files'.

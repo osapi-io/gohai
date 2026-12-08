@@ -5,7 +5,7 @@ auditd.service                           loaded    active   running   Security A
 backup-rpmdb.service                     loaded    inactive dead      Backup RPM database
 backup-sysconfig.service                 loaded    inactive dead      Backup /etc/sysconfig directory
 boot-sysctl.service                      loaded    inactive dead      Apply Kernel Variables for 6.12.0-160000.41-default from /boot
-ca-certificates.service                  loaded    failed   failed    Update system wide CA certificates
+ca-certificates.service                  loaded    inactive dead      Update system wide CA certificates
 check-battery.service                    loaded    inactive dead      Check if mainboard battery is Ok
 chronyd.service                          loaded    active   running   NTP client/server
 cloud-init-local.service                 loaded    inactive dead      Cloud-init: Local Stage (pre-network)
@@ -48,6 +48,7 @@ modprobe@configfs.service                loaded    inactive dead      Load Kerne
 modprobe@drm.service                     loaded    inactive dead      Load Kernel Module drm
 modprobe@efi_pstore.service              loaded    inactive dead      Load Kernel Module efi_pstore
 modprobe@fuse.service                    loaded    inactive dead      Load Kernel Module fuse
+NetworkManager-dispatcher.service        loaded    active   running   Network Manager Script Dispatcher Service
 NetworkManager-wait-online.service       loaded    active   exited    Network Manager Wait Online
 NetworkManager.service                   loaded    active   running   Network Manager
 nftables.service                         not-found inactive dead      nftables.service
@@ -131,8 +132,15 @@ systemd-sysext.socket                    loaded    active   listening System Ext
 systemd-udevd-control.socket             loaded    active   running   udev Control Socket
 systemd-udevd-kernel.socket              loaded    active   running   udev Kernel Socket
 wtmpdbd.socket                           loaded    active   listening wtmpdb daemon socket
+backup-rpmdb.timer                       loaded    active   waiting   Backup of RPM database
+backup-sysconfig.timer                   loaded    active   waiting   Backup of /etc/sysconfig
+check-battery.timer                      loaded    active   waiting   Check if mainboard battery is Ok
+fstrim.timer                             loaded    active   waiting   Discard unused filesystem blocks once a week
+logrotate.timer                          loaded    active   waiting   Daily rotation of log files
+systemd-tmpfiles-clean.timer             loaded    active   waiting   Daily Cleanup of Temporary Directories
+wtmpdb-rotate.timer                      loaded    active   waiting   Monthly rotation of wtmpdb
 Legend: LOAD   → Reflects whether the unit definition was properly loaded.
         ACTIVE → The high-level unit activation state, i.e. generalization of SUB.
         SUB    → The low-level unit activation state, values depend on unit type.
-132 loaded units listed.
+140 loaded units listed.
 To show all installed unit files use 'systemctl list-unit-files'.

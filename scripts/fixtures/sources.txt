@@ -62,8 +62,8 @@ memory darwin exec vm_stat
 memory darwin exec sysctl -n vm.swapusage
 
 services linux dir /run/systemd/system
-services linux exec systemctl list-units --type=service,socket --all --no-pager --plain
-services linux exec systemctl list-unit-files --type=service,socket --no-legend --no-pager
+services linux exec systemctl list-units --type=service,socket,timer --all --no-pager --plain
+services linux exec systemctl list-unit-files --type=service,socket,timer --no-legend --no-pager
 services darwin exec launchctl print system
 
 initd linux file /proc/1/comm
