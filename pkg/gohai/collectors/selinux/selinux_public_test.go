@@ -24,6 +24,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os/exec"
 	"strings"
 	"testing"
@@ -66,6 +67,25 @@ Max kernel policy version:      30
 // runtime but the config file still exists.
 const sestatusDisabled = `SELinux status:                 disabled
 `
+
+// deniedDir is a host where a run that is not root cannot list path, as
+// the store of the SELinux policy.
+type deniedDir struct {
+	avfs.VFS
+	path string
+}
+
+// ReadDir refuses path with a permission error, and lists any other
+// directory.
+func (d deniedDir) ReadDir(
+	name string,
+) ([]fs.DirEntry, error) {
+	if name == d.path {
+		return nil, fs.ErrPermission
+	}
+
+	return d.VFS.ReadDir(name)
+}
 
 type SelinuxPublicTestSuite struct {
 	suite.Suite
@@ -286,6 +306,25 @@ func (s *SelinuxPublicTestSuite) TestCollect() {
 				info, ok := got.(*selinux.Info)
 				s.Require().True(ok)
 				s.Equal([]string{"apache", "osapi", "zebra"}, info.Modules)
+			},
+		},
+		{
+			name:    "linux: a run that is not root has no modules and no error",
+			variant: "linux",
+			setupFS: func() avfs.VFS {
+				return deniedDir{
+					VFS: sourcetest.FS(s.T(), map[string]string{
+						"/sys/fs/selinux/enforce":                                "1\n",
+						"/var/lib/selinux/targeted/active/modules/400/osapi/cil": "x",
+					}),
+					path: "/var/lib/selinux/targeted/active/modules",
+				}
+			},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info, ok := got.(*selinux.Info)
+				s.Require().True(ok)
+				s.Empty(info.Modules)
 			},
 		},
 		{
