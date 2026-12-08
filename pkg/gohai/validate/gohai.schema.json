@@ -207,6 +207,40 @@
       "additionalProperties": false,
       "type": "object"
     },
+    "ApparmorInfo": {
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "profiles": {
+          "items": {
+            "$ref": "#/$defs/ApparmorProfile"
+          },
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "status"
+      ]
+    },
+    "ApparmorProfile": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "name",
+        "mode"
+      ]
+    },
     "AzureAdditionalCapabilities": {
       "properties": {
         "hibernation_enabled": {
@@ -1804,6 +1838,9 @@
         },
         "selinux": {
           "$ref": "#/$defs/SelinuxInfo"
+        },
+        "apparmor": {
+          "$ref": "#/$defs/ApparmorInfo"
         },
         "services": {
           "$ref": "#/$defs/ServicesInfo"
@@ -4567,6 +4604,12 @@
         },
         "loaded_policy_name": {
           "type": "string"
+        },
+        "modules": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         }
       },
       "additionalProperties": false,
