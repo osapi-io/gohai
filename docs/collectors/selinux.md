@@ -161,7 +161,9 @@ On Linux:
    `/var/lib/selinux/<policy>/active/modules`, has a directory for each
    priority, such as `100` and `400`, with a directory for each module. The
    directory `disabled` is not a priority, and the list leaves it out. Only root
-   can read the store, so a run that is not root has no modules.
+   can read the store, so a run that is not root has no modules. A store that is
+   not there gives no modules. Another read error of the store is an error, with
+   the other facts.
 
 Note: Ohai uses `sestatus -v -b`, which also collects policy booleans and
 process contexts. gohai uses plain `sestatus` and collects only the status, mode
