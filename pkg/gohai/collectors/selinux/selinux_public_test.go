@@ -134,7 +134,7 @@ func (s *SelinuxPublicTestSuite) TestNew() {
 			s.Equal("selinux", c.Name())
 			s.Equal("security", string(c.Category()))
 			s.False(c.DefaultEnabled())
-			s.True(c.Privilege().None)
+			s.Equal(collector.StatusOK, c.Privilege().Status)
 			s.Empty(c.Privilege().Problem())
 			s.Empty(c.Dependencies())
 			tt.validateFunc(c)
@@ -256,6 +256,52 @@ func (s *SelinuxPublicTestSuite) TestCollect() {
 				s.Require().True(ok)
 				s.Equal("targeted", info.LoadedPolicyName)
 				s.Equal("33", info.PolicyVersion)
+			},
+		},
+		{
+			name:    "linux: the modules in the store of the loaded policy",
+			variant: "linux",
+			setupFS: func() avfs.VFS {
+				return sourcetest.FS(s.T(), map[string]string{
+					"/sys/fs/selinux/enforce":                                 "1\n",
+					"/etc/selinux/config":                                     "SELINUX=enforcing\nSELINUXTYPE=targeted\n",
+					"/var/lib/selinux/targeted/active/modules/100/zebra/cil":  "x",
+					"/var/lib/selinux/targeted/active/modules/100/apache/cil": "x",
+					"/var/lib/selinux/targeted/active/modules/400/apache/cil": "x",
+					"/var/lib/selinux/targeted/active/modules/400/osapi/cil":  "x",
+					"/var/lib/selinux/targeted/active/modules/disabled/zebra": "",
+					"/var/lib/selinux/targeted/active/modules/200":            "a file, not a priority",
+					"/var/lib/selinux/mls/active/modules/400/other/cil":       "x",
+				})
+			},
+			setupExec: func(ctrl *gomock.Controller) *mocks.MockRunner {
+				m := mocks.NewMockRunner(ctrl)
+				m.EXPECT().
+					Execute(gomock.Any(), "sestatus").
+					Return([]byte(sestatusEnforcing), nil)
+				return m
+			},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info, ok := got.(*selinux.Info)
+				s.Require().True(ok)
+				s.Equal([]string{"apache", "osapi", "zebra"}, info.Modules)
+			},
+		},
+		{
+			name:    "linux: a config with no type reads the store of the targeted policy",
+			variant: "linux",
+			setupFS: func() avfs.VFS {
+				return sourcetest.FS(s.T(), map[string]string{
+					"/sys/fs/selinux/enforce":                                "1\n",
+					"/var/lib/selinux/targeted/active/modules/400/osapi/cil": "x",
+				})
+			},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info, ok := got.(*selinux.Info)
+				s.Require().True(ok)
+				s.Equal([]string{"osapi"}, info.Modules)
 			},
 		},
 		{

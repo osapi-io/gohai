@@ -23,6 +23,7 @@ package selinux
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/avfs/avfs"
@@ -89,6 +90,46 @@ func (l *linux) Collect(
 	case !collector.Absent(err):
 		return info, fmt.Errorf("sestatus: %w", err)
 	}
+	info.Modules = l.modules(info.LoadedPolicyName)
 
 	return info, nil
+}
+
+// moduleStore is the store of the modules of a policy: a directory for
+// each priority, such as 100 and 400, with a directory for each module. The
+// store also has a directory "disabled", which is not a priority.
+const moduleStore = "/var/lib/selinux/%s/active/modules"
+
+// modules are the names of the modules in the store of policy, sorted, each
+// once. A policy with no name is the targeted policy. A store or a priority
+// that is not there, or that the run cannot read, has none.
+func (l *linux) modules(
+	policy string,
+) []string {
+	if policy == "" {
+		policy = "targeted"
+	}
+	store := fmt.Sprintf(moduleStore, policy)
+	prios, err := l.FS.ReadDir(store)
+	if err != nil {
+		return nil
+	}
+	var names []string
+	for _, p := range prios {
+		if strings.Trim(p.Name(), "0123456789") != "" {
+			continue
+		}
+		mods, err := l.FS.ReadDir(store + "/" + p.Name())
+		if err != nil {
+			continue
+		}
+		for _, m := range mods {
+			if !slices.Contains(names, m.Name()) {
+				names = append(names, m.Name())
+			}
+		}
+	}
+	slices.Sort(names)
+
+	return names
 }
