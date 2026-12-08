@@ -54,7 +54,8 @@ const (
 )
 
 // Collect gathers the status of AppArmor and its loaded profiles. A run
-// that is not root cannot read the profiles, and has none.
+// that is not root cannot read the profiles, and a host with no securityfs
+// mounted, such as a container, has no list of them: both have none.
 func (l *linux) Collect(
 	_ context.Context,
 	_ collector.PriorResults,
@@ -72,7 +73,7 @@ func (l *linux) Collect(
 	info.Status = "enabled"
 	data, err := l.FS.ReadFile(profilesPath)
 	switch {
-	case errors.Is(err, fs.ErrPermission):
+	case collector.Absent(err) || errors.Is(err, fs.ErrPermission):
 		return info, nil
 	case err != nil:
 		return info, fmt.Errorf("read %s: %w", profilesPath, err)

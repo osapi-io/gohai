@@ -263,15 +263,15 @@ func (s *SelinuxPublicTestSuite) TestCollect() {
 			variant: "linux",
 			setupFS: func() avfs.VFS {
 				return sourcetest.FS(s.T(), map[string]string{
-					"/sys/fs/selinux/enforce":                                 "1\n",
-					"/etc/selinux/config":                                     "SELINUX=enforcing\nSELINUXTYPE=targeted\n",
-					"/var/lib/selinux/targeted/active/modules/100/zebra/cil":  "x",
-					"/var/lib/selinux/targeted/active/modules/100/apache/cil": "x",
-					"/var/lib/selinux/targeted/active/modules/400/apache/cil": "x",
-					"/var/lib/selinux/targeted/active/modules/400/osapi/cil":  "x",
-					"/var/lib/selinux/targeted/active/modules/disabled/zebra": "",
-					"/var/lib/selinux/targeted/active/modules/200":            "a file, not a priority",
-					"/var/lib/selinux/mls/active/modules/400/other/cil":       "x",
+					"/sys/fs/selinux/enforce":                                     "1\n",
+					"/etc/selinux/config":                                         "SELINUX=enforcing\nSELINUXTYPE=targeted\n",
+					"/var/lib/selinux/targeted/active/modules/100/zebra/cil":      "x",
+					"/var/lib/selinux/targeted/active/modules/100/apache/cil":     "x",
+					"/var/lib/selinux/targeted/active/modules/400/apache/cil":     "x",
+					"/var/lib/selinux/targeted/active/modules/400/osapi/cil":      "x",
+					"/var/lib/selinux/targeted/active/modules/disabled/ghost/cil": "x",
+					"/var/lib/selinux/targeted/active/modules/200":                "a file, not a priority",
+					"/var/lib/selinux/mls/active/modules/400/other/cil":           "x",
 				})
 			},
 			setupExec: func(ctrl *gomock.Controller) *mocks.MockRunner {
@@ -286,6 +286,22 @@ func (s *SelinuxPublicTestSuite) TestCollect() {
 				info, ok := got.(*selinux.Info)
 				s.Require().True(ok)
 				s.Equal([]string{"apache", "osapi", "zebra"}, info.Modules)
+			},
+		},
+		{
+			name:    "linux: a store that cannot be read is an error",
+			variant: "linux",
+			setupFS: func() avfs.VFS {
+				return sourcetest.FS(s.T(), map[string]string{
+					"/sys/fs/selinux/enforce":                  "1\n",
+					"/var/lib/selinux/targeted/active/modules": "a file, not a store",
+				})
+			},
+			validateFunc: func(got any, err error) {
+				s.ErrorContains(err, "read /var/lib/selinux/targeted/active/modules")
+				info, ok := got.(*selinux.Info)
+				s.Require().True(ok)
+				s.Equal("enabled", info.Status)
 			},
 		},
 		{
