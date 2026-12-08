@@ -95,7 +95,8 @@ None.
 2. Read `/sys/kernel/security/apparmor/profiles`. securityfs lists one profile
    on each line, as `name (mode)`. The kernel lets only root read this file. A
    run that is not root gets a permission error, and the fact has no profiles
-   and no error.
+   and no error. A host with no securityfs mounted, such as a container, has no
+   such file, and the fact has no profiles and no error too.
 
 ## Backing library
 

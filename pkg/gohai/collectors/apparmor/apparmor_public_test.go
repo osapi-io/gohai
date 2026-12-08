@@ -116,6 +116,12 @@ func (s *ApparmorPublicTestSuite) TestCollect() {
 			want:    &apparmor.Info{Status: "enabled"},
 		},
 		{
+			name:    "a host with no securityfs mounted has no profiles",
+			variant: "linux",
+			files:   map[string]string{enabledPath: "Y\n"},
+			want:    &apparmor.Info{Status: "enabled"},
+		},
+		{
 			name:    "a read of the profiles that fails is an error",
 			variant: "linux",
 			files:   map[string]string{enabledPath: "Y\n", profilesPath: "a (enforce)\n"},

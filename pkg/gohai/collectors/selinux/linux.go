@@ -22,7 +22,9 @@ package selinux
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"slices"
 	"strings"
 
@@ -90,9 +92,9 @@ func (l *linux) Collect(
 	case !collector.Absent(err):
 		return info, fmt.Errorf("sestatus: %w", err)
 	}
-	info.Modules = l.modules(info.LoadedPolicyName)
+	info.Modules, err = l.modules(info.LoadedPolicyName)
 
-	return info, nil
+	return info, err
 }
 
 // moduleStore is the store of the modules of a policy: a directory for
@@ -101,18 +103,22 @@ func (l *linux) Collect(
 const moduleStore = "/var/lib/selinux/%s/active/modules"
 
 // modules are the names of the modules in the store of policy, sorted, each
-// once. A policy with no name is the targeted policy. A store or a priority
-// that is not there, or that the run cannot read, has none.
+// once. A policy with no name is the targeted policy. A store that is not
+// there, or that the run cannot read, has none, and a priority that is not a
+// directory is skipped.
 func (l *linux) modules(
 	policy string,
-) []string {
+) ([]string, error) {
 	if policy == "" {
 		policy = "targeted"
 	}
 	store := fmt.Sprintf(moduleStore, policy)
 	prios, err := l.FS.ReadDir(store)
-	if err != nil {
-		return nil
+	switch {
+	case collector.Absent(err) || errors.Is(err, fs.ErrPermission):
+		return nil, nil
+	case err != nil:
+		return nil, fmt.Errorf("read %s: %w", store, err)
 	}
 	var names []string
 	for _, p := range prios {
@@ -131,5 +137,5 @@ func (l *linux) modules(
 	}
 	slices.Sort(names)
 
-	return names
+	return names, nil
 }
