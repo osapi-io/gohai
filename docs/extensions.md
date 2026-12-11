@@ -328,6 +328,16 @@ A binary that has the extension also checks its fact with `gohai validate`. It
 validates each extension fact against the schema of the extension of the binary,
 with no `--extension-schemas`.
 
+`gohai collect` collects the fact of the extension. The binary has a
+`--collector.<name>` flag for each extension, as for each built-in collector.
+The flag also runs an extension that gives `collector.OptIn()`:
+
+```bash
+gohai collect --collector.acme.raid --pretty
+```
+
+Add `--no-defaults` to skip the default set of collectors.
+
 ## Give the schema of an extension as data
 
 A gohai binary that does not have the extension compiled in can check its fact
