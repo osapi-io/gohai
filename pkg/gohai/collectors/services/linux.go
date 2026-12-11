@@ -35,8 +35,9 @@ import (
 
 // linux collects the systemd service, socket and timer units of Linux hosts by
 // running `systemctl list-units --type=service,socket,timer --all --no-pager
-// --plain` for each unit's state and description, and `systemctl
-// list-unit-files` for whether it is enabled.
+// --plain` for each unit's state and description, `systemctl
+// list-unit-files` for whether it is enabled, and `systemctl show` for the
+// description of each unit that systemd has not loaded.
 type linux struct {
 	base
 
@@ -94,5 +95,43 @@ func (l *linux) Collect(
 		return parseSystemctlOutput(string(out), nil),
 			fmt.Errorf("systemctl list-unit-files: %w", err)
 	}
-	return parseSystemctlOutput(string(out), parseUnitFiles(string(files))), nil
+	info := parseSystemctlOutput(string(out), parseUnitFiles(string(files)))
+
+	return info, l.describe(ctx, info)
+}
+
+// describe sets the description of each unit of info that has none: a unit
+// that only list-unit-files gave, because systemd has not loaded it. One
+// systemctl show reads them all, because show loads a unit to read it. When
+// show fails, the units keep no description, and the error says so.
+func (l *linux) describe(
+	ctx context.Context,
+	info *Info,
+) error {
+	var units []string
+	for _, s := range info.Services {
+		if s.Description == "" {
+			units = append(units, s.Name+"."+s.Kind)
+		}
+	}
+	if len(units) == 0 {
+		return nil
+	}
+	out, err := l.Exec.Execute(
+		ctx,
+		"systemctl",
+		// -- ends the options: a unit name can start with -.
+		append([]string{"show", "--property=Id,Description", "--no-pager", "--"}, units...)...,
+	)
+	if err != nil {
+		return fmt.Errorf("systemctl show: %w", err)
+	}
+	desc := parseShow(string(out))
+	for i, s := range info.Services {
+		if s.Description == "" {
+			info.Services[i].Description = desc[s.Name+"."+s.Kind]
+		}
+	}
+
+	return nil
 }

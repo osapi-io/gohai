@@ -52,7 +52,7 @@ type Service struct {
 	// static, masked and the others. Empty when list-unit-files failed.
 	UnitFileState string `json:"unit_file_state,omitempty"`
 	// Description is the unit's Description=, as systemctl list-units
-	// prints it.
+	// prints it, or systemctl show for a unit that systemd has not loaded.
 	Description string `json:"description,omitempty"`
 }
 
@@ -125,9 +125,10 @@ func split(
 // list-units --all lists only the units that systemd has loaded. A unit
 // that is stopped and disabled is usually not loaded, but it is installed,
 // so it is in the list from its unit file, with the state dead and no
-// description. A template, such as getty@, is not a unit that runs, and an
-// alias is a second name of a unit that is in the list already, so the list
-// has neither. The state of a socket is listening when it waits for a
+// description: the linux collector reads it with systemctl show. A
+// template, such as getty@, is not a unit that runs, and an alias is a
+// second name of a unit that is in the list already, so the list has
+// neither. The state of a socket is listening when it waits for a
 // connection, and the state of a timer is waiting between its times.
 func parseSystemctlOutput(
 	output string,
@@ -210,6 +211,30 @@ func parseUnitFiles(
 	}
 
 	return files
+}
+
+// parseShow parses `systemctl show --property=Id,Description`: a block of
+// KEY=value lines for each unit, with a blank line between the blocks. It
+// returns the description of each unit, by its Id, the unit with its suffix.
+func parseShow(
+	output string,
+) map[string]string {
+	desc := map[string]string{}
+	for block := range strings.SplitSeq(output, "\n\n") {
+		var id, d string
+		for line := range strings.Lines(block) {
+			key, value, _ := strings.Cut(strings.TrimSuffix(line, "\n"), "=")
+			switch key {
+			case "Id":
+				id = value
+			case "Description":
+				d = value
+			}
+		}
+		desc[id] = d
+	}
+
+	return desc
 }
 
 // unitFileState returns the state of the file of the unit name of kind. An
