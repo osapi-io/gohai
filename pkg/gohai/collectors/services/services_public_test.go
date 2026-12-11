@@ -66,6 +66,9 @@ not-a-unit
 const (
 	unitsLine     = "systemctl list-units --type=service,socket,timer --all --no-pager --plain"
 	unitFilesLine = "systemctl list-unit-files --type=service,socket,timer --no-legend --no-pager"
+	// showLine is systemctl show without its units: a row adds each unit
+	// that only list-unit-files gave.
+	showLine      = "systemctl show --property=Id,Description --no-pager --"
 	launchctlLine = "launchctl print system"
 )
 
@@ -295,6 +298,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 					unitsLine: "user@1000.service        loaded    active   running User Manager for UID 1000\n",
 					unitFilesLine: "getty@.service           enabled   enabled\n" +
 						"ssh.service              enabled   enabled\n",
+					showLine + " ssh.service": "",
 				},
 			}.Runner(
 				s.T(),
@@ -322,6 +326,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 					unitsLine: "gone.service  not-found inactive dead gone.service\n" +
 						"hidden.service masked   inactive dead hidden.service\n",
 					unitFilesLine: unitFilesOut,
+					showLine + " ssh.service cron.service NetworkManager.service": "",
 				},
 			}.Runner(
 				s.T(),
@@ -338,12 +343,14 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "linux: a unit that systemd has not loaded is in the list, from its unit file",
+			name:    "linux: a unit that systemd has not loaded is in the list, from its unit file, with its description",
 			variant: "linux",
 			exec: sourcetest.Commands{
 				Out: map[string]string{
 					unitsLine:     "ssh.service loaded active running OpenSSH server daemon\n",
 					unitFilesLine: "ssh.service enabled enabled\nlabcheck.service disabled enabled\n",
+					// show prints the properties in its own order.
+					showLine + " labcheck.service": "Description=Lab check\nId=labcheck.service\n",
 				},
 			}.Runner(
 				s.T(),
@@ -368,8 +375,31 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 						State:         "dead",
 						Enabled:       false,
 						UnitFileState: "disabled",
+						Description:   "Lab check",
 					},
 				}, info.Services)
+			},
+		},
+		{
+			name:    "linux: systemctl show fails: the units with no description and the error",
+			variant: "linux",
+			exec: sourcetest.Commands{
+				Out: map[string]string{
+					unitsLine:     "ssh.service loaded active running OpenSSH server daemon\n",
+					unitFilesLine: "ssh.service enabled enabled\nlabcheck.service disabled enabled\n",
+				},
+				Err: map[string]error{showLine + " labcheck.service": errors.New("boom")},
+			}.Runner(
+				s.T(),
+			),
+			validateFunc: func(got any, err error) {
+				s.Require().EqualError(err, "systemctl show: boom")
+				info, ok := got.(*services.Info)
+				s.Require().True(ok)
+				s.Require().Len(info.Services, 2)
+				s.Equal("OpenSSH server daemon", info.Services[0].Description)
+				s.Equal("labcheck", info.Services[1].Name)
+				s.Empty(info.Services[1].Description)
 			},
 		},
 		{
@@ -382,6 +412,9 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 						"getty@.service static -\n" +
 						"masked.service masked enabled\n" +
 						"masked.service masked enabled\n",
+					// systemd describes a unit that has no Description= by
+					// its name.
+					showLine + " masked.service": "Id=masked.service\nDescription=masked.service\n",
 				},
 			}.Runner(
 				s.T(),
@@ -397,6 +430,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 						State:         "dead",
 						Enabled:       false,
 						UnitFileState: "masked",
+						Description:   "masked.service",
 					},
 				}, info.Services)
 			},
@@ -518,6 +552,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 						"ssh.socket enabled enabled\n" +
 						"osapi-app@.socket static -\n" +
 						"osapi-broker.socket disabled enabled\n",
+					showLine + " osapi-broker.socket": "Id=osapi-broker.socket\nDescription=osapi broker socket\n",
 				},
 			}.Runner(
 				s.T(),
@@ -550,6 +585,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 						Kind:          "socket",
 						State:         "dead",
 						UnitFileState: "disabled",
+						Description:   "osapi broker socket",
 					},
 				}, info.Services)
 			},
@@ -601,6 +637,9 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 						"tmp.mount loaded active mounted Temporary Directory\n" +
 						"ssh.service loaded active running OpenSSH\n",
 					unitFilesLine: unitFilesOut,
+					showLine + " cron.service NetworkManager.service": "Id=cron.service\n" +
+						"Description=Regular background program\n\n" +
+						"Id=NetworkManager.service\nDescription=Network Manager\n",
 				},
 			}.Runner(
 				s.T(),
@@ -627,6 +666,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 						State:         "dead",
 						Enabled:       true,
 						UnitFileState: "enabled-runtime",
+						Description:   "Regular background program",
 					},
 					{
 						Name:          "NetworkManager",
@@ -634,6 +674,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 						State:         "dead",
 						Enabled:       false,
 						UnitFileState: "disabled",
+						Description:   "Network Manager",
 					},
 				}, info.Services)
 			},
@@ -824,7 +865,9 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			variant: "host",
 			host:    "testdata/ubuntu-24.04",
 			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
+				// The capture has no systemctl show line: it names each unit
+				// that systemd has not loaded, and no file name holds them.
+				s.Require().ErrorContains(err, "systemctl show: ")
 				info := got.(*services.Info)
 				i := slices.IndexFunc(
 					info.Services,
@@ -857,7 +900,9 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			variant: "host",
 			host:    "testdata/debian-13",
 			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
+				// The capture has no systemctl show line: it names each unit
+				// that systemd has not loaded, and no file name holds them.
+				s.Require().ErrorContains(err, "systemctl show: ")
 				info := got.(*services.Info)
 				i := slices.IndexFunc(
 					info.Services,
@@ -896,7 +941,9 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			variant: "host",
 			host:    "testdata/fedora-42",
 			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
+				// The capture has no systemctl show line: it names each unit
+				// that systemd has not loaded, and no file name holds them.
+				s.Require().ErrorContains(err, "systemctl show: ")
 				info := got.(*services.Info)
 				i := slices.IndexFunc(
 					info.Services,
@@ -929,7 +976,9 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			variant: "host",
 			host:    "testdata/opensuse-leap-16.0",
 			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
+				// The capture has no systemctl show line: it names each unit
+				// that systemd has not loaded, and no file name holds them.
+				s.Require().ErrorContains(err, "systemctl show: ")
 				info := got.(*services.Info)
 				i := slices.IndexFunc(
 					info.Services,

@@ -12,7 +12,8 @@ the state and the description of each unit, and `systemctl list-unit-files` for
 the state of each unit file. `list-units --all` lists only the units that
 systemd has loaded, and a unit that is stopped and disabled is usually not
 loaded. Thus each unit of `list-unit-files` that `list-units` did not give is in
-the list too, with the state `dead` and no description. A template, such as
+the list too, with the state `dead`. One `systemctl show` reads the description
+of these units, because `show` loads a unit to read it. A template, such as
 `getty@`, is not a unit that runs, and an alias is a second name of a unit, so
 the list has neither. A socket unit, such as `ssh.socket`, starts its service
 when a connection comes. Thus a service and its socket are two items with the
@@ -46,7 +47,7 @@ services. This collector is a gohai addition.
 | `services[].enabled`         | `bool`   | `true` when the unit file is `enabled` or `enabled-runtime`: the unit starts at boot                                                                                                                                     | No direct OCSF/OTel mapping |
 | `services[].loaded`          | `bool`   | `true` when the init system has the service loaded: systemd's `LOAD` column is `loaded`, or launchd's `services` block has the label. A unit that has only a unit file, or a label that has only an override, is `false` | No direct OCSF/OTel mapping |
 | `services[].unit_file_state` | `string` | The state of the unit file: `enabled`, `enabled-runtime`, `disabled`, `static`, `masked` and the others. Empty when `list-unit-files` failed                                                                             | No direct OCSF/OTel mapping |
-| `services[].description`     | `string` | The unit's `Description=`, for example `OpenSSH server daemon`. Empty for a unit that systemd has not loaded                                                                                                             | No direct OCSF/OTel mapping |
+| `services[].description`     | `string` | The unit's `Description=`, for example `OpenSSH server daemon`. A unit with no `Description=` gives its name. Empty on macOS, and for a unit that systemd has not loaded when `systemctl show` failed                    | No direct OCSF/OTel mapping |
 | `services[].type`            | `string` | `launchd` on macOS. Empty on Linux                                                                                                                                                                                       | No direct OCSF/OTel mapping |
 
 ## Platform support
@@ -151,7 +152,15 @@ On Linux:
    state of that file. When this command fails, the collector returns the loaded
    services from `list-units` with the error, so the status is `partial`. Each
    service then has no unit-file state and reads as `enabled: false`.
-7. A host that systemd did not boot, that is, one with no `/run/systemd/system`,
+7. A unit that only `list-unit-files` gives has no description, because systemd
+   has not loaded it. The collector runs one
+   `systemctl show --property=Id,Description --no-pager -- <unit>...` for each
+   unit that has no description. `show` loads a unit to read it, and prints a
+   block of `Id=` and `Description=` lines for each unit. A unit with no
+   `Description=` gives its name. When this command fails, these units have no
+   description, and the collector returns the list with the error, so the status
+   is `partial`.
+8. A host that systemd did not boot, that is, one with no `/run/systemd/system`,
    such as most containers, has an empty list and no error. A missing
    `systemctl` is also an empty list. On a host that systemd booted, a
    `systemctl list-units` that fails is an error.
