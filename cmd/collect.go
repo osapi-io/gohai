@@ -142,7 +142,8 @@ func (f *flagSet) values() []string {
 }
 
 // registerCollectorFlags adds a --collector.X and a --no-collector.X flag for
-// each built-in collector, and returns the registry of the collectors.
+// each built-in collector and each extension, and returns the registry of the
+// collectors.
 func registerCollectorFlags(
 	cmd *cobra.Command,
 	enabled *flagSet,
