@@ -4,22 +4,11 @@ name: Go
 on:
   push:
     branches: [ "main" ]
+  # Each pull request runs this workflow, so that go-ok, the check that
+  # branch protection requires, reports on each one. The changes job decides
+  # whether the Go jobs run.
   pull_request:
     branches: [ "main" ]
-    paths:
-      # Only run when something that can change the result changes. Docs-only
-      # pull requests do not need the Go build, and the lint, markdown and
-      # justfile workflows still run on them. No status check here is required
-      # by branch protection, so a skipped run does not block a merge.
-      - '**.go'
-      - '**/go.mod'
-      - '**/go.sum'
-      - '.golangci.yml'
-      - '.coverignore'
-      - 'justfile'
-      - '.mise.toml'
-      - '.github/workflows/go.yml'
-      - '.github/actions/setup/**'
 
 permissions:
   contents: read
@@ -29,7 +18,42 @@ permissions:
 # so a laptop and CI run the same checks. .github/actions/setup has the setup
 # of this repository.
 jobs:
+  # changes says whether the pull request changes a file that can change the
+  # result of the Go jobs. When it does not, as in a pull request of docs
+  # only, the Go jobs are skipped. A push to main runs them all.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.diff.outputs.go }}
+    steps:
+      # On a pull request the checkout is the merge of the pull request into
+      # main. Its first parent is main, so the diff of the two is the change.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - name: Find whether the change is to Go
+        id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          go=true
+          if [ "$EVENT" = pull_request ]; then
+            files=$(git diff --name-only HEAD^1 HEAD)
+            go=false
+            while read -r f; do
+              case "$f" in
+                *.go | go.mod | */go.mod | go.sum | */go.sum | .golangci.yml | \
+                  .coverignore | justfile | .mise.toml | \
+                  .github/workflows/go.yml | .github/actions/setup/*)
+                  go=true ;;
+              esac
+            done <<< "$files"
+          fi
+          echo "go=$go" | tee -a "$GITHUB_OUTPUT"
+
   plan:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-latest
     outputs:
       checks: ${{ steps.plan.outputs.checks }}
@@ -123,3 +147,29 @@ jobs:
           files: .coverage/cover.out
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
+  # go-ok is the check of this workflow that branch protection requires. It
+  # passes when each Go job passed, or when changes found no change to Go and
+  # each one was skipped. Branch protection counts a skipped job as passed,
+  # so it does not require the Go jobs one by one: a job that a failure
+  # before it skipped would pass.
+  go-ok:
+    if: always()
+    needs: [changes, plan, check, unit, coverage]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Each Go job passed, or none had to run
+        env:
+          GO: ${{ needs.changes.outputs.go }}
+          CHANGES: ${{ needs.changes.result }}
+          JOBS: >-
+            ${{ needs.plan.result }} ${{ needs.check.result }}
+            ${{ needs.unit.result }} ${{ needs.coverage.result }}
+        run: |
+          echo "changes=$CHANGES go=$GO jobs: $JOBS"
+          [ "$CHANGES" = success ] || exit 1
+          want=skipped
+          [ "$GO" = true ] && want=success
+          for r in $JOBS; do
+            [ "$r" = "$want" ] || { echo "a job is $r, not $want"; exit 1; }
+          done
