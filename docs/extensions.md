@@ -72,6 +72,18 @@ and keeps them. init runs `go mod tidy` and `go tool gohai skill install` in the
 module, so the go command must be on PATH. When one of them fails, init says
 that the files are written, and names each command to run in the module.
 
+The module of the extension requires gohai. Thus it needs the Go version of the
+`go` directive of gohai, or a later version. This command prints that version.
+Give the version of gohai that you use in place of `latest`:
+
+```bash
+go list -m -f '{{.GoVersion}}' github.com/osapi-io/gohai@latest
+```
+
+An older go command downloads the latest patch release of that Go version and
+uses it. It prints `requires go >= <version>; switching to go<release>`. When
+`GOTOOLCHAIN` is `local`, it stops with an error.
+
 The gohai section of `AGENTS.md` names the commands and the skills, and copies
 no rule. `CLAUDE.md` gets a section that imports `AGENTS.md`, unless it already
 imports it: any line that is only `@AGENTS.md` counts, and install then leaves
@@ -352,7 +364,8 @@ name in the binary.
 
 Go cannot load a module into a binary that runs. Thus `gohai xbuild` builds a
 new gohai binary with the extensions compiled in, as `xcaddy` does for Caddy. It
-needs the `go` command on `PATH`:
+needs the `go` command on `PATH`, at the version that
+[Start an extension](#start-an-extension) tells:
 
 ```bash
 gohai xbuild --with github.com/acme/gohai-raid@v1.2.0 -o ./gohai
