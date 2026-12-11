@@ -139,17 +139,19 @@ func newCollectorGiving(
 }
 
 // newCancellingCollector is a collector named name whose Collect calls
-// cancel, as a deadline that passes while a run is in progress.
+// cancel, as a deadline that passes while a run is in progress. It depends
+// on after, so it runs only when after has finished.
 func newCancellingCollector(
 	ctrl *gomock.Controller,
 	name string,
+	after string,
 	cancel context.CancelFunc,
 ) *mocks.MockCollector {
 	m := mocks.NewMockCollector(ctrl)
 	m.EXPECT().Name().Return(name).AnyTimes()
 	m.EXPECT().Category().Return(collector.CategoryMisc).AnyTimes()
 	m.EXPECT().DefaultEnabled().Return(false).AnyTimes()
-	m.EXPECT().Dependencies().Return(nil).AnyTimes()
+	m.EXPECT().Dependencies().Return([]string{after}).AnyTimes()
 	m.EXPECT().
 		Collect(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(context.Context, collector.PriorResults) (any, error) {
@@ -643,9 +645,10 @@ func (s *GohaiPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			// init runs no command, so the cancel can't stop it: its fact is
-			// one that finished. A collector that runs commands, such as
-			// platform with its uname, fails on the cancel instead.
+			// The canceller depends on init, so it cancels only after init
+			// finished: init's fact is one that finished. Without the
+			// dependency the two start together, and a cancel before init
+			// starts leaves no fact.
 			name:         "a cancelled run returns the facts that finished with its error",
 			opts:         []gohai.Option{gohai.WithCollectors("init")},
 			injectCancel: true,
@@ -768,7 +771,14 @@ func (s *GohaiPublicTestSuite) TestCollect() {
 			defer cancel()
 			if tt.injectCancel {
 				s.Require().NoError(
-					g.Register(newCancellingCollector(gomock.NewController(s.T()), "canceller", cancel)),
+					g.Register(
+						newCancellingCollector(
+							gomock.NewController(s.T()),
+							"canceller",
+							"init",
+							cancel,
+						),
+					),
 				)
 				s.Require().NoError(g.Select("canceller"))
 			}
