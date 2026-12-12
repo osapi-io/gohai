@@ -159,8 +159,15 @@ Consumers use this data to:
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("memory"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("memory"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 m := facts.Memory
 fmt.Printf("%.1f%% of %d GiB used\n", m.UsedPercent, m.Total/(1<<30))

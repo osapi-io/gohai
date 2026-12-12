@@ -90,8 +90,15 @@ a consumer needs each layer, it must read all of `systems`.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("virtualization"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("virtualization"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 v := facts.Virtualization
 if len(v.Systems) == 0 {

@@ -122,8 +122,15 @@ sets.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("oci"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("oci"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 if facts.OCI != nil {
     fmt.Println("running on OCI,", facts.OCI.CanonicalRegionName)

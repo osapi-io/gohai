@@ -123,8 +123,15 @@ One difference from Ohai is on purpose: on macOS, the name and the family are
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("platform"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("platform"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 p := facts.Platform
 switch p.Family {

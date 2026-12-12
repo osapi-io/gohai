@@ -1022,6 +1022,23 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			},
 		},
 		{
+			name:    "linux: cgroup v2 Kubernetes pod with Docker",
+			variant: "linux",
+			fs: func() avfs.VFS {
+				return sourcetest.FS(s.T(), map[string]string{
+					"/proc/self/cgroup": "0::/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod9f.slice/docker-89abcdef.scope\n",
+				})
+			},
+			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				i, ok := got.(*virtualization.Info)
+				s.Require().True(ok)
+				s.Equal("docker", i.System)
+				s.Equal("guest", i.Role)
+			},
+		},
+		{
 			name:    "linux: a pod with a cgroup namespace is found by its environment",
 			variant: "linux",
 			fs: func() avfs.VFS {

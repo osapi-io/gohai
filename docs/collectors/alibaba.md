@@ -109,8 +109,15 @@ is the same as Ohai's `has_ali_dmi?`.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("alibaba"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("alibaba"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 if facts.Alibaba != nil {
     fmt.Println(facts.Alibaba.Region, facts.Alibaba.Type)

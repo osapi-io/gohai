@@ -74,8 +74,16 @@ because `hostnamectl` is a systemd tool for Linux.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("hostnamectl"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("hostnamectl"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
+
 if h := facts.Hostnamectl; h != nil {
     fmt.Println(h.Chassis, h.HardwareVendor)
 }

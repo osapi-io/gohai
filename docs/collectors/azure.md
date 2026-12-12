@@ -104,8 +104,15 @@ The details of the sub-structs (`Plan`, `StorageProfile`, `Disk`, `ManagedDisk`,
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("azure"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("azure"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 if facts.Azure != nil {
     fmt.Println(facts.Azure.AccountUID, facts.Azure.Region)

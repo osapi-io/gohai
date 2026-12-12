@@ -57,8 +57,16 @@ sources tells why.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("lsb"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("lsb"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
+
 if l := facts.LSB; l != nil && l.ID == "Ubuntu" {
     fmt.Println(l.Description)
 }

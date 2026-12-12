@@ -68,12 +68,21 @@ Consumers use this to:
 ```go
 import (
     "context"
+    "fmt"
+    "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"
 )
 
-g, _ := gohai.New(gohai.WithCollectors("uptime"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("uptime"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 u := facts.Uptime
 fmt.Printf("up %s since %d\n", u.Human, u.BootTime)

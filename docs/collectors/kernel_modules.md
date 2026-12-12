@@ -86,8 +86,15 @@ must use `systemextensionsctl`. The collector does not query it at this time.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("kernel", "kernel_modules"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("kernel", "kernel_modules"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 mods := facts.KernelModules
 if mods == nil { return }

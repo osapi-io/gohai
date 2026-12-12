@@ -296,10 +296,10 @@ func detectViaDMI(
 var cgroupContainerRE = pattern.New(`(?m)^\d+:[^:]*:/(docker|lxc|containerd)/`)
 
 // cgroupNestedContainerRE matches systemd-managed and docker-ce layouts
-// where the runtime appears as a named cgroup under a parent slice:
-// `/system.slice/docker-<hash>.scope`, `/docker-ce/docker/<hash>`,
-// `/kubepods/.../docker-<hash>.scope`, etc. Mirrors Ohai's second regex
-// in linux/virtualization.rb.
+// where the runtime appears as a named cgroup under one parent slice:
+// `/system.slice/docker-<hash>.scope` or `/docker-ce/docker/<hash>`. A
+// longer path, such as that of a Kubernetes pod, is for cgroupScopeRE.
+// Mirrors Ohai's second regex in linux/virtualization.rb.
 var cgroupNestedContainerRE = pattern.New(`(?m)^\d+:[^:]*:/[^/]+/(docker|lxc)-?`)
 
 // cgroupScopeRE matches the cgroup v2 path of a container that a

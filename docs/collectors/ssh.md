@@ -104,12 +104,20 @@ The collector reports these signals for each key type:
 import (
     "context"
     "fmt"
+    "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"
 )
 
-g, _ := gohai.New(gohai.WithCollectors("ssh"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("ssh"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 for _, key := range facts.SSH.Keys {
     fmt.Printf("%s  %s  (%d bits)\n", key.Type, key.FingerprintSHA256, key.KeyLength)

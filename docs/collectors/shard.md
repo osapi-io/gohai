@@ -54,8 +54,15 @@ Consumers use this data to:
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("shard"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("shard"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 bucket := facts.Shard.Seed % 60
 fmt.Printf("this host runs at minute %d of every hour\n", bucket)

@@ -98,8 +98,15 @@ modules.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("kernel"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("kernel"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 k := facts.Kernel
 fmt.Printf("%s %s (%s)\n", k.Name, k.Release, k.Machine)

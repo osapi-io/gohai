@@ -49,8 +49,19 @@ is missing.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("languages"))
-facts, _ := g.Collect(ctx)
+g, err := gohai.New(gohai.WithCollectors("languages"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
+
+if facts.Languages != nil && facts.Languages.Python != nil {
+    fmt.Println(*facts.Languages.Python)
+}
 ```
 
 ## Enable/disable

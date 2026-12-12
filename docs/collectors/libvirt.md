@@ -91,8 +91,16 @@ shows `absent`:
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("libvirt"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("libvirt"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
+
 if lv := facts.Libvirt; lv != nil {
     for _, d := range lv.Domains {
         fmt.Println(d.Name, d.State, d.VCPUs)

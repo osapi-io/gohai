@@ -81,8 +81,15 @@ Consumers use this to:
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("users"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("users"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 if entry, ok := facts.Users.Passwd["deploy"]; ok {
     fmt.Printf("deploy user uid=%d shell=%s\n", entry.UID, entry.Shell)
