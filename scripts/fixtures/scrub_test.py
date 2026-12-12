@@ -386,6 +386,12 @@ class AddressTest(unittest.TestCase):
                 "IP6.DNS[3]:2001:db8::3\nIP6.DNS[4]:::1\nIP4.DOMAIN[1]:redacted1\n",
             ),
             (
+                "an address right after a bracket is scrubbed",
+                [],
+                "[1]fd12:3456::1 eth0]fe80::1\n",
+                "[1]2001:db8::1 eth0]2001:db8::2\n",
+            ),
+            (
                 "a bridge id's MAC with no leading zeros is scrubbed",
                 [],
                 "bridge_id 8000.a:bc:de:1:34:56 designated_root 8000.a:bc:de:1:34:56\n",
@@ -406,6 +412,7 @@ class AddressTest(unittest.TestCase):
         tests = [
             ("a ts.net name", "search tail0000.ts.net\n", 1),
             ("an address right after the field of nmcli -t", "IP6.DNS[1]:fd12:3456::1\n", 1),
+            ("an address right after a bracket", "[1]fd12:3456::1\n", 1),
             ("a volume ID", '{"uuid": "ABCD-1234"}\n', 1),
             ("a blkid volume ID", 'UUID="ABCD-1234"\n', 1),
             ("a label", '{"label": "my-data"}\n', 1),
