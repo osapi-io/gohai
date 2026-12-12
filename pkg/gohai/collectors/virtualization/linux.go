@@ -303,8 +303,8 @@ var cgroupScopeRE = pattern.New(
 // containerd is docker, as the direct regex records it.
 var scopeRuntimes = map[string]string{
 	"cri-containerd": systemDocker,
-	systemCRIO:       systemCRIO,
-	systemDocker:     systemDocker,
+	"crio":           systemCRIO,
+	"docker":         systemDocker,
 }
 
 // detectViaCgroup parses /proc/self/cgroup, /proc/1/environ,
