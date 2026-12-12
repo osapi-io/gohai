@@ -8,14 +8,17 @@ run:
 
 linters:
   enable:
+    - contextcheck
     - errcheck
     - errname
     - forbidigo
+    - goconst
     - govet
     - ineffassign
     - prealloc
     - predeclared
     - revive
+    - spancheck
     - staticcheck
     - unused
 
@@ -93,6 +96,10 @@ linters:
         - XMPP
         - XSRF
         - XSS
+    goconst:
+      # Declare a value that has a meaning one time (osapi-io/osapi#1923).
+      # A test repeats its inputs, so tests are not checked.
+      ignore-tests: true
     revive:
       # Named rules, not the whole set: these are conventions Go itself
       # has an opinion about. Rules that report a threshold are left out.
@@ -117,9 +124,12 @@ linters:
 
   exclusions:
     rules:
+      # A test makes its own ctx and its own spans, and it can panic.
       - path: _test\.go
         linters:
+          - contextcheck
           - forbidigo
+          - spancheck
       # A test HTTP handler's write to its client. When it fails, the client
       # reads a short body, and the test fails on that.
       - path: _test\.go

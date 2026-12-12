@@ -99,7 +99,7 @@ func parsePrintSystem(
 		}
 		state := "running"
 		if pid == 0 {
-			state = "dead"
+			state = stateDead
 			if code, err := strconv.Atoi(f[1]); err == nil && code != 0 {
 				state = "failed"
 			}
@@ -107,7 +107,7 @@ func parsePrintSystem(
 		loaded[f[2]] = true
 		info.Services = append(info.Services, Service{
 			Name:    f[2],
-			Kind:    "service",
+			Kind:    kindService,
 			State:   state,
 			Enabled: !disabled[f[2]],
 			Loaded:  true,
@@ -123,7 +123,11 @@ func parsePrintSystem(
 	sort.Strings(labels)
 	for _, label := range labels {
 		info.Services = append(info.Services, Service{
-			Name: label, Kind: "service", State: "dead", Enabled: !disabled[label], Type: "launchd",
+			Name:    label,
+			Kind:    kindService,
+			State:   stateDead,
+			Enabled: !disabled[label],
+			Type:    "launchd",
 		})
 	}
 

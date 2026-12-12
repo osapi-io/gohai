@@ -35,6 +35,9 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
+// versionFlag is the flag that makes a language print its version.
+const versionFlag = "--version"
+
 // Info holds the detected runtime versions. A nil pointer for a
 // language means the runtime was not found on PATH.
 type Info struct {
@@ -130,11 +133,11 @@ func collectLanguages(
 	}
 
 	info.Go = probe("go", []string{"version"}, parseGoVersion)
-	info.Python = probe("python3", []string{"--version"}, parsePythonVersion)
-	info.Ruby = probe("ruby", []string{"--version"}, parseRubyVersion)
-	info.Node = probe("node", []string{"--version"}, parseNodeVersion)
+	info.Python = probe("python3", []string{versionFlag}, parsePythonVersion)
+	info.Ruby = probe("ruby", []string{versionFlag}, parseRubyVersion)
+	info.Node = probe("node", []string{versionFlag}, parseNodeVersion)
 	info.Java = probeJava(ctx, exec, skip, run, &errs)
-	info.Perl = probe("perl", []string{"--version"}, parsePerlVersion)
+	info.Perl = probe("perl", []string{versionFlag}, parsePerlVersion)
 	err := errors.Join(errs...)
 	// A cancelled run has no facts to keep.
 	if ctx.Err() != nil {
@@ -159,7 +162,7 @@ func probeJava(
 	if skip != nil && skip("java") {
 		return nil
 	}
-	out, err := exec.Execute(ctx, "java", "--version")
+	out, err := exec.Execute(ctx, "java", versionFlag)
 	switch {
 	case err == nil:
 		return parseJavaVersion(string(out))

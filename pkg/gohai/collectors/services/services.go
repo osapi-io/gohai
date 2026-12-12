@@ -30,6 +30,16 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
+// The kinds of a service.
+const (
+	kindService = "service"
+	kindSocket  = "socket"
+	kindTimer   = "timer"
+)
+
+// stateDead is the state of a service that does not run.
+const stateDead = "dead"
+
 // Service holds metadata for a single systemd service, socket or timer unit,
 // or a launchd daemon.
 type Service struct {
@@ -97,7 +107,7 @@ func NewWith(
 }
 
 // kinds are the unit types that the collector lists, by their suffix.
-var kinds = []string{"service", "socket", "timer"}
+var kinds = []string{kindService, kindSocket, kindTimer}
 
 // split returns the name and the kind of unit, such as ssh and socket for
 // ssh.socket, and false for a unit of a type that the collector does not
@@ -176,7 +186,7 @@ func parseSystemctlOutput(
 		info.Services = append(info.Services, Service{
 			Name:          name,
 			Kind:          kind,
-			State:         "dead",
+			State:         stateDead,
 			Enabled:       enabled(f.state),
 			UnitFileState: f.state,
 		})

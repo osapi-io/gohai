@@ -42,6 +42,14 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
+// The Go names of the architectures that machineArch gives for more than
+// one machine name.
+const (
+	goArchAMD64 = "amd64"
+	goArchARM64 = "arm64"
+	goArchARM   = "arm"
+)
+
 // readOSRelease fills info's name, version and family from
 // /etc/os-release, as Ohai does. It leaves them empty when fs has no such
 // file, for the old release files to fill. A file that is there and
@@ -249,22 +257,22 @@ func parseSuseRelease(
 // legacyReleaseFiles is the cascade order matching Ohai's
 // legacy_platform_detection.
 var legacyReleaseFiles = []legacyReleaseFile{
-	{path: "/etc/redhat-release", parse: parseGenericRelease, family: "rhel"},
-	{path: "/etc/SuSE-release", parse: parseSuseRelease, family: "suse"},
-	{path: "/etc/f5-release", parse: parseGenericRelease, family: "rhel"},
-	{path: "/etc/system-release", parse: parseGenericRelease, family: "rhel"},
+	{path: "/etc/redhat-release", parse: parseGenericRelease, family: family.RHEL},
+	{path: "/etc/SuSE-release", parse: parseSuseRelease, family: family.SUSE},
+	{path: "/etc/f5-release", parse: parseGenericRelease, family: family.RHEL},
+	{path: "/etc/system-release", parse: parseGenericRelease, family: family.RHEL},
 	{path: "/etc/debian_version", parse: func(c string) (string, string) {
 		return "debian", strings.TrimSpace(c)
-	}, family: "debian"},
+	}, family: family.Debian},
 	{
 		path:   "/etc/arch-release",
 		parse:  func(string) (string, string) { return "arch", "" },
-		family: "arch",
+		family: family.Arch,
 	},
-	{path: "/etc/gentoo-release", parse: parseGenericRelease, family: "gentoo"},
-	{path: "/etc/slackware-version", parse: parseSlackwareVersion, family: "slackware"},
-	{path: "/etc/enterprise-release", parse: parseGenericRelease, family: "rhel"},
-	{path: "/etc/exherbo-release", parse: parseGenericRelease, family: "exherbo"},
+	{path: "/etc/gentoo-release", parse: parseGenericRelease, family: family.Gentoo},
+	{path: "/etc/slackware-version", parse: parseSlackwareVersion, family: family.Slackware},
+	{path: "/etc/enterprise-release", parse: parseGenericRelease, family: family.RHEL},
+	{path: "/etc/exherbo-release", parse: parseGenericRelease, family: family.Exherbo},
 }
 
 // applyLegacyReleaseFallback walks the legacy /etc/*-release cascade
@@ -308,17 +316,17 @@ var goArch = runtime.GOARCH
 // machineArch maps a kernel's machine name, as `uname -m` prints it, to the
 // Go name of the architecture.
 var machineArch = map[string]string{
-	"x86_64":  "amd64",
-	"amd64":   "amd64",
+	"x86_64":  goArchAMD64,
+	"amd64":   goArchAMD64,
 	"i386":    "386",
 	"i486":    "386",
 	"i586":    "386",
 	"i686":    "386",
-	"aarch64": "arm64",
-	"arm64":   "arm64",
-	"armv6l":  "arm",
-	"armv7l":  "arm",
-	"armv8l":  "arm",
+	"aarch64": goArchARM64,
+	"arm64":   goArchARM64,
+	"armv6l":  goArchARM,
+	"armv7l":  goArchARM,
+	"armv8l":  goArchARM,
 	"ppc64le": "ppc64le",
 	"ppc64":   "ppc64",
 	"s390x":   "s390x",
@@ -364,7 +372,7 @@ func darwinArch(
 ) (string, error) {
 	if out, err := exec.Execute(ctx, "sysctl", "-n", "hw.optional.arm64"); err == nil &&
 		strings.TrimSpace(string(out)) == "1" {
-		return "arm64", nil
+		return goArchARM64, nil
 	}
 
 	return unameArch(ctx, exec)

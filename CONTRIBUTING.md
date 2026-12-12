@@ -337,6 +337,12 @@ that has no production file of the same name in its directory.
   subscribes goes through nats-client. nats-client itself is the exception.
 - Wrap errors with `fmt.Errorf("context: %w", err)`. Then the chain names each
   layer. `errors.Is` and `errors.As` can examine the chain.
+- Do not discard an error with `_`. A discarded error is an error that nobody
+  checked. Check it, or write in a `//nolint:errcheck` comment why it cannot
+  fail. The `errcheck` linter fails a discarded error.
+- Declare a value that has a meaning one time, as a constant, and use the
+  constant. The `goconst` linter fails a string that code repeats outside the
+  tests.
 - Return early. Do not put the successful path inside conditions.
 - Give an unused parameter the name `_`.
 - Put imports in three groups, with a blank line between them: the standard
@@ -364,7 +370,8 @@ that has no production file of the same name in its directory.
   read of a store or a command. Do not call `context.Background()` in a function
   that has a ctx. Then a stop or a timeout cancels the call. For work that must
   continue after the caller stops, use `context.WithoutCancel(ctx)`, and write a
-  comment that tells why.
+  comment that tells why. The `contextcheck` linter fails a call that does not
+  get the ctx of its caller.
 - A change of more than one file can stop after each write, for example when the
   process stops or the disk is full. Put the writes in an order where each state
   between two writes is valid. If no order is valid, write a record first, and

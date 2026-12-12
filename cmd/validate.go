@@ -42,7 +42,7 @@ func newValidateCommand() *cobra.Command {
 	)
 
 	cmd := &cobra.Command{
-		Use:   "validate",
+		Use:   verbValidate,
 		Short: "Validate JSON against the gohai schema",
 		Long: `Validate a gohai JSON document against the embedded JSON Schema.
 

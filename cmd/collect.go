@@ -35,6 +35,12 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
+// The output formats of gohai collect.
+const (
+	formatOhai = "ohai"
+	formatOCSF = "ocsf"
+)
+
 func newCollectCommand() *cobra.Command {
 	var (
 		pretty         bool
@@ -92,7 +98,7 @@ Examples:
 	cmd.Flags().StringVar(
 		&format,
 		"format",
-		"ohai",
+		formatOhai,
 		"output format: ohai (default) or ocsf",
 	)
 	cmd.Flags().BoolVar(&pretty, "pretty", false, "Pretty-print JSON output")
@@ -201,14 +207,14 @@ func runCollect(
 	withTimings bool,
 ) error {
 	switch format {
-	case "ohai", "ocsf":
+	case formatOhai, formatOCSF:
 	default:
 		return fmt.Errorf("unknown format %q: must be ohai or ocsf", format)
 	}
-	if format == "ocsf" && flat {
+	if format == formatOCSF && flat {
 		return errors.New("--flat does not apply to --format ocsf")
 	}
-	if format == "ocsf" && withTimings {
+	if format == formatOCSF && withTimings {
 		return errors.New("--with-timings does not apply to --format ocsf")
 	}
 	for _, n := range enabled.values() {
@@ -252,7 +258,7 @@ func runCollect(
 		return fmt.Errorf("collect: %w", err)
 	}
 
-	if format == "ocsf" {
+	if format == formatOCSF {
 		return cli.WriteOCSF(out, facts, pretty)
 	}
 

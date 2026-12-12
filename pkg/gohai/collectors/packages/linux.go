@@ -45,7 +45,7 @@ type linux struct {
 
 // newLinux returns a Linux variant wired to the production Executor.
 func newLinux() *linux {
-	return &linux{Exec: source.Commands(), Manager: "dpkg"}
+	return &linux{Exec: source.Commands(), Manager: managerDpkg}
 }
 
 // Collect queries the installed-package database and returns the
@@ -58,9 +58,9 @@ func (l *linux) Collect(
 	_ collector.PriorResults,
 ) (any, error) {
 	switch l.Manager {
-	case "rpm":
+	case managerRPM:
 		return collector.Result(collectRPM(ctx, l.Exec))
-	case "dpkg":
+	case managerDpkg:
 		return collector.Result(collectDpkg(ctx, l.Exec))
 	default:
 		return nil, collector.ErrUnsupported
@@ -93,7 +93,7 @@ func collectDpkg(
 		if name == "" || status != "installed" {
 			continue
 		}
-		p := Package{Name: name, Version: version, Architecture: arch, PackageManager: "dpkg"}
+		p := Package{Name: name, Version: version, Architecture: arch, PackageManager: managerDpkg}
 		if len(parts) >= 6 {
 			p.Description = parts[4]
 			// A size that is not a number is left empty.
@@ -138,7 +138,7 @@ func collectRPM(
 		if arch == "(none)" {
 			arch = ""
 		}
-		p := Package{Name: name, Version: version, Architecture: arch, PackageManager: "rpm"}
+		p := Package{Name: name, Version: version, Architecture: arch, PackageManager: managerRPM}
 		if len(parts) >= 5 {
 			p.Description = parts[3]
 			// A size that is not a number is left empty.

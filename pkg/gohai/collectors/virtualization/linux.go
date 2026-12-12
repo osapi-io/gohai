@@ -87,20 +87,20 @@ func cascadeLinux(
 	//    host when its daemon's socket is there. podman has no daemon, so
 	//    it is a host when its binary is there outside a podman container.
 	if execBinaryOnPath(ctx, exec, "docker") && dockerSocket(fs) {
-		addSystem(info, "docker", "host", false)
+		addSystem(info, systemDocker, roleHost, false)
 	}
 	if execBinaryOnPath(ctx, exec, "podman") && !fileExists(fs, "/run/.containerenv") {
-		addSystem(info, "podman", "host", false)
+		addSystem(info, "podman", roleHost, false)
 	}
 	if execBinaryOnPath(ctx, exec, "nova") {
-		addSystem(info, "openstack", "host", false)
+		addSystem(info, "openstack", roleHost, false)
 	}
 
 	// 3. Xen.
 	if fileExists(fs, "/proc/xen") {
-		addSystem(info, "xen", "guest", false)
+		addSystem(info, "xen", roleGuest, false)
 		if fileContains(fs, "/proc/xen/capabilities", "control_d") {
-			addSystem(info, "xen", "host", true)
+			addSystem(info, "xen", roleHost, true)
 		}
 	}
 
@@ -108,9 +108,9 @@ func cascadeLinux(
 	if b, err := fs.ReadFile("/proc/modules"); err == nil {
 		text := string(b)
 		if containsLineWithPrefix(text, "vboxdrv") {
-			addSystem(info, "vbox", "host", false)
+			addSystem(info, "vbox", roleHost, false)
 		} else if containsLineWithPrefix(text, "vboxguest") {
-			addSystem(info, "vbox", "guest", false)
+			addSystem(info, "vbox", roleGuest, false)
 		}
 	}
 
@@ -120,12 +120,12 @@ func cascadeLinux(
 		if strings.Contains(text, "QEMU Virtual CPU") ||
 			strings.Contains(text, "Common KVM processor") ||
 			strings.Contains(text, "Common 32-bit KVM processor") {
-			addSystem(info, "kvm", "guest", false)
+			addSystem(info, "kvm", roleGuest, false)
 		}
 		if fileExists(fs, "/sys/devices/virtual/misc/kvm") {
-			role := "host"
+			role := roleHost
 			if strings.Contains(text, " hypervisor") || strings.Contains(text, "\thypervisor") {
-				role = "guest"
+				role = roleGuest
 			}
 			addSystem(info, "kvm", role, false)
 		}
@@ -137,7 +137,7 @@ func cascadeLinux(
 	if cpuInfo, ok := collector.GetDep[*cpu.Info](prior, "cpu"); ok && cpuInfo != nil {
 		if strings.EqualFold(cpuInfo.HypervisorVendor, "KVM") &&
 			(cpuInfo.VirtualizationType == "full" || cpuInfo.VirtualizationType == "para") {
-			addSystem(info, "kvm", "guest", false)
+			addSystem(info, "kvm", roleGuest, false)
 		}
 	}
 
@@ -146,9 +146,9 @@ func cascadeLinux(
 
 	// 9. OpenVZ.
 	if fileExists(fs, "/proc/bc/0") {
-		addSystem(info, "openvz", "host", false)
+		addSystem(info, "openvz", roleHost, false)
 	} else if fileExists(fs, "/proc/vz") {
-		addSystem(info, "openvz", "guest", false)
+		addSystem(info, "openvz", roleGuest, false)
 	}
 
 	// 10. Hyper-V KVP. When we see the pool file, extract the host
@@ -156,7 +156,7 @@ func cascadeLinux(
 	// Ohai's linux/virtualization.rb extraction. Keeps Raw printable
 	// bytes only and lowercases, same as Ohai's behaviour.
 	if b, err := fs.ReadFile("/var/lib/hyperv/.kvp_pool_3"); err == nil {
-		addSystem(info, "hyperv", "guest", false)
+		addSystem(info, "hyperv", roleGuest, false)
 		info.HypervisorHost = parseHypervKVPHostName(b)
 	}
 
@@ -165,9 +165,9 @@ func cascadeLinux(
 		text := string(b)
 		switch {
 		case strings.Contains(text, "s_context: 0") || strings.Contains(text, "VxID: 0"):
-			addSystem(info, "linux-vserver", "host", false)
+			addSystem(info, "linux-vserver", roleHost, false)
 		case strings.Contains(text, "s_context:") || strings.Contains(text, "VxID:"):
-			addSystem(info, "linux-vserver", "guest", false)
+			addSystem(info, "linux-vserver", roleGuest, false)
 		}
 	}
 
@@ -181,21 +181,21 @@ func cascadeLinux(
 	// container-like via other signals.
 	if info.System == "" && cgroupRootsAllSlash(fs) {
 		if execBinaryOnPath(ctx, exec, "lxc-version") || execBinaryOnPath(ctx, exec, "lxc-start") {
-			addSystem(info, "lxc", "host", false)
+			addSystem(info, "lxc", roleHost, false)
 		}
 	}
 
 	// 13. .dockerenv / .dockerinit override.
 	if fileExists(fs, "/.dockerenv") || fileExists(fs, "/.dockerinit") {
-		addSystem(info, "docker", "guest", true)
+		addSystem(info, systemDocker, roleGuest, true)
 	}
 
 	// 14. LXD.
 	if fileExists(fs, "/dev/lxd/sock") {
-		addSystem(info, "lxd", "guest", false)
+		addSystem(info, "lxd", roleGuest, false)
 	}
 	if fileExists(fs, "/var/lib/lxd/devlxd") || fileExists(fs, "/var/snap/lxd/common/lxd/devlxd") {
-		addSystem(info, "lxd", "host", false)
+		addSystem(info, "lxd", roleHost, false)
 	}
 }
 
@@ -217,7 +217,7 @@ func detectViaSystemd(
 		if v == "" || v == "none" {
 			continue
 		}
-		addSystem(info, v, "guest", false)
+		addSystem(info, v, roleGuest, false)
 	}
 }
 
@@ -241,40 +241,40 @@ func detectViaDMI(
 	// Manufacturer-keyed signals (Ohai checks these first).
 	switch {
 	case strings.Contains(vendor, "openstack"):
-		addSystem(info, "openstack", "guest", false)
+		addSystem(info, "openstack", roleGuest, false)
 		return
 	case strings.Contains(vendor, "xen"):
-		addSystem(info, "xen", "guest", false)
+		addSystem(info, "xen", roleGuest, false)
 		return
 	case strings.Contains(vendor, "vmware"):
-		addSystem(info, "vmware", "guest", false)
+		addSystem(info, "vmware", roleGuest, false)
 		return
 	case strings.Contains(vendor, "microsoft") && strings.Contains(product, "virtual machine"):
-		addSystem(info, "hyperv", "guest", false)
+		addSystem(info, "hyperv", roleGuest, false)
 		return
 	case strings.Contains(vendor, "amazon ec2"):
-		addSystem(info, "amazonec2", "guest", false)
+		addSystem(info, "amazonec2", roleGuest, false)
 		return
 	case strings.Contains(vendor, "qemu"):
-		addSystem(info, "kvm", "guest", false)
+		addSystem(info, "kvm", roleGuest, false)
 		return
 	case strings.Contains(vendor, "veertu"):
-		addSystem(info, "veertu", "guest", false)
+		addSystem(info, "veertu", roleGuest, false)
 		return
 	case strings.Contains(vendor, "parallels"):
-		addSystem(info, "parallels", "guest", false)
+		addSystem(info, "parallels", roleGuest, false)
 		return
 	}
 	// Product-keyed signals (fallback when vendor didn't match).
 	switch {
 	case strings.Contains(product, "virtualbox"):
-		addSystem(info, "vbox", "guest", false)
+		addSystem(info, "vbox", roleGuest, false)
 	case strings.Contains(product, "openstack"):
-		addSystem(info, "openstack", "guest", false)
+		addSystem(info, "openstack", roleGuest, false)
 	case strings.Contains(product, "kvm") || strings.Contains(product, "rhev"):
-		addSystem(info, "kvm", "guest", false)
+		addSystem(info, "kvm", roleGuest, false)
 	case strings.Contains(product, "bhyve"):
-		addSystem(info, "bhyve", "guest", false)
+		addSystem(info, "bhyve", roleGuest, false)
 	}
 }
 
@@ -302,9 +302,9 @@ var cgroupScopeRE = pattern.New(
 // scopeRuntimes is the system that each runtime of cgroupScopeRE records.
 // containerd is docker, as the direct regex records it.
 var scopeRuntimes = map[string]string{
-	"cri-containerd": "docker",
-	"crio":           "crio",
-	"docker":         "docker",
+	"cri-containerd": systemDocker,
+	systemCRIO:       systemCRIO,
+	systemDocker:     systemDocker,
 }
 
 // detectViaCgroup parses /proc/self/cgroup, /proc/1/environ,
@@ -320,20 +320,20 @@ func detectViaCgroup(
 		if m := cgroupContainerRE.FindStringSubmatch(text); m != nil {
 			name := m[1]
 			if name == "containerd" {
-				name = "docker"
+				name = systemDocker
 			}
-			addSystem(info, name, "guest", false)
+			addSystem(info, name, roleGuest, false)
 			matched = true
 		}
 		if !matched {
 			if m := cgroupNestedContainerRE.FindStringSubmatch(text); m != nil {
-				addSystem(info, m[1], "guest", false)
+				addSystem(info, m[1], roleGuest, false)
 				matched = true
 			}
 		}
 		if !matched {
 			if m := cgroupScopeRE.FindStringSubmatch(text); m != nil {
-				addSystem(info, scopeRuntimes[m[1]], "guest", false)
+				addSystem(info, scopeRuntimes[m[1]], roleGuest, false)
 			}
 		}
 	}
@@ -348,26 +348,26 @@ func detectViaCgroup(
 		vars := strings.Split(string(b), "\x00")
 		switch {
 		case hasVar(vars, "container=lxc"):
-			addSystem(info, "lxc", "guest", false)
+			addSystem(info, "lxc", roleGuest, false)
 		case hasVar(vars, "container=systemd-nspawn"):
-			addSystem(info, "nspawn", "guest", false)
+			addSystem(info, "nspawn", roleGuest, false)
 		case hasVar(vars, "container=podman"):
-			addSystem(info, "podman", "guest", false)
+			addSystem(info, "podman", roleGuest, false)
 		}
 		// A pod gets KUBERNETES_SERVICE_HOST. Kubernetes is a layer, not
 		// the runtime, so it is the primary system only when nothing else
 		// is.
 		if hasVar(vars, "KUBERNETES_SERVICE_HOST=") {
 			if info.System == "" {
-				addSystem(info, "kubernetes", "guest", false)
+				addSystem(info, "kubernetes", roleGuest, false)
 			} else {
-				info.Systems["kubernetes"] = "guest"
+				info.Systems["kubernetes"] = roleGuest
 			}
 		}
 	}
 	// podman writes /run/.containerenv in each container that it runs.
 	if fileExists(fs, "/run/.containerenv") {
-		addSystem(info, "podman", "guest", false)
+		addSystem(info, "podman", roleGuest, false)
 	}
 }
 

@@ -175,7 +175,7 @@ func parseBrew(
 			Name:           parts[0],
 			Version:        newest,
 			Versions:       versions,
-			PackageManager: "brew",
+			PackageManager: managerBrew,
 			Kind:           kind,
 		})
 	}

@@ -33,6 +33,9 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
+// resolvectlDNS is the resolvectl subcommand that lists the DNS servers.
+const resolvectlDNS = "dns"
+
 // linux reads /etc/resolv.conf through FS, and, when systemd-resolved
 // runs, each link's servers and domains from `resolvectl dns` and
 // `resolvectl domain`.
@@ -79,7 +82,7 @@ func (l *linux) Collect(
 		// The resolv.conf facts are kept, so the status is partial.
 		return info, fmt.Errorf("stat %s: %w", resolvedRuntimeDir, err)
 	}
-	for _, kind := range []string{"dns", "domain"} {
+	for _, kind := range []string{resolvectlDNS, "domain"} {
 		out, err := l.Exec.Execute(ctx, "resolvectl", kind)
 		if collector.Absent(err) {
 			return info, nil
@@ -103,7 +106,7 @@ func (l *linux) Collect(
 				if info.Global == nil {
 					info.Global = &Resolver{}
 				}
-				if kind == "dns" {
+				if kind == resolvectlDNS {
 					info.Global.Nameservers = append(
 						info.Global.Nameservers,
 						serverAddrs(values)...)
@@ -117,7 +120,7 @@ func (l *linux) Collect(
 				continue
 			}
 			values := strings.Fields(m[2])
-			if kind == "dns" {
+			if kind == resolvectlDNS {
 				setResolver(info, m[1], serverAddrs(values), nil)
 			} else {
 				setResolver(info, m[1], nil, values)

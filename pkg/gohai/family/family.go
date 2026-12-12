@@ -69,8 +69,8 @@ var platformRemap = map[string]string{
 	"ol":            "oracle",
 	"opensuse-leap": "opensuseleap",
 	"rhel":          "redhat",
-	"sles_sap":      "suse",
-	"sles":          "suse",
+	"sles_sap":      SUSE,
+	"sles":          SUSE,
 	"xenenterprise": "xenserver",
 }
 

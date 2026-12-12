@@ -76,7 +76,7 @@ func newCollectorListCommand(
 ) *cobra.Command {
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:   "list",
+		Use:   verbList,
 		Short: "List the collectors: category, whether it runs by default, dependencies",
 		Example: "  " + path + " list" + "\n" +
 			"  " + path + " list --json",
@@ -107,7 +107,7 @@ func newCollectorGetCommand(
 		asJSON bool
 	)
 	cmd := &cobra.Command{
-		Use:   "get",
+		Use:   verbGet,
 		Short: "Show a collector: its constructor, its fields, and what it reads on each platform",
 		Long: `The reads are what the collector reads on an empty host of each platform:
 the files that it opens or looks at, and the commands that it runs. With
@@ -149,7 +149,7 @@ func newCollectorSpecGetCommand(
 ) *cobra.Command {
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:   "get",
+		Use:   verbGet,
 		Short: "Print each part of a collector, what it does and when to use it",
 		Example: "  " + path + " spec get" + "\n" +
 			"  " + path + " spec get --json",
@@ -172,7 +172,7 @@ func newCollectorValidateCommand(
 ) *cobra.Command {
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:   "validate",
+		Use:   verbValidate,
 		Short: "Check every collector against the rules, and print the fix of each problem",
 		Long: "It exits 1 when a collector breaks a rule.\n\nThe rules:\n\n" + spec.CollectorChecks().
 			Help(),
