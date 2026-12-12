@@ -45,6 +45,22 @@ type linux struct {
 	Exec source.Runner
 }
 
+// ContentReads are what l reads on a host with content, past what it reads
+// on the empty host: the modules of the policy in /var/lib/selinux, and
+// sestatus.
+func (l *linux) ContentReads(
+	string,
+) collector.Reads {
+	return collector.Reads{
+		Files: []string{
+			"/var/lib/selinux",
+		},
+		Commands: []string{
+			"sestatus",
+		},
+	}
+}
+
 // newLinux returns a Linux variant wired to the real OS filesystem and
 // the production Executor.
 func newLinux() *linux {

@@ -104,7 +104,8 @@ of the CLI.
     `extensiontest` package holds so that the test of an extension checks them
     too, and the rule of a schema file.
 - **`internal/readlog/`.** The empty host that logs each read, which
-  `catalog.Specs` runs the collectors on.
+  `catalog.Specs` runs the collectors on, and `Logged`, which logs each read of
+  a host with content, such as a host fixture.
 - **`internal/skills/`.** The agent skills that the binary embeds, in
   `resources/`, one directory for each skill. `Install` writes them into a
   repository for each agent tool, and the gohai section of `AGENTS.md`, from
@@ -582,6 +583,12 @@ captured `os-release` or `SystemVersion.plist`, as it does on the host. A line
 that failed gives an error with an `ExitCode` method, as `*exec.ExitError` does.
 A row asserts values that you read from the captured files, not from the
 collector.
+
+A test of `internal/catalog` runs each collector on each of its host fixtures,
+with `readlog.Logged`, and fails each read that `gohai collector list` does not
+name for the family of the fixture. A Fedora or a SUSE fixture compares with
+`rhel`. When a collector reads more on a host with content than on the empty
+host, declare the reads with `ContentReads` (`collector.ContentReader`).
 
 `Host` leaves `Now`, `Resolver` and `HTTP` at zero. Thus `Wire` gives the
 collector the real clock and resolver, and the shared transport of the cloud

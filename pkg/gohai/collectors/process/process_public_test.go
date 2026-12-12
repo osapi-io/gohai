@@ -630,3 +630,26 @@ func (s *ProcessPublicTestSuite) TestRead() {
 		})
 	}
 }
+
+func (s *ProcessPublicTestSuite) TestContentReads() {
+	tests := []struct {
+		name         string
+		detect       string
+		validateFunc func(collector.Reads)
+	}{
+		{
+			name:   "Linux reads /etc/passwd for the users of the processes",
+			detect: "debian",
+			validateFunc: func(r collector.Reads) {
+				s.Contains(r.Files, "/etc/passwd")
+			},
+		},
+	}
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			c, ok := process.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			s.Require().True(ok)
+			tt.validateFunc(c.ContentReads(tt.detect))
+		})
+	}
+}

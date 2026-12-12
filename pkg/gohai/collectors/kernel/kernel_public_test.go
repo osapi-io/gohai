@@ -476,3 +476,26 @@ func (s *KernelPublicTestSuite) TestCollect() {
 		})
 	}
 }
+
+func (s *KernelPublicTestSuite) TestContentReads() {
+	tests := []struct {
+		name         string
+		detect       string
+		validateFunc func(collector.Reads)
+	}{
+		{
+			name:   "Linux reads the kernel in /proc/sys/kernel",
+			detect: "debian",
+			validateFunc: func(r collector.Reads) {
+				s.Contains(r.Files, "/proc/sys/kernel/osrelease")
+			},
+		},
+	}
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			c, ok := kernel.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			s.Require().True(ok)
+			tt.validateFunc(c.ContentReads(tt.detect))
+		})
+	}
+}

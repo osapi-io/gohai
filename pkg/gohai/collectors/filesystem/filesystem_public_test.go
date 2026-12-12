@@ -1130,3 +1130,30 @@ func (s *FilesystemPublicTestSuite) TestCollect() {
 		})
 	}
 }
+
+func (s *FilesystemPublicTestSuite) TestContentReads() {
+	tests := []struct {
+		name         string
+		detect       string
+		validateFunc func(collector.Reads)
+	}{
+		{
+			name:   "Linux reads btrfs in sysfs and runs df, lsblk and zfs",
+			detect: "debian",
+			validateFunc: func(r collector.Reads) {
+				s.Contains(r.Files, "/sys/fs/btrfs")
+				s.Contains(
+					r.Commands,
+					"lsblk -J -p -o NAME,UUID,LABEL,FSTYPE,MOUNTPOINT,PARTUUID,PARTLABEL",
+				)
+			},
+		},
+	}
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			c, ok := filesystem.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			s.Require().True(ok)
+			tt.validateFunc(c.ContentReads(tt.detect))
+		})
+	}
+}

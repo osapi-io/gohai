@@ -49,6 +49,18 @@ type linux struct {
 	FS avfs.VFS
 }
 
+// ContentReads are what l reads on a host with content, past what it reads
+// on the empty host: /proc/stat for the time of the boot.
+func (l *linux) ContentReads(
+	string,
+) collector.Reads {
+	return collector.Reads{
+		Files: []string{
+			"/proc/stat",
+		},
+	}
+}
+
 // newLinux returns a Linux variant that reads the host's filesystem.
 func newLinux() *linux {
 	return &linux{FS: osfs.NewWithNoIdm()}

@@ -48,6 +48,26 @@ type linux struct {
 	Exec source.Runner
 }
 
+// ContentReads are what l reads on a host with content, past what it reads
+// on the empty host: the btrfs space in sysfs, df for the size and the
+// inodes of each mount, lsblk for the block devices, and zfs for the
+// datasets.
+func (l *linux) ContentReads(
+	string,
+) collector.Reads {
+	return collector.Reads{
+		Files: []string{
+			"/sys/fs/btrfs",
+		},
+		Commands: []string{
+			"df -aiP",
+			"df -akP",
+			"lsblk -J -p -o NAME,UUID,LABEL,FSTYPE,MOUNTPOINT,PARTUUID,PARTLABEL",
+			"zfs get -p -H -t filesystem,volume all",
+		},
+	}
+}
+
 // newLinux returns a Linux variant wired to production dependencies:
 // the real OS filesystem for sysfs reads (btrfs allocation), and a
 // real `os/exec` wrapper for `df`, `lsblk` and `zfs`.

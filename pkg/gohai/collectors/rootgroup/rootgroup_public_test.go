@@ -234,3 +234,33 @@ func (s *RootGroupPublicTestSuite) TestCollect() {
 		})
 	}
 }
+
+func (s *RootGroupPublicTestSuite) TestContentReads() {
+	tests := []struct {
+		name         string
+		detect       string
+		validateFunc func(collector.Reads)
+	}{
+		{
+			name:   "Linux reads /etc/group",
+			detect: "debian",
+			validateFunc: func(r collector.Reads) {
+				s.Contains(r.Files, "/etc/group")
+			},
+		},
+		{
+			name:   "macOS reads /etc/group",
+			detect: "darwin",
+			validateFunc: func(r collector.Reads) {
+				s.Contains(r.Files, "/etc/group")
+			},
+		},
+	}
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			c, ok := rootgroup.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			s.Require().True(ok)
+			tt.validateFunc(c.ContentReads(tt.detect))
+		})
+	}
+}

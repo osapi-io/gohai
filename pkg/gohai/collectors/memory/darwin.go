@@ -41,6 +41,18 @@ type darwin struct {
 	Exec source.Runner
 }
 
+// ContentReads are what d reads on a host with content, past what it reads
+// on the empty host: vm_stat for the pages of memory.
+func (d *darwin) ContentReads(
+	string,
+) collector.Reads {
+	return collector.Reads{
+		Commands: []string{
+			"vm_stat",
+		},
+	}
+}
+
 // newDarwin returns a Darwin variant that runs the host's sysctl and
 // vm_stat.
 func newDarwin() *darwin {

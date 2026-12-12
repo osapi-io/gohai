@@ -68,6 +68,34 @@ type linux struct {
 // driver.
 const defaultEthtoolBudget = 60 * time.Second
 
+// ContentReads are what l reads on a host with content, past what it reads
+// on the empty host: the counters of /proc/net/dev, /proc/vz, ip for the
+// links, the addresses, the routes and the neighbours, and ethtool for each
+// interface.
+func (l *linux) ContentReads(
+	string,
+) collector.Reads {
+	return collector.Reads{
+		Files: []string{
+			"/proc/net/dev",
+			"/proc/vz",
+		},
+		Commands: []string{
+			"ethtool -a <interface>",
+			"ethtool -c <interface>",
+			"ethtool -g <interface>",
+			"ethtool -i <interface>",
+			"ethtool -k <interface>",
+			"ethtool -l <interface>",
+			"ip -d link",
+			"ip -o -4 route show table main",
+			"ip -o -6 route show table main",
+			"ip -o addr show",
+			"ip neigh show",
+		},
+	}
+}
+
 // newLinux returns a Linux variant wired to the real OS filesystem
 // and the production Executor.
 func newLinux() *linux {

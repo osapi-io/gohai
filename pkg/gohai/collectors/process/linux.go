@@ -48,6 +48,18 @@ type linux struct {
 	Now func() time.Time
 }
 
+// ContentReads are what l reads on a host with content, past what it reads
+// on the empty host: /etc/passwd for the name of the user of each process.
+func (l *linux) ContentReads(
+	string,
+) collector.Reads {
+	return collector.Reads{
+		Files: []string{
+			"/etc/passwd",
+		},
+	}
+}
+
 // newLinux returns a Linux variant that reads the host's filesystem.
 func newLinux() *linux {
 	return &linux{FS: osfs.NewWithNoIdm(), Now: time.Now}

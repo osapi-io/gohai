@@ -43,6 +43,18 @@ type linux struct {
 	FS avfs.VFS
 }
 
+// ContentReads are what l reads on a host with content, past what it reads
+// on the empty host: the version of each module in /sys/module.
+func (l *linux) ContentReads(
+	string,
+) collector.Reads {
+	return collector.Reads{
+		Files: []string{
+			"/sys/module",
+		},
+	}
+}
+
 // newLinux returns a Linux variant wired to the real OS filesystem.
 func newLinux() *linux {
 	return &linux{FS: osfs.NewWithNoIdm()}

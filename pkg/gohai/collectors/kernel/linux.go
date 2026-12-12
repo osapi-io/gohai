@@ -53,6 +53,21 @@ type linux struct {
 	Exec source.Runner
 }
 
+// ContentReads are what l reads on a host with content, past what it reads
+// on the empty host: the architecture, the release and the version of the
+// kernel in /proc/sys/kernel.
+func (l *linux) ContentReads(
+	string,
+) collector.Reads {
+	return collector.Reads{
+		Files: []string{
+			"/proc/sys/kernel/arch",
+			"/proc/sys/kernel/osrelease",
+			"/proc/sys/kernel/version",
+		},
+	}
+}
+
 // newLinux returns a Linux variant that reads the host's filesystem and
 // runs its commands.
 func newLinux() *linux {
