@@ -82,7 +82,8 @@ of the CLI.
 - **`internal/catalog/`.** What the CLI prints about the built-in collectors.
   `pkg/gohai/` never imports it.
   - `catalog.go`. `Specs` and `Spec`: what each collector returns and what it
-    reads, from a run of each collector on an empty host of each platform.
+    reads, from a run of each collector on an empty host of each platform, and
+    the reads of a host with content that a `collector.ContentReader` declares.
   - `registry.go`. `Registry`: the sorted names and the categories of the
     collectors. The CLI uses it to list the collectors and to build its flags.
   - `builtins.gen.go`. The built-in collector list, which
@@ -152,6 +153,8 @@ of the CLI.
     `From` reads the fact of an extension typed.
   - `privilege.go`. `Privilege`, what a collector reads that only root can read,
     with `NoPrivilege`, `NeedsPrivilege` and `Problem`.
+  - `reads.go`. `Reads` and the optional `ContentReader`: what a collector reads
+    on a host with content, past the reads of the empty host.
   - `sources.go`. `IsDarwin(src)` and `Family(src)` select a variant.
 - **`pkg/gohai/source/`.** `Sources`: the filesystem, the command runner, the
   clock, the platform family and the name resolver that a collector reads. A

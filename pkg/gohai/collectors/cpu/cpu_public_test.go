@@ -152,6 +152,39 @@ func (s *CPUPublicTestSuite) TestNew() {
 	}
 }
 
+func (s *CPUPublicTestSuite) TestContentReads() {
+	tests := []struct {
+		name         string
+		detect       string
+		validateFunc func(collector.Reads)
+	}{
+		{
+			name:   "Linux reads the CPUs in proc and sysfs, and runs lscpu",
+			detect: "debian",
+			validateFunc: func(r collector.Reads) {
+				s.Equal([]string{"/proc/stat", "/sys/devices/system/cpu"}, r.Files)
+				s.Equal([]string{"lscpu"}, r.Commands)
+			},
+		},
+		{
+			name:   "Darwin runs sysctl for each key and ioreg",
+			detect: "darwin",
+			validateFunc: func(r collector.Reads) {
+				s.Empty(r.Files)
+				s.Contains(r.Commands, "ioreg -l -w0 -c AppleARMIODevice -n pmgr")
+				s.Contains(r.Commands, "sysctl -n machdep.cpu.brand_string")
+			},
+		},
+	}
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			c, ok := cpu.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			s.Require().True(ok)
+			tt.validateFunc(c.ContentReads(tt.detect))
+		})
+	}
+}
+
 // TestCollect covers each variant: x86 and ARM cpuinfo, the sysfs speed
 // and core id, lscpu's counts and fields, and the macOS sysctls, flags
 // and frequency table.

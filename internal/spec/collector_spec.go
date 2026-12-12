@@ -70,6 +70,12 @@ func CollectorSpec() Spec {
 			},
 			{
 				Kind: kindContract,
+				Name: "ContentReads(platform) collector.Reads",
+				Does: "Gives the files and the commands that the collector reads on a host with content of platform, past what it reads on the empty host where gohai collector list measures its reads, such as a program that it runs only after it finds a device. A file that starts with ~/ is in the home of each user. The list adds them to the reads of the platform.",
+				When: "Only when the collector reads more on a host with content. It is the optional collector.ContentReader. A program that builds a policy from the list, such as the agent of osapi, allows only the reads that the list names.",
+			},
+			{
+				Kind: kindContract,
 				Name: "Collect(ctx, prior) (any, error)",
 				Does: "Reads the host and returns the collector's typed facts, or nil when the host does not have them.",
 				When: "Always. Return an error only for a failure, not for a fact that the host does not have.",
