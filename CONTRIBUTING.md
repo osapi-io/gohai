@@ -343,9 +343,9 @@ that has no production file of the same name in its directory.
   calls that the `std-error-handling` preset of `.golangci.yml` excludes, such
   as `Close` and `os.Remove`.
 - Declare a value that has a meaning one time, as a constant, and use the
-  constant. The `goconst` linter fails a string of 3 or more characters that a
-  package uses 3 or more times, outside the arguments of a call and outside the
-  tests.
+  constant. The `goconst` linter fails a string that a package repeats, outside
+  the arguments of a call and outside the tests. The defaults of goconst set the
+  limits.
 - Return early. Do not put the successful path inside conditions.
 - Give an unused parameter the name `_`.
 - Put imports in three groups, with a blank line between them: the standard
