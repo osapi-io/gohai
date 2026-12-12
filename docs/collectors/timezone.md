@@ -70,6 +70,7 @@ The offset is the value at the time of collection. A host on
 ```go
 import (
     "context"
+    "fmt"
     "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"

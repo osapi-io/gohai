@@ -73,7 +73,7 @@ if err != nil {
 }
 
 l := facts.Load
-perCore := l.One / float64(facts.CPU.Total)
+perCore := l.One / float64(facts.CPU.Count)
 if perCore > 1.0 {
     log.Printf("CPU saturated: %.2f per core", perCore)
 }

@@ -95,6 +95,7 @@ Ohai's `file_exist?` check.
 ```go
 import (
     "context"
+    "fmt"
     "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"

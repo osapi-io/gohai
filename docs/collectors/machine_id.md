@@ -68,6 +68,7 @@ Limits:
 ```go
 import (
     "context"
+    "fmt"
     "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"

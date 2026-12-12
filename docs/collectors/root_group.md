@@ -63,6 +63,7 @@ Consumers use this data to:
 ```go
 import (
     "context"
+    "fmt"
     "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"

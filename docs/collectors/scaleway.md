@@ -91,6 +91,7 @@ which instances that boot through UEFI or GRUB have, then for the substring
 ```go
 import (
     "context"
+    "fmt"
     "log"
     "github.com/osapi-io/gohai/pkg/gohai"
 )
