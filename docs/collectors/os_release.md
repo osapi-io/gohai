@@ -75,8 +75,16 @@ status `unsupported`.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("os_release"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("os_release"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
+
 if r := facts.OSRelease; r != nil && r.ID == "ubuntu" {
     fmt.Println("Running Ubuntu", r.VersionID)
 }

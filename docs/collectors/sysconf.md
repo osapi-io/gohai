@@ -73,8 +73,16 @@ The collector reports four related signals:
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("sysconf"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("sysconf"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
+
 if s := facts.Sysconf; s != nil {
     fmt.Printf("page size: %d, online CPUs: %d\n", s.Pagesize, s.NprocessorsOnln)
 }

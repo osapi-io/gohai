@@ -106,8 +106,21 @@ values.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("docker"))
-facts, _ := g.Collect(ctx)
+g, err := gohai.New(gohai.WithCollectors("docker"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
+
+if facts.Docker != nil {
+    for _, c := range facts.Docker.Containers {
+        fmt.Printf("%s  %s  %s\n", c.Name, c.Image, c.State)
+    }
+}
 ```
 
 ## Enable/disable

@@ -70,12 +70,20 @@ Consumers use this data to:
 import (
     "context"
     "fmt"
+    "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"
 )
 
-g, _ := gohai.New(gohai.WithCollectors("rpm"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("rpm"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 if facts.RPM != nil {
     fmt.Println("RPM top directory:", facts.RPM.Macros["_topdir"])

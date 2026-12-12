@@ -60,12 +60,20 @@ The facts have no `grub2` key.
 import (
     "context"
     "fmt"
+    "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"
 )
 
-g, _ := gohai.New(gohai.WithCollectors("grub2"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("grub2"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 if facts.Grub2 != nil {
     fmt.Println("Next boot entry:", facts.Grub2.Environment["saved_entry"])

@@ -81,8 +81,21 @@ prints under each qdisc, which Ohai does not.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("tc"))
-facts, _ := g.Collect(ctx)
+g, err := gohai.New(gohai.WithCollectors("tc"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
+
+if facts.TC != nil {
+    for _, i := range facts.TC.Interfaces {
+        fmt.Printf("%s  %d qdiscs\n", i.Name, len(i.QDiscs))
+    }
+}
 ```
 
 ## Enable/disable

@@ -100,12 +100,20 @@ Consumers use this data to:
 import (
     "context"
     "fmt"
+    "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"
 )
 
-g, _ := gohai.New(gohai.WithCollectors("selinux"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("selinux"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 if facts.SELinux != nil {
     fmt.Printf("SELinux: %s (%s)\n", facts.SELinux.Status, facts.SELinux.CurrentMode)

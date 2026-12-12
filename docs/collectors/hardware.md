@@ -139,8 +139,15 @@ This is from a MacBook Pro with macOS 26.5. The identifiers are changed.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("hardware"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("hardware"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 if h := facts.Hardware; h != nil {
     fmt.Println(h.MachineModel, h.SerialNumber)

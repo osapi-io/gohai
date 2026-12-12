@@ -84,13 +84,25 @@ status `unsupported`.
 ```go
 import (
     "context"
+    "fmt"
+    "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"
 )
 
-g, _ := gohai.New(gohai.WithCollectors("ipc"))
-facts, _ := g.Collect(context.Background())
-// facts.IPC.Sem, facts.IPC.Msg, facts.IPC.Shm
+g, err := gohai.New(gohai.WithCollectors("ipc"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
+
+if facts.IPC != nil {
+    fmt.Printf("semmsl=%s semmni=%s\n", facts.IPC.Sem.SEMMSL, facts.IPC.Sem.SEMMNI)
+}
 ```
 
 ## Enable/disable

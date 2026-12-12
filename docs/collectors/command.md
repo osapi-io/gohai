@@ -63,8 +63,16 @@ table.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("command"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("command"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
+
 if c := facts.Command; c != nil {
     for _, line := range c.PS {
         fmt.Println(line)

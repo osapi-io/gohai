@@ -70,11 +70,20 @@ a given drive bay of a server.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("scsi"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("scsi"))
+if err != nil {
+    log.Fatal(err)
+}
 
-for addr, d := range facts.SCSI.Devices {
-    fmt.Printf("%s  %s  %s\n", addr, d.Name, d.Device)
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
+
+if facts.SCSI != nil {
+    for addr, d := range facts.SCSI.Devices {
+        fmt.Printf("%s  %s  %s\n", addr, d.Name, d.Device)
+    }
 }
 ```
 
