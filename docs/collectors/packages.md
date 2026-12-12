@@ -66,6 +66,12 @@ facts, err := g.Collect(context.Background())
 if err != nil {
     log.Fatal(err)
 }
+
+if facts.Packages != nil {
+    for _, p := range facts.Packages.Packages {
+        fmt.Printf("%s  %s\n", p.Name, p.Version)
+    }
+}
 ```
 
 ## Enable/disable

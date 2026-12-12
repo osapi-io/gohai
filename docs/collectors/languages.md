@@ -58,6 +58,10 @@ facts, err := g.Collect(context.Background())
 if err != nil {
     log.Fatal(err)
 }
+
+if facts.Languages != nil && facts.Languages.Python != nil {
+    fmt.Println(*facts.Languages.Python)
+}
 ```
 
 ## Enable/disable

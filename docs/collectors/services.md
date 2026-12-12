@@ -115,6 +115,12 @@ facts, err := g.Collect(context.Background())
 if err != nil {
     log.Fatal(err)
 }
+
+if facts.Services != nil {
+    for _, svc := range facts.Services.Services {
+        fmt.Printf("%s  %s\n", svc.Name, svc.State)
+    }
+}
 ```
 
 ## Enable/disable

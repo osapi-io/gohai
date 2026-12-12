@@ -84,6 +84,7 @@ status `unsupported`.
 ```go
 import (
     "context"
+    "fmt"
     "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"
@@ -99,7 +100,9 @@ if err != nil {
     log.Fatal(err)
 }
 
-// facts.IPC.Sem, facts.IPC.Msg, facts.IPC.Shm
+if facts.IPC != nil {
+    fmt.Printf("semmsl=%s semmni=%s\n", facts.IPC.Sem.SEMMSL, facts.IPC.Sem.SEMMNI)
+}
 ```
 
 ## Enable/disable

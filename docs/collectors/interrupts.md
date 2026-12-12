@@ -76,6 +76,7 @@ the status `unsupported`.
 ```go
 import (
     "context"
+    "fmt"
     "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"
@@ -91,7 +92,11 @@ if err != nil {
     log.Fatal(err)
 }
 
-// facts.Interrupts.IRQs contains the list
+if facts.Interrupts != nil {
+    for _, irq := range facts.Interrupts.IRQs {
+        fmt.Printf("%s  %s  %v\n", irq.Number, irq.Device, irq.CountsPerCPU)
+    }
+}
 ```
 
 ## Enable/disable

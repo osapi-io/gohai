@@ -98,6 +98,7 @@ platform.
 ```go
 import (
     "context"
+    "fmt"
     "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"
@@ -113,7 +114,11 @@ if err != nil {
     log.Fatal(err)
 }
 
-// facts.BlockDevice.Devices contains the list
+if facts.BlockDevice != nil {
+    for _, d := range facts.BlockDevice.Devices {
+        fmt.Printf("%s  %s\n", d.Name, d.Size)
+    }
+}
 ```
 
 ## Enable/disable

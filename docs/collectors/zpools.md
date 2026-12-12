@@ -86,6 +86,7 @@ If `zpool` is missing, the two variants return an empty list, not an error. If
 ```go
 import (
     "context"
+    "fmt"
     "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"
@@ -101,7 +102,11 @@ if err != nil {
     log.Fatal(err)
 }
 
-// facts.Zpools.Pools contains the list
+if facts.Zpools != nil {
+    for _, p := range facts.Zpools.Pools {
+        fmt.Printf("%s  %s\n", p.Name, p.Health)
+    }
+}
 ```
 
 ## Enable/disable

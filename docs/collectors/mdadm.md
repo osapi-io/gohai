@@ -88,6 +88,7 @@ macOS has no MD RAID stack. The Darwin variant gives no fact, with the status
 ```go
 import (
     "context"
+    "fmt"
     "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"
@@ -103,7 +104,11 @@ if err != nil {
     log.Fatal(err)
 }
 
-// facts.Mdadm.Arrays contains the list
+if facts.Mdadm != nil {
+    for _, a := range facts.Mdadm.Arrays {
+        fmt.Printf("%s  %s  %s\n", a.Device, a.Level, a.State)
+    }
+}
 ```
 
 ## Enable/disable
