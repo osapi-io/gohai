@@ -12,13 +12,6 @@ Thank you for your contribution to gohai.
   the behavior, change the design page in the same work. A design page in this
   repository becomes incorrect when the code changes. No check finds the
   difference.
-- **Keep the descriptions in sync.** `catalog.Specs()` in `internal/catalog`
-  describes each collector, and `gohai collector list|get|spec get|validate`
-  prints it. osapi mounts the same command as `osapi agent collector`
-  (`cmd.NewCollectorCommand(path)`). Thus a change to a collector, to its
-  description or to these commands changes what osapi prints too. Change the
-  data, never a copy. Then tag a release, so osapi can take it. The rule is in
-  [Keep the descriptions in sync](https://github.com/osapi-io/specs/blob/main/CONTRIBUTING.md#keep-the-descriptions-in-sync).
 - **Examine the work that exists.** Look for a pull request or an issue about
   the change. If you find one, use what it says in your work.
 - **No backward compatibility.** When a change makes something old or
@@ -39,14 +32,15 @@ mise install
   versions of Go. Use one of them.
 - **[uv].** A Python package runner. `just md-fmt` uses it to run [mdformat]. It
   installs nothing into the repository.
-- **[just].** The task runner. Use it to build, test and format. You can also
+- **[just].** The task runner. Use it to build, test and format. Without mise,
   install it with `brew install just`.
 
 ### Coding agents
 
 This repository works with any coding agent that reads `AGENTS.md`. `CLAUDE.md`
-only points to `AGENTS.md`. Prepare your agent as its documentation tells you.
-This repository does not need a plugin or an extension.
+points to `AGENTS.md` and to the osapi-io constitution. Prepare your agent as
+its documentation tells you. This repository does not need a plugin or an
+extension.
 
 ## Setup
 
@@ -244,18 +238,20 @@ of the CLI.
 
 ## Code style
 
-[gofumpt] formats the Go code. [golangci-lint] examines the Go code for
+`just go-fmt` formats the Go code with the formatters that `.golangci.yml`
+enables. [golangci-lint] runs them, and it also examines the Go code for
 problems. CI makes sure that both pass.
 
 ```bash
 just go-fmt-check   # Check formatting
 just go-fmt         # Auto-fix formatting
 just go-vet         # Run linter
+just go-dead-check  # Fail on functions that nothing reaches
 ```
 
-`.golangci.yml` lists the linters that run. Read the list there. A copy of the
-list in a page becomes incorrect when the configuration changes. Formatting does
-not apply to generated files (`*.gen.go`, `*.pb.go`).
+`.golangci.yml` lists the linters and the formatters that run. Read the lists
+there. A copy of a list in a page becomes incorrect when the configuration
+changes. Formatting does not apply to generated files (`*.gen.go`, `*.pb.go`).
 
 Do not write `//nolint:revive`. It hides a problem and does not fix it. Fix the
 name or the code. When a name must be different in an API, give it an explicit
@@ -263,6 +259,9 @@ name, such as a struct tag.
 
 Do not write an em dash, in a page or in a Go comment. The generated docs come
 from the comments, so a comment is a page too.
+
+`go-dead-check` runs `deadcode`. It fails on each function that no `main` and no
+test reaches, which no linter finds. Remove the function, or call it.
 
 ### Documentation
 
@@ -320,7 +319,8 @@ aliases. Put a function in a file that has the name of what the function does.
 A test file has the name of the production file that it tests: `foo.go` has
 `foo_public_test.go` and `foo_test.go`. `export_test.go` is the exception. If a
 test file becomes too large to read, split the production file first. Then each
-test file keeps its production file.
+test file keeps its production file. `just go-test-name-check` fails a test file
+that has no production file of the same name in its directory.
 
 ### Go patterns
 
@@ -328,10 +328,6 @@ test file keeps its production file.
   registration error or a programming error. `main` reports the error and exits
   with a code that is not zero. A `recover` that stops a panic from a dependency
   is permitted. The `forbidigo` linter fails a `panic` outside a test.
-- A `Must` helper, such as `regexp.MustCompile` or `template.Must`, panics too,
-  and `forbidigo` fails it outside a test. In gohai, keep a regular expression
-  in a package variable with `pattern.New` from `pkg/gohai/internal/pattern`. A
-  bad expression then matches nothing, and a test in `pkg/gohai` fails.
 - Read and write files through [avfs], so that a test can use a file system in
   memory. This applies to tools that run at build time too: generators,
   scaffolders and the tools that write docs.
@@ -438,6 +434,23 @@ move or change the file. Do not copy the year from a different file or from
 and the current year, such as `2025-2026`. When the two years are the same, it
 has one year. Change the second year in the first change of each new year.
 
+### Regular expressions
+
+A `Must` helper, such as `regexp.MustCompile` or `template.Must`, panics, and
+`forbidigo` fails it outside a test. Keep a regular expression in a package
+variable with `pattern.New` from `pkg/gohai/internal/pattern`. A bad expression
+then matches nothing, and a test in `pkg/gohai` fails.
+
+### Descriptions as data
+
+`catalog.Specs()` in `internal/catalog` describes each collector, and
+`gohai collector list|get|spec get|validate` prints it. osapi mounts the same
+command as `osapi agent collector` (`cmd.NewCollectorCommand(path)`). Thus a
+change to a collector, to its description or to these commands changes what
+osapi prints too. Change the data, never a copy. Then tag a release, so osapi
+can take it. The rule is in
+[Keep the descriptions in sync](https://github.com/osapi-io/specs/blob/main/CONTRIBUTING.md#keep-the-descriptions-in-sync).
+
 ### Error wrapping at the module boundary
 
 Never let raw error types of a library go out through the public API. Wrap them.
@@ -467,12 +480,9 @@ target. Change the two together. Put the Codecov settings only in
 fails. The `threshold` of `.github/codecov.yml` absorbs the rounding of Codecov
 only. `just go-unit-cov-check` is the exact gate at the target.
 
-`.coverignore` leaves out only code that no test is for: the generated mocks,
-the generators in `pkg/gohai/internal/gen` and `pkg/gohai/internal/schemagen`,
-the examples, and the root `main.go`. `main.go` gives the process's arguments,
-streams and signals to `cmd.Execute`, which the tests of `cmd` run. The
-`main.go` line is anchored to the root, so that a file named `main.go` in a
-package is counted.
+`.coverignore` names the code that the total does not count, such as the
+generated mocks or the examples. Do not add a file to it to make the total reach
+the target. Write a test.
 
 ### Test file conventions
 
@@ -497,13 +507,19 @@ package is counted.
   cases are rows in one table, not different methods.
 - `export_test.go` gives external tests access to unexported symbols, through an
   alias or a setter. Do not use an alias to test again what the test of the
-  caller already reaches. Use it for a helper that has its own contract. A
-  collector has no alias of its variants: its test builds each variant with
-  `NewWith` and the family of the OS.
+  caller already reaches. Use it for a helper that has its own contract.
+
+### Tests in this repository
 
 External tests in this repository are in a `_test` package next to the code that
 they test. Tables have `validateFunc` callbacks. The setter form is
 `SetXFn(fn) func()`. It returns a restore func, and the caller defers it.
+
+`.coverignore` leaves out the generated mocks, the generators in
+`pkg/gohai/internal/gen` and `pkg/gohai/internal/schemagen`, the examples, and
+the root `main.go`. `main.go` gives the process's arguments, streams and signals
+to `cmd.Execute`, which the tests of `cmd` run. The `main.go` line is anchored
+to the root, so that a file named `main.go` in a package is counted.
 
 These rules are specific to collectors:
 
@@ -511,13 +527,14 @@ These rules are specific to collectors:
   with a `variant` column: `linux`, `darwin` or `host`. The rows include Linux,
   Darwin and each captured host, and the success paths and the error paths. Do
   not split into `TestCollectLinux` / `TestCollectDarwin`.
+- **No alias of a variant.** The test of a collector builds each variant with
+  `NewWith` and the family of the OS.
 - Use separate test methods only for public helpers that are really pure and
   have their own contract (`TestHumanDuration`, `TestBytesToString`). Do not use
   them for bridge code that `Collect` already tests.
 - **Replace at the boundary.** Each `TestCollect` row replaces the raw call to
   the upstream library (`hostInfoFn`, `partitionsFn`, ...). Thus the bridge
   mapping runs on each row.
-- The target is 100% test coverage on all packages.
 
 ### Real-host fixtures
 
@@ -830,8 +847,8 @@ to `internal/cli/`. Do not use raw `fmt.Fprintf` with color codes in `cmd/`.
 
 ## Before you commit
 
-Run `just ready` before you commit. It makes sure that generated code, package
-documentation, format and lint are current:
+Run `just ready` before you commit. It corrects what a tool can correct, such as
+the format of each file:
 
 ```bash
 just ready
@@ -902,7 +919,6 @@ Open a [Discussion] on GitHub.
 [conventional commits]: https://www.conventionalcommits.org
 [discussion]: https://github.com/osapi-io/gohai/discussions
 [go]: https://go.dev
-[gofumpt]: https://github.com/mvdan/gofumpt
 [golangci-lint]: https://golangci-lint.run
 [just]: https://just.systems
 [mdformat]: https://pypi.org/project/mdformat/
