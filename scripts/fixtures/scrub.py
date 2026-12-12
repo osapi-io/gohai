@@ -78,8 +78,11 @@ BRIDGE_ID = re.compile(
     r"(?<![0-9A-Fa-f])([0-9A-Fa-f]{4}\.)((?:[0-9A-Fa-f]{1,2}:){5}[0-9A-Fa-f]{1,2})(?![0-9A-Fa-f:])"
 )
 # An IPv6 address with colons, with an optional zone, such as
-# 2001:db8::1%eth0. ipaddress decides what is one.
-IPV6 = re.compile(r"(?<![\w:.])((?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4})(?![\w:])")
+# 2001:db8::1%eth0. It can follow the field of a line of nmcli -t, as in
+# IP6.DNS[1]:2001:db8::1. Only a match that starts at the colon of "]:" is
+# refused, so an address right after a "]" is found. ipaddress decides what
+# is one.
+IPV6 = re.compile(r"(?:(?<=\]:)|(?<![\w:.])(?!(?<=\]):))((?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4})(?![\w:])")
 # A machine-id: 32 lowercase hex digits.
 HEX_ID = re.compile(r"[0-9a-f]{32}")
 # An IPv6 address as /proc/net/if_inet6 writes it: 32 hex digits, no colons.

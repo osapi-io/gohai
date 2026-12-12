@@ -21,7 +21,8 @@
 // Package dns collects the host's resolver configuration: the name
 // servers, search domains and options of /etc/resolv.conf, and the name
 // servers and domains of each interface where the host keeps them apart
-// (systemd-resolved on Linux, the scoped resolvers of macOS).
+// (systemd-resolved or NetworkManager on Linux, the scoped resolvers of
+// macOS).
 package dns
 
 import (

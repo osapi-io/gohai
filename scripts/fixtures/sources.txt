@@ -229,6 +229,7 @@ dns linux dir /run/systemd/resolve
 dns linux file /etc/resolv.conf
 dns linux exec resolvectl dns
 dns linux exec resolvectl domain
+dns linux exec nmcli -t -f GENERAL.DEVICE,IP4.DNS,IP6.DNS,IP4.DOMAIN,IP6.DOMAIN device show
 
 filesystem linux file /proc/mounts
 filesystem linux exec lsblk -J -p -o NAME,UUID,LABEL,FSTYPE,MOUNTPOINT,PARTUUID,PARTLABEL
