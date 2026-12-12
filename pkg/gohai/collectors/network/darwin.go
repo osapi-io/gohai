@@ -106,7 +106,7 @@ func parseIfconfig(
 			set := map[string]bool{}
 			for _, f := range strings.Split(strings.ToLower(m[2]), ",") {
 				if f == "pointopoint" {
-					f = "pointtopoint"
+					f = flagPointToPoint
 				}
 				set[f] = true
 			}
@@ -131,13 +131,13 @@ func parseIfconfig(
 		switch f[0] {
 		case "ether":
 			cur.MAC = f[1]
-		case "inet":
+		case familyInet:
 			if a, ok := parseAddress(
 				f[1] + "/" + strconv.Itoa(hexMaskBits(field(f, "netmask"))),
 			); ok {
 				cur.Addresses = append(cur.Addresses, a)
 			}
-		case "inet6":
+		case familyInet6:
 			ip, _, _ := strings.Cut(f[1], "%")
 			cidr := withPrefix(ip)
 			if p := field(f, "prefixlen"); p != "" {
@@ -226,10 +226,10 @@ func applyNetstatRoutes(
 	for _, line := range strings.Split(string(out), "\n") {
 		switch strings.TrimSpace(line) {
 		case "Internet:":
-			family = "inet"
+			family = familyInet
 			continue
 		case "Internet6:":
-			family = "inet6"
+			family = familyInet6
 			continue
 		}
 		f := strings.Fields(line)
@@ -243,10 +243,10 @@ func applyNetstatRoutes(
 		if r.Destination != "default" || !strings.Contains(f[2], "G") {
 			continue
 		}
-		if family == "inet" && info.DefaultInterface == "" {
+		if family == familyInet && info.DefaultInterface == "" {
 			info.DefaultInterface, info.DefaultGateway = r.Interface, r.Gateway
 		}
-		if family == "inet6" && info.DefaultInet6Interface == "" {
+		if family == familyInet6 && info.DefaultInet6Interface == "" {
 			info.DefaultInet6Interface, info.DefaultInet6Gateway = r.Interface, r.Gateway
 		}
 	}

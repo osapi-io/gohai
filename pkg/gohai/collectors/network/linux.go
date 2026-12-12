@@ -132,7 +132,7 @@ func ethtoolTarget(
 	fs avfs.VFS,
 	iface Interface,
 ) bool {
-	if iface.Encapsulation != "Ethernet" {
+	if iface.Encapsulation != encapEthernet {
 		return false
 	}
 	_, err := fs.Stat("/sys/class/net/" + iface.Name + "/device")
@@ -150,10 +150,10 @@ func driverInfoTarget(
 	if ethtoolTarget(fs, iface) {
 		return true
 	}
-	if iface.Encapsulation != "Ethernet" {
+	if iface.Encapsulation != encapEthernet {
 		return false
 	}
-	for _, kind := range []string{"bonding", "bridge"} {
+	for _, kind := range []string{sysBonding, sysBridge} {
 		if _, err := fs.Stat("/sys/class/net/" + iface.Name + "/" + kind); err == nil {
 			return true
 		}
@@ -420,8 +420,8 @@ func applyKind(
 
 // devtypeKind is the kind of a DEVTYPE in an interface's uevent.
 var devtypeKind = map[string]string{
-	"bridge":    "bridge",
-	"bond":      "bond",
+	"bridge":    kindBridge,
+	"bond":      kindBond,
 	"wlan":      "wifi",
 	"vlan":      "vlan",
 	"vxlan":     "vxlan",
@@ -442,10 +442,10 @@ func kindOf(
 	switch {
 	case iface.Encapsulation == "Loopback":
 		return "loopback"
-	case has("bridge"):
-		return "bridge"
-	case has("bonding"):
-		return "bond"
+	case has(sysBridge):
+		return kindBridge
+	case has(sysBonding):
+		return kindBond
 	case has("wireless"), has("phy80211"):
 		return "wifi"
 	}
@@ -461,7 +461,7 @@ func kindOf(
 	switch {
 	case has("tun_flags"):
 		return "tun"
-	case iface.Encapsulation != "Ethernet":
+	case iface.Encapsulation != encapEthernet:
 		return ""
 	case has("device"):
 		// A device backs it: a NIC.
@@ -538,12 +538,12 @@ func applyRoutes(
 	// lowest metric, and the first of equal metrics.
 	defaultMetric := map[string]int{}
 	for _, fam := range []struct{ flag, family string }{
-		{"-4", "inet"},
-		{"-6", "inet6"},
+		{"-4", familyInet},
+		{"-6", familyInet6},
 	} {
 		out, err := exec.Execute(ctx, "ip", "-o", fam.flag, "route", "show", "table", "main")
 		if err != nil {
-			if collector.Absent(err) || (fam.family == "inet6" && !ipv6On(fs)) {
+			if collector.Absent(err) || (fam.family == familyInet6 && !ipv6On(fs)) {
 				continue
 			}
 			return fmt.Errorf("ip -o %s route show: %w", fam.flag, err)
@@ -565,11 +565,11 @@ func applyRoutes(
 					continue
 				}
 				defaultMetric[fam.family] = r.Metric
-				if fam.family == "inet" {
+				if fam.family == familyInet {
 					info.DefaultInterface = r.Interface
 					info.DefaultGateway = r.Gateway
 				}
-				if fam.family == "inet6" {
+				if fam.family == familyInet6 {
 					info.DefaultInet6Interface = r.Interface
 					info.DefaultInet6Gateway = r.Gateway
 				}
@@ -800,10 +800,23 @@ func isDefaultDestination(
 // sysClassNet has a directory for each interface.
 const sysClassNet = "/sys/class/net"
 
+// The entries of an interface's directory of sysClassNet that a bond and a
+// bridge have.
+const (
+	sysBonding = "bonding"
+	sysBridge  = "bridge"
+)
+
+// The kinds of kindOf that more than one rule gives.
+const (
+	kindBond   = "bond"
+	kindBridge = "bridge"
+)
+
 // The IFF_* bits of /sys/class/net/<iface>/flags that Go names.
 var iffFlags = map[string]uint64{
-	"up": 0x1, "broadcast": 0x2, "loopback": 0x8, "pointtopoint": 0x10,
-	"multicast": 0x1000,
+	"up": 0x1, flagBroadcast: 0x2, flagLoopback: 0x8, flagPointToPoint: 0x10,
+	flagMulticast: 0x1000,
 }
 
 // interfaces is each interface of /sys/class/net, in index order, with
@@ -877,7 +890,7 @@ func parseIPAddr(
 	addrs := map[string][]Address{}
 	for _, line := range strings.Split(string(out), "\n") {
 		f := strings.Fields(line)
-		if len(f) < 4 || (f[2] != "inet" && f[2] != "inet6") {
+		if len(f) < 4 || (f[2] != familyInet && f[2] != familyInet6) {
 			continue
 		}
 		a, ok := parseIPAddrFields(f)

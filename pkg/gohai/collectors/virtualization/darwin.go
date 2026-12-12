@@ -83,18 +83,18 @@ func cascadeDarwin(
 ) {
 	// 1-3. Hypervisor host binaries on PATH.
 	if execBinaryOnPath(ctx, exec, "docker") {
-		addSystem(info, "docker", "host", false)
+		addSystem(info, systemDocker, roleHost, false)
 	}
 	if execBinaryOnPath(ctx, exec, "VBoxManage") {
-		addSystem(info, "vbox", "host", false)
+		addSystem(info, "vbox", roleHost, false)
 	}
 	if execBinaryOnPath(ctx, exec, "prlctl") {
-		addSystem(info, "parallels", "host", false)
+		addSystem(info, "parallels", roleHost, false)
 	}
 
 	// 4. VMware Fusion app presence.
 	if fileExists(fs, "/Applications/VMware Fusion.app") {
-		addSystem(info, "vmware", "host", false)
+		addSystem(info, "vmware", roleHost, false)
 	}
 
 	// 5-9. Fan out the three slow execs. `ioreg -n pci1ab8,4000` targets
@@ -133,26 +133,26 @@ func cascadeDarwin(
 	// of them names it.
 	named := false
 	if strings.Contains(string(ioregOut), "pci1ab8,4000") {
-		addSystem(info, "parallels", "guest", false)
+		addSystem(info, "parallels", roleGuest, false)
 		named = true
 	}
 	if len(spOut) > 0 {
 		text := string(spOut)
 		switch {
 		case bootROMContains(text, "VirtualBox"):
-			addSystem(info, "vbox", "guest", false)
+			addSystem(info, "vbox", roleGuest, false)
 			named = true
 		case bootROMContains(text, "VMW"):
-			addSystem(info, "vmware", "guest", false)
+			addSystem(info, "vmware", roleGuest, false)
 			named = true
 		}
 		if modelIDContains(text, "VirtualMac") {
-			addSystem(info, "apple", "guest", false)
+			addSystem(info, "apple", roleGuest, false)
 			named = true
 		}
 	}
 	if !named && strings.TrimSpace(string(sysctlOut)) == "1" {
-		addSystem(info, "qemu", "guest", false)
+		addSystem(info, "qemu", roleGuest, false)
 	}
 }
 

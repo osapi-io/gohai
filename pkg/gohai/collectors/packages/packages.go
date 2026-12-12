@@ -31,6 +31,13 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
+// The package managers that gohai reads.
+const (
+	managerBrew = "brew"
+	managerDpkg = "dpkg"
+	managerRPM  = "rpm"
+)
+
 // Package holds metadata for a single installed package.
 type Package struct {
 	Name    string `json:"name"`
@@ -88,7 +95,7 @@ func NewWith(
 	switch collector.Family(src) {
 	case family.Debian:
 	case family.RHEL, family.Fedora, family.Amazon, family.SUSE, family.Mandriva:
-		l.Manager = "rpm"
+		l.Manager = managerRPM
 	default:
 		// A family with neither database, such as arch or alpine, has no
 		// package list that this collector reads, so Collect reports it

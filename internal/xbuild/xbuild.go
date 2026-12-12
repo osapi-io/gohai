@@ -40,6 +40,9 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
+// goMod is the go subcommand that changes a go.mod.
+const goMod = "mod"
+
 // buildModule is the module path of the source that Build writes.
 const buildModule = "gohai.invalid/xbuild"
 
@@ -226,15 +229,15 @@ func Build(
 
 	// The module path has a dot, as go mod tidy wants of a module path,
 	// and the .invalid domain, which is never a real module.
-	steps := [][]string{{"mod", "init", buildModule}}
+	steps := [][]string{{goMod, "init", buildModule}}
 	if len(edits) > 0 {
-		steps = append(steps, append([]string{"mod", "edit"}, edits...))
+		steps = append(steps, append([]string{goMod, "edit"}, edits...))
 	}
 	if len(gets) > 0 {
 		steps = append(steps, append([]string{"get"}, gets...))
 	}
 	steps = append(steps,
-		[]string{"mod", "tidy"},
+		[]string{goMod, "tidy"},
 		[]string{"build", "-o", out, "."},
 	)
 	for _, step := range steps {

@@ -20,6 +20,14 @@
 
 package spec
 
+// The kinds of the terms of ExtensionSpec.
+const (
+	kindWrite    = "write"
+	kindRegister = "register"
+	kindTest     = "test"
+	kindCheck    = "check"
+)
+
 // ExtensionSpec is the parts of an extension, which gohai extension spec
 // get prints. Read it before you write an extension, then check it with
 // gohai extension validate.
@@ -27,10 +35,10 @@ func ExtensionSpec() Spec {
 	return Spec{
 		Kinds: []Kind{
 			{Kind: "start", Title: "Start an extension"},
-			{Kind: "write", Title: "Write the extension"},
-			{Kind: "register", Title: "Register it and read its fact"},
-			{Kind: "test", Title: "Test it"},
-			{Kind: "check", Title: "Build gohai with it and check it"},
+			{Kind: kindWrite, Title: "Write the extension"},
+			{Kind: kindRegister, Title: "Register it and read its fact"},
+			{Kind: kindTest, Title: "Test it"},
+			{Kind: kindCheck, Title: "Build gohai with it and check it"},
 		},
 		Terms: []Term{
 			{
@@ -40,85 +48,85 @@ func ExtensionSpec() Spec {
 				When: "To start an extension, in a new directory or a repository with no go.mod. Then change its read and its fact, and run gohai as go tool gohai in the module.",
 			},
 			{
-				Kind: "write",
+				Kind: kindWrite,
 				Name: "collector.New(name, category, collect, opts...)",
 				Does: "Makes the extension, a *collector.Of[T] whose fact is a T. The name is <vendor>.<name> in lower case, and the category is one of the collector.Category constants.",
 				When: "Always, one time, in a package variable that callers read the fact with.",
 			},
 			{
-				Kind: "write",
+				Kind: kindWrite,
 				Name: "collect func(ctx, src source.Sources, prior collector.PriorResults) (*T, error)",
 				Does: "Reads the fact from the host of src: each file through src.FS, each command through src.Exec, the clock through src.Now. It returns nil for a host that does not have the fact.",
 				When: "Always. Never read the host through os or os/exec, or a test cannot give a fake host. Return an error only for a failure.",
 			},
 			{
-				Kind: "write",
+				Kind: kindWrite,
 				Name: "T, the fact",
 				Does: "A struct whose exported fields each have a JSON name in a json tag. From gives the fact after a JSON round trip.",
 				When: "Always. No json:\"-\" field, and no value that JSON does not keep, such as the monotonic reading of a time.Time.",
 			},
 			{
-				Kind: "write",
+				Kind: kindWrite,
 				Name: "collector.Unprivileged() or collector.Privileged(needs, without, status)",
 				Does: "Says what the extension reads that only root can read, and what a run that is not root gives: the fields that it leaves empty, and its status, ok, partial, failed or absent. Unprivileged says that it reads nothing that only root can read. gohai extension get prints it.",
 				When: "Always, one of the two. gohai extension validate refuses an extension that gives neither. Run the extension as a user that is not root to find what it lacks.",
 			},
 			{
-				Kind: "write",
+				Kind: kindWrite,
 				Name: "collector.OptIn()",
 				Does: "Runs the extension only when a caller names it, not with the default set.",
 				When: "For a read that is slow, needs privilege, or returns a lot.",
 			},
 			{
-				Kind: "write",
+				Kind: kindWrite,
 				Name: "collector.DependsOn(names...) and collector.GetDep",
 				Does: "Runs the named collectors first. collect reads their facts from prior with collector.GetDep.",
 				When: "When the fact builds on the fact of a built-in or of another extension.",
 			},
 			{
-				Kind: "register",
+				Kind: kindRegister,
 				Name: "gohai.Register(ext)",
 				Does: "Adds the extension to each gohai.New of the binary, and to what the gohai CLI lists, collects and validates. gohai.New returns the errors of a registered extension, and names gohai.Register for a nil extension and for two extensions with one name.",
 				When: "In the init of the package of the extension, so that an import, or gohai xbuild, compiles it in.",
 			},
 			{
-				Kind: "register",
+				Kind: kindRegister,
 				Name: "gohai.WithExtension(ext)",
 				Does: "Adds the extension to one gohai.New only.",
 				When: "In a program that wants the extension in one Gohai, and does not register it.",
 			},
 			{
-				Kind: "register",
+				Kind: kindRegister,
 				Name: "ext.From(facts)",
 				Does: "Gives the fact of the extension as a *T, from the facts of a run or from their JSON, with no string key. It is nil for no fact, and an error for a fact that does not decode.",
 				When: "In each caller that reads the fact.",
 			},
 			{
-				Kind: "test",
+				Kind: kindTest,
 				Name: "extensiontest.Check(t, ext)",
 				Does: "Fails the test with one error for each rule that ext breaks, with its fix: the rules that gohai extension validate applies. It also reads the code of the package of the test for a panic and for a read of the host around src, and gives the file and line of each.",
 				When: "In a TestRules of the module, so that go test finds a broken rule before a gohai binary is built, whatever the lint config of the module.",
 			},
 			{
-				Kind: "test",
+				Kind: kindTest,
 				Name: "sourcetest",
 				Does: "Gives a fake host: sourcetest.FS for files, the Runner of sourcetest.Commands for commands. Give it to gohai.WithSources, or to ext.NewWith.",
 				When: "In the test of the extension, with a row for a host that has the fact, one that does not, and a failure.",
 			},
 			{
-				Kind: "check",
+				Kind: kindCheck,
 				Name: "validate.ExtensionSchema and validate.WriteExtensionSchema",
 				Does: "Give the JSON Schema of T, and write it to <name>.schema.json, for gohai validate --extension-schemas.",
 				When: "When a binary that does not have the extension compiled in validates its facts.",
 			},
 			{
-				Kind: "check",
+				Kind: kindCheck,
 				Name: "gohai xbuild --with <package>[@version|=<dir>]",
 				Does: "Builds a gohai binary with the extensions compiled in. Its collect, validate and extension commands have them.",
 				When: "To run the extension from the gohai CLI, or to check it with gohai extension validate.",
 			},
 			{
-				Kind: "check",
+				Kind: kindCheck,
 				Name: "gohai extension validate",
 				Does: "Checks each extension of the binary against the rules, and each schema file of --schema against the extension of its name. It prints the fix of each problem, and exits 1.",
 				When: "After each change, in a binary that gohai xbuild built with the extension.",

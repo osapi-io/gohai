@@ -50,7 +50,7 @@ gohai extension spec get, so what it reads agrees with the gohai that it runs.`,
 func newSkillListCommand() *cobra.Command {
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:          "list",
+		Use:          verbList,
 		Short:        "List the skills that this binary has",
 		Example:      "  gohai skill list\n  gohai skill list --json",
 		Args:         cobra.NoArgs,
@@ -95,7 +95,7 @@ func newSkillGetCommand() *cobra.Command {
 		asJSON    bool
 	)
 	cmd := &cobra.Command{
-		Use:   "get",
+		Use:   verbGet,
 		Short: "Print a skill, or one of its reference files",
 		Long:  "It prints the file as it is. --json has the name, the reference and the content.",
 		Example: "  gohai skill get --name write-an-extension\n" +

@@ -45,6 +45,9 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
+// apiVersionLatest is the API version that EC2 gives to its newest version.
+const apiVersionLatest = "latest"
+
 // ProviderName is the canonical cloud identifier this collector
 // populates. Consumers switching on Facts.Cloud().Name match against
 // gohai.CloudAWS, which re-exports this constant.
@@ -582,11 +585,11 @@ func (c *metadata) negotiateAPIVersion(
 ) string {
 	body, err := c.client().GetWithHeaders(ctx, "/", headers)
 	if err != nil {
-		return "latest"
+		return apiVersionLatest
 	}
 	listed := splitLines(string(body))
 	if len(listed) == 0 {
-		return "latest"
+		return apiVersionLatest
 	}
 	supported := make(map[string]struct{}, len(supportedAPIVersions))
 	for _, v := range supportedAPIVersions {
@@ -599,7 +602,7 @@ func (c *metadata) negotiateAPIVersion(
 		}
 	}
 	if len(matches) == 0 {
-		return "latest"
+		return apiVersionLatest
 	}
 	return slices.Max(matches)
 }

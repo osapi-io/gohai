@@ -32,6 +32,18 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
+// The roles of a system: the host of the others, or a guest of one.
+const (
+	roleHost  = "host"
+	roleGuest = "guest"
+)
+
+// The container systems that more than one check names.
+const (
+	systemDocker = "docker"
+	systemCRIO   = "crio"
+)
+
 // Info holds virtualization detection data.
 type Info struct {
 	System         string            `json:"system,omitempty"`          // primary / innermost runtime ("docker", "kvm", "vmware", "")
@@ -44,8 +56,8 @@ type Info struct {
 // cascade and systemd-detect-virt --container give them. A virtual machine,
 // such as kvm or wsl, is not one.
 var containers = map[string]bool{
-	"docker":         true,
-	"crio":           true,
+	systemDocker:     true,
+	systemCRIO:       true,
 	"kubernetes":     true,
 	"podman":         true,
 	"lxc":            true,
@@ -68,7 +80,7 @@ func (i *Info) InContainer() bool {
 		return false
 	}
 	for name, role := range i.Systems {
-		if role == "guest" && containers[name] {
+		if role == roleGuest && containers[name] {
 			return true
 		}
 	}

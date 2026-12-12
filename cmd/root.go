@@ -46,6 +46,7 @@ func Execute(
 ) int {
 	out = cli.Colored(out, colorFor(out, os.Getenv, terminal))
 	errOut = cli.Colored(errOut, colorFor(errOut, os.Getenv, terminal))
+	//nolint:contextcheck // each command reads ctx from cobra, and ExecuteContextC sets it
 	cmd := newRootCommand()
 	cmd.SetArgs(args)
 	cmd.SetIn(in)
@@ -59,6 +60,14 @@ func Execute(
 
 	return 0
 }
+
+// The verbs that the command groups share, so that each group names an
+// action with the same word.
+const (
+	verbList     = "list"
+	verbGet      = "get"
+	verbValidate = "validate"
+)
 
 func newRootCommand() *cobra.Command {
 	cmd := &cobra.Command{

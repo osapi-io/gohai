@@ -102,7 +102,7 @@ func newExtensionListCommand(
 ) *cobra.Command {
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:   "list",
+		Use:   verbList,
 		Short: "List the extensions: category, whether it runs by default, dependencies",
 		Example: "  " + path + " list" + "\n" +
 			"  " + path + " list --json",
@@ -138,7 +138,7 @@ func newExtensionGetCommand(
 		asJSON bool
 	)
 	cmd := &cobra.Command{
-		Use:   "get",
+		Use:   verbGet,
 		Short: "Show an extension: its fact type, its fields, and what it reads on each platform",
 		Long: `The reads are what the extension reads on an empty host of each platform:
 the files that it opens or looks at, and the commands that it runs. A fake
@@ -179,7 +179,7 @@ func newExtensionSpecGetCommand(
 ) *cobra.Command {
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:   "get",
+		Use:   verbGet,
 		Short: "Print each part of an extension, what it does and when to use it",
 		Example: "  " + path + " spec get" + "\n" +
 			"  " + path + " spec get --json",
@@ -205,7 +205,7 @@ func newExtensionValidateCommand(
 		schemas []string
 	)
 	cmd := &cobra.Command{
-		Use:   "validate",
+		Use:   verbValidate,
 		Short: "Check every extension, and each schema file, against the rules, and print the fix of each problem",
 		Long: "It checks the extensions of the binary, such as one that gohai xbuild built.\n" +
 			"It exits 1 when an extension or a schema file breaks a rule.\n\nThe rules:\n\n" +

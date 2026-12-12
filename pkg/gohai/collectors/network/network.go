@@ -40,6 +40,41 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
+// The address families of the facts, as ip and ifconfig name them.
+const (
+	familyInet  = "inet"
+	familyInet6 = "inet6"
+)
+
+// encapEthernet is the encapsulation of an Ethernet interface, as Ohai
+// names it.
+const encapEthernet = "Ethernet"
+
+// The interface flags that Go's net.Flags names, which /sys and ifconfig
+// also give.
+const (
+	flagBroadcast    = "broadcast"
+	flagLoopback     = "loopback"
+	flagPointToPoint = "pointtopoint"
+	flagMulticast    = "multicast"
+)
+
+// The words of a tunnel's lines of `ip -d link`, each followed by its
+// value.
+const (
+	keyRemote      = "remote"
+	keyLocal       = "local"
+	keyEncapLimit  = "encaplimit"
+	keyHopLimit    = "hoplimit"
+	keyTClass      = "tclass"
+	keyFlowlabel   = "flowlabel"
+	keyAddrGenMode = "addrgenmode"
+	keyNumTxQueues = "numtxqueues"
+	keyNumRxQueues = "numrxqueues"
+	keyGsoMaxSize  = "gso_max_size"
+	keyGsoMaxSegs  = "gso_max_segs"
+)
+
 // Info holds network interfaces plus top-level routing + neighbour
 // facts.
 type Info struct {
@@ -250,7 +285,7 @@ func NewWith(
 
 // goFlags are the interface flags that gopsutil gave, as Go's net.Flags
 // names them, in its order.
-var goFlags = []string{"up", "broadcast", "loopback", "pointtopoint", "multicast"}
+var goFlags = []string{"up", flagBroadcast, flagLoopback, flagPointToPoint, flagMulticast}
 
 // orderFlags is the flags of set that Go names, in Go's order.
 func orderFlags(
@@ -311,11 +346,11 @@ func parseAddress(
 	ones, _ := ipnet.Mask.Size()
 	addr := Address{Addr: ip.String(), Prefixlen: ones}
 	if v4 := ip.To4(); v4 != nil {
-		addr.Family = "inet"
+		addr.Family = familyInet
 		addr.Netmask = net.IP(net.CIDRMask(ones, 32)).String()
 		addr.Broadcast = ipv4Broadcast(v4, ones)
 	} else {
-		addr.Family = "inet6"
+		addr.Family = familyInet6
 	}
 	addr.Scope = scopeOf(ip)
 	return addr, true
@@ -614,17 +649,17 @@ var tunnelHeaderRE = pattern.New(`^\s+(ip6tnl|ipip)\b`)
 // the tunnel info line. Stored as a set for fast membership checks
 // inside parseIPLinkOutput.
 var tunnelKVKeys = map[string]struct{}{
-	"remote":       {},
-	"local":        {},
-	"encaplimit":   {},
-	"hoplimit":     {},
-	"tclass":       {},
-	"flowlabel":    {},
-	"addrgenmode":  {},
-	"numtxqueues":  {},
-	"numrxqueues":  {},
-	"gso_max_size": {},
-	"gso_max_segs": {},
+	keyRemote:      {},
+	keyLocal:       {},
+	keyEncapLimit:  {},
+	keyHopLimit:    {},
+	keyTClass:      {},
+	keyFlowlabel:   {},
+	keyAddrGenMode: {},
+	keyNumTxQueues: {},
+	keyNumRxQueues: {},
+	keyGsoMaxSize:  {},
+	keyGsoMaxSegs:  {},
 }
 
 // tunnelProtoValues are the bare-word `proto` values ip emits.
@@ -784,27 +819,27 @@ func parseTunnelLine(
 		}
 		val := words[i+1]
 		switch w {
-		case "remote":
+		case keyRemote:
 			t.Remote = val
-		case "local":
+		case keyLocal:
 			t.Local = val
-		case "encaplimit":
+		case keyEncapLimit:
 			t.EncapLimit = val
-		case "hoplimit":
+		case keyHopLimit:
 			t.HopLimit = val
-		case "tclass":
+		case keyTClass:
 			t.TClass = val
-		case "flowlabel":
+		case keyFlowlabel:
 			t.Flowlabel = val
-		case "addrgenmode":
+		case keyAddrGenMode:
 			t.AddrGenMode = val
-		case "numtxqueues":
+		case keyNumTxQueues:
 			t.NumTxQueues = val
-		case "numrxqueues":
+		case keyNumRxQueues:
 			t.NumRxQueues = val
-		case "gso_max_size":
+		case keyGsoMaxSize:
 			t.GsoMaxSize = val
-		case "gso_max_segs":
+		case keyGsoMaxSegs:
 			t.GsoMaxSegs = val
 		}
 	}
@@ -818,7 +853,7 @@ func parseTunnelLine(
 // prints on the tunnel line in some versions and on a line of their own
 // in others.
 var linkAttrKeys = []string{
-	"addrgenmode", "numtxqueues", "numrxqueues", "gso_max_size", "gso_max_segs",
+	keyAddrGenMode, keyNumTxQueues, keyNumRxQueues, keyGsoMaxSize, keyGsoMaxSegs,
 }
 
 // parseLinkAttrs reads the link attributes of linkAttrKeys from any line
@@ -836,15 +871,15 @@ func parseLinkAttrs(
 		found = true
 		val := words[i+1]
 		switch w {
-		case "addrgenmode":
+		case keyAddrGenMode:
 			t.AddrGenMode = val
-		case "numtxqueues":
+		case keyNumTxQueues:
 			t.NumTxQueues = val
-		case "numrxqueues":
+		case keyNumRxQueues:
 			t.NumRxQueues = val
-		case "gso_max_size":
+		case keyGsoMaxSize:
 			t.GsoMaxSize = val
-		case "gso_max_segs":
+		case keyGsoMaxSegs:
 			t.GsoMaxSegs = val
 		}
 	}
@@ -931,13 +966,13 @@ func stateFromFlags(
 //
 // Source: https://github.com/torvalds/linux/blob/master/include/uapi/linux/if_arp.h
 var arphrdEncapsulation = map[int]string{
-	1:   "Ethernet", // ARPHRD_ETHER
-	256: "SLIP",     // ARPHRD_SLIP
-	257: "VJSLIP",   // ARPHRD_CSLIP
-	512: "PPP",      // ARPHRD_PPP
-	768: "IPIP",     // ARPHRD_TUNNEL
-	772: "Loopback", // ARPHRD_LOOPBACK
-	776: "6to4",     // ARPHRD_SIT
+	1:   encapEthernet, // ARPHRD_ETHER
+	256: "SLIP",        // ARPHRD_SLIP
+	257: "VJSLIP",      // ARPHRD_CSLIP
+	512: "PPP",         // ARPHRD_PPP
+	768: "IPIP",        // ARPHRD_TUNNEL
+	772: "Loopback",    // ARPHRD_LOOPBACK
+	776: "6to4",        // ARPHRD_SIT
 }
 
 // isOpenVZAlias returns the base of name and true when name looks like
@@ -1005,9 +1040,9 @@ func parseIPNeigh(
 		if ip == nil {
 			continue
 		}
-		n := Neighbour{Address: ip.String(), Family: "inet6", State: f[len(f)-1]}
+		n := Neighbour{Address: ip.String(), Family: familyInet6, State: f[len(f)-1]}
 		if ip.To4() != nil {
-			n.Family = "inet"
+			n.Family = familyInet
 		}
 		for i := 1; i+1 < len(f); i++ {
 			switch f[i] {

@@ -20,79 +20,86 @@
 
 package spec
 
+// The kinds of the terms of CollectorSpec.
+const (
+	kindContract  = "contract"
+	kindBuild     = "build"
+	kindExtension = "extension"
+)
+
 // CollectorSpec is the parts of a built-in collector, which gohai collector
 // spec get prints. Read it before you write a collector, then check the
 // result with gohai collector validate.
 func CollectorSpec() Spec {
 	return Spec{
 		Kinds: []Kind{
-			{Kind: "contract", Title: "The methods of a collector"},
-			{Kind: "build", Title: "How gohai builds and lists a built-in collector"},
-			{Kind: "extension", Title: "A collector outside gohai"},
+			{Kind: kindContract, Title: "The methods of a collector"},
+			{Kind: kindBuild, Title: "How gohai builds and lists a built-in collector"},
+			{Kind: kindExtension, Title: "A collector outside gohai"},
 		},
 		Terms: []Term{
 			{
-				Kind: "contract",
+				Kind: kindContract,
 				Name: "Name() string",
 				Does: "Names the collector and the key of its facts, such as kernel_modules.",
 				When: "Always. It is also the JSON name of its field of gohai.Facts.",
 			},
 			{
-				Kind: "contract",
+				Kind: kindContract,
 				Name: "Category() collector.Category",
 				Does: "Puts the collector in a group, one of the collector.Category constants, that --category enables at once.",
 				When: "Always.",
 			},
 			{
-				Kind: "contract",
+				Kind: kindContract,
 				Name: "DefaultEnabled() bool",
 				Does: "Runs the collector with no --collector flag when true.",
 				When: "False for a collector that is slow, needs privilege, or returns a lot, such as the full package list.",
 			},
 			{
-				Kind: "contract",
+				Kind: kindContract,
 				Name: "Dependencies() []string",
 				Does: "Runs the named collectors first. Collect reads their facts with collector.GetDep.",
 				When: "When the collector builds on the facts of another, such as a cloud collector on dmi.",
 			},
 			{
-				Kind: "contract",
+				Kind: kindContract,
 				Name: "Privilege() collector.Privilege",
 				Does: "Says what the collector reads that only root can read, and what a run that is not root gives: collector.NeedsPrivilege(needs, without, status), with the fields that it leaves empty and its status, ok, partial, failed or absent. collector.NoPrivilege() says that it reads nothing that only root can read. gohai collector get prints it.",
 				When: "Always. gohai collector validate refuses a collector that does not say. Run the collector as a user that is not root to find what it lacks.",
 			},
 			{
-				Kind: "contract",
+				Kind: kindContract,
 				Name: "Collect(ctx, prior) (any, error)",
 				Does: "Reads the host and returns the collector's typed facts, or nil when the host does not have them.",
 				When: "Always. Return an error only for a failure, not for a fact that the host does not have.",
 			},
 			{
-				Kind: "build",
+				Kind: kindBuild,
 				Name: "NewWith(src source.Sources)",
 				Does: "Builds the collector on a host of the caller's: its files, its commands, its clock, its family, its resolver and, for a cloud collector, the transport of its metadata reads. wire.Wire puts each source in the field of its type.",
 				When: "For each collector. A test, or a program such as osapi, gives it a fake host. Read every file and run every command through src, never through os or os/exec.",
 			},
 			{
-				Kind: "build",
+				Kind: kindBuild,
 				Name: "New()",
 				Does: "Builds the collector on the real host.",
 				When: "For each collector.",
 			},
 			{
-				Kind: "build",
+				Kind: kindBuild,
 				Name: "Facts field",
 				Does: "A field of gohai.Facts in pkg/gohai/facts.go whose JSON name is the collector's name. just generate writes the collector list, Facts.set and the JSON Schema from it.",
 				When: "For each collector.",
 			},
 			{
-				Kind: "build",
+				Kind: kindBuild,
 				Name: "builtinCollectors",
 				Does: "Registers the collector, built with NewWith(src), in pkg/gohai/builtins.gen.go, which go generate writes from Facts. Do not edit it by hand.",
 				When: "For each built-in collector. gohai collector list then shows it, and gohai collector get shows what it reads on each platform.",
 			},
 			{
-				Kind: "extension",
+				Kind: kindExtension,
 				Name: "extension",
 				Does: "A collector that a module outside gohai owns, with a name such as acme.raid. It has no Facts field and no line in builtinCollectors.",
 				When: "For a fact that only one program needs. gohai extension spec get prints the parts of an extension.",
