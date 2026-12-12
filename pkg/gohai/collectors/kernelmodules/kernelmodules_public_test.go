@@ -437,3 +437,26 @@ func (s *KernelModulesPublicTestSuite) TestCollect() {
 		})
 	}
 }
+
+func (s *KernelModulesPublicTestSuite) TestContentReads() {
+	tests := []struct {
+		name         string
+		detect       string
+		validateFunc func(collector.Reads)
+	}{
+		{
+			name:   "Linux reads the version of each module",
+			detect: "debian",
+			validateFunc: func(r collector.Reads) {
+				s.Contains(r.Files, "/sys/module")
+			},
+		},
+	}
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			c, ok := kernelmodules.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			s.Require().True(ok)
+			tt.validateFunc(c.ContentReads(tt.detect))
+		})
+	}
+}

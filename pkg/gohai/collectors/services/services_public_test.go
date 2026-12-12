@@ -1053,3 +1053,29 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 		})
 	}
 }
+
+func (s *ServicesPublicTestSuite) TestContentReads() {
+	tests := []struct {
+		name         string
+		detect       string
+		validateFunc func(collector.Reads)
+	}{
+		{
+			name:   "Linux runs systemctl when systemd runs the host",
+			detect: "debian",
+			validateFunc: func(r collector.Reads) {
+				s.Contains(
+					r.Commands,
+					"systemctl show --property=Id,Description --no-pager -- <unit>...",
+				)
+			},
+		},
+	}
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			c, ok := services.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			s.Require().True(ok)
+			tt.validateFunc(c.ContentReads(tt.detect))
+		})
+	}
+}

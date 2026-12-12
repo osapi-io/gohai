@@ -35,6 +35,9 @@ var JSONName = jsonName
 // CloneSpecs exposes cloneSpecs.
 var CloneSpecs = cloneSpecs
 
+// ReadsOf exposes readsOf, so a test runs a collector on a host fixture.
+var ReadsOf = readsOf
+
 // HasHTTP exposes hasHTTP.
 var HasHTTP = hasHTTP
 

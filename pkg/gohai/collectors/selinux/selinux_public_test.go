@@ -716,3 +716,27 @@ func (s *SelinuxPublicTestSuite) TestCollect() {
 		})
 	}
 }
+
+func (s *SelinuxPublicTestSuite) TestContentReads() {
+	tests := []struct {
+		name         string
+		detect       string
+		validateFunc func(collector.Reads)
+	}{
+		{
+			name:   "Linux reads the modules of the policy and runs sestatus",
+			detect: "rhel",
+			validateFunc: func(r collector.Reads) {
+				s.Contains(r.Files, "/var/lib/selinux")
+				s.Contains(r.Commands, "sestatus")
+			},
+		},
+	}
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			c, ok := selinux.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			s.Require().True(ok)
+			tt.validateFunc(c.ContentReads(tt.detect))
+		})
+	}
+}

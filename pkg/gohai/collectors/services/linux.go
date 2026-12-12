@@ -47,6 +47,21 @@ type linux struct {
 	Exec source.Runner
 }
 
+// ContentReads are what l reads on a host with content, past what it reads
+// on the empty host: systemctl, when systemd runs the host: the units, the
+// unit files, and the description of each unit that is not loaded.
+func (l *linux) ContentReads(
+	string,
+) collector.Reads {
+	return collector.Reads{
+		Commands: []string{
+			"systemctl list-unit-files --type=service,socket,timer --no-legend --no-pager",
+			"systemctl list-units --type=service,socket,timer --all --no-pager --plain",
+			"systemctl show --property=Id,Description --no-pager -- <unit>...",
+		},
+	}
+}
+
 // newLinux returns a Linux variant wired to the production Executor.
 func newLinux() *linux {
 	return &linux{FS: osfs.NewWithNoIdm(), Exec: source.Commands()}

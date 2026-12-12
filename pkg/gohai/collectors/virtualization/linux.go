@@ -44,6 +44,18 @@ type linux struct {
 	Exec source.Runner
 }
 
+// ContentReads are what l reads on a host with content, past what it reads
+// on the empty host: /sys/devices/virtual/misc/kvm, which a KVM host has.
+func (l *linux) ContentReads(
+	string,
+) collector.Reads {
+	return collector.Reads{
+		Files: []string{
+			"/sys/devices/virtual/misc/kvm",
+		},
+	}
+}
+
 // newLinux returns a Linux variant wired to the real OS filesystem and
 // the production Executor.
 func newLinux() *linux {

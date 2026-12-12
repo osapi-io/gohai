@@ -115,3 +115,12 @@ func field(
 
 	return "", fmt.Errorf("%s has no %q", path, value)
 }
+
+// ContentReads are what the collector reads on a host with content, past
+// what it reads on the empty host, on Linux and on macOS: /etc/group for
+// the name of the group with GID 0.
+func (base) ContentReads(
+	string,
+) collector.Reads {
+	return collector.Reads{Files: []string{"/etc/group"}}
+}

@@ -24,10 +24,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"path"
+	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/internal/catalog"
@@ -37,6 +41,7 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/ssh"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 	"github.com/osapi-io/gohai/pkg/gohai/validate"
 )
 
@@ -60,6 +65,25 @@ func (s *CatalogPublicTestSuite) TestSpecs() {
 		name         string
 		validateFunc func()
 	}{
+		{
+			name: "each read of a collector on one of its host fixtures is a read that the list names",
+			validateFunc: func() {
+				dirs, err := filepath.Glob("../../pkg/gohai/collectors/*/testdata/*/fs")
+				s.Require().NoError(err)
+				s.NotEmpty(dirs)
+				byPackage := map[string]catalog.Spec{}
+				for _, c := range specs {
+					byPackage[path.Base(c.Package)] = c
+				}
+				for _, fsDir := range dirs {
+					dir := filepath.Dir(fsDir)
+					spec := byPackage[filepath.Base(filepath.Dir(filepath.Dir(dir)))]
+					s.Run(spec.Name+"/"+filepath.Base(dir), func() {
+						s.Empty(unnamedReads(s.T(), spec, dir))
+					})
+				}
+			},
+		},
 		{
 			name: "one spec for each built-in collector, with the reads of each platform",
 			validateFunc: func() {
@@ -402,4 +426,111 @@ func (s *CatalogPublicTestSuite) TestEmptyHostFacts() {
 			s.NoError(validate.JSON(b))
 		})
 	}
+}
+
+// unnamedReads runs the collector of spec on the host fixture in dir, and
+// returns each read that the list of spec does not name for the platform of
+// the fixture. A file is named by a path of the list, a directory above it,
+// a pattern of the list that it matches, or ~/ for each home that the
+// fixture lists. A command is named by its program.
+func unnamedReads(
+	t *testing.T,
+	spec catalog.Spec,
+	dir string,
+) []string {
+	src := sourcetest.Host(t, dir)
+	// The family is given, as on the empty host of the list, so that the
+	// read of os-release that finds it is not in the log.
+	src.Family = family.FromFS(src.FS)
+	logged, log := readlog.Logged(src)
+	for _, c := range catalog.Builtins(logged) {
+		if c.Name() == spec.Name {
+			require.NoError(t, catalog.ReadsOf(c))
+		}
+	}
+	platform := src.Family
+	if platform != family.Debian && platform != family.Darwin {
+		platform = family.RHEL
+	}
+	var named catalog.Reads
+	for _, r := range spec.Reads {
+		if r.Platform == platform {
+			named = r
+		}
+	}
+	homes := fixtureHomes(src)
+	var out []string
+	for _, f := range log.Files() {
+		if !slices.ContainsFunc(named.Files, func(n string) bool {
+			return namesFile(n, f, homes)
+		}) {
+			out = append(out, f)
+		}
+	}
+	for _, cmd := range log.Commands() {
+		program := strings.Fields(cmd)[0]
+		if !slices.ContainsFunc(named.Commands, func(n string) bool {
+			return strings.Fields(n)[0] == program
+		}) {
+			out = append(out, cmd)
+		}
+	}
+
+	return out
+}
+
+// namesFile reports whether the read n of a list names the file f.
+func namesFile(
+	n string,
+	f string,
+	homes []string,
+) bool {
+	if rest, ok := strings.CutPrefix(n, "~/"); ok {
+		return slices.ContainsFunc(homes, func(h string) bool {
+			return namesFile(path.Join(h, rest), f, nil)
+		})
+	}
+	if ok, err := path.Match(n, f); err == nil && ok {
+		return true
+	}
+
+	return f == n || strings.HasPrefix(f, n+"/")
+}
+
+// fixtureHomes are the homes of the users that a host fixture lists: its
+// getent passwd, its /etc/passwd, and its dscl on macOS.
+func fixtureHomes(
+	src source.Sources,
+) []string {
+	var homes []string
+	add := func(out []byte, field int, sep string) {
+		for _, line := range strings.Split(string(out), "\n") {
+			f := strings.Split(line, sep)
+			if sep == " " {
+				f = strings.Fields(line)
+			}
+			if len(f) > field && f[field] != "" {
+				homes = append(homes, f[field])
+			}
+		}
+	}
+	ctx := context.Background()
+	if out, err := src.Exec.Execute(ctx, "getent", "passwd"); err == nil {
+		add(out, 5, ":")
+	}
+	if out, err := src.FS.ReadFile("/etc/passwd"); err == nil {
+		add(out, 5, ":")
+	}
+	if out, err := src.Exec.Execute(
+		ctx,
+		"dscl",
+		".",
+		"-list",
+		"/Users",
+		"NFSHomeDirectory",
+	); err == nil {
+		add(out, 1, " ")
+	}
+
+	return homes
 }

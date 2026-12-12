@@ -35,6 +35,7 @@ import (
 	"github.com/osapi-io/gohai/internal/readlog"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
+	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 type ReadlogPublicTestSuite struct {
@@ -117,6 +118,45 @@ func (s *ReadlogPublicTestSuite) TestSources() {
 				defer tt.setup()()
 			}
 			tt.validateFunc(readlog.Sources(family.Darwin))
+		})
+	}
+}
+
+func (s *ReadlogPublicTestSuite) TestLogged() {
+	tests := []struct {
+		name         string
+		validateFunc func(src source.Sources, log *readlog.Log)
+	}{
+		{
+			name: "a host with content answers each read and logs it",
+			validateFunc: func(src source.Sources, log *readlog.Log) {
+				b, err := src.FS.ReadFile("/etc/hostname")
+				s.Require().NoError(err)
+				s.Equal("web-01\n", string(b))
+				out, err := src.Exec.Execute(context.Background(), "uname", "-r")
+				s.Require().NoError(err)
+				s.Equal("6.12.0\n", string(out))
+				s.Equal([]string{"/etc/hostname"}, log.Files())
+				s.Equal([]string{"uname -r"}, log.Commands())
+				s.Equal("debian", src.Family)
+			},
+		},
+	}
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			files := memfs.New()
+			s.Require().NoError(files.MkdirAll("/etc", 0o755))
+			s.Require().NoError(files.WriteFile("/etc/hostname", []byte("web-01\n"), 0o644))
+			src, log := readlog.Logged(source.Sources{
+				FS: files,
+				Exec: sourcetest.Commands{
+					Out: map[string]string{"uname -r": "6.12.0\n"},
+				}.Runner(
+					s.T(),
+				),
+				Family: "debian",
+			})
+			tt.validateFunc(src, log)
 		})
 	}
 }

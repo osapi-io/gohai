@@ -74,6 +74,16 @@ func (l *Log) sorted(
 	return out
 }
 
+// command logs the command name with its args.
+func (l *Log) command(
+	name string,
+	args []string,
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.commands[strings.TrimSpace(name+" "+strings.Join(args, " "))] = true
+}
+
 func (l *Log) file(
 	name string,
 ) {
@@ -108,6 +118,35 @@ func Sources(
 		Resolver: resolver{},
 		HTTP:     offline{},
 	}, l, nil
+}
+
+// Logged is src, a host with content such as a host fixture of a test, with
+// each file that is read and each command that runs in the log. Its other
+// sources are those of src.
+func Logged(
+	src source.Sources,
+) (source.Sources, *Log) {
+	l := &Log{files: map[string]bool{}, commands: map[string]bool{}}
+	src.FS = &vfs{VFS: src.FS, log: l}
+	src.Exec = logRunner{runner: src.Exec, log: l}
+
+	return src, l
+}
+
+// logRunner logs each command and runs it with runner.
+type logRunner struct {
+	runner source.Runner
+	log    *Log
+}
+
+func (r logRunner) Execute(
+	ctx context.Context,
+	name string,
+	args ...string,
+) ([]byte, error) {
+	r.log.command(name, args)
+
+	return r.runner.Execute(ctx, name, args...)
 }
 
 // errOffline is the answer of each request to the network: the host of
@@ -259,9 +298,7 @@ func (r runner) Execute(
 	name string,
 	args ...string,
 ) ([]byte, error) {
-	r.log.mu.Lock()
-	defer r.log.mu.Unlock()
-	r.log.commands[strings.TrimSpace(name+" "+strings.Join(args, " "))] = true
+	r.log.command(name, args)
 
 	return nil, nil
 }

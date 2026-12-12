@@ -441,3 +441,26 @@ func (s *UptimePublicTestSuite) TestHumanDuration() {
 		})
 	}
 }
+
+func (s *UptimePublicTestSuite) TestContentReads() {
+	tests := []struct {
+		name         string
+		detect       string
+		validateFunc func(collector.Reads)
+	}{
+		{
+			name:   "Linux reads /proc/stat for the time of the boot",
+			detect: "debian",
+			validateFunc: func(r collector.Reads) {
+				s.Contains(r.Files, "/proc/stat")
+			},
+		},
+	}
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			c, ok := uptime.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			s.Require().True(ok)
+			tt.validateFunc(c.ContentReads(tt.detect))
+		})
+	}
+}

@@ -517,3 +517,26 @@ Pages bogus:                         lots.
 		})
 	}
 }
+
+func (s *MemoryPublicTestSuite) TestContentReads() {
+	tests := []struct {
+		name         string
+		detect       string
+		validateFunc func(collector.Reads)
+	}{
+		{
+			name:   "macOS runs vm_stat",
+			detect: "darwin",
+			validateFunc: func(r collector.Reads) {
+				s.Contains(r.Commands, "vm_stat")
+			},
+		},
+	}
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			c, ok := memory.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			s.Require().True(ok)
+			tt.validateFunc(c.ContentReads(tt.detect))
+		})
+	}
+}
