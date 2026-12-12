@@ -39,6 +39,18 @@ type DNSPublicTestSuite struct {
 	suite.Suite
 }
 
+// nmcli is the command line that gives the resolvers of each device of
+// NetworkManager.
+const nmcli = "nmcli -t -f GENERAL.DEVICE,IP4.DNS,IP6.DNS,IP4.DOMAIN,IP6.DOMAIN device show"
+
+// exitStatusError is the error of a command that ended with this status, as
+// *exec.ExitError gives it.
+type exitStatusError int
+
+func (e exitStatusError) Error() string { return fmt.Sprintf("exit status %d", int(e)) }
+
+func (e exitStatusError) ExitCode() int { return int(e) }
+
 func TestDNSPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(DNSPublicTestSuite))
 }
@@ -77,6 +89,31 @@ func (s *DNSPublicTestSuite) TestNew() {
 		})
 	}
 	s.NotNil(dns.New())
+}
+
+func (s *DNSPublicTestSuite) TestContentReads() {
+	tests := []struct {
+		name   string
+		family string
+		want   []string
+	}{
+		{
+			name:   "linux reads NetworkManager on a host with no resolved",
+			family: family.Debian,
+			want:   []string{nmcli},
+		},
+		{name: "darwin reads nothing more", family: family.Darwin},
+	}
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			c, ok := dns.NewWith(source.Sources{Family: tt.family}).(collector.ContentReader)
+
+			s.Equal(tt.want != nil, ok)
+			if ok {
+				s.Equal(collector.Reads{Commands: tt.want}, c.ContentReads(tt.family))
+			}
+		})
+	}
 }
 
 func (s *DNSPublicTestSuite) TestCollect() {
@@ -162,6 +199,75 @@ func (s *DNSPublicTestSuite) TestCollect() {
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
 				s.Equal(&dns.Info{Nameservers: []string{"127.0.0.53"}}, got)
+			},
+		},
+		{
+			name:    "linux: NetworkManager without systemd-resolved gives the resolvers of each device",
+			variant: "linux",
+			files:   map[string]string{"/etc/resolv.conf": "nameserver 10.0.0.1\n"},
+			runner: sourcetest.Commands{Out: map[string]string{
+				nmcli: "GENERAL.DEVICE:eth0\nIP4.DNS[1]:10.0.0.1\nIP4.DNS[2]:10.0.0.2\n" +
+					"IP4.DOMAIN[1]:corp.example\nIP6.DNS[1]:fe80::1%eth0\nIP6.DOMAIN[1]:corp.example\n" +
+					"IP6.DOMAIN[2]:example.com\n\n" +
+					"GENERAL.DEVICE:wg0\nIP4.DNS[1]:fd00::53\n\n" +
+					"GENERAL.DEVICE:eth1\nIP4.DNS:\n\nGENERAL.DEVICE:lo\n",
+			}},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&dns.Info{
+					Nameservers: []string{"10.0.0.1"},
+					Interfaces: map[string]dns.Resolver{
+						"eth0": {
+							Nameservers: []string{"10.0.0.1", "10.0.0.2", "fe80::1"},
+							Domains:     []string{"corp.example", "example.com"},
+						},
+						"wg0": {Nameservers: []string{"fd00::53"}},
+					},
+				}, got)
+			},
+		},
+		{
+			name:    "linux: NetworkManager answers when the host has no resolvectl",
+			variant: "linux",
+			files:   map[string]string{"/run/systemd/resolve/resolv.conf": ""},
+			runner: sourcetest.Commands{Out: map[string]string{
+				nmcli: "GENERAL.DEVICE:eth0\nIP4.DNS[1]:10.0.0.1\n",
+			}},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&dns.Info{Interfaces: map[string]dns.Resolver{
+					"eth0": {Nameservers: []string{"10.0.0.1"}},
+				}}, got)
+			},
+		},
+		{
+			name:    "linux: NetworkManager that does not run is not a failed read",
+			variant: "linux",
+			files:   map[string]string{"/etc/resolv.conf": "nameserver 1.1.1.1\n"},
+			runner:  sourcetest.Commands{Err: map[string]error{nmcli: exitStatusError(8)}},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(&dns.Info{Nameservers: []string{"1.1.1.1"}}, got)
+			},
+		},
+		{
+			name:    "linux: nmcli fails, keeps resolv.conf",
+			variant: "linux",
+			files:   map[string]string{"/etc/resolv.conf": "nameserver 1.1.1.1\n"},
+			runner:  sourcetest.Commands{Err: map[string]error{nmcli: exitStatusError(1)}},
+			validateFunc: func(got any, err error) {
+				s.Require().EqualError(err, "read nmcli device show: exit status 1")
+				s.Equal(&dns.Info{Nameservers: []string{"1.1.1.1"}}, got)
+			},
+		},
+		{
+			name:    "linux: a cancelled nmcli gives no fact",
+			variant: "linux",
+			files:   map[string]string{"/etc/resolv.conf": "nameserver 1.1.1.1\n"},
+			runner:  sourcetest.Commands{Err: map[string]error{nmcli: context.Canceled}},
+			validateFunc: func(got any, err error) {
+				s.Require().ErrorIs(err, context.Canceled)
+				s.Exactly(nil, got)
 			},
 		},
 		{
@@ -386,7 +492,7 @@ func (s *DNSPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name:    "opensuse-leap-16.0: no resolved, so only resolv.conf",
+			name:    "opensuse-leap-16.0: no resolved, resolv.conf and the links of NetworkManager",
 			variant: "host",
 			host:    "testdata/opensuse-leap-16.0",
 			validateFunc: func(got any, err error) {
@@ -395,6 +501,12 @@ func (s *DNSPublicTestSuite) TestCollect() {
 				s.Equal(&dns.Info{
 					Nameservers: []string{"192.0.2.1", "2001:db8::1%eth0"},
 					Search:      []string{"redacted1"},
+					Interfaces: map[string]dns.Resolver{
+						"eth0": {
+							Nameservers: []string{"192.0.2.1", "2001:db8::1"},
+							Domains:     []string{"redacted1"},
+						},
+					},
 				}, got)
 			},
 		},

@@ -7,7 +7,8 @@
 The collector reports the host's resolver configuration: the name servers,
 search domains and options of `/etc/resolv.conf`, and the name servers and
 domains of each interface where the host keeps them apart. On Linux, that is
-systemd-resolved. On macOS, that is the scoped resolvers of `configd`.
+systemd-resolved, or NetworkManager on a host with no systemd-resolved. On
+macOS, that is the scoped resolvers of `configd`.
 
 Consumers use this data to:
 
@@ -30,10 +31,10 @@ DefaultEnabled is `false`.
 
 ## Platform support
 
-| Platform | Supported                                        |
-| -------- | ------------------------------------------------ |
-| Linux    | ✅ (`/etc/resolv.conf`, `resolvectl` when there) |
-| macOS    | ✅ (`/etc/resolv.conf`, `scutil --dns`)          |
+| Platform | Supported                                                   |
+| -------- | ----------------------------------------------------------- |
+| Linux    | ✅ (`/etc/resolv.conf`, `resolvectl` or `nmcli` when there) |
+| macOS    | ✅ (`/etc/resolv.conf`, `scutil --dns`)                     |
 
 ## Example output
 
@@ -106,11 +107,19 @@ On Linux:
 2. When `/run/systemd/resolve` exists, systemd-resolved runs, and the collector
    runs `resolvectl dns` and `resolvectl domain`. Each `Link N (name): …` line
    gives that interface's name servers or domains, and the `Global: …` line
-   gives `global`. A server loses its `%zone`, its `#name` and its port. Without
-   that directory, or without `resolvectl`, the interfaces stay empty. If
+   gives `global`. A server loses its `%zone`, its `#name` and its port. If
    `resolvectl` fails while systemd-resolved runs, the collector keeps the facts
    of `/etc/resolv.conf` with the error, so the status is `partial`. A cancelled
    context gives no fact.
+3. Without that directory, or without `resolvectl`, the collector runs
+   `nmcli -t -f GENERAL.DEVICE,IP4.DNS,IP6.DNS,IP4.DOMAIN,IP6.DOMAIN device show`,
+   which each user can run. A `GENERAL.DEVICE` line starts a device, and the
+   lines after it give its servers and its domains. A domain that the IPv4 and
+   the IPv6 config both have counts one time. A device with neither is not in
+   `interfaces`. NetworkManager has no resolver of no interface, so `global`
+   stays empty. Without `nmcli`, or when NetworkManager does not run (exit
+   status 8), the interfaces stay empty. If `nmcli` fails in a different way,
+   the status is `partial`, as with `resolvectl`.
 
 On macOS:
 
@@ -133,4 +142,4 @@ it is a gohai fact.
 ## Backing library
 
 None. The collector reads the files through its filesystem, and runs
-`resolvectl` and `scutil` through its command runner.
+`resolvectl`, `nmcli` and `scutil` through its command runner.

@@ -22,7 +22,9 @@ package dns
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/avfs/avfs"
@@ -36,9 +38,22 @@ import (
 // resolvectlDNS is the resolvectl subcommand that lists the DNS servers.
 const resolvectlDNS = "dns"
 
-// linux reads /etc/resolv.conf through FS, and, when systemd-resolved
-// runs, each link's servers and domains from `resolvectl dns` and
-// `resolvectl domain`.
+// nmcliShow are the arguments of nmcli that give the servers and domains of
+// each device, one `FIELD[n]:value` on a line.
+var nmcliShow = []string{
+	"-t",
+	"-f",
+	"GENERAL.DEVICE,IP4.DNS,IP6.DNS,IP4.DOMAIN,IP6.DOMAIN",
+	"device",
+	"show",
+}
+
+// nmNotRunning is the exit status of nmcli when NetworkManager does not run.
+const nmNotRunning = 8
+
+// linux reads /etc/resolv.conf through FS, and each link's servers and
+// domains: from `resolvectl dns` and `resolvectl domain` when
+// systemd-resolved runs, or from nmcli when only NetworkManager runs.
 type linux struct {
 	base
 
@@ -62,6 +77,14 @@ var resolvectlLinkRE = pattern.New(`^Link \d+ \(([^)]+)\):(.*)$`)
 // "Global: 1.1.1.1".
 var resolvectlGlobalRE = pattern.New(`^Global:(.*)$`)
 
+// ContentReads is the read of NetworkManager, which a host with
+// systemd-resolved does not need.
+func (l *linux) ContentReads(
+	string,
+) collector.Reads {
+	return collector.Reads{Commands: []string{"nmcli " + strings.Join(nmcliShow, " ")}}
+}
+
 // Collect returns the dns Info.
 func (l *linux) Collect(
 	ctx context.Context,
@@ -72,11 +95,11 @@ func (l *linux) Collect(
 		return nil, err
 	}
 	// resolvectl answers only while systemd-resolved runs, and the
-	// service's runtime directory exists only then. Without it, the host
-	// has no per-link resolvers, which is not a failed read.
+	// service's runtime directory exists only then. Without it, only
+	// NetworkManager can know the resolvers of each link.
 	if _, err := l.FS.Stat(resolvedRuntimeDir); err != nil {
 		if collector.Absent(err) {
-			return info, nil
+			return l.networkManager(ctx, info)
 		}
 
 		// The resolv.conf facts are kept, so the status is partial.
@@ -85,7 +108,7 @@ func (l *linux) Collect(
 	for _, kind := range []string{resolvectlDNS, "domain"} {
 		out, err := l.Exec.Execute(ctx, "resolvectl", kind)
 		if collector.Absent(err) {
-			return info, nil
+			return l.networkManager(ctx, info)
 		}
 		if err != nil && collector.Cancelled(ctx, err) {
 			return nil, fmt.Errorf("read resolvectl %s: %w", kind, err)
@@ -131,7 +154,46 @@ func (l *linux) Collect(
 	return info, nil
 }
 
-// serverAddrs gives the address of each resolvectl server: without its
+// networkManager adds the servers and domains of each device that
+// NetworkManager knows to info. A host with no nmcli, or where NetworkManager
+// does not run, has no per-link resolvers, which is not a failed read.
+func (l *linux) networkManager(
+	ctx context.Context,
+	info *Info,
+) (any, error) {
+	out, err := l.Exec.Execute(ctx, "nmcli", nmcliShow...)
+	var status interface{ ExitCode() int }
+	if collector.Absent(err) || (errors.As(err, &status) && status.ExitCode() == nmNotRunning) {
+		return info, nil
+	}
+	if err != nil && collector.Cancelled(ctx, err) {
+		return nil, fmt.Errorf("read nmcli device show: %w", err)
+	}
+	if err != nil {
+		// The resolv.conf facts are kept, so the status is partial.
+		return info, fmt.Errorf("read nmcli device show: %w", err)
+	}
+
+	device := ""
+	for _, line := range strings.Split(string(out), "\n") {
+		field, value, _ := strings.Cut(strings.TrimSpace(line), ":")
+		field, _, _ = strings.Cut(field, "[")
+		switch {
+		case value == "":
+		case field == "GENERAL.DEVICE":
+			device = value
+		case strings.HasSuffix(field, ".DNS"):
+			setResolver(info, device, serverAddrs([]string{value}), nil)
+		// The IPv4 and the IPv6 config of a device can have the same domain.
+		case !slices.Contains(info.Interfaces[device].Domains, value):
+			setResolver(info, device, nil, []string{value})
+		}
+	}
+
+	return info, nil
+}
+
+// serverAddrs gives the address of each server: without its
 // "%eth0" zone, its "#name" TLS server name or its port, as in
 // "1.1.1.1:853#cloudflare-dns.com" or "[2606:4700::1111]:853".
 func serverAddrs(
