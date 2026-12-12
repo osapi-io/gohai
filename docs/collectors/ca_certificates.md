@@ -91,12 +91,20 @@ A directory that the host does not have gives no CAs, not an error.
 import (
     "context"
     "fmt"
+    "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"
 )
 
-g, _ := gohai.New(gohai.WithCollectors("ca_certificates"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("ca_certificates"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 for _, c := range facts.CACertificates.Certificates {
     fmt.Println(c.Source, c.Name, c.NotAfter)

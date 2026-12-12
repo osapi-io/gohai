@@ -76,13 +76,27 @@ the status `unsupported`.
 ```go
 import (
     "context"
+    "fmt"
+    "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"
 )
 
-g, _ := gohai.New(gohai.WithCollectors("interrupts"))
-facts, _ := g.Collect(context.Background())
-// facts.Interrupts.IRQs contains the list
+g, err := gohai.New(gohai.WithCollectors("interrupts"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
+
+if facts.Interrupts != nil {
+    for _, irq := range facts.Interrupts.IRQs {
+        fmt.Printf("%s  %s  %v\n", irq.Number, irq.Device, irq.CountsPerCPU)
+    }
+}
 ```
 
 ## Enable/disable

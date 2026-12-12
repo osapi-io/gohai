@@ -98,13 +98,27 @@ platform.
 ```go
 import (
     "context"
+    "fmt"
+    "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"
 )
 
-g, _ := gohai.New(gohai.WithCollectors("block_device"))
-facts, _ := g.Collect(context.Background())
-// facts.BlockDevice.Devices contains the list
+g, err := gohai.New(gohai.WithCollectors("block_device"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
+
+if facts.BlockDevice != nil {
+    for _, d := range facts.BlockDevice.Devices {
+        fmt.Printf("%s  %s\n", d.Name, d.Size)
+    }
+}
 ```
 
 ## Enable/disable

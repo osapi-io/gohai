@@ -89,8 +89,15 @@ comes from the caller's sources. If the sources have no family,
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("package_mgr"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("package_mgr"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 switch facts.PackageMgr.Name {
 case "apt":

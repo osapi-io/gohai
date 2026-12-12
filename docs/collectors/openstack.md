@@ -71,8 +71,15 @@ which can hold secrets.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("openstack"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("openstack"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 if facts.OpenStack != nil {
     fmt.Println(facts.OpenStack.ProjectUID, facts.OpenStack.Zone)

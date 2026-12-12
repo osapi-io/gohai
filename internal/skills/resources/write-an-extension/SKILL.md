@@ -78,6 +78,9 @@ extension, typed, with no string key:
 
 ```go
 info, err := raid.Raid.From(facts)
+if err != nil {
+    log.Fatal(err)
+}
 ```
 
 `go tool gohai extension spec get --json` tells what `From` gives back after a

@@ -69,8 +69,16 @@ thousands of entries. Most consumers need only some keys.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("sysctl"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("sysctl"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
+
 if s := facts.Sysctl; s != nil {
     fmt.Println(s.Params["vm.swappiness"])
 }

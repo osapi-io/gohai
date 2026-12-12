@@ -74,6 +74,7 @@ func main() {
     if err != nil {
         log.Fatal(err)
     }
+
     facts, err := g.Collect(context.Background())
     if err != nil {
         log.Fatal(err)
@@ -88,11 +89,11 @@ func main() {
     switch cloud.Name {
     case gohai.CloudAWS:
         // facts.EC2 is guaranteed non-nil here
-        fmt.Println("AWS account", facts.EC2.AccountID,
+        fmt.Println("AWS account", facts.EC2.AccountUID,
             "region", facts.EC2.Region,
             "profile", facts.EC2.IAMInfo.InstanceProfileARN)
     case gohai.CloudGCE:
-        fmt.Println("GCE project", facts.GCE.ProjectID,
+        fmt.Println("GCE project", facts.GCE.ProjectUID,
             "zone", facts.GCE.Zone)
     case gohai.CloudAzure:
         fmt.Println("Azure subscription", facts.Azure.AccountUID,

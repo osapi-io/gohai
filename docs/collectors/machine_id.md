@@ -68,14 +68,25 @@ Limits:
 ```go
 import (
     "context"
+    "fmt"
+    "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"
 )
 
-g, _ := gohai.New(gohai.WithCollectors("machine_id"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("machine_id"))
+if err != nil {
+    log.Fatal(err)
+}
 
-fmt.Println(facts.MachineID.ID)
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
+
+if facts.MachineID != nil {
+    fmt.Println(facts.MachineID.ID)
+}
 ```
 
 ## Enable/disable

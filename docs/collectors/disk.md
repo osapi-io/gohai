@@ -60,8 +60,16 @@ The top level is `devices: []Device`.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("disk"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("disk"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
+
 for _, d := range facts.Disk.Devices {
     fmt.Printf("%s: %d reads / %d writes\n", d.Name, d.ReadCount, d.WriteCount)
 }

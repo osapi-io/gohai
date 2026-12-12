@@ -86,12 +86,20 @@ The facts have no `livepatch` key.
 import (
     "context"
     "fmt"
+    "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"
 )
 
-g, _ := gohai.New(gohai.WithCollectors("livepatch"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("livepatch"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 if facts.Livepatch != nil {
     for name, p := range facts.Livepatch.Patches {

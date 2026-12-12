@@ -49,8 +49,15 @@ there `scutil --get HostName` can be different.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("hostname"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("hostname"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 info := facts.Hostname
 fmt.Println(info.Name, info.FQDN, info.Domain, info.MachineName)

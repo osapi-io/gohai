@@ -185,8 +185,15 @@ Per `Counters`:
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("network"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("network"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 n := facts.Network
 fmt.Printf("egress interface: %s via %s\n", n.DefaultInterface, n.DefaultGateway)

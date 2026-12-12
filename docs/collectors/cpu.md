@@ -132,8 +132,15 @@ the first core.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("cpu"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("cpu"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 c := facts.CPU
 fmt.Printf("%d cores across %d socket(s), %d logical\n", c.Cores, c.Sockets, c.Count)
