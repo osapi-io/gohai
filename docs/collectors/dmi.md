@@ -109,13 +109,21 @@ The output has no `dmi` key, and `_status` has `"dmi": "absent"`.
 ```go
 import (
     "context"
+    "log"
     "strings"
 
     "github.com/osapi-io/gohai/pkg/gohai"
 )
 
-g, _ := gohai.New(gohai.WithCollectors("dmi"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("dmi"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 if facts.DMI != nil && facts.DMI.Product != nil {
     if strings.Contains(facts.DMI.Product.Name, "Google Compute Engine") {

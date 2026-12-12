@@ -86,8 +86,15 @@ source gave the data, a consumer checks for `session_id` (loginctl) or for
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("sessions"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("sessions"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 for _, s := range facts.Sessions.LoggedIn {
     fmt.Printf("%s on %s\n", s.User, s.Terminal)

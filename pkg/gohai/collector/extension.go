@@ -143,8 +143,16 @@ func DependsOn(
 //
 //	var Raid = collector.New("acme.raid", collector.CategoryHardware, collectRaid)
 //
-//	g, _ := gohai.New(gohai.WithExtension(Raid), gohai.WithDefaults())
-//	facts, _ := g.Collect(ctx)
+//	g, err := gohai.New(gohai.WithExtension(Raid), gohai.WithDefaults())
+//	if err != nil {
+//		return err
+//	}
+//
+//	facts, err := g.Collect(ctx)
+//	if err != nil {
+//		return err
+//	}
+//
 //	info, err := Raid.From(facts)
 type Of[T any] struct {
 	key      Key

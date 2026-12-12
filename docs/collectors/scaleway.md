@@ -91,11 +91,19 @@ which instances that boot through UEFI or GRUB have, then for the substring
 ```go
 import (
     "context"
+    "log"
     "github.com/osapi-io/gohai/pkg/gohai"
 )
 
-g, _ := gohai.New(gohai.WithCollectors("scaleway"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("scaleway"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 if facts.Scaleway != nil {
     fmt.Println("running in", facts.Scaleway.Zone)

@@ -73,12 +73,14 @@ DefaultEnabled is `false`.
 ```go
 g, err := gohai.New(gohai.WithCollectors("dns"))
 if err != nil {
-    return err
+    log.Fatal(err)
 }
-facts, err := g.Collect(ctx)
+
+facts, err := g.Collect(context.Background())
 if err != nil {
-    return err
+    log.Fatal(err)
 }
+
 fmt.Println(facts.DNS.Nameservers)
 ```
 

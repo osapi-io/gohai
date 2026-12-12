@@ -95,12 +95,20 @@ Ohai's `file_exist?` check.
 ```go
 import (
     "context"
+    "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"
 )
 
-g, _ := gohai.New(gohai.WithCollectors("shells"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("shells"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 for _, p := range facts.Shells.Paths {
     fmt.Println(p)

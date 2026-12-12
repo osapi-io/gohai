@@ -106,8 +106,15 @@ services. This collector is a gohai addition.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("services"))
-facts, _ := g.Collect(ctx)
+g, err := gohai.New(gohai.WithCollectors("services"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 ```
 
 ## Enable/disable

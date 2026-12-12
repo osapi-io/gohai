@@ -88,12 +88,21 @@ macOS has no MD RAID stack. The Darwin variant gives no fact, with the status
 ```go
 import (
     "context"
+    "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"
 )
 
-g, _ := gohai.New(gohai.WithCollectors("mdadm"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("mdadm"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
+
 // facts.Mdadm.Arrays contains the list
 ```
 

@@ -103,12 +103,20 @@ list.
 ```go
 import (
     "context"
+    "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"
 )
 
-g, _ := gohai.New(gohai.WithCollectors("fips"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("fips"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 f := facts.FIPS
 if f.Kernel.Enabled && (f.Policy == nil || f.Policy.FIPSEffective) {

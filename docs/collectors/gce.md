@@ -170,12 +170,20 @@ VMs.
 ```go
 import (
     "context"
+    "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"
 )
 
-g, _ := gohai.New(gohai.WithCollectors("gce"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("gce"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 if facts.GCE != nil {
     fmt.Println("running on GCE in", facts.GCE.Region)

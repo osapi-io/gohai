@@ -98,12 +98,21 @@ platform.
 ```go
 import (
     "context"
+    "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"
 )
 
-g, _ := gohai.New(gohai.WithCollectors("block_device"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("block_device"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
+
 // facts.BlockDevice.Devices contains the list
 ```
 

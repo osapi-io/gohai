@@ -70,12 +70,20 @@ The offset is the value at the time of collection. A host on
 ```go
 import (
     "context"
+    "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"
 )
 
-g, _ := gohai.New(gohai.WithCollectors("timezone"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("timezone"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 tz := facts.Timezone
 fmt.Println(tz.Name, tz.Abbrev, tz.Offset)

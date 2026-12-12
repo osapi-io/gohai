@@ -62,12 +62,20 @@ Linux, as a user that is not root:
 import (
     "context"
     "fmt"
+    "log"
 
     "github.com/osapi-io/gohai/pkg/gohai"
 )
 
-g, _ := gohai.New(gohai.WithCollectors("apparmor"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("apparmor"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 if facts.AppArmor != nil {
     fmt.Printf("AppArmor: %s, %d profiles\n", facts.AppArmor.Status, len(facts.AppArmor.Profiles))

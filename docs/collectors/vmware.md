@@ -104,8 +104,16 @@ The collector gives no fact. The output has no `vmware` key, and `_status` shows
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("vmware"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("vmware"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
+
 if vm := facts.VMware; vm != nil {
     fmt.Println(vm.HostType, vm.Version)
 }

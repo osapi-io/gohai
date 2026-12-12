@@ -77,8 +77,15 @@ filesystem.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("pci"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("pci"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 for addr, d := range facts.PCI.Devices {
     fmt.Printf("%s  %s  %s\n", addr, d.VendorName, d.DeviceName)

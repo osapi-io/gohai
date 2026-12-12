@@ -89,8 +89,15 @@ Enable it only where its facts can hold such values.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("process"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("process"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 for _, p := range facts.Process.Processes {
     if p.Name == "nginx" {

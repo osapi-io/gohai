@@ -64,8 +64,16 @@ shows `absent`:
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("virtualbox"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("virtualbox"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
+
 if vb := facts.VirtualBox; vb != nil {
     fmt.Println(vb.HostVersion, vb.GuestAdditionsVersion)
 }

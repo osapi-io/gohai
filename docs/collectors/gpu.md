@@ -89,8 +89,15 @@ collector returns an empty `cards` slice and no error.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("gpu"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("gpu"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 if gpu := facts.GPU; gpu != nil {
     for _, card := range gpu.Cards {

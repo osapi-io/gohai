@@ -141,8 +141,15 @@ keys). Ohai also removes this subtree, because it holds secrets.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("ec2"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("ec2"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 if facts.EC2 != nil {
     fmt.Println(facts.EC2.Region, facts.EC2.AccountUID)

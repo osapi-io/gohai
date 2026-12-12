@@ -70,8 +70,16 @@ The keys that the collector reports change with the installed systemd version.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("systemd_paths"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("systemd_paths"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
+
 if sp := facts.SystemdPaths; sp != nil {
     fmt.Println(sp.Paths["systemd-system-unit"])
 }

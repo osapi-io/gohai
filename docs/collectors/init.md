@@ -62,8 +62,16 @@ error.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("init"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("init"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
+
 switch facts.Init.Name {
 case "systemd":
     // use systemctl

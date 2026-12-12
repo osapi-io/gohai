@@ -120,8 +120,16 @@ uses `mountpoint`, not Ohai's `mount`, and `type`, not Ohai's `fs_type`.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("filesystem"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("filesystem"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
+
 for _, m := range facts.Filesystem.Mounts {
     fmt.Printf("%s on %s: %.1f%% used\n", m.Device, m.Mountpoint, m.UsedPercent)
 }

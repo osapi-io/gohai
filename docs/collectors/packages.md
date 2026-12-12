@@ -57,8 +57,15 @@ no package manager.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("packages"))
-facts, _ := g.Collect(ctx)
+g, err := gohai.New(gohai.WithCollectors("packages"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 ```
 
 ## Enable/disable

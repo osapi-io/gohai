@@ -62,8 +62,15 @@ values that `getloadavg(3)` returns.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("load", "cpu"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("load", "cpu"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 l := facts.Load
 perCore := l.One / float64(facts.CPU.Total)

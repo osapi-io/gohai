@@ -74,6 +74,7 @@ func main() {
     if err != nil {
         log.Fatal(err)
     }
+
     facts, err := g.Collect(context.Background())
     if err != nil {
         log.Fatal(err)

@@ -52,11 +52,19 @@ The data comes from the network interfaces of the host.
 import (
     "context"
     "fmt"
+    "log"
     "github.com/osapi-io/gohai/pkg/gohai"
 )
 
-g, _ := gohai.New(gohai.WithCollectors("linode"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("linode"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 if facts.Linode != nil {
     fmt.Println("running on Linode, public IP", facts.Linode.PublicIP)

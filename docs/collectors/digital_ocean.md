@@ -73,8 +73,15 @@ cloud-init user scripts with credentials. Ohai also removes it.
 ## SDK usage
 
 ```go
-g, _ := gohai.New(gohai.WithCollectors("digital_ocean"))
-facts, _ := g.Collect(context.Background())
+g, err := gohai.New(gohai.WithCollectors("digital_ocean"))
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 
 if facts.DigitalOcean != nil {
     fmt.Println("running on DO,", facts.DigitalOcean.Region)
