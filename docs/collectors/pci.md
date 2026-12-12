@@ -87,8 +87,10 @@ if err != nil {
     log.Fatal(err)
 }
 
-for addr, d := range facts.PCI.Devices {
-    fmt.Printf("%s  %s  %s\n", addr, d.VendorName, d.DeviceName)
+if facts.PCI != nil {
+    for addr, d := range facts.PCI.Devices {
+        fmt.Printf("%s  %s  %s\n", addr, d.VendorName, d.DeviceName)
+    }
 }
 ```
 

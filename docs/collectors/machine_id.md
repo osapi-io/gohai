@@ -84,7 +84,9 @@ if err != nil {
     log.Fatal(err)
 }
 
-fmt.Println(facts.MachineID.ID)
+if facts.MachineID != nil {
+    fmt.Println(facts.MachineID.ID)
+}
 ```
 
 ## Enable/disable

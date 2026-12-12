@@ -119,8 +119,7 @@ if err != nil {
     log.Fatal(err)
 }
 
-f := facts.FIPS
-if f.Kernel.Enabled && (f.Policy == nil || f.Policy.FIPSEffective) {
+if f := facts.FIPS; f != nil && f.Kernel.Enabled && (f.Policy == nil || f.Policy.FIPSEffective) {
     fmt.Println("FIPS mode effective")
 }
 ```

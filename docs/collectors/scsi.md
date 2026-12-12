@@ -80,8 +80,10 @@ if err != nil {
     log.Fatal(err)
 }
 
-for addr, d := range facts.SCSI.Devices {
-    fmt.Printf("%s  %s  %s\n", addr, d.Name, d.Device)
+if facts.SCSI != nil {
+    for addr, d := range facts.SCSI.Devices {
+        fmt.Printf("%s  %s  %s\n", addr, d.Name, d.Device)
+    }
 }
 ```
 

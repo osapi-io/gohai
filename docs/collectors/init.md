@@ -72,11 +72,13 @@ if err != nil {
     log.Fatal(err)
 }
 
-switch facts.Init.Name {
-case "systemd":
-    // use systemctl
-case "launchd":
-    // use launchctl
+if facts.Init != nil {
+    switch facts.Init.Name {
+    case "systemd":
+        // use systemctl
+    case "launchd":
+        // use launchctl
+    }
 }
 ```
 
