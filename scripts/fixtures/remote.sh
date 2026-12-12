@@ -87,11 +87,13 @@ done < <(printf '%s\n' "$MANIFEST" | grep -v '^#' | grep -v '^$')
 	hostname -s 2>/dev/null
 	hostname -f 2>/dev/null
 	# The DNS domains of the host: the domain of its full name, and each
-	# search or domain of resolv.conf. One with no dot, such as local or
-	# lan, names no network, and is a word that other output uses.
+	# search or domain of resolv.conf or of a device of NetworkManager. One
+	# with no dot, such as local or lan, names no network, and is a word
+	# that other output uses.
 	{
 		hostname -f 2>/dev/null | sed -n 's/^[^.]*\.//p'
 		awk '$1 == "search" || $1 == "domain" { for (i = 2; i <= NF; i++) print $i }' /etc/resolv.conf 2>/dev/null
+		nmcli -t -f IP4.DOMAIN,IP6.DOMAIN device show 2>/dev/null | sed -n 's/^[^:]*:~*//p'
 	} | sed 's/\.$//' | grep '\.'
 	id -un
 	echo "$HOME"
