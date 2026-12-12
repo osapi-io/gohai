@@ -668,8 +668,8 @@ func (l *linux) Collect(ctx context.Context) (any, error) {
 
 ```go
 f := memfs.New()
-_ = f.MkdirAll("/etc", 0o755)          // memfs requires the directory
-_ = f.WriteFile("/etc/shells", canned, 0o644)
+s.Require().NoError(f.MkdirAll("/etc", 0o755)) // memfs requires the directory
+s.Require().NoError(f.WriteFile("/etc/shells", canned, 0o644))
 c := shells.NewWith(source.Sources{Family: family.Debian, FS: f})
 got, err := c.Collect(ctx, nil)
 ```

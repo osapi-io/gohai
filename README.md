@@ -166,7 +166,10 @@ func main() {
     fmt.Printf("Memory: %d bytes\n", facts.Memory.Total)
 
     // Serialize for transport / storage.
-    b, _ := facts.PrettyJSON()
+    b, err := facts.PrettyJSON()
+    if err != nil {
+        log.Fatal(err)
+    }
     fmt.Println(string(b))
 }
 ```
@@ -222,11 +225,17 @@ If gohai found no cloud, it returns nil. Use the exported constants
 strings:
 
 ```go
-g, _ := gohai.New(gohai.WithCategory("cloud"))
-facts, _ := g.Collect(ctx)
+g, err := gohai.New(gohai.WithCategory("cloud"))
+if err != nil {
+    return err
+}
+facts, err := g.Collect(ctx)
+if err != nil {
+    return err
+}
 
 cloud := facts.Cloud()
-if cloud == nil { return } // not on a supported cloud
+if cloud == nil { return nil } // not on a supported cloud
 
 switch cloud.Name {
 case gohai.CloudAWS:
