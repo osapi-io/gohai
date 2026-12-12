@@ -39,7 +39,14 @@ In Go, `gohai.New` takes options, and `Collect` gives the facts:
 
 ```go
 g, err := gohai.New(gohai.WithDefaults())
-facts, err := g.Collect(ctx)
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
 ```
 
 `gohai collector get --name <name> --json` gives the constructor of a collector.

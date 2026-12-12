@@ -228,8 +228,19 @@ fact with the extension:
 
 ```go
 g, err := gohai.New(gohai.WithDefaults())
-facts, err := g.Collect(ctx)
+if err != nil {
+    log.Fatal(err)
+}
+
+facts, err := g.Collect(context.Background())
+if err != nil {
+    log.Fatal(err)
+}
+
 info, err := acmeraid.Raid.From(facts)
+if err != nil {
+    log.Fatal(err)
+}
 ```
 
 `gohai.Register` is the one global state of gohai, as `sql.Register` is the one

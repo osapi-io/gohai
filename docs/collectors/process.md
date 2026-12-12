@@ -110,7 +110,10 @@ for _, p := range facts.Process.Processes {
 others. It is an error when there is no such process:
 
 ```go
-p, err := process.Read(ctx, source.Sources{}, 1234)
+p, err := process.Read(context.Background(), source.Sources{}, 1234)
+if err != nil {
+    log.Fatal(err)
+}
 ```
 
 ## Enable/disable
