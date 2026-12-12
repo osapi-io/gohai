@@ -85,7 +85,9 @@ type Field struct {
 // host has none of it: the files it opens or looks at and the commands it
 // runs, before anything that it reads tells it to read more. With content,
 // it also reads under these paths, such as each device under
-// /sys/class/net.
+// /sys/class/net. A collector that reads more on a host with content, a
+// collector.ContentReader, adds those reads: ~/ in a file is the home of
+// each user.
 type Reads struct {
 	// Platform is the family, as family.Detect names it, such as debian.
 	Platform string `json:"platform"`
@@ -180,13 +182,18 @@ func buildSpecs(
 			if err != nil {
 				return nil, fmt.Errorf("build the collector list: %w", err)
 			}
-			if err := readsOf(list(src)[i]); err != nil {
+			pc := list(src)[i]
+			if err := readsOf(pc); err != nil {
 				return nil, fmt.Errorf("build the collector list: %w", err)
+			}
+			var more collector.Reads
+			if cr, ok := pc.(collector.ContentReader); ok {
+				more = cr.ContentReads(platform)
 			}
 			spec.Reads = append(spec.Reads, Reads{
 				Platform: platform,
-				Files:    log.Files(),
-				Commands: log.Commands(),
+				Files:    union(log.Files(), more.Files),
+				Commands: union(log.Commands(), more.Commands),
 			})
 		}
 		out = append(out, spec)
@@ -208,6 +215,18 @@ func hasHTTP(
 	f, ok := t.Elem().FieldByName("HTTP")
 
 	return ok && f.Type == reflect.TypeFor[http.RoundTripper]()
+}
+
+// union is the sorted strings of a and b, each one time.
+func union(
+	a []string,
+	b []string,
+) []string {
+	out := append(make([]string, 0, len(a)+len(b)), a...)
+	out = append(out, b...)
+	slices.Sort(out)
+
+	return slices.Compact(out)
 }
 
 // readsOf runs c on its empty host, so that the log of the host has what c

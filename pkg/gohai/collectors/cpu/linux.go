@@ -50,6 +50,18 @@ type linux struct {
 	Exec source.Runner
 }
 
+// ContentReads are what l reads on a host with CPUs, past /proc/cpuinfo:
+// the counts of /proc/stat, the topology, the speed and the mitigations of
+// each CPU in sysfs, and lscpu.
+func (l *linux) ContentReads(
+	string,
+) collector.Reads {
+	return collector.Reads{
+		Files:    []string{"/proc/stat", "/sys/devices/system/cpu"},
+		Commands: []string{"lscpu"},
+	}
+}
+
 // newLinux returns a Linux variant wired to production dependencies:
 // the real OS filesystem for sysfs, and a real `os/exec` wrapper for
 // `lscpu`.

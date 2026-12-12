@@ -329,6 +329,21 @@ func parsePasswd(
 // defaultKeyFiles is sshd's AuthorizedKeysFile when it does not say.
 var defaultKeyFiles = []string{".ssh/authorized_keys", ".ssh/authorized_keys2"}
 
+// ContentReads are the authorized keys files that ssh reads in the home of
+// each user, on Linux and on macOS: the default AuthorizedKeysFile. An
+// AuthorizedKeysFile of sshd -T that names another path is a read that the
+// list does not have.
+func (base) ContentReads(
+	string,
+) collector.Reads {
+	files := make([]string, 0, len(defaultKeyFiles))
+	for _, f := range defaultKeyFiles {
+		files = append(files, "~/"+f)
+	}
+
+	return collector.Reads{Files: files}
+}
+
 // keyFiles is the AuthorizedKeysFile patterns of `sshd -T`. A host where
 // sshd -T does not run, such as an agent that is not root, has the
 // default. "none" is no file.

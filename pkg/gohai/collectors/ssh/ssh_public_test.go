@@ -181,6 +181,37 @@ func (s *SSHPublicTestSuite) TestNew() {
 	}
 }
 
+func (s *SSHPublicTestSuite) TestContentReads() {
+	tests := []struct {
+		name         string
+		detect       string
+		validateFunc func(collector.Reads)
+	}{
+		{
+			name:   "Linux reads the authorized keys in the home of each user",
+			detect: "debian",
+			validateFunc: func(r collector.Reads) {
+				s.Equal([]string{"~/.ssh/authorized_keys", "~/.ssh/authorized_keys2"}, r.Files)
+				s.Empty(r.Commands)
+			},
+		},
+		{
+			name:   "Darwin reads the same files in the home of each user",
+			detect: "darwin",
+			validateFunc: func(r collector.Reads) {
+				s.Equal([]string{"~/.ssh/authorized_keys", "~/.ssh/authorized_keys2"}, r.Files)
+			},
+		},
+	}
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			c, ok := gohaisssh.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			s.Require().True(ok)
+			tt.validateFunc(c.ContentReads(tt.detect))
+		})
+	}
+}
+
 func (s *SSHPublicTestSuite) TestCollect() {
 	// truncatedRSABlob is a valid-looking ssh-rsa public key line whose
 	// wire bytes are too short to contain a modulus. deriveKeyLength

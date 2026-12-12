@@ -44,6 +44,28 @@ type darwin struct {
 	Exec source.Runner
 }
 
+// ContentReads are what d reads on a host that has CPUs, past the count of
+// logical CPUs: each key of sysctl, and the frequency table of ioreg on
+// Apple silicon.
+func (d *darwin) ContentReads(
+	string,
+) collector.Reads {
+	return collector.Reads{Commands: []string{
+		"ioreg -l -w0 -c AppleARMIODevice -n pmgr",
+		"sysctl -n hw.cpufrequency",
+		"sysctl -n hw.cpufrequency_max",
+		"sysctl -n hw.packages",
+		"sysctl -n hw.physicalcpu",
+		"sysctl -n machdep.cpu.brand_string",
+		"sysctl -n machdep.cpu.family",
+		"sysctl -n machdep.cpu.features",
+		"sysctl -n machdep.cpu.leaf7_features",
+		"sysctl -n machdep.cpu.model",
+		"sysctl -n machdep.cpu.stepping",
+		"sysctl -n machdep.cpu.vendor",
+	}}
+}
+
 // newDarwin returns a Darwin variant that runs the host's sysctl and
 // ioreg.
 func newDarwin() *darwin {
