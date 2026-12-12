@@ -34,6 +34,7 @@ import (
 	"github.com/osapi-io/gohai/internal/readlog"
 	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collectors/ssh"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/validate"
@@ -188,12 +189,40 @@ func (s *CatalogPublicTestSuite) TestBuildSpecs() {
 		).NewWith(src)}
 	}
 
+	// declares is a list of one built-in collector that declares the reads
+	// of a host with content: ssh, which reads the authorized keys in each
+	// home.
+	declares := func(src source.Sources) []collector.Collector {
+		return []collector.Collector{ssh.NewWith(src)}
+	}
+
 	tests := []struct {
 		name         string
 		list         func(source.Sources) []collector.Collector
 		host         func(string) (source.Sources, *readlog.Log, error)
 		validateFunc func([]catalog.Spec, error)
 	}{
+		{
+			name: "a collector adds the reads of a host with content to the reads that the list measures",
+			list: declares,
+			host: readlog.Sources,
+			validateFunc: func(got []catalog.Spec, err error) {
+				s.Require().NoError(err)
+				s.Require().Len(got, 1)
+				s.Equal(catalog.Reads{
+					Platform: "debian",
+					Files: []string{
+						"/etc/passwd",
+						"/etc/ssh/ssh_host_ecdsa_key.pub",
+						"/etc/ssh/ssh_host_ed25519_key.pub",
+						"/etc/ssh/ssh_host_rsa_key.pub",
+						"~/.ssh/authorized_keys",
+						"~/.ssh/authorized_keys2",
+					},
+					Commands: []string{"getent passwd", "sshd -T"},
+				}, got[0].Reads[0])
+			},
+		},
 		{
 			name: "an empty host that cannot be made for the probe is an error",
 			list: catalog.Builtins,
@@ -236,6 +265,36 @@ func (s *CatalogPublicTestSuite) TestCloneSpecs() {
 	got, err := catalog.CloneSpecs([]catalog.Spec{{Name: "a"}}, errors.New("no empty host"))
 	s.Nil(got)
 	s.EqualError(err, "no empty host")
+}
+
+func (s *CatalogPublicTestSuite) TestUnion() {
+	tests := []struct {
+		name         string
+		a            []string
+		b            []string
+		validateFunc func([]string)
+	}{
+		{
+			name: "a read in both lists is in the union one time, and the union is sorted",
+			a:    []string{"/proc/stat", "/proc/cpuinfo"},
+			b:    []string{"/sys/devices/system/cpu", "/proc/cpuinfo"},
+			validateFunc: func(got []string) {
+				s.Equal([]string{"/proc/cpuinfo", "/proc/stat", "/sys/devices/system/cpu"}, got)
+			},
+		},
+		{
+			name: "two empty lists are an empty list, not nil",
+			validateFunc: func(got []string) {
+				s.NotNil(got)
+				s.Empty(got)
+			},
+		},
+	}
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			tt.validateFunc(catalog.Union(tt.a, tt.b))
+		})
+	}
 }
 
 func (s *CatalogPublicTestSuite) TestHasHTTP() {

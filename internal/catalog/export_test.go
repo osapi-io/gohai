@@ -38,6 +38,9 @@ var CloneSpecs = cloneSpecs
 // HasHTTP exposes hasHTTP.
 var HasHTTP = hasHTTP
 
+// Union exposes union.
+var Union = union
+
 // SetExtensionsFn replaces how NewRegistry gets the registered extensions,
 // and returns a func that puts it back.
 func SetExtensionsFn(
