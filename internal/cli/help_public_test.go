@@ -89,9 +89,9 @@ Examples:
   tool run --mode fast
 
 Flags:
-  -h, --help          help for run
-      --mode string   the mode (default "fast")
-  -p, --pretty        pretty output
+  -h, --help[=true|false]     help for run
+      --mode string           the mode (default "fast")
+  -p, --pretty[=true|false]   pretty output
 `
 
 func (s *HelpPublicTestSuite) TestApplyHelp() {
