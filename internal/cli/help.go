@@ -164,7 +164,7 @@ func flagLine(
 		return l
 	}
 
-	end := strings.IndexAny(body, " =")
+	end := strings.IndexAny(body, " =[")
 	if end < 0 {
 		end = len(body)
 	}
