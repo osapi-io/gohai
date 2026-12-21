@@ -18,17 +18,20 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-// Package xbuild builds a gohai binary with extensions compiled in, for
-// gohai xbuild. Go cannot load a module into a binary that runs, so xbuild
-// writes the source of a new binary and runs the go command: a main.go that
-// imports gohai's cmd and blank-imports each extension, whose init calls
-// gohai.Register, and a go.mod that requires them. It is not part of the SDK.
+// Package xbuild builds a binary of a Go program with gohai extensions
+// compiled in, for gohai xbuild and for a program that embeds gohai, such
+// as osapi. Go cannot load a module into a binary that runs, so Build
+// writes the source of a new main module and runs the go command: the
+// main.go of the program, an extensions.go that blank-imports each
+// extension, whose init calls gohai.Register, and a go.mod that requires
+// the program and each extension.
 package xbuild
 
 import (
 	"context"
 	"errors"
 	"fmt"
+	"path"
 	"slices"
 	"strings"
 	"unicode"
@@ -43,18 +46,12 @@ import (
 // goMod is the go subcommand that changes a go.mod.
 const goMod = "mod"
 
-// buildModule is the module path of the source that Build writes.
-const buildModule = "gohai.invalid/xbuild"
-
-// Module is the module path of gohai. A With of it gives the gohai that the
-// binary builds from, and is not an extension.
-const Module = "github.com/osapi-io/gohai"
-
 // With is one --with: a package to compile in, at a version or from a
 // directory on this host.
 type With struct {
 	// Package is the import path, such as github.com/acme/gohai-raid. Its
-	// init registers the extension. For Module, it is gohai itself.
+	// init registers the extension. A With of Options.Module is the
+	// program, not an extension.
 	Package string `json:"package"`
 	// Version is the version of the module of Package, such as v1.2.0.
 	// Empty is the latest, unless Dir is set.
@@ -121,13 +118,12 @@ func checkPackage(
 	return nil
 }
 
-// Version is v as the version of a gohai release, such as v1.21.0 for
-// 1.21.0, or "" when v is not one: (devel), the version of a snapshot
-// build, a pre-release, or the pseudo-version of a go build from a
-// checkout. go get cannot fetch those, or they are a commit that may not be
-// pushed. Thus a development build of gohai builds from a directory:
-// --with github.com/osapi-io/gohai=<dir> for xbuild, or --gohai-dir for
-// extension init.
+// Version is v as the version of a release, such as v1.21.0 for 1.21.0, or
+// "" when v is not one: (devel), the version of a snapshot build, a
+// pre-release, or the pseudo-version of a go build from a checkout. go get
+// cannot fetch those, or they are a commit that may not be pushed. Thus a
+// development build of a program builds from a directory: a With of
+// Options.Module with a Dir.
 func Version(
 	v string,
 ) string {
@@ -143,11 +139,19 @@ func Version(
 
 // Options is what Build builds.
 type Options struct {
-	// With are the --with of the build. A With of Module sets the gohai
-	// that the binary builds from.
+	// Module is the module path of the program, such as
+	// github.com/osapi-io/gohai. The last element of the path names the
+	// program, and the main module that Build writes, such as
+	// gohai.invalid/xbuild.
+	Module string
+	// Main is the main.go of the binary: package main, with a func main
+	// that runs the program of Module.
+	Main []byte
+	// With are the --with of the build. A With of Module sets the version
+	// or the directory that the program builds from.
 	With []With
-	// Version is the version of gohai that runs xbuild, or "" for a
-	// development build. The binary builds from it, unless a With of
+	// Version is the version of the program that runs the build, or "" for
+	// a development build. The binary builds from it, unless a With of
 	// Module says otherwise.
 	Version string
 	// Output is the path of the binary to write.
@@ -158,48 +162,54 @@ type Options struct {
 	Dir string
 }
 
-// ErrNoVersion is the error of a build from a development build of gohai,
-// which does not know a version that go get can fetch, with no With of
-// Module.
-var ErrNoVersion = errors.New(
-	"this gohai is a development or snapshot build, so go get cannot fetch its version: " +
-		"give --with " + Module + "=<dir> for a checkout of gohai, " +
-		"or --with " + Module + "@<version> for a release",
-)
+// ErrNoVersion is the error of a build from a development build of the
+// program, which does not know a version that go get can fetch, with no
+// With of Options.Module.
+var ErrNoVersion = errors.New("go get cannot fetch its version")
 
-// Build writes the source of a gohai binary with the extensions of o in a
-// directory of fs, and runs the go command through
-// run to build it at o.Output. It reads the go.mod of each With with a
-// Dir from fs. The go command must be on PATH.
+// Build writes the source of a binary of o.Module with the extensions of o
+// in a directory of fs, and runs the go command through run to build it at
+// o.Output. It reads the go.mod of each With with a Dir from fs. The go
+// command must be on PATH.
 func Build(
 	ctx context.Context,
 	fs avfs.VFS,
 	run source.Runner,
 	o Options,
 ) (err error) {
-	gohai := With{Package: Module, Version: o.Version}
+	if o.Module == "" || len(o.Main) == 0 {
+		return errors.New("the options have no Module or no Main of the program")
+	}
+	prefix, _, _ := module.SplitPathVersion(o.Module)
+	name := path.Base(prefix)
+	program := With{Package: o.Module, Version: o.Version}
 	var exts []With
 	for _, w := range o.With {
-		if w.Package == Module {
-			gohai = w
+		if w.Package == o.Module {
+			program = w
 
 			continue
 		}
 		exts = append(exts, w)
 	}
-	if gohai.Version == "" && gohai.Dir == "" {
-		return ErrNoVersion
+	if program.Version == "" && program.Dir == "" {
+		return fmt.Errorf(
+			"this %s is a development or snapshot build, so %w: "+
+				"give --with %s=<dir> for a checkout of %s, or --with %s@<version> for a release",
+			name, ErrNoVersion, o.Module, name, o.Module,
+		)
 	}
 	if len(exts) == 0 {
 		return errors.New("no extension: give --with <package> for each extension")
 	}
 	if _, err := run.Execute(ctx, "go", "version"); err != nil {
 		return fmt.Errorf(
-			"gohai xbuild runs the go command: install Go from https://go.dev/dl and put it on PATH: %w",
+			"%s xbuild runs the go command: install Go from https://go.dev/dl and put it on PATH: %w",
+			name,
 			err,
 		)
 	}
-	edits, gets, err := requirements(fs, append([]With{gohai}, exts...))
+	edits, gets, err := requirements(fs, append([]With{program}, exts...))
 	if err != nil {
 		return err
 	}
@@ -212,7 +222,7 @@ func Build(
 
 	dir := o.Dir
 	if dir == "" {
-		if dir, err = fs.MkdirTemp("", "gohai-xbuild-"); err != nil {
+		if dir, err = fs.MkdirTemp("", name+"-xbuild-"); err != nil {
 			return fmt.Errorf("make the build directory: %w", err)
 		}
 		defer func() {
@@ -223,13 +233,18 @@ func Build(
 	} else if err := fs.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("make the build directory: %w", err)
 	}
-	if err := fs.WriteFile(fs.Join(dir, "main.go"), mainFile(exts), 0o644); err != nil {
-		return fmt.Errorf("write main.go: %w", err)
+	for _, f := range []struct {
+		name string
+		data []byte
+	}{{"main.go", o.Main}, {"extensions.go", extensionsFile(exts)}} {
+		if err := fs.WriteFile(fs.Join(dir, f.name), f.data, 0o644); err != nil {
+			return fmt.Errorf("write %s: %w", f.name, err)
+		}
 	}
 
 	// The module path has a dot, as go mod tidy wants of a module path,
 	// and the .invalid domain, which is never a real module.
-	steps := [][]string{{goMod, "init", buildModule}}
+	steps := [][]string{{goMod, "init", name + ".invalid/xbuild"}}
 	if len(edits) > 0 {
 		steps = append(steps, append([]string{goMod, "edit"}, edits...))
 	}
@@ -308,36 +323,18 @@ func modulePath(
 	return "", errors.New("the go.mod has no module line")
 }
 
-// mainFile is the main.go of the binary: the main of gohai, and a blank
-// import of each extension, so that its init registers it.
-func mainFile(
+// extensionsFile is the extensions.go of the binary: a blank import of each
+// extension, so that its init registers it.
+func extensionsFile(
 	exts []With,
 ) []byte {
 	var b strings.Builder
-	b.WriteString(`// Command gohai is gohai with extensions, which gohai xbuild built.
-package main
-
-import (
-	"context"
-	"os"
-	"os/signal"
-	"syscall"
-
-	"github.com/osapi-io/gohai/cmd"
-`)
-	b.WriteString("\n")
+	b.WriteString("// The extensions that xbuild compiled in. The init of each registers it.\n")
+	b.WriteString("package main\n\nimport (\n")
 	for _, w := range exts {
 		fmt.Fprintf(&b, "\t_ %q\n", w.Package)
 	}
-	b.WriteString(`)
-
-func main() {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	code := cmd.Execute(ctx, os.Args[1:], os.Stdin, os.Stdout, os.Stderr)
-	stop()
-	os.Exit(code)
-}
-`)
+	b.WriteString(")\n")
 
 	return []byte(b.String())
 }

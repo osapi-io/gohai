@@ -77,8 +77,8 @@ of the CLI.
   - `version.go`. `gohai version`. The build-time identity, through
     `caarlos0/go-version`.
   - `xbuild.go`. `gohai xbuild`. It builds a gohai binary with extensions
-    compiled in, through `internal/xbuild`, and finds the version of gohai that
-    the binary builds from.
+    compiled in, through `pkg/gohai/xbuild`, with the `main.go` of gohai, and
+    finds the version of gohai that the binary builds from.
 - **`internal/catalog/`.** What the CLI prints about the built-in collectors.
   `pkg/gohai/` never imports it.
   - `catalog.go`. `Specs` and `Spec`: what each collector returns and what it
@@ -121,9 +121,6 @@ of the CLI.
   build them. `Write` keeps the seeded files that a repository has, and refuses
   an author file that is there. `TestInitBuildsAndTests` runs init, then
   `go test` and `go tool gohai` in the new module, with the go command.
-- **`internal/xbuild/`.** The build of `gohai xbuild`. It writes a `main.go`
-  that blank-imports each extension and a `go.mod`, and runs the go command
-  through `Toolchain`, a `source.Runner` with no timeout.
 - **`internal/cli/`.** The CLI output helpers. `pkg/gohai/` never imports them.
   - `theme.go`. The Maxheadroom palette (`#b4a7d6` lavender accent), `Banner()`,
     and the color helpers for each role (`Mute`, `Accent`, `OK`, `Err`, `Info`,
@@ -179,6 +176,11 @@ of the CLI.
   `just go-generate-check` fails when the schema, or a mock, differs from what
   `go generate` writes.
 - **`pkg/gohai/ocsf/`.** The conversion of the facts to OCSF.
+- **`pkg/gohai/xbuild/`.** The build of a binary with extensions compiled in,
+  for `gohai xbuild` and for a program that embeds gohai, such as osapi. `Build`
+  writes the `main.go` of the program, an `extensions.go` that blank-imports
+  each extension, and a `go.mod`, and runs the go command through `Toolchain`, a
+  `source.Runner` with no timeout.
 - **`pkg/gohai/collectors/<name>/`.** The public sub-package of each collector.
   Use the osapi pattern of one struct for each OS, with no build tags. The
   canonical reference is `pkg/gohai/collectors/shells/`.

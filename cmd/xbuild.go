@@ -27,8 +27,31 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/osapi-io/gohai/internal/cli"
-	"github.com/osapi-io/gohai/internal/xbuild"
+	"github.com/osapi-io/gohai/internal/skeleton"
+	"github.com/osapi-io/gohai/pkg/gohai/xbuild"
 )
+
+// xbuildMain is the main.go of a binary that gohai xbuild builds: the main
+// of gohai.
+const xbuildMain = `// Command gohai is gohai with extensions, which gohai xbuild built.
+package main
+
+import (
+	"context"
+	"os"
+	"os/signal"
+	"syscall"
+
+	"github.com/osapi-io/gohai/cmd"
+)
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	code := cmd.Execute(ctx, os.Args[1:], os.Stdin, os.Stdout, os.Stderr)
+	stop()
+	os.Exit(code)
+}
+`
 
 // xbuildRunner is the runner of the go command for gohai xbuild, which a
 // test replaces.
@@ -50,9 +73,10 @@ func newXbuildCommand() *cobra.Command {
 		Use:   "xbuild",
 		Short: "Build a gohai binary with extensions compiled in",
 		Long: `An extension is a Go module whose init calls gohai.Register. xbuild writes
-a main.go that imports gohai and each extension, and runs the go command to
-build it, so the go command must be on PATH. The binary that it builds has
-each extension in collect, validate and gohai extension list.
+a main.go that runs gohai, an extensions.go that imports each extension, and
+a go.mod, and runs the go command to build them, so the go command must be
+on PATH. The binary that it builds has each extension in collect, validate
+and gohai extension list.
 
 Give --with for each package whose init registers an extension:
 
@@ -78,7 +102,13 @@ or --with github.com/osapi-io/gohai@<version> for a release.`,
 			c *cobra.Command,
 			_ []string,
 		) error {
-			opts := xbuild.Options{Version: gohaiVersionFn(), Output: output, Dir: dir}
+			opts := xbuild.Options{
+				Module:  skeleton.Module,
+				Main:    []byte(xbuildMain),
+				Version: gohaiVersionFn(),
+				Output:  output,
+				Dir:     dir,
+			}
 			for _, s := range withs {
 				w, err := xbuild.ParseWith(s)
 				if err != nil {
@@ -126,7 +156,7 @@ func gohaiVersion() string {
 	if !ok {
 		return ""
 	}
-	if info.Main.Path == xbuild.Module {
+	if info.Main.Path == skeleton.Module {
 		// go tool gohai in a module that replaces gohai with a directory
 		// gives the version of its require, such as v0.0.0, which go get
 		// cannot fetch.
@@ -137,7 +167,7 @@ func gohaiVersion() string {
 		return xbuild.Version(info.Main.Version)
 	}
 	for _, d := range info.Deps {
-		if d.Path == xbuild.Module && d.Replace == nil {
+		if d.Path == skeleton.Module && d.Replace == nil {
 			return xbuild.Version(d.Version)
 		}
 	}
