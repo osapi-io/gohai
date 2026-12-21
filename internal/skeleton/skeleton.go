@@ -45,8 +45,8 @@ import (
 	"golang.org/x/mod/modfile"
 	"golang.org/x/mod/module"
 
-	"github.com/osapi-io/gohai/internal/xbuild"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/xbuild"
 )
 
 // Module is the module path of gohai, which the skeleton requires.

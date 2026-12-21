@@ -29,8 +29,8 @@ import (
 	"github.com/avfs/avfs"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/xbuild"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
+	"github.com/osapi-io/gohai/pkg/gohai/xbuild"
 )
 
 type XbuildPublicTestSuite struct {
@@ -269,8 +269,12 @@ func (f failFS) RemoveAll(
 }
 
 func (s *XbuildPublicTestSuite) TestBuild() {
+	const gohai = "github.com/osapi-io/gohai"
+	mainGo := []byte("package main\n\nfunc main() {}\n")
 	raid := xbuild.With{Package: "github.com/acme/gohai-raid", Dir: "/src/raid"}
 	good := xbuild.Options{
+		Module:  gohai,
+		Main:    mainGo,
 		With:    []xbuild.With{raid},
 		Version: "v1.21.0",
 		Output:  "/out/gohai",
@@ -288,7 +292,7 @@ func (s *XbuildPublicTestSuite) TestBuild() {
 		validateFunc func(fs avfs.VFS, err error)
 	}{
 		{
-			name: "it writes main.go and runs the go command from mod init to build",
+			name: "it writes main.go and extensions.go and runs the go command from mod init to build",
 			opts: good,
 			files: map[string]string{
 				"/src/raid/go.mod": "module github.com/acme/gohai-raid\n\ngo 1.27\n",
@@ -298,24 +302,55 @@ func (s *XbuildPublicTestSuite) TestBuild() {
 				s.Require().NoError(err)
 				b, err := fs.ReadFile("/build/main.go")
 				s.Require().NoError(err)
-				s.Contains(string(b), "package main")
-				s.Contains(string(b), "\t\"github.com/osapi-io/gohai/cmd\"\n")
+				s.Equal(mainGo, b)
+				b, err = fs.ReadFile("/build/extensions.go")
+				s.Require().NoError(err)
+				s.Contains(string(b), "package main\n")
 				s.Contains(string(b), "\t_ \"github.com/acme/gohai-raid\"\n")
-				s.Contains(
-					string(b),
-					"cmd.Execute(ctx, os.Args[1:], os.Stdin, os.Stdout, os.Stderr)",
-				)
+			},
+		},
+		{
+			name: "the last element of the module names the program and its main module",
+			opts: xbuild.Options{
+				Module:  "github.com/osapi-io/osapi",
+				Main:    mainGo,
+				With:    good.With,
+				Version: "v1.2.0",
+				Output:  "/out/osapi",
+				Dir:     "/build",
+			},
+			files: map[string]string{"/src/raid/go.mod": "module github.com/acme/gohai-raid\n"},
+			out: map[string]string{
+				"go version": "",
+				"go -C /build mod init osapi.invalid/xbuild": "",
+				"go -C /build mod edit -require=github.com/acme/gohai-raid@v0.0.0 " +
+					"-replace=github.com/acme/gohai-raid=/src/raid": "",
+				"go -C /build get github.com/osapi-io/osapi@v1.2.0": "",
+				"go -C /build mod tidy":                             "",
+				"go -C /build build -o /out/osapi .":                "",
+			},
+			validateFunc: func(_ avfs.VFS, err error) {
+				s.NoError(err)
+			},
+		},
+		{
+			name: "no Module or no Main is refused",
+			opts: xbuild.Options{Module: gohai, With: good.With, Version: "v1.21.0"},
+			validateFunc: func(_ avfs.VFS, err error) {
+				s.ErrorContains(err, "no Module or no Main")
 			},
 		},
 		{
 			name: "a package below the module of a directory, a published package and gohai from a directory",
 			opts: xbuild.Options{
+				Module: gohai,
+				Main:   mainGo,
 				With: []xbuild.With{
 					{Package: "github.com/acme/gohai-raid/raid", Dir: "/src/raid"},
 					{Package: "github.com/acme/gohai-raid/cache", Dir: "/src/raid"},
 					{Package: "github.com/acme/gohai-tape", Version: "v0.3.0"},
 					{Package: "github.com/acme/gohai-disk"},
-					{Package: xbuild.Module, Dir: "/src/gohai"},
+					{Package: gohai, Dir: "/src/gohai"},
 				},
 				Output: "/out/gohai",
 				Dir:    "/build",
@@ -337,7 +372,7 @@ func (s *XbuildPublicTestSuite) TestBuild() {
 			},
 			validateFunc: func(fs avfs.VFS, err error) {
 				s.Require().NoError(err)
-				b, err := fs.ReadFile("/build/main.go")
+				b, err := fs.ReadFile("/build/extensions.go")
 				s.Require().NoError(err)
 				s.Contains(string(b), "\t_ \"github.com/acme/gohai-raid/raid\"\n")
 				s.Contains(string(b), "\t_ \"github.com/acme/gohai-raid/cache\"\n")
@@ -345,8 +380,14 @@ func (s *XbuildPublicTestSuite) TestBuild() {
 			},
 		},
 		{
-			name:  "with no Dir, it builds in a temporary directory, and removes it",
-			opts:  xbuild.Options{With: good.With, Version: "v1.21.0", Output: "/out/gohai"},
+			name: "with no Dir, it builds in a temporary directory, and removes it",
+			opts: xbuild.Options{
+				Module:  gohai,
+				Main:    mainGo,
+				With:    good.With,
+				Version: "v1.21.0",
+				Output:  "/out/gohai",
+			},
 			files: map[string]string{"/src/raid/go.mod": "module github.com/acme/gohai-raid\n"},
 			out:   map[string]string{"go version": ""},
 			validateFunc: func(fs avfs.VFS, err error) {
@@ -358,14 +399,29 @@ func (s *XbuildPublicTestSuite) TestBuild() {
 		},
 		{
 			name: "a development build with no version of gohai is refused",
-			opts: xbuild.Options{With: good.With, Output: "/out/gohai"},
+			opts: xbuild.Options{
+				Module: gohai,
+				Main:   mainGo,
+				With:   good.With,
+				Output: "/out/gohai",
+			},
 			validateFunc: func(_ avfs.VFS, err error) {
 				s.ErrorIs(err, xbuild.ErrNoVersion)
+				s.ErrorContains(err, "this gohai is a development or snapshot build")
+				s.ErrorContains(
+					err,
+					"give --with github.com/osapi-io/gohai=<dir> for a checkout of gohai",
+				)
 			},
 		},
 		{
 			name: "no extension is refused",
-			opts: xbuild.Options{Version: "v1.21.0", Output: "/out/gohai"},
+			opts: xbuild.Options{
+				Module:  gohai,
+				Main:    mainGo,
+				Version: "v1.21.0",
+				Output:  "/out/gohai",
+			},
 			validateFunc: func(_ avfs.VFS, err error) {
 				s.ErrorContains(err, "no extension: give --with <package>")
 			},
@@ -374,7 +430,10 @@ func (s *XbuildPublicTestSuite) TestBuild() {
 			name: "no go command tells where to get Go",
 			opts: good,
 			validateFunc: func(_ avfs.VFS, err error) {
-				s.ErrorContains(err, "install Go from https://go.dev/dl and put it on PATH")
+				s.ErrorContains(
+					err,
+					"gohai xbuild runs the go command: install Go from https://go.dev/dl",
+				)
 			},
 		},
 		{
@@ -426,8 +485,14 @@ func (s *XbuildPublicTestSuite) TestBuild() {
 			},
 		},
 		{
-			name:   "a temporary directory that cannot be made is an error",
-			opts:   xbuild.Options{With: good.With, Version: "v1.21.0", Output: "/out/gohai"},
+			name: "a temporary directory that cannot be made is an error",
+			opts: xbuild.Options{
+				Module:  gohai,
+				Main:    mainGo,
+				With:    good.With,
+				Version: "v1.21.0",
+				Output:  "/out/gohai",
+			},
 			files:  map[string]string{"/src/raid/go.mod": "module github.com/acme/gohai-raid\n"},
 			out:    map[string]string{"go version": ""},
 			fsFail: map[string]error{"MkdirTemp": boom},
@@ -470,8 +535,14 @@ func (s *XbuildPublicTestSuite) TestBuild() {
 			},
 		},
 		{
-			name:   "a temporary directory that cannot be removed is an error of a build that worked",
-			opts:   xbuild.Options{With: good.With, Version: "v1.21.0", Output: "/out/gohai"},
+			name: "a temporary directory that cannot be removed is an error of a build that worked",
+			opts: xbuild.Options{
+				Module:  gohai,
+				Main:    mainGo,
+				With:    good.With,
+				Version: "v1.21.0",
+				Output:  "/out/gohai",
+			},
 			files:  map[string]string{"/src/raid/go.mod": "module github.com/acme/gohai-raid\n"},
 			out:    buildLines(),
 			fsFail: map[string]error{"RemoveAll": boom},
@@ -482,8 +553,14 @@ func (s *XbuildPublicTestSuite) TestBuild() {
 			},
 		},
 		{
-			name:   "a build that failed keeps its own error when the removal fails too",
-			opts:   xbuild.Options{With: good.With, Version: "v1.21.0", Output: "/out/gohai"},
+			name: "a build that failed keeps its own error when the removal fails too",
+			opts: xbuild.Options{
+				Module:  gohai,
+				Main:    mainGo,
+				With:    good.With,
+				Version: "v1.21.0",
+				Output:  "/out/gohai",
+			},
 			files:  map[string]string{"/src/raid/go.mod": "module github.com/acme/gohai-raid\n"},
 			out:    map[string]string{"go version": ""},
 			fsFail: map[string]error{"RemoveAll": boom},

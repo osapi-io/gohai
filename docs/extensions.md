@@ -400,11 +400,11 @@ Give `--with` for each package whose `init` registers an extension:
 | `<package>@<version>` | That version of the module                       |
 | `<package>=<dir>`     | The module in `dir`, such as one that you change |
 
-`xbuild` writes a `main.go` that imports gohai and each package, and a `go.mod`.
-Then it runs `go mod tidy` and `go build`. The binary has each extension in
-`gohai collect`, `gohai validate` and `gohai extension`. `--dir <dir>` writes
-the source in `dir` and keeps it, so that you can read why a build failed. `-o`
-replaces a file that is there.
+`xbuild` writes a `main.go` that runs gohai, an `extensions.go` that imports
+each package, and a `go.mod`. Then it runs `go mod tidy` and `go build`. The
+binary has each extension in `gohai collect`, `gohai validate` and
+`gohai extension`. `--dir <dir>` writes the source in `dir` and keeps it, so
+that you can read why a build failed. `-o` replaces a file that is there.
 
 A `replace` directive in the `go.mod` of an extension does nothing in `xbuild`.
 Go reads `replace` only in the main module, and the main module is the one that

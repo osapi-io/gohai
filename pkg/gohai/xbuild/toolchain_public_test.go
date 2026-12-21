@@ -26,7 +26,7 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/internal/xbuild"
+	"github.com/osapi-io/gohai/pkg/gohai/xbuild"
 )
 
 type ToolchainPublicTestSuite struct {
