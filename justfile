@@ -28,7 +28,7 @@ fetch:
     base="https://raw.githubusercontent.com/osapi-io/osapi-justfiles/$sha"
     mkdir -p .just/remote
     for module in go md just; do
-        curl -sSfL "$base/$module/$module.just" -o ".just/remote/$module.just"
+        curl -sSfL --retry 3 --retry-all-errors "$base/$module/$module.just" -o ".just/remote/$module.just"
     done
     echo "$sha" > .just/remote/VERSION
     echo "osapi-justfiles $sha"
