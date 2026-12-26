@@ -22,7 +22,6 @@ package shells_test
 
 import (
 	"context"
-	"fmt"
 	"strings"
 	"testing"
 
@@ -45,69 +44,26 @@ func TestShellsPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(ShellsPublicTestSuite))
 }
 
-func (s *ShellsPublicTestSuite) TestNew() {
+func (s *ShellsPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin + wires FS",
-			detect: "darwin",
+			name: "Key gives the shells collector, in system, on by default",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*shells.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux + wires FS",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*shells.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*shells.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*shells.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*shells.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				s.NotNil(c)
+				s.Equal("shells", c.Name())
+				s.Equal("system", string(c.Category()))
+				s.True(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := shells.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = shells.New()
-			}
-			s.Equal("shells", c.Name())
-			s.Equal("system", string(c.Category()))
-			s.True(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(shells.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -373,9 +329,9 @@ func (s *ShellsPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = shells.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = shells.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = shells.NewWith(
+				c = shells.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						FS:     tt.setupFS(),
@@ -383,7 +339,7 @@ func (s *ShellsPublicTestSuite) TestCollect() {
 					},
 				)
 			case "darwin":
-				c = shells.NewWith(
+				c = shells.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						FS:     tt.setupFS(),

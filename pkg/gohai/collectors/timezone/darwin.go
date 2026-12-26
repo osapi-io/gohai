@@ -30,11 +30,8 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// darwin collects timezone facts on macOS hosts. Embeds base for
-// Name/DefaultEnabled/Dependencies.
+// darwin collects timezone facts on macOS hosts.
 type darwin struct {
-	base
-
 	FS  avfs.VFS
 	Now func() time.Time
 }
@@ -49,8 +46,8 @@ func newDarwin() *darwin {
 // (rare on real macs; seen in some CI sandboxes).
 func (d *darwin) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	abbrev, offset := clockZone(d.FS, d.Now)
 	name := resolveName(d.FS.Readlink)
 	return &Info{Name: name, Abbrev: abbrev, Offset: offset}, nil

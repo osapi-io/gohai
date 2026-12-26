@@ -39,7 +39,6 @@ var platformUUIDRE = pattern.New(`"IOPlatformUUID" = "([^"]+)"`)
 // serial (system_profiler) + IOPlatformUUID (ioreg).
 // DMI is empty on macOS so we source serial/uuid directly.
 type darwin struct {
-	base
 	Exec source.Runner
 }
 
@@ -56,8 +55,8 @@ func newDarwin() *darwin {
 // host to a different shard, which is worse than no seed.
 func (d *darwin) Collect(
 	ctx context.Context,
-	prior collector.PriorResults,
-) (any, error) {
+	prior collector.FactReader,
+) (*Info, error) {
 	machinename, err := getMachineName(prior)
 	if err != nil {
 		return nil, err

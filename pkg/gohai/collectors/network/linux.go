@@ -52,29 +52,21 @@ import (
 //     `venet0:N` alias addresses under the primary venet0 interface
 //     so consumers querying interfaces[venet0] find the IPs.
 type linux struct {
-	base
-
 	FS   avfs.VFS
 	Exec source.Runner
-
-	// ethtoolBudget bounds all of the collector's ethtool runs together. A
-	// zero budget is defaultEthtoolBudget.
-	ethtoolBudget time.Duration
 }
 
-// defaultEthtoolBudget bounds all of a collection's ethtool runs. Each run
-// also has the source's own command timeout, but six runs for each NIC
-// one after another could otherwise cost minutes on a host with a stuck
-// driver.
-const defaultEthtoolBudget = 60 * time.Second
+// ethtoolBudget bounds all of a collection's ethtool runs together. Each
+// run also has the source's own command timeout, but six runs for each
+// NIC one after another could otherwise cost minutes on a host with a
+// stuck driver. A test makes it shorter.
+var ethtoolBudget = 60 * time.Second
 
-// ContentReads are what l reads on a host with content, past what it reads
+// linuxContentReads are what l reads on a host with content, past what it reads
 // on the empty host: the counters of /proc/net/dev, /proc/vz, ip for the
 // links, the addresses, the routes and the neighbours, and ethtool for each
 // interface.
-func (l *linux) ContentReads(
-	string,
-) collector.Reads {
+func linuxContentReads() collector.Reads {
 	return collector.Reads{
 		Files: []string{
 			"/proc/net/dev",
@@ -105,8 +97,8 @@ func newLinux() *linux {
 // Collect returns network Info.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	ifs, err := l.interfaces(ctx)
 	if err != nil {
 		return nil, err
@@ -122,11 +114,7 @@ func (l *linux) Collect(
 	if err := applyRoutes(ctx, l.FS, l.Exec, info); err != nil {
 		errs = append(errs, err)
 	}
-	budget := l.ethtoolBudget
-	if budget == 0 {
-		budget = defaultEthtoolBudget
-	}
-	ectx, cancel := context.WithTimeout(ctx, budget)
+	ectx, cancel := context.WithTimeout(ctx, ethtoolBudget)
 	if err := applyEthtoolDriverInfo(ectx, l.FS, l.Exec, info); err != nil {
 		errs = append(errs, err)
 	}

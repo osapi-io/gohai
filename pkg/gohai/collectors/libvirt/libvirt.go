@@ -27,6 +27,7 @@
 package libvirt
 
 import (
+	"context"
 	"strconv"
 	"strings"
 
@@ -52,46 +53,32 @@ type Info struct {
 	Domains []Domain `json:"domains,omitempty"` // list of all domains (running and stopped)
 }
 
-// base holds the fields every OS variant has in common.
-type base struct{}
-
-// Name returns "libvirt".
-func (base) Name() string { return "libvirt" }
-
-// Category returns "virtualization".
-func (base) Category() collector.Category { return collector.CategoryVirtualization }
-
-// DefaultEnabled returns false, because libvirt is opt-in only.
-func (base) DefaultEnabled() bool { return false }
-
-// Privilege says what libvirt reads that only root can read, and what a run
-// that is not root gives.
-func (base) Privilege() collector.Privilege {
-	return collector.NeedsPrivilege(
+// Key is the libvirt collector. A collector that depends on it reads its
+// fact with Key.From(prior).
+var Key = collector.New(
+	"libvirt",
+	collector.CategoryVirtualization,
+	collect,
+	collector.OptIn(),
+	collector.Privileged(
 		"the socket of qemu:///system, which root and the libvirt group can open",
 		"no fact and an error",
 		collector.StatusFailed,
-	)
-}
+	),
+)
 
-// Dependencies returns no dependencies.
-func (base) Dependencies() []string { return nil }
-
-// New returns the libvirt collector variant appropriate to the detected host OS.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the variant for src's family, reading the host through
-// src: its filesystem, its commands and its clock.
-func NewWith(
+// collect reads the fact with the variant for the family of src, which reads
+// the host through src: its filesystem, its commands and its clock.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
+	prior collector.FactReader,
+) (*Info, error) {
 	if collector.IsDarwin(src) {
-		return wire.Wire(newDarwin(), src)
+		return wire.Wire(newDarwin(), src).Collect(ctx, prior)
 	}
 
-	return wire.Wire(newLinux(), src)
+	return wire.Wire(newLinux(), src).Collect(ctx, prior)
 }
 
 // parseVirshVersion extracts the libvirt version from `virsh version` output.

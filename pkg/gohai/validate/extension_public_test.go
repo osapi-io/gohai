@@ -50,7 +50,7 @@ func newRaid(
 	return collector.New(
 		name,
 		collector.CategoryMisc,
-		func(context.Context, source.Sources, collector.PriorResults) (*raidInfo, error) {
+		func(context.Context, source.Sources, collector.FactReader) (*raidInfo, error) {
 			return &raidInfo{Level: 5, Name: "md0"}, nil
 		},
 	)
@@ -119,7 +119,7 @@ func (s *ExtensionPublicTestSuite) TestExtensionSchema() {
 			ext: collector.New(
 				"acme.array",
 				collector.CategoryMisc,
-				func(context.Context, source.Sources, collector.PriorResults) (*arrayInfo, error) {
+				func(context.Context, source.Sources, collector.FactReader) (*arrayInfo, error) {
 					return &arrayInfo{Lines: []string{"md0"}}, nil
 				},
 			),
@@ -135,7 +135,7 @@ func (s *ExtensionPublicTestSuite) TestExtensionSchema() {
 			ext: collector.New(
 				"acme.run",
 				collector.CategoryMisc,
-				func(context.Context, source.Sources, collector.PriorResults) (*struct {
+				func(context.Context, source.Sources, collector.FactReader) (*struct {
 					Run func() `json:"run"`
 				}, error,
 				) {

@@ -23,7 +23,6 @@ package platform_test
 import (
 	"context"
 	"errors"
-	"fmt"
 	"runtime"
 	"strings"
 	"testing"
@@ -63,71 +62,26 @@ ProductVersion:		13.5
 BuildVersion:		22G74
 `
 
-func (s *PlatformPublicTestSuite) TestNew() {
+func (s *PlatformPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the platform collector, in system, on by default",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*platform.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*platform.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*platform.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*platform.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*platform.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				// New picks the variant for the host the test runs on.
-				darwin := fmt.Sprintf("%T", c) == "*platform.darwin"
-				s.Equal(runtime.GOOS == "darwin", darwin)
+				s.Equal("platform", c.Name())
+				s.Equal("system", string(c.Category()))
+				s.True(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := platform.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = platform.New()
-			}
-			s.Equal("platform", c.Name())
-			s.Equal("system", string(c.Category()))
-			s.True(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(platform.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -975,9 +929,9 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 				if tt.exec != nil {
 					src.Exec = tt.exec(s.T())
 				}
-				c = platform.NewWith(src)
+				c = platform.Key.NewWith(src)
 			case "darwin":
-				c = platform.NewWith(
+				c = platform.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						Exec:   tt.exec(s.T()),
@@ -985,7 +939,7 @@ func (s *PlatformPublicTestSuite) TestCollect() {
 					},
 				)
 			case "host":
-				c = platform.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = platform.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

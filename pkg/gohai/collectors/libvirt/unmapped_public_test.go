@@ -126,7 +126,7 @@ func (s *UnmappedPublicTestSuite) TestCollect() {
 			})
 			s.Require().NoError(err)
 			virsh := "virsh -c qemu:///system "
-			c := libvirt.NewWith(source.Sources{
+			c := libvirt.Key.NewWith(source.Sources{
 				Family: family.Debian,
 				Exec: sourcetest.Commands{Out: map[string]string{
 					virsh + "uri":               uri,

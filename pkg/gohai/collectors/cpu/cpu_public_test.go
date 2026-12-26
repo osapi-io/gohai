@@ -95,59 +95,26 @@ func lscpuExec(
 	return m
 }
 
-func (s *CPUPublicTestSuite) TestNew() {
+func (s *CPUPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the cpu collector, in hardware, on by default",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*cpu.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*cpu.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*cpu.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*cpu.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*cpu.linux", fmt.Sprintf("%T", c))
+				s.Equal("cpu", c.Name())
+				s.Equal("hardware", string(c.Category()))
+				s.True(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
-	s.NotNil(cpu.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := cpu.NewWith(source.Sources{Family: tt.detect})
-			s.Equal("cpu", c.Name())
-			s.Equal("hardware", string(c.Category()))
-			s.True(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(cpu.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -178,7 +145,7 @@ func (s *CPUPublicTestSuite) TestContentReads() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c, ok := cpu.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			c, ok := cpu.Key.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
 			s.Require().True(ok)
 			tt.validateFunc(c.ContentReads(tt.detect))
 		})
@@ -1283,7 +1250,7 @@ Book(s) per drawer:  1
 			}
 			switch tt.variant {
 			case "host":
-				c = cpu.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = cpu.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				fs := tt.fs
 				if fs == nil {
@@ -1295,9 +1262,9 @@ Book(s) per drawer:  1
 						s.Require().NoError(fs.WriteFile(path, []byte(content), 0o644))
 					}
 				}
-				c = cpu.NewWith(source.Sources{Family: family.Debian, FS: fs, Exec: exec})
+				c = cpu.Key.NewWith(source.Sources{Family: family.Debian, FS: fs, Exec: exec})
 			case "darwin":
-				c = cpu.NewWith(
+				c = cpu.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						Exec:   exec,

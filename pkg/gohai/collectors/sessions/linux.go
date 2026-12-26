@@ -39,8 +39,6 @@ import (
 // loginctl is absent or errors (non-systemd hosts, minimized
 // containers).
 type linux struct {
-	base
-
 	Exec source.Runner
 	FS   avfs.VFS
 }
@@ -56,8 +54,8 @@ func newLinux() *linux {
 // cannot be read, is an error.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	var loginctlErr error
 	out, err := l.Exec.Execute(ctx,
 		"loginctl", "--no-pager", "--no-legend", "--no-ask-password", "list-sessions")

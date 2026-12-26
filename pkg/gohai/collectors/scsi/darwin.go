@@ -30,9 +30,7 @@ import (
 // support. macOS has no `lsscsi` equivalent and surfaces storage topology
 // through IOKit, not a SCSI-abstraction layer. Ohai's scsi plugin is
 // linux-only and we match that scope.
-type darwin struct {
-	base
-}
+type darwin struct{}
 
 // newDarwin returns a Darwin variant.
 func newDarwin() *darwin {
@@ -42,7 +40,7 @@ func newDarwin() *darwin {
 // Collect returns no fact on macOS.
 func (d *darwin) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	return nil, collector.ErrUnsupported
 }

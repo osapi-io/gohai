@@ -63,8 +63,6 @@ var idSources = []idSource{
 
 // linux reads the machine ID from the first of idSources that has one.
 type linux struct {
-	base
-
 	FS avfs.VFS
 }
 
@@ -79,8 +77,8 @@ func newLinux() *linux {
 // that can't be read is an error.
 func (l *linux) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	for _, src := range idSources {
 		b, err := l.FS.ReadFile(src.path)
 		if collector.Absent(err) || (src.rootOnly && errors.Is(err, fs.ErrPermission)) {

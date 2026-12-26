@@ -63,6 +63,10 @@ const metadataTimeout = 6 * time.Second
 // up to maxWalkRequests times metadataTimeout, about 25 minutes.
 const WalkTimeout = 30 * time.Second
 
+// walkTimeout is the walk timeout of a collection: WalkTimeout, which a
+// test makes shorter to end a walk that does not finish.
+var walkTimeout = WalkTimeout
+
 // dmiVendorSignature is the substring Alibaba writes to
 // /sys/class/dmi/id/sys_vendor. Matches Ohai's has_ali_dmi?.
 const dmiVendorSignature = "Alibaba"
@@ -162,27 +166,36 @@ type metadata struct {
 	// HTTP is the transport of the metadata reads. A nil HTTP is the
 	// shared transport.
 	HTTP http.RoundTripper
-	// Timeout is the longest that one collection runs, over all of its
-	// requests. Zero is WalkTimeout.
-	Timeout time.Duration
-	// Family is the host's family, which NewWith sets. Alibaba Cloud has no
+	// Family is the host's family, which wire.Wire sets. Alibaba Cloud has no
 	// macOS instances, so with no dmi fact on macOS the collector does not
 	// ask the metadata service.
 	Family string
 }
 
-// New returns the alibaba collector on the real host.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
+// Key is the alibaba collector. A collector that depends on it reads its
+// fact with Key.From(prior).
+var Key = collector.New(
+	"alibaba",
+	collector.CategoryCloud,
+	collect,
+	// Cloud collectors are opt-in.
+	collector.OptIn(),
+	// It depends on dmi, because Alibaba writes "Alibaba Cloud" as sys_vendor.
+	// Matches Ohai's has_ali_dmi? check.
+	collector.DependsOn("dmi"),
+	collector.Unprivileged(),
+	collector.Network("the metadata service of alibaba, over HTTP"),
+)
 
-// NewWith returns the alibaba collector reading the host through src. It reads
-// the metadata service through src.HTTP, so a fake host can answer it. A
-// zero src.HTTP is the shared transport.
-func NewWith(
+// collect reads the fact of alibaba on the host of src. It reads the
+// metadata service through src.HTTP, so a fake host can answer it. A zero
+// src.HTTP is the shared transport.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
-	return wire.Wire(&metadata{}, src)
+	prior collector.FactReader,
+) (*Info, error) {
+	return wire.Wire(&metadata{}, src).Collect(ctx, prior)
 }
 
 // client is the metadata client of c, which reads through c.HTTP.
@@ -194,22 +207,6 @@ func (c *metadata) client() *cloudmetadata.Client {
 	)
 }
 
-// Name returns "alibaba".
-func (*metadata) Name() string { return "alibaba" }
-
-// Category returns "cloud".
-func (*metadata) Category() collector.Category { return collector.CategoryCloud }
-
-// DefaultEnabled returns false, because cloud collectors are opt-in.
-func (*metadata) DefaultEnabled() bool { return false }
-
-// Privilege returns NoPrivilege: it reads nothing that only root can read.
-func (*metadata) Privilege() collector.Privilege { return collector.NoPrivilege() }
-
-// Dependencies declares dmi, because Alibaba writes "Alibaba Cloud" as
-// sys_vendor. Matches Ohai's has_ali_dmi? check.
-func (*metadata) Dependencies() []string { return []string{"dmi"} }
-
 // Collect gates the fetch on a DMI sys_vendor match, then walks the
 // metadata tree recursively (matches Ohai's fetch_metadata). First-
 // call failure returns (nil, nil); subsequent path failures are
@@ -217,12 +214,16 @@ func (*metadata) Dependencies() []string { return []string{"dmi"} }
 // surfacing cloud-init scripts that may contain credentials.
 func (c *metadata) Collect(
 	ctx context.Context,
-	prior collector.PriorResults,
-) (any, error) {
-	if !onAlibaba(prior, c.Family) {
+	prior collector.FactReader,
+) (*Info, error) {
+	d, err := dmi.Key.From(prior)
+	if err != nil {
+		return nil, err
+	}
+	if !onAlibaba(d, c.Family) {
 		return nil, ctx.Err()
 	}
-	ctx, cancel := context.WithTimeout(ctx, cmp.Or(c.Timeout, WalkTimeout))
+	ctx, cancel := context.WithTimeout(ctx, walkTimeout)
 	defer cancel()
 	tree, err := (&walker{client: c.client()}).walk(ctx, "", 0)
 	if errors.Is(err, cloudmetadata.ErrNotAvailable) {
@@ -240,19 +241,18 @@ func (c *metadata) Collect(
 // Product.VendorName, from /sys/class/dmi/id/sys_vendor)
 // for the "Alibaba" substring. Fails open when dmi wasn't run.
 func onAlibaba(
-	prior collector.PriorResults,
+	info *dmi.Info,
 	fam string,
 ) bool {
-	info, ok := collector.GetDep[*dmi.Info](prior, "dmi")
 	// With no dmi fact, as when a caller asked for this collector alone,
 	// only the metadata service can tell, except on macOS, which has no
 	// Alibaba instances (ProbeWithoutDMI). A host whose DMI has no
 	// product table, such as a container or a host with no
 	// /sys/class/dmi, is not this cloud, so it is not probed.
-	if !ok {
+	if info == nil {
 		return cloudmetadata.ProbeWithoutDMI(fam)
 	}
-	if info == nil || info.Product == nil {
+	if info.Product == nil {
 		return false
 	}
 	return strings.Contains(info.Product.VendorName, dmiVendorSignature)

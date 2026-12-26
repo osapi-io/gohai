@@ -89,7 +89,7 @@ func (s *PrivilegePublicTestSuite) TestProblem() {
 }
 
 func (s *PrivilegePublicTestSuite) TestExtensionPrivilege() {
-	collect := func(context.Context, source.Sources, collector.PriorResults) (*raidInfo, error) {
+	collect := func(context.Context, source.Sources, collector.FactReader) (*raidInfo, error) {
 		return nil, nil
 	}
 	tests := []struct {

@@ -23,12 +23,9 @@ package memory_test
 import (
 	"context"
 	"errors"
-	"fmt"
-	"runtime"
 	"strings"
 	"testing"
 
-	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
@@ -46,71 +43,26 @@ func TestMemoryPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(MemoryPublicTestSuite))
 }
 
-func (s *MemoryPublicTestSuite) TestNew() {
+func (s *MemoryPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the memory collector, in hardware, on by default",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*memory.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*memory.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*memory.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*memory.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*memory.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				// New picks the variant for the host the test runs on.
-				darwin := fmt.Sprintf("%T", c) == "*memory.darwin"
-				s.Equal(runtime.GOOS == "darwin", darwin)
+				s.Equal("memory", c.Name())
+				s.Equal("hardware", string(c.Category()))
+				s.True(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := memory.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = memory.New()
-			}
-			s.Equal("memory", c.Name())
-			s.Equal("hardware", string(c.Category()))
-			s.True(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(memory.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -495,9 +447,9 @@ Pages bogus:                         lots.
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = memory.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = memory.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = memory.NewWith(
+				c = memory.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						FS:     sourcetest.FS(s.T(), tt.files),
@@ -505,7 +457,7 @@ Pages bogus:                         lots.
 					},
 				)
 			case "darwin":
-				c = memory.NewWith(
+				c = memory.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						Exec:   tt.runner.Runner(s.T()),
@@ -531,10 +483,17 @@ func (s *MemoryPublicTestSuite) TestContentReads() {
 				s.Contains(r.Commands, "vm_stat")
 			},
 		},
+		{
+			name:   "Linux reads nothing more",
+			detect: "debian",
+			validateFunc: func(r collector.Reads) {
+				s.Empty(r)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c, ok := memory.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			c, ok := memory.Key.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
 			s.Require().True(ok)
 			tt.validateFunc(c.ContentReads(tt.detect))
 		})

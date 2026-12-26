@@ -92,45 +92,26 @@ func kextstatExec(
 	return m
 }
 
-func (s *KernelModulesPublicTestSuite) TestNew() {
+func (s *KernelModulesPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the kernel_modules collector, in system, opt-in",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*kernelmodules.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*kernelmodules.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*kernelmodules.linux", fmt.Sprintf("%T", c))
+				s.Equal("kernel_modules", c.Name())
+				s.Equal("system", string(c.Category()))
+				s.False(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
-	s.NotNil(kernelmodules.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := kernelmodules.NewWith(source.Sources{Family: tt.detect})
-			s.Equal("kernel_modules", c.Name())
-			s.Equal("system", string(c.Category()))
-			s.False(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(kernelmodules.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -413,9 +394,9 @@ func (s *KernelModulesPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = kernelmodules.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = kernelmodules.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = kernelmodules.NewWith(
+				c = kernelmodules.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						FS:     tt.fs,
@@ -431,7 +412,7 @@ func (s *KernelModulesPublicTestSuite) TestCollect() {
 				if tt.exec != nil {
 					src.Exec = tt.exec(s.T())
 				}
-				c = kernelmodules.NewWith(src)
+				c = kernelmodules.Key.NewWith(src)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})
@@ -451,10 +432,17 @@ func (s *KernelModulesPublicTestSuite) TestContentReads() {
 				s.Contains(r.Files, "/sys/module")
 			},
 		},
+		{
+			name:   "macOS reads nothing more",
+			detect: "darwin",
+			validateFunc: func(r collector.Reads) {
+				s.Empty(r)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c, ok := kernelmodules.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			c, ok := kernelmodules.Key.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
 			s.Require().True(ok)
 			tt.validateFunc(c.ContentReads(tt.detect))
 		})

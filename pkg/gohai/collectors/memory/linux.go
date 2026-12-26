@@ -37,8 +37,6 @@ const procMeminfoPath = "/proc/meminfo"
 // linux collects memory usage on Linux: every field of /proc/meminfo,
 // read through the injected avfs.VFS, as Ohai reads it.
 type linux struct {
-	base
-
 	FS avfs.VFS
 }
 
@@ -50,8 +48,8 @@ func newLinux() *linux {
 // Collect returns the memory Info, from /proc/meminfo.
 func (l *linux) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	b, err := l.FS.ReadFile(procMeminfoPath)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", procMeminfoPath, err)

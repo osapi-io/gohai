@@ -33,8 +33,6 @@ import (
 
 // linux parses /etc/os-release on Linux hosts.
 type linux struct {
-	base
-
 	FS avfs.VFS
 }
 
@@ -48,8 +46,8 @@ func newLinux() *linux {
 // scratch containers are, gives no fact.
 func (l *linux) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	b, err := family.ReadOSRelease(l.FS)
 	if collector.Absent(err) {
 		return nil, nil

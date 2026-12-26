@@ -32,8 +32,6 @@ import (
 // the arguments of each command. A host with no ps gives an empty Info;
 // a ps that fails is an error.
 type linux struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -46,8 +44,8 @@ func newLinux() *linux {
 // arguments of each command.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	out, err := l.Exec.Execute(ctx, "ps", "-ef")
 	if collector.Absent(err) {
 		return &Info{PS: []string{}}, nil

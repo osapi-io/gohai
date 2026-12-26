@@ -31,7 +31,7 @@ import (
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
-	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/hostname"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/machineid"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/shard"
@@ -144,17 +144,14 @@ func (s *UnmappedPublicTestSuite) TestCollect() {
 				Return([]string{"host.example.com."}, nil).AnyTimes()
 			src.Resolver = resolver
 			ctx := context.Background()
-			prior := collector.PriorResults{}
-			source := map[string]any{}
-			for name, c := range map[string]collector.Collector{
-				"hostname":   hostname.NewWith(src),
-				"machine_id": machineid.NewWith(src),
-			} {
-				fact, err := c.Collect(ctx, prior)
-				s.Require().NoError(err)
-				prior[name] = fact
-				source[name] = fact
-			}
+			hn, err := hostname.Key.NewWith(src).Collect(ctx, nil)
+			s.Require().NoError(err)
+			name, _ := hn.(*hostname.Info)
+			mid, err := machineid.Key.NewWith(src).Collect(ctx, nil)
+			s.Require().NoError(err)
+			id, _ := mid.(*machineid.Info)
+			prior := &gohai.Facts{Hostname: name, MachineID: id}
+			source := map[string]any{"hostname": name, "machine_id": id}
 			if out, err := os.ReadFile(filepath.Join(tt.host, "exec",
 				"system_profiler%20SPHardwareDataType%20-json")); err == nil {
 				var hw map[string]any
@@ -165,7 +162,7 @@ func (s *UnmappedPublicTestSuite) TestCollect() {
 			}
 			sourceKeys, err := unmapped.Keys(source)
 			s.Require().NoError(err)
-			got, err := shard.NewWith(src).Collect(ctx, prior)
+			got, err := shard.Key.NewWith(src).Collect(ctx, prior)
 			tt.validateFunc(sourceKeys, got, err)
 		})
 	}

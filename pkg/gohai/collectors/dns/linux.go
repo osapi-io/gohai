@@ -55,8 +55,6 @@ const nmNotRunning = 8
 // domains: from `resolvectl dns` and `resolvectl domain` when
 // systemd-resolved runs, or from nmcli when only NetworkManager runs.
 type linux struct {
-	base
-
 	FS   avfs.VFS
 	Exec source.Runner
 }
@@ -77,19 +75,17 @@ var resolvectlLinkRE = pattern.New(`^Link \d+ \(([^)]+)\):(.*)$`)
 // "Global: 1.1.1.1".
 var resolvectlGlobalRE = pattern.New(`^Global:(.*)$`)
 
-// ContentReads is the read of NetworkManager, which a host with
+// linuxContentReads is the read of NetworkManager, which a host with
 // systemd-resolved does not need.
-func (l *linux) ContentReads(
-	string,
-) collector.Reads {
+func linuxContentReads() collector.Reads {
 	return collector.Reads{Commands: []string{"nmcli " + strings.Join(nmcliShow, " ")}}
 }
 
 // Collect returns the dns Info.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	info, err := readResolvConf(l.FS)
 	if err != nil {
 		return nil, err
@@ -160,7 +156,7 @@ func (l *linux) Collect(
 func (l *linux) networkManager(
 	ctx context.Context,
 	info *Info,
-) (any, error) {
+) (*Info, error) {
 	out, err := l.Exec.Execute(ctx, "nmcli", nmcliShow...)
 	var status interface{ ExitCode() int }
 	if collector.Absent(err) || (errors.As(err, &status) && status.ExitCode() == nmNotRunning) {

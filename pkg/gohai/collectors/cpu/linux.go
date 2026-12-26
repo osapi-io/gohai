@@ -44,18 +44,14 @@ import (
 //     authoritative core/socket/thread counts via `lscpu` (run through
 //     Exec, a source.Runner, so tests can mock the command).
 type linux struct {
-	base
-
 	FS   avfs.VFS
 	Exec source.Runner
 }
 
-// ContentReads are what l reads on a host with CPUs, past /proc/cpuinfo:
+// linuxContentReads are what l reads on a host with CPUs, past /proc/cpuinfo:
 // the counts of /proc/stat, the topology, the speed and the mitigations of
 // each CPU in sysfs, and lscpu.
-func (l *linux) ContentReads(
-	string,
-) collector.Reads {
+func linuxContentReads() collector.Reads {
 	return collector.Reads{
 		Files:    []string{"/proc/stat", "/sys/devices/system/cpu"},
 		Commands: []string{"lscpu"},
@@ -76,8 +72,8 @@ func newLinux() *linux {
 // on top of /proc/cpuinfo.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	b, err := l.FS.ReadFile(procCPUInfo)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", procCPUInfo, err)

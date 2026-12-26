@@ -32,8 +32,6 @@ import (
 // running `tc -s qdisc show`. A host with no tc, such as one without
 // iproute2's tc package, gives no fact, so its status is absent.
 type linux struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -47,8 +45,8 @@ func newLinux() *linux {
 // that prints no qdiscs gives an empty list.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	out, err := l.Exec.Execute(ctx, "tc", "-s", "qdisc", "show")
 	if err != nil {
 		if collector.Absent(err) {

@@ -38,17 +38,13 @@ import (
 // positive hit contributes to Info.Systems. Info.System and Info.Role
 // are the last positive hit, the primary layer of the host.
 type linux struct {
-	base
-
 	FS   avfs.VFS
 	Exec source.Runner
 }
 
-// ContentReads are what l reads on a host with content, past what it reads
+// linuxContentReads are what l reads on a host with content, past what it reads
 // on the empty host: /sys/devices/virtual/misc/kvm, which a KVM host has.
-func (l *linux) ContentReads(
-	string,
-) collector.Reads {
+func linuxContentReads() collector.Reads {
 	return collector.Reads{
 		Files: []string{
 			"/sys/devices/virtual/misc/kvm",
@@ -65,10 +61,14 @@ func newLinux() *linux {
 // Collect runs the cascade and returns Info.
 func (l *linux) Collect(
 	ctx context.Context,
-	prior collector.PriorResults,
-) (any, error) {
+	prior collector.FactReader,
+) (*Info, error) {
+	cpuInfo, err := cpu.Key.From(prior)
+	if err != nil {
+		return nil, err
+	}
 	info := &Info{}
-	cascadeLinux(ctx, l.FS, l.Exec, prior, info)
+	cascadeLinux(ctx, l.FS, l.Exec, cpuInfo, info)
 	// The cascade skips each probe that fails, since most hosts lack most
 	// probes. A cancelled collection stops every probe, so its empty
 	// result would look like a host with no virtualization: it is an
@@ -87,7 +87,7 @@ func cascadeLinux(
 	ctx context.Context,
 	fs avfs.VFS,
 	exec source.Runner,
-	prior collector.PriorResults,
+	cpuInfo *cpu.Info,
 	info *Info,
 ) {
 	// 0. systemd-detect-virt fast-path (not from Ohai but cheap and
@@ -146,7 +146,7 @@ func cascadeLinux(
 	// Covers nested VMs where /sys/devices/virtual/misc/kvm isn't present
 	// but lscpu still reports a hypervisor. Matches Ohai's
 	// cpu[:hypervisor_vendor] == "KVM" + cpu[:virtualization_type] check.
-	if cpuInfo, ok := collector.GetDep[*cpu.Info](prior, "cpu"); ok && cpuInfo != nil {
+	if cpuInfo != nil {
 		if strings.EqualFold(cpuInfo.HypervisorVendor, "KVM") &&
 			(cpuInfo.VirtualizationType == "full" || cpuInfo.VirtualizationType == "para") {
 			addSystem(info, "kvm", roleGuest, false)

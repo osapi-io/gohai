@@ -28,7 +28,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
@@ -51,55 +50,26 @@ func TestSCSIPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(SCSIPublicTestSuite))
 }
 
-func (s *SCSIPublicTestSuite) TestNew() {
+func (s *SCSIPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the scsi collector, in hardware, opt-in",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*scsi.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*scsi.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*scsi.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				s.NotNil(c)
+				s.Equal("scsi", c.Name())
+				s.Equal("hardware", string(c.Category()))
+				s.False(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := scsi.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = scsi.New()
-			}
-			s.Equal("scsi", c.Name())
-			s.Equal("hardware", string(c.Category()))
-			s.False(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(scsi.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -284,7 +254,7 @@ malformed
 			var c collector.Collector
 			switch tt.variant {
 			case "linux":
-				c = scsi.NewWith(
+				c = scsi.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						Exec:   tt.exec(s.T()),
@@ -292,7 +262,7 @@ malformed
 					},
 				)
 			case "darwin":
-				c = scsi.NewWith(
+				c = scsi.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						FS:     sourcetest.FS(s.T(), nil),

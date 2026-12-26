@@ -31,8 +31,6 @@ import (
 // amazon / oracle: the dnf/yum-based hosts. Prefers dnf (RHEL 8+),
 // falls back to yum (RHEL 7 and earlier, Amazon Linux 2).
 type rhel struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -44,8 +42,8 @@ func newRHEL() *rhel {
 // Collect returns dnf if present, else yum.
 func (r *rhel) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	name, path, err := firstFound(ctx, r.Exec, "dnf", "yum")
 	if err != nil {
 		return nil, err

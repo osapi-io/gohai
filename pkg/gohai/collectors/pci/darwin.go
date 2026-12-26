@@ -31,9 +31,7 @@ import (
 // `ioreg -p IODeviceTree -c IOPCIDevice -l`), but Ohai's pci plugin is
 // linux-only and the shape it emits is built around Linux's sysfs and lspci
 // model, so gohai has the same scope.
-type darwin struct {
-	base
-}
+type darwin struct{}
 
 // newDarwin returns a Darwin variant.
 func newDarwin() *darwin {
@@ -43,7 +41,7 @@ func newDarwin() *darwin {
 // Collect returns no fact on macOS.
 func (d *darwin) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	return nil, collector.ErrUnsupported
 }

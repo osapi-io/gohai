@@ -34,8 +34,6 @@ import (
 // /proc/mdstat access; Exec runs `mdadm --detail` for per-array
 // enrichment. Both are injected for testability.
 type linux struct {
-	base
-
 	FS   avfs.VFS
 	Exec source.Runner
 }
@@ -55,8 +53,8 @@ func newLinux() *linux {
 // fact. A /proc/mdstat with no arrays gives an empty list.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	arrays, err := collectArrays(ctx, l.FS, l.Exec)
 	if arrays == nil {
 		return nil, err

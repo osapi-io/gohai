@@ -26,7 +26,11 @@ import "github.com/osapi-io/gohai/pkg/gohai/collector"
 // collectors and its own empty hosts.
 var BuildSpecs = buildSpecs
 
-// Builtins exposes the built-in collectors.
+// BuiltinSpecs exposes builtinSpecs, so a test gives it its own empty
+// hosts.
+var BuiltinSpecs = builtinSpecs
+
+// Builtins exposes the keys of the built-in collectors.
 var Builtins = builtins
 
 // JSONName exposes jsonName.
@@ -37,9 +41,6 @@ var CloneSpecs = cloneSpecs
 
 // ReadsOf exposes readsOf, so a test runs a collector on a host fixture.
 var ReadsOf = readsOf
-
-// HasHTTP exposes hasHTTP.
-var HasHTTP = hasHTTP
 
 // Union exposes union.
 var Union = union

@@ -43,8 +43,6 @@ var (
 // ioreg: each driver's Statistics, and the BSD name of the media under
 // it. A driver with no media is left out, as gopsutil leaves it out.
 type darwin struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -57,8 +55,8 @@ func newDarwin() *darwin {
 // milliseconds, and IOTime is the read and the write time.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	out, err := d.Exec.Execute(
 		ctx,
 		"ioreg",

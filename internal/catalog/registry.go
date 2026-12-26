@@ -43,8 +43,8 @@ var extensionsFn = gohai.Extensions
 // built.
 func NewRegistry() *Registry {
 	r := &Registry{category: map[string]collector.Category{}}
-	for _, c := range builtins(source.Sources{}) {
-		r.category[c.Name()] = c.Category()
+	for _, k := range builtins() {
+		r.category[k.Name()] = k.NewWith(source.Sources{}).Category()
 	}
 	for _, e := range extensionsFn() {
 		r.category[e.Name()] = e.NewWith(source.Sources{}).Category()

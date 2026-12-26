@@ -30,10 +30,7 @@ import (
 )
 
 // darwin resolves the root group on macOS. Typically returns "wheel".
-// Embeds base for Name/DefaultEnabled/Dependencies.
 type darwin struct {
-	base
-
 	FS avfs.VFS
 }
 
@@ -47,7 +44,7 @@ func newDarwin() *darwin {
 // reports is what we ship.
 func (d *darwin) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
-	return collector.Result(resolveRootGroup(d.FS))
+	_ collector.FactReader,
+) (*Info, error) {
+	return resolveRootGroup(d.FS)
 }

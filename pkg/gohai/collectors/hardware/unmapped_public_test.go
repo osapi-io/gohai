@@ -128,7 +128,7 @@ func (s *UnmappedPublicTestSuite) TestCollect() {
 			}
 			source, err := unmapped.Keys(doc)
 			s.Require().NoError(err)
-			c := hardware.NewWith(sourcetest.Host(s.T(), tt.host))
+			c := hardware.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			got, err := c.Collect(context.Background(), nil)
 			tt.validateFunc(source, got, err)
 		})

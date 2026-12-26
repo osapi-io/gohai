@@ -23,7 +23,6 @@ package apparmor_test
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io/fs"
 	"testing"
 
@@ -49,29 +48,28 @@ func TestApparmorPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(ApparmorPublicTestSuite))
 }
 
-func (s *ApparmorPublicTestSuite) TestNew() {
+func (s *ApparmorPublicTestSuite) TestKey() {
 	tests := []struct {
-		name string
-		fam  string
-		want string
+		name         string
+		validateFunc func(collector.Collector)
 	}{
-		{name: "darwin dispatches to Darwin", fam: family.Darwin, want: "*apparmor.darwin"},
-		{name: "debian dispatches to Linux", fam: family.Debian, want: "*apparmor.linux"},
+		{
+			name: "Key gives the apparmor collector, in security, opt-in",
+			validateFunc: func(c collector.Collector) {
+				s.Equal("apparmor", c.Name())
+				s.Equal("security", string(c.Category()))
+				s.False(c.DefaultEnabled())
+				s.Nil(c.Dependencies())
+				s.Empty(c.Privilege().Problem())
+				s.Equal(collector.StatusOK, c.Privilege().Status)
+			},
+		},
 	}
-
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := apparmor.NewWith(source.Sources{Family: tt.fam})
-			s.Equal(tt.want, fmt.Sprintf("%T", c))
-			s.Equal("apparmor", c.Name())
-			s.Equal("security", string(c.Category()))
-			s.False(c.DefaultEnabled())
-			s.Nil(c.Dependencies())
-			s.Empty(c.Privilege().Problem())
-			s.Equal(collector.StatusOK, c.Privilege().Status)
+			tt.validateFunc(apparmor.Key.NewWith(source.Sources{}))
 		})
 	}
-	s.NotNil(apparmor.New())
 }
 
 func (s *ApparmorPublicTestSuite) TestCollect() {
@@ -153,7 +151,7 @@ func (s *ApparmorPublicTestSuite) TestCollect() {
 			if tt.variant == "darwin" {
 				fam = family.Darwin
 			}
-			c := apparmor.NewWith(source.Sources{
+			c := apparmor.Key.NewWith(source.Sources{
 				Family: fam, FS: fsys, Exec: sourcetest.Commands{}.Runner(s.T()),
 			})
 			got, err := c.Collect(context.Background(), nil)
@@ -183,10 +181,17 @@ func (s *ApparmorPublicTestSuite) TestContentReads() {
 				s.Empty(r.Commands)
 			},
 		},
+		{
+			name:   "macOS reads nothing more",
+			detect: family.Darwin,
+			validateFunc: func(r collector.Reads) {
+				s.Empty(r)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c, ok := apparmor.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			c, ok := apparmor.Key.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
 			s.Require().True(ok)
 			tt.validateFunc(c.ContentReads(tt.detect))
 		})

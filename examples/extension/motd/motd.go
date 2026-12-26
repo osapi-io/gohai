@@ -43,7 +43,7 @@ type Info struct {
 }
 
 // Motd is the extension, named example.motd: <vendor>.<name>. It runs after
-// the built-in platform collector, whose fact it reads.
+// the built-in platform collector, whose fact it reads with platform.Key.
 var Motd = collector.New(
 	"example.motd",
 	collector.CategoryMisc,
@@ -66,7 +66,7 @@ func init() {
 func collect(
 	_ context.Context,
 	src source.Sources,
-	prior collector.PriorResults,
+	prior collector.FactReader,
 ) (*Info, error) {
 	b, err := src.FS.ReadFile("/etc/motd")
 	if collector.Absent(err) {
@@ -77,7 +77,11 @@ func collect(
 	}
 	line, _, _ := strings.Cut(string(b), "\n")
 	info := &Info{FirstLine: line}
-	if p, ok := collector.GetDep[*platform.Info](prior, "platform"); ok {
+	p, err := platform.Key.From(prior)
+	if err != nil {
+		return nil, err
+	}
+	if p != nil {
 		info.Platform = p.Name
 	}
 

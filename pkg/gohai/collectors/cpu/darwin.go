@@ -39,17 +39,13 @@ import (
 // Silicon has neither, so the speed is the top of the performance cores'
 // frequency table that IOKit holds, read with ioreg.
 type darwin struct {
-	base
-
 	Exec source.Runner
 }
 
-// ContentReads are what d reads on a host that has CPUs, past the count of
+// darwinContentReads are what d reads on a host that has CPUs, past the count of
 // logical CPUs: each key of sysctl, and the frequency table of ioreg on
 // Apple silicon.
-func (d *darwin) ContentReads(
-	string,
-) collector.Reads {
+func darwinContentReads() collector.Reads {
 	return collector.Reads{Commands: []string{
 		"ioreg -l -w0 -c AppleARMIODevice -n pmgr",
 		"sysctl -n hw.cpufrequency",
@@ -76,8 +72,8 @@ func newDarwin() *darwin {
 // gave it on macOS. Every value comes from sysctl.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	out, err := d.Exec.Execute(ctx, "sysctl", "-n", "hw.logicalcpu")
 	if err != nil {
 		return nil, fmt.Errorf("sysctl hw.logicalcpu: %w", err)

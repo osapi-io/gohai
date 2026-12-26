@@ -33,8 +33,6 @@ import (
 // virtual filesystem. Production uses the real OS filesystem; tests
 // inject an avfs memfs with canned grubenv content.
 type linux struct {
-	base
-
 	FS avfs.VFS
 }
 
@@ -49,8 +47,8 @@ func newLinux() *linux {
 // cannot be read.
 func (l *linux) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	env, err := readGrubenv(l.FS)
 	if err != nil {
 		return nil, err

@@ -22,7 +22,6 @@ package ipc_test
 
 import (
 	"context"
-	"fmt"
 	"io/fs"
 	"testing"
 
@@ -44,59 +43,26 @@ func TestIPCPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(IPCPublicTestSuite))
 }
 
-func (s *IPCPublicTestSuite) TestNew() {
+func (s *IPCPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the ipc collector, in linux, opt-in",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*ipc.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*ipc.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*ipc.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*ipc.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*ipc.linux", fmt.Sprintf("%T", c))
+				s.Equal("ipc", c.Name())
+				s.Equal("linux", string(c.Category()))
+				s.False(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
-	s.NotNil(ipc.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := ipc.NewWith(source.Sources{Family: tt.detect})
-			s.Equal("ipc", c.Name())
-			s.Equal("linux", string(c.Category()))
-			s.False(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(ipc.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -382,9 +348,9 @@ func (s *IPCPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = ipc.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = ipc.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = ipc.NewWith(
+				c = ipc.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						FS:     tt.setupFS(),
@@ -392,7 +358,7 @@ func (s *IPCPublicTestSuite) TestCollect() {
 					},
 				)
 			case "darwin":
-				c = ipc.NewWith(
+				c = ipc.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						FS:     sourcetest.FS(s.T(), nil),

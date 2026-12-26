@@ -28,7 +28,7 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/digitalocean"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
@@ -135,12 +135,12 @@ func (s *UnmappedPublicTestSuite) TestCollect() {
 				}
 				bodies[baseURL+path] = text
 			}
-			c := digitalocean.NewWith(source.Sources{
+			c := digitalocean.Key.NewWith(source.Sources{
 				HTTP:   sourcetest.HTTP(bodies),
 				Family: family.Debian,
 			})
-			got, err := c.Collect(context.Background(), collector.PriorResults{
-				"dmi": &dmi.Info{BIOS: &dmi.BIOS{Manufacturer: "DigitalOcean"}},
+			got, err := c.Collect(context.Background(), &gohai.Facts{
+				DMI: &dmi.Info{BIOS: &dmi.BIOS{Manufacturer: "DigitalOcean"}},
 			})
 			tt.validateFunc(keys, got, err)
 		})

@@ -42,37 +42,31 @@ type Info struct {
 	Path string `json:"path,omitempty"` // absolute path to the manager binary
 }
 
-type base struct{}
+// Key is the package_mgr collector. A collector that depends on it reads its
+// fact with Key.From(prior).
+var Key = collector.New(
+	"package_mgr",
+	collector.CategorySoftware,
+	collect,
+	collector.Unprivileged(),
+)
 
-func (base) Name() string                 { return "package_mgr" }
-func (base) Category() collector.Category { return collector.CategorySoftware }
-func (base) DefaultEnabled() bool         { return true }
-
-// Privilege returns NoPrivilege: it reads nothing that only root can read.
-func (base) Privilege() collector.Privilege { return collector.NoPrivilege() }
-func (base) Dependencies() []string         { return nil }
-
-// New returns the package_mgr variant for the host OS. The distro
-// family drives the variant: Debian → apt; RHEL, Fedora and Amazon →
-// dnf/yum; macOS → brew. Generic linux tries each manager in order.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the variant for src's family, reading the host through
-// src.
-func NewWith(
+// collect reads the fact with the variant for the family of src, which reads
+// the host through src.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
+	prior collector.FactReader,
+) (*Info, error) {
 	switch collector.Family(src) {
 	case family.Darwin:
-		return wire.Wire(newDarwin(), src)
+		return wire.Wire(newDarwin(), src).Collect(ctx, prior)
 	case family.Debian:
-		return wire.Wire(newDebian(), src)
+		return wire.Wire(newDebian(), src).Collect(ctx, prior)
 	case family.RHEL, family.Fedora, family.Amazon:
-		return wire.Wire(newRHEL(), src)
+		return wire.Wire(newRHEL(), src).Collect(ctx, prior)
 	default:
-		return wire.Wire(newLinux(), src)
+		return wire.Wire(newLinux(), src).Collect(ctx, prior)
 	}
 }
 

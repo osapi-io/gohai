@@ -31,18 +31,21 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/suite"
+	"go.uber.org/mock/gomock"
 
+	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/openstack"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
-func osPrior() collector.PriorResults {
-	return collector.PriorResults{
-		"dmi": &dmi.Info{Product: &dmi.Product{Name: "OpenStack Nova"}},
+func osPrior() collector.FactReader {
+	return &gohai.Facts{
+		DMI: &dmi.Info{Product: &dmi.Product{Name: "OpenStack Nova"}},
 	}
 }
 
@@ -88,7 +91,7 @@ func TestOpenStackPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(OpenStackPublicTestSuite))
 }
 
-func (s *OpenStackPublicTestSuite) TestNew() {
+func (s *OpenStackPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
 		c            collector.Collector
@@ -96,7 +99,7 @@ func (s *OpenStackPublicTestSuite) TestNew() {
 	}{
 		{
 			name: "New: its name, category, default and dependencies",
-			c:    openstack.New(),
+			c:    openstack.Key.NewWith(source.Sources{}),
 			validateFunc: func(c collector.Collector) {
 				s.Equal("openstack", c.Name())
 				s.Equal("cloud", string(c.Category()))
@@ -140,7 +143,7 @@ func (s *OpenStackPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name        string
 		family      string // the host's family; zero is debian
-		prior       collector.PriorResults
+		prior       collector.FactReader
 		tree        map[string]string
 		novaBody    string
 		passwdLines string // when non-empty, written before Collect
@@ -154,9 +157,17 @@ func (s *OpenStackPublicTestSuite) TestCollect() {
 		validateFunc func(any, bool, error)
 	}{
 		{
+			name:  "a dmi fact that is not a *dmi.Info is an error",
+			prior: priorOf(s.T(), map[string]any{"dmi": "not a fact"}),
+			validateFunc: func(out any, _ bool, err error) {
+				s.Nil(out)
+				s.EqualError(err, "read the fact of dmi: a string, not a *dmi.Info")
+			},
+		},
+		{
 			name:     "macOS with no dmi fact is not OpenStack: no request",
 			family:   family.Darwin,
-			prior:    collector.PriorResults{},
+			prior:    &gohai.Facts{},
 			tree:     metadataTree,
 			novaBody: novaDoc,
 			validateFunc: func(out any, httpCalled bool, err error) {
@@ -234,8 +245,8 @@ func (s *OpenStackPublicTestSuite) TestCollect() {
 		},
 		{
 			name: "dmi says not OpenStack short-circuits",
-			prior: collector.PriorResults{
-				"dmi": &dmi.Info{Product: &dmi.Product{Name: "VMware"}},
+			prior: &gohai.Facts{
+				DMI: &dmi.Info{Product: &dmi.Product{Name: "VMware"}},
 			},
 			tree:     metadataTree,
 			novaBody: novaDoc,
@@ -247,7 +258,7 @@ func (s *OpenStackPublicTestSuite) TestCollect() {
 		},
 		{
 			name:     "no dmi in prior fails open",
-			prior:    collector.PriorResults{},
+			prior:    &gohai.Facts{},
 			tree:     metadataTree,
 			novaBody: novaDoc,
 			validateFunc: func(out any, _ bool, err error) {
@@ -347,7 +358,7 @@ func (s *OpenStackPublicTestSuite) TestCollect() {
 		},
 		{
 			name:  "no dmi in prior: a 403 from both sources is another service, not OpenStack",
-			prior: collector.PriorResults{},
+			prior: &gohai.Facts{},
 			handler: func(w http.ResponseWriter, _ *http.Request) {
 				w.WriteHeader(http.StatusForbidden)
 			},
@@ -358,7 +369,7 @@ func (s *OpenStackPublicTestSuite) TestCollect() {
 		},
 		{
 			name:  "no dmi in prior: a 500 is still an error",
-			prior: collector.PriorResults{},
+			prior: &gohai.Facts{},
 			handler: func(w http.ResponseWriter, _ *http.Request) {
 				w.WriteHeader(http.StatusInternalServerError)
 			},
@@ -512,7 +523,7 @@ func (s *OpenStackPublicTestSuite) TestCollect() {
 		},
 		{
 			name:  "dmi with no product table is not OpenStack, and is not probed",
-			prior: collector.PriorResults{"dmi": &dmi.Info{}},
+			prior: &gohai.Facts{DMI: &dmi.Info{}},
 			validateFunc: func(out any, httpCalled bool, err error) {
 				s.Require().NoError(err)
 				s.Exactly(nil, out)
@@ -547,13 +558,13 @@ func (s *OpenStackPublicTestSuite) TestCollect() {
 				defer srv.Close()
 			}
 
-			c := openstack.NewWith(source.Sources{
+			c := openstack.Key.NewWith(source.Sources{
 				FS:     sourcetest.FS(s.T(), files),
 				HTTP:   sourcetest.Server(srv.URL),
 				Family: cmp.Or(tt.family, family.Debian),
 			})
 			if tt.noFS {
-				c = openstack.NewWith(
+				c = openstack.Key.NewWith(
 					source.Sources{
 						HTTP: sourcetest.Server(srv.URL),
 						FS:   sourcetest.FS(s.T(), nil),
@@ -592,4 +603,23 @@ func endlessTree(
 			http.NotFound(w, r)
 		}
 	}
+}
+
+// priorOf is a prior that gives the fact of each collector by its name,
+// such as a value that is not the type of the collector.
+func priorOf(
+	t *testing.T,
+	facts map[string]any,
+) collector.FactReader {
+	m := mocks.NewMockFactReader(gomock.NewController(t))
+	m.EXPECT().
+		Fact(gomock.Any()).
+		DoAndReturn(func(k collector.Key) (any, bool) {
+			v, ok := facts[k.Name()]
+
+			return v, ok
+		}).
+		AnyTimes()
+
+	return m
 }

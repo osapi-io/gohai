@@ -10,7 +10,6 @@
 package mocks
 
 import (
-	json "encoding/json"
 	reflect "reflect"
 
 	collector "github.com/osapi-io/gohai/pkg/gohai/collector"
@@ -42,10 +41,10 @@ func (m *MockFactReader) EXPECT() *MockFactReaderMockRecorder {
 }
 
 // Fact mocks base method.
-func (m *MockFactReader) Fact(k collector.Key) (json.RawMessage, bool) {
+func (m *MockFactReader) Fact(k collector.Key) (any, bool) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Fact", k)
-	ret0, _ := ret[0].(json.RawMessage)
+	ret0, _ := ret[0].(any)
 	ret1, _ := ret[1].(bool)
 	return ret0, ret1
 }

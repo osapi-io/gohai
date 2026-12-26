@@ -410,18 +410,29 @@ type metadata struct {
 	FS avfs.VFS
 }
 
-// New returns the azure collector on the real host.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
+// Key is the azure collector. A collector that depends on it reads its fact
+// with Key.From(prior).
+var Key = collector.New(
+	"azure",
+	collector.CategoryCloud,
+	collect,
+	// Cloud collectors are opt-in.
+	collector.OptIn(),
+	// It depends on dmi, for the chassis asset tag that each Azure VM has.
+	collector.DependsOn("dmi"),
+	collector.Unprivileged(),
+	collector.Network("the metadata service of azure, over HTTP"),
+)
 
-// NewWith returns the azure collector reading the host through src. It reads
-// the metadata service through src.HTTP, so a fake host can answer it. A
-// zero src.HTTP is the shared transport.
-func NewWith(
+// collect reads the fact of azure on the host of src. It reads the metadata
+// service through src.HTTP, so a fake host can answer it. A zero src.HTTP is
+// the shared transport.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
-	return wire.Wire(&metadata{}, src)
+	prior collector.FactReader,
+) (*Info, error) {
+	return wire.Wire(&metadata{}, src).Collect(ctx, prior)
 }
 
 // client is the metadata client of c, which reads through c.HTTP.
@@ -434,22 +445,6 @@ func (c *metadata) client() *cloudmetadata.Client {
 	)
 }
 
-// Name returns "azure".
-func (*metadata) Name() string { return "azure" }
-
-// Category returns "cloud".
-func (*metadata) Category() collector.Category { return collector.CategoryCloud }
-
-// DefaultEnabled returns false, because cloud collectors are opt-in.
-func (*metadata) DefaultEnabled() bool { return false }
-
-// Privilege returns NoPrivilege: it reads nothing that only root can read.
-func (*metadata) Privilege() collector.Privilege { return collector.NoPrivilege() }
-
-// Dependencies declares dmi, for the chassis asset tag that each Azure
-// VM has.
-func (*metadata) Dependencies() []string { return []string{"dmi"} }
-
 // Collect gates the fetch on the Azure detection signals (the DMI
 // chassis asset tag, the waagent binary, or DHCP option 245). Negotiates an api-version with the
 // metadata service (matches Ohai's handshake), then fetches the
@@ -457,9 +452,13 @@ func (*metadata) Dependencies() []string { return []string{"dmi"} }
 // fires or the endpoint is unreachable.
 func (c *metadata) Collect(
 	ctx context.Context,
-	prior collector.PriorResults,
-) (any, error) {
-	if !onAzure(c.FS, prior) {
+	prior collector.FactReader,
+) (*Info, error) {
+	d, err := dmi.Key.From(prior)
+	if err != nil {
+		return nil, err
+	}
+	if !onAzure(c.FS, d) {
 		return nil, ctx.Err()
 	}
 	version := c.negotiateAPIVersion(ctx)
@@ -483,10 +482,9 @@ func (c *metadata) Collect(
 // registry key) are not implemented, because gohai is Linux/macOS primary.
 func onAzure(
 	fs avfs.VFS,
-	prior collector.PriorResults,
+	info *dmi.Info,
 ) bool {
-	if info, ok := collector.GetDep[*dmi.Info](prior, "dmi"); ok && info != nil &&
-		info.Chassis != nil && info.Chassis.AssetTag == dmiChassisAssetTag {
+	if info != nil && info.Chassis != nil && info.Chassis.AssetTag == dmiChassisAssetTag {
 		return true
 	}
 	for _, path := range []string{waagentPath, waagentUsrBinPath} {

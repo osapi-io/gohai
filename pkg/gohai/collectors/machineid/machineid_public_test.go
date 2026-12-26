@@ -23,12 +23,9 @@ package machineid_test
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io/fs"
-	"runtime"
 	"testing"
 
-	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
@@ -46,71 +43,26 @@ func TestMachineIDPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(MachineIDPublicTestSuite))
 }
 
-func (s *MachineIDPublicTestSuite) TestNew() {
+func (s *MachineIDPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the machine_id collector, in system, on by default",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*machineid.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*machineid.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*machineid.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*machineid.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*machineid.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				// New picks the variant for the host the test runs on.
-				darwin := fmt.Sprintf("%T", c) == "*machineid.darwin"
-				s.Equal(runtime.GOOS == "darwin", darwin)
+				s.Equal("machine_id", c.Name())
+				s.Equal("system", string(c.Category()))
+				s.True(c.DefaultEnabled())
+				s.False(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := machineid.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = machineid.New()
-			}
-			s.Equal("machine_id", c.Name())
-			s.Equal("system", string(c.Category()))
-			s.True(c.DefaultEnabled())
-			s.False(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(machineid.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -317,9 +269,9 @@ func (s *MachineIDPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = machineid.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = machineid.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = machineid.NewWith(
+				c = machineid.Key.NewWith(
 					source.Sources{Family: family.Debian, FS: sourcetest.ReadError(
 						sourcetest.FailRead(s.T(), sourcetest.FS(s.T(), tt.files), tt.failRead...),
 						fs.ErrPermission,
@@ -327,7 +279,7 @@ func (s *MachineIDPublicTestSuite) TestCollect() {
 					), Exec: sourcetest.Commands{}.Runner(s.T())},
 				)
 			case "darwin":
-				c = machineid.NewWith(
+				c = machineid.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						Exec:   tt.runner.Runner(s.T()),

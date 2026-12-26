@@ -34,8 +34,6 @@ import (
 // plugin. A host with no `hostnamectl` gives no fact; a
 // hostnamectl that fails is an error.
 type linux struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -49,8 +47,8 @@ func newLinux() *linux {
 // other exec error is returned.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	out, err := l.Exec.Execute(ctx, "hostnamectl")
 	if collector.Absent(err) || noSystemd(err) {
 		return nil, nil

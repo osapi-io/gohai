@@ -31,8 +31,6 @@ import (
 // Mac exposes the same CLI surface, so the collection logic is identical
 // to Linux.
 type darwin struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -45,7 +43,7 @@ func newDarwin() *darwin {
 // nil when Docker is absent.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
-	return collector.Result(collectDocker(ctx, d.Exec))
+	_ collector.FactReader,
+) (*Info, error) {
+	return collectDocker(ctx, d.Exec)
 }

@@ -42,17 +42,13 @@ const clockTicks = 100
 // cmdline, with the boot time from /proc/stat and the owner's name from
 // /etc/passwd.
 type linux struct {
-	base
-
 	FS  avfs.VFS
 	Now func() time.Time
 }
 
-// ContentReads are what l reads on a host with content, past what it reads
+// linuxContentReads are what l reads on a host with content, past what it reads
 // on the empty host: /etc/passwd for the name of the user of each process.
-func (l *linux) ContentReads(
-	string,
-) collector.Reads {
+func linuxContentReads() collector.Reads {
 	return collector.Reads{
 		Files: []string{
 			"/etc/passwd",
@@ -69,8 +65,8 @@ func newLinux() *linux {
 // read is left out. A cancelled ctx stops the read, with its error.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	entries, err := l.FS.ReadDir("/proc")
 	if err != nil {
 		return nil, fmt.Errorf("read /proc: %w", err)

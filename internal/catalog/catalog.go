@@ -27,7 +27,6 @@ package catalog
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"path"
 	"reflect"
 	"slices"
@@ -147,38 +146,52 @@ func (c Spec) clone() Spec {
 // builtSpecs builds the list of Specs once, since each build runs every
 // collector on three platforms.
 var builtSpecs = sync.OnceValues(func() ([]Spec, error) {
-	return buildSpecs(builtins, readlog.Sources)
+	return builtinSpecs(builtins(), readlog.Sources)
 })
 
-// buildSpecs is the list of Specs of the collectors that list gives, with
-// the empty host of each platform from host.
-func buildSpecs(
-	list func(source.Sources) []collector.Collector,
+// builtinSpecs is buildSpecs of the built-in collectors of keys, with the
+// constructor of each, such as dmi.Key.NewWith(src), and the fields of its
+// field of gohai.Facts.
+func builtinSpecs(
+	keys []collector.Extension,
 	host func(platform string) (source.Sources, *readlog.Log, error),
 ) ([]Spec, error) {
+	specs, err := buildSpecs(keys, host)
+	if err != nil {
+		return nil, err
+	}
 	fields := factFields()
+	for i, c := range specs {
+		specs[i].Constructor = path.Base(c.Package) + ".Key.NewWith(src)"
+		specs[i].Fields = fields[c.Name]
+	}
+
+	return specs, nil
+}
+
+// buildSpecs is the list of Specs of the collectors of keys, with the empty
+// host of each platform from host. The caller sets the constructor and the
+// fields of each one.
+func buildSpecs(
+	keys []collector.Extension,
+	host func(platform string) (source.Sources, *readlog.Log, error),
+) ([]Spec, error) {
 	probe, _, err := host(family.Debian)
 	if err != nil {
 		return nil, fmt.Errorf("build the collector list: %w", err)
 	}
-	cs := list(probe)
-	out := make([]Spec, 0, len(cs))
-	for i, c := range cs {
-		pkg := packageOf(c)
+	out := make([]Spec, 0, len(keys))
+	for _, k := range keys {
+		c := k.NewWith(probe)
 		spec := Spec{
 			Name:           c.Name(),
 			Category:       string(c.Category()),
 			DefaultEnabled: c.DefaultEnabled(),
 			Dependencies:   append([]string{}, c.Dependencies()...),
-			Package:        pkg,
-			Constructor:    path.Base(pkg) + ".NewWith(src)",
-			Fields:         fields[c.Name()],
+			Package:        k.FactType().PkgPath(),
 			Privilege:      c.Privilege(),
 		}
-		if hasHTTP(c) {
-			spec.Network = "the metadata service of " + c.Name() + ", over HTTP"
-		}
-		// The collector of an extension says it, from collector.Network.
+		// collector.Network says it.
 		if n, ok := c.(interface{ Network() string }); ok {
 			spec.Network = n.Network()
 		}
@@ -187,7 +200,7 @@ func buildSpecs(
 			if err != nil {
 				return nil, fmt.Errorf("build the collector list: %w", err)
 			}
-			more, err := readsOf(list(src)[i], platform)
+			more, err := readsOf(k.NewWith(src), platform)
 			if err != nil {
 				return nil, fmt.Errorf("build the collector list: %w", err)
 			}
@@ -201,21 +214,6 @@ func buildSpecs(
 	}
 
 	return out, nil
-}
-
-// hasHTTP reports whether c is a variant with an HTTP field that holds an
-// http.RoundTripper: a collector that reads over the network, such as the
-// metadata service of a cloud, as well as the host.
-func hasHTTP(
-	c any,
-) bool {
-	t := reflect.TypeOf(c)
-	if t.Kind() != reflect.Pointer || t.Elem().Kind() != reflect.Struct {
-		return false
-	}
-	f, ok := t.Elem().FieldByName("HTTP")
-
-	return ok && f.Type == reflect.TypeFor[http.RoundTripper]()
 }
 
 // union is the sorted strings of a and b, each one time.
@@ -247,24 +245,12 @@ func readsOf(
 			err = fmt.Errorf("collector %s panicked: %v", c.Name(), r)
 		}
 	}()
-	_, _ = c.Collect(context.Background(), collector.PriorResults{}) //nolint:errcheck
+	_, _ = c.Collect(context.Background(), nil) //nolint:errcheck
 	if cr, ok := c.(collector.ContentReader); ok {
 		more = cr.ContentReads(platform)
 	}
 
 	return more, nil
-}
-
-// packageOf is the Go package of c's type.
-func packageOf(
-	c collector.Collector,
-) string {
-	t := reflect.TypeOf(c)
-	for t.Kind() == reflect.Pointer {
-		t = t.Elem()
-	}
-
-	return t.PkgPath()
 }
 
 // factFields are the fields of each collector's facts, by the collector's

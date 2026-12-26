@@ -163,45 +163,26 @@ func TestHardwarePublicTestSuite(t *testing.T) {
 	suite.Run(t, new(HardwarePublicTestSuite))
 }
 
-func (s *HardwarePublicTestSuite) TestNew() {
+func (s *HardwarePublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the hardware collector, in hardware, opt-in",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*hardware.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*hardware.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*hardware.linux", fmt.Sprintf("%T", c))
+				s.Equal("hardware", c.Name())
+				s.Equal("hardware", string(c.Category()))
+				s.False(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
-	s.NotNil(hardware.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := hardware.NewWith(source.Sources{Family: tt.detect})
-			s.Equal("hardware", c.Name())
-			s.Equal("hardware", string(c.Category()))
-			s.False(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(hardware.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -620,7 +601,7 @@ func (s *HardwarePublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "darwin":
-				c = hardware.NewWith(
+				c = hardware.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						Exec:   tt.exec(s.T()),
@@ -628,7 +609,7 @@ func (s *HardwarePublicTestSuite) TestCollect() {
 					},
 				)
 			case "linux":
-				c = hardware.NewWith(
+				c = hardware.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						FS:     sourcetest.FS(s.T(), nil),

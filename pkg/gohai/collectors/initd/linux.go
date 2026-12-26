@@ -32,8 +32,6 @@ import (
 
 // linux detects the init system by reading /proc/1/comm.
 type linux struct {
-	base
-
 	FS avfs.VFS
 }
 
@@ -47,8 +45,8 @@ func newLinux() *linux {
 // fact. A /proc/1/comm that is there and can't be read is an error.
 func (l *linux) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	b, err := l.FS.ReadFile(proc1CommPath)
 	if collector.Absent(err) {
 		return nil, nil

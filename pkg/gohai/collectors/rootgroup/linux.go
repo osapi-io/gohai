@@ -30,10 +30,8 @@ import (
 )
 
 // linux resolves the root group on generic Linux hosts. Typically
-// returns "root". Embeds base for Name/DefaultEnabled/Dependencies.
+// returns "root".
 type linux struct {
-	base
-
 	FS avfs.VFS
 }
 
@@ -45,7 +43,7 @@ func newLinux() *linux {
 // Collect performs the two-hop lookup (root → gid → group name).
 func (l *linux) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
-	return collector.Result(resolveRootGroup(l.FS))
+	_ collector.FactReader,
+) (*Info, error) {
+	return resolveRootGroup(l.FS)
 }

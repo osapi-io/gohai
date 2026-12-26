@@ -27,7 +27,10 @@
 package memory
 
 import (
+	"context"
+
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
@@ -143,29 +146,38 @@ type Swap struct {
 	Cached      uint64  `json:"cached,omitempty"` // SwapCached (Linux)
 }
 
-type base struct{}
+// Key is the memory collector. A collector that depends on it reads its fact
+// with Key.From(prior).
+var Key = collector.New(
+	"memory",
+	collector.CategoryHardware,
+	collect,
+	collector.ContentReads(contentReads),
+	collector.Unprivileged(),
+)
 
-func (base) Name() string                 { return "memory" }
-func (base) Category() collector.Category { return collector.CategoryHardware }
-func (base) DefaultEnabled() bool         { return true }
-
-// Privilege returns NoPrivilege: it reads nothing that only root can read.
-func (base) Privilege() collector.Privilege { return collector.NoPrivilege() }
-func (base) Dependencies() []string         { return nil }
-
-// New returns the memory variant for the host OS.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the variant for src's family, reading the host through
-// src: its filesystem, its commands and its clock.
-func NewWith(
+// collect reads the fact with the variant for the family of src, which reads
+// the host through src: its filesystem, its commands and its clock.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
+	prior collector.FactReader,
+) (*Info, error) {
 	if collector.IsDarwin(src) {
-		return wire.Wire(newDarwin(), src)
+		return wire.Wire(newDarwin(), src).Collect(ctx, prior)
 	}
 
-	return wire.Wire(newLinux(), src)
+	return wire.Wire(newLinux(), src).Collect(ctx, prior)
+}
+
+// contentReads are the reads of the variant for platform on a host with
+// content, past what it reads on the empty host.
+func contentReads(
+	platform string,
+) collector.Reads {
+	if platform != family.Darwin {
+		return collector.Reads{}
+	}
+
+	return darwinContentReads()
 }

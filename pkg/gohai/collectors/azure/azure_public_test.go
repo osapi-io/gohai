@@ -30,11 +30,14 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/suite"
+	"go.uber.org/mock/gomock"
 
+	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/azure"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
@@ -194,13 +197,13 @@ func TestAzurePublicTestSuite(t *testing.T) {
 	suite.Run(t, new(AzurePublicTestSuite))
 }
 
-func (s *AzurePublicTestSuite) TestNew() {
+func (s *AzurePublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name: "New gives the azure cloud collector, opt-in, after dmi",
+			name: "Key gives the azure cloud collector, opt-in, after dmi",
 			validateFunc: func(c collector.Collector) {
 				s.Equal("azure", c.Name())
 				s.Equal(collector.CategoryCloud, c.Category())
@@ -213,7 +216,7 @@ func (s *AzurePublicTestSuite) TestNew() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			tt.validateFunc(azure.New())
+			tt.validateFunc(azure.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -222,10 +225,18 @@ func (s *AzurePublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
 		files        map[string]string
-		prior        collector.PriorResults
+		prior        collector.FactReader
 		meta         *metadata
 		validateFunc func(any, error, *metadata)
 	}{
+		{
+			name:  "a dmi fact that is not a *dmi.Info is an error",
+			prior: priorOf(s.T(), map[string]any{"dmi": "not a fact"}),
+			validateFunc: func(out any, err error, _ *metadata) {
+				s.Nil(out)
+				s.EqualError(err, "read the fact of dmi: a string, not a *dmi.Info")
+			},
+		},
 		{
 			name:  "happy path with waagent + successful version negotiation",
 			files: waagent,
@@ -344,7 +355,7 @@ func (s *AzurePublicTestSuite) TestCollect() {
 		},
 		{
 			name: "the DMI chassis asset tag detects Azure with no agent and no lease",
-			prior: collector.PriorResults{"dmi": &dmi.Info{
+			prior: &gohai.Facts{DMI: &dmi.Info{
 				Chassis: &dmi.Chassis{AssetTag: "7783-7084-3265-9085-8269-3286-77"},
 			}},
 			meta: azureService(),
@@ -357,7 +368,7 @@ func (s *AzurePublicTestSuite) TestCollect() {
 		},
 		{
 			name: "another chassis asset tag does not detect",
-			prior: collector.PriorResults{"dmi": &dmi.Info{
+			prior: &gohai.Facts{DMI: &dmi.Info{
 				Chassis: &dmi.Chassis{AssetTag: "0000-0000"},
 			}},
 			meta: azureService(),
@@ -576,7 +587,7 @@ func (s *AzurePublicTestSuite) TestCollect() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := azure.NewWith(source.Sources{
+			c := azure.Key.NewWith(source.Sources{
 				FS:     sourcetest.FS(s.T(), tt.files),
 				Family: family.Debian,
 				HTTP:   tt.meta,
@@ -585,4 +596,23 @@ func (s *AzurePublicTestSuite) TestCollect() {
 			tt.validateFunc(out, err, tt.meta)
 		})
 	}
+}
+
+// priorOf is a prior that gives the fact of each collector by its name,
+// such as a value that is not the type of the collector.
+func priorOf(
+	t *testing.T,
+	facts map[string]any,
+) collector.FactReader {
+	m := mocks.NewMockFactReader(gomock.NewController(t))
+	m.EXPECT().
+		Fact(gomock.Any()).
+		DoAndReturn(func(k collector.Key) (any, bool) {
+			v, ok := facts[k.Name()]
+
+			return v, ok
+		}).
+		AnyTimes()
+
+	return m
 }

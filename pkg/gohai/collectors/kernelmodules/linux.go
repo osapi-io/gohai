@@ -38,16 +38,12 @@ const procModulesPath = "/proc/modules"
 // published under /sys/module/<name>/version. Mirrors Ohai's kernel
 // plugin on Linux.
 type linux struct {
-	base
-
 	FS avfs.VFS
 }
 
-// ContentReads are what l reads on a host with content, past what it reads
+// linuxContentReads are what l reads on a host with content, past what it reads
 // on the empty host: the version of each module in /sys/module.
-func (l *linux) ContentReads(
-	string,
-) collector.Reads {
+func linuxContentReads() collector.Reads {
 	return collector.Reads{
 		Files: []string{
 			"/sys/module",
@@ -66,8 +62,8 @@ func newLinux() *linux {
 // read is an error.
 func (l *linux) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	b, err := l.FS.ReadFile(procModulesPath)
 	if collector.Absent(err) {
 		return nil, nil

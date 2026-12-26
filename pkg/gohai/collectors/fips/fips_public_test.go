@@ -23,7 +23,6 @@ package fips_test
 import (
 	"context"
 	"errors"
-	"fmt"
 	"testing"
 
 	"github.com/avfs/avfs"
@@ -44,59 +43,26 @@ func TestFIPSPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(FIPSPublicTestSuite))
 }
 
-func (s *FIPSPublicTestSuite) TestNew() {
+func (s *FIPSPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the fips collector, in system, on by default",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*fips.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*fips.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*fips.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*fips.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*fips.linux", fmt.Sprintf("%T", c))
+				s.Equal("fips", c.Name())
+				s.Equal("system", string(c.Category()))
+				s.True(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
-	s.NotNil(fips.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := fips.NewWith(source.Sources{Family: tt.detect})
-			s.Equal("fips", c.Name())
-			s.Equal("system", string(c.Category()))
-			s.True(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(fips.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -333,9 +299,9 @@ func (s *FIPSPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = fips.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = fips.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = fips.NewWith(
+				c = fips.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						FS:     tt.setupFS(),
@@ -343,7 +309,7 @@ func (s *FIPSPublicTestSuite) TestCollect() {
 					},
 				)
 			case "darwin":
-				c = fips.NewWith(
+				c = fips.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						FS:     sourcetest.FS(s.T(), nil),

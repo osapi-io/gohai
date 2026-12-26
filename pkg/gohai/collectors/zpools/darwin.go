@@ -32,8 +32,6 @@ import (
 // zpool the same as on Linux. When zpool is absent, an empty list is
 // returned without error.
 type darwin struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -45,7 +43,7 @@ func newDarwin() *darwin {
 // Collect runs `zpool list` and returns the parsed pool list.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
-	return collector.Result(collectPools(ctx, d.Exec))
+	_ collector.FactReader,
+) (*Info, error) {
+	return collectPools(ctx, d.Exec)
 }

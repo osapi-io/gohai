@@ -30,8 +30,6 @@ import (
 
 // darwin collects load averages with sysctl -n vm.loadavg.
 type darwin struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -43,12 +41,12 @@ func newDarwin() *darwin {
 // Collect returns the load averages, from sysctl.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	out, err := d.Exec.Execute(ctx, "sysctl", "-n", "vm.loadavg")
 	if err != nil {
 		return nil, fmt.Errorf("sysctl vm.loadavg: %w", err)
 	}
 
-	return collector.Result(parse(string(out)))
+	return parse(string(out))
 }

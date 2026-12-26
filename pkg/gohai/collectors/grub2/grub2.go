@@ -25,6 +25,7 @@
 package grub2
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -57,47 +58,32 @@ type Info struct {
 	Environment map[string]string `json:"environment"`
 }
 
-// base holds the fields every OS variant has in common.
-type base struct{}
-
-// Name returns "grub2".
-func (base) Name() string { return "grub2" }
-
-// Category returns "linux".
-func (base) Category() collector.Category { return collector.CategoryLinux }
-
-// DefaultEnabled returns false, because grub2 is opt-in.
-func (base) DefaultEnabled() bool { return false }
-
-// Privilege says what grub2 reads that only root can read, and what a run
-// that is not root gives.
-func (base) Privilege() collector.Privilege {
-	return collector.NeedsPrivilege(
+// Key is the grub2 collector. A collector that depends on it reads its fact
+// with Key.From(prior).
+var Key = collector.New(
+	"grub2",
+	collector.CategoryLinux,
+	collect,
+	collector.OptIn(),
+	collector.Privileged(
 		"the grubenv file, which only root can read on hosts of the rhel family",
 		"no fact and an error on such a host",
 		collector.StatusFailed,
-	)
-}
+	),
+)
 
-// Dependencies returns no dependencies.
-func (base) Dependencies() []string { return nil }
-
-// New returns the grub2 collector variant appropriate to the detected
-// host OS.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the variant for src's family, reading the host through
-// src: its filesystem, its commands and its clock.
-func NewWith(
+// collect reads the fact with the variant for the family of src, which reads
+// the host through src: its filesystem, its commands and its clock.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
+	prior collector.FactReader,
+) (*Info, error) {
 	if collector.IsDarwin(src) {
-		return wire.Wire(newDarwin(), src)
+		return wire.Wire(newDarwin(), src).Collect(ctx, prior)
 	}
 
-	return wire.Wire(newLinux(), src)
+	return wire.Wire(newLinux(), src).Collect(ctx, prior)
 }
 
 // readGrubenv tries each path in grubenvPaths in order and returns the

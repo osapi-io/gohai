@@ -23,7 +23,6 @@ package load_test
 import (
 	"context"
 	"errors"
-	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/suite"
@@ -43,59 +42,26 @@ func TestLoadPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(LoadPublicTestSuite))
 }
 
-func (s *LoadPublicTestSuite) TestNew() {
+func (s *LoadPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the load collector, in misc, on by default",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*load.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*load.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*load.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*load.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*load.linux", fmt.Sprintf("%T", c))
+				s.Equal("load", c.Name())
+				s.Equal("misc", string(c.Category()))
+				s.True(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
-	s.NotNil(load.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := load.NewWith(source.Sources{Family: tt.detect})
-			s.Equal("load", c.Name())
-			s.Equal("misc", string(c.Category()))
-			s.True(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(load.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -225,9 +191,9 @@ func (s *LoadPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = load.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = load.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = load.NewWith(
+				c = load.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						FS:     sourcetest.FS(s.T(), tt.files),
@@ -235,7 +201,7 @@ func (s *LoadPublicTestSuite) TestCollect() {
 					},
 				)
 			case "darwin":
-				c = load.NewWith(
+				c = load.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						Exec:   tt.runner.Runner(s.T()),

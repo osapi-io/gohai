@@ -25,6 +25,7 @@
 package systemdpaths
 
 import (
+	"context"
 	"strings"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
@@ -39,31 +40,28 @@ type Info struct {
 	Paths map[string]string `json:"paths"`
 }
 
-type base struct{}
+// Key is the systemd_paths collector. A collector that depends on it reads
+// its fact with Key.From(prior).
+var Key = collector.New(
+	"systemd_paths",
+	collector.CategoryLinux,
+	collect,
+	collector.OptIn(),
+	collector.Unprivileged(),
+)
 
-func (base) Name() string                 { return "systemd_paths" }
-func (base) Category() collector.Category { return collector.CategoryLinux }
-func (base) DefaultEnabled() bool         { return false }
-
-// Privilege returns NoPrivilege: it reads nothing that only root can read.
-func (base) Privilege() collector.Privilege { return collector.NoPrivilege() }
-func (base) Dependencies() []string         { return nil }
-
-// New returns the systemd_paths variant for the host OS.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the variant for src's family, reading the host through
-// src: its filesystem, its commands and its clock.
-func NewWith(
+// collect reads the fact with the variant for the family of src, which reads
+// the host through src: its filesystem, its commands and its clock.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
+	prior collector.FactReader,
+) (*Info, error) {
 	if collector.IsDarwin(src) {
-		return wire.Wire(newDarwin(), src)
+		return wire.Wire(newDarwin(), src).Collect(ctx, prior)
 	}
 
-	return wire.Wire(newLinux(), src)
+	return wire.Wire(newLinux(), src).Collect(ctx, prior)
 }
 
 // parseSystemdPath parses `systemd-path` output. Each line is

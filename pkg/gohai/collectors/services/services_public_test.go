@@ -80,69 +80,26 @@ func TestServicesPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(ServicesPublicTestSuite))
 }
 
-func (s *ServicesPublicTestSuite) TestNew() {
+func (s *ServicesPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin, with a runner",
-			detect: "darwin",
+			name: "Key gives the services collector, in software, opt-in",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*services.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*services.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*services.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*services.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*services.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				s.NotNil(c)
+				s.Equal("services", c.Name())
+				s.Equal("software", string(c.Category()))
+				s.False(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := services.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = services.New()
-			}
-			s.Equal("services", c.Name())
-			s.Equal("software", string(c.Category()))
-			s.False(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(services.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -1028,7 +985,7 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = services.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = services.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				fs := memfs.New()
 				if !tt.noSystemd {
@@ -1039,9 +996,9 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 					// No commands: a host with none, never the real one.
 					exec = sourcetest.Commands{}.Runner(s.T())
 				}
-				c = services.NewWith(source.Sources{Family: family.Debian, FS: fs, Exec: exec})
+				c = services.Key.NewWith(source.Sources{Family: family.Debian, FS: fs, Exec: exec})
 			case "darwin":
-				c = services.NewWith(
+				c = services.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						Exec:   tt.exec,
@@ -1070,10 +1027,17 @@ func (s *ServicesPublicTestSuite) TestContentReads() {
 				)
 			},
 		},
+		{
+			name:   "macOS reads nothing more",
+			detect: "darwin",
+			validateFunc: func(r collector.Reads) {
+				s.Empty(r)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c, ok := services.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			c, ok := services.Key.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
 			s.Require().True(ok)
 			tt.validateFunc(c.ContentReads(tt.detect))
 		})

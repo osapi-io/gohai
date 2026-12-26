@@ -28,7 +28,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/avfs/avfs/vfs/osfs"
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
@@ -55,69 +54,26 @@ func TestRPMPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(RPMPublicTestSuite))
 }
 
-func (s *RPMPublicTestSuite) TestNew() {
+func (s *RPMPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the rpm collector, in linux, opt-in",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*rpm.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*rpm.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*rpm.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*rpm.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*rpm.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				s.NotNil(c)
+				s.Equal("rpm", c.Name())
+				s.Equal("linux", string(c.Category()))
+				s.False(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := rpm.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = rpm.New()
-			}
-			s.Equal("rpm", c.Name())
-			s.Equal("linux", string(c.Category()))
-			s.False(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(rpm.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -347,7 +303,7 @@ func (s *RPMPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = rpm.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = rpm.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				src := source.Sources{
 					Family: family.Debian,
@@ -357,9 +313,9 @@ func (s *RPMPublicTestSuite) TestCollect() {
 				if tt.setupExec != nil {
 					src.Exec = tt.setupExec(ctrl)
 				}
-				c = rpm.NewWith(src)
+				c = rpm.Key.NewWith(src)
 			case "darwin":
-				c = rpm.NewWith(
+				c = rpm.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						FS:     sourcetest.FS(s.T(), nil),

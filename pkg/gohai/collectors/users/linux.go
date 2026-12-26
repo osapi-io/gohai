@@ -32,8 +32,6 @@ import (
 
 // linux enumerates users/groups from /etc/passwd and /etc/group.
 type linux struct {
-	base
-
 	FS   avfs.VFS
 	Exec source.Runner
 }
@@ -47,7 +45,7 @@ func newLinux() *linux {
 // current user. Matches Ohai's passwd plugin methodology.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
-	return collector.Result(collectPOSIX(ctx, l.FS, l.Exec))
+	_ collector.FactReader,
+) (*Info, error) {
+	return collectPOSIX(ctx, l.FS, l.Exec)
 }

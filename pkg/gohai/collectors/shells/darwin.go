@@ -31,12 +31,9 @@ import (
 
 // darwin collects the shell list on macOS hosts. /etc/shells on macOS
 // ships with a small curated set (/bin/bash, /bin/zsh, /bin/sh, etc.)
-// and is managed by the OS installer. Embeds base for Name /
-// DefaultEnabled / Dependencies. FS is the virtual filesystem: the real
-// OS on production, avfs memfs in tests.
+// and is managed by the OS installer. FS is the virtual filesystem: the
+// real OS on production, avfs memfs in tests.
 type darwin struct {
-	base
-
 	FS avfs.VFS
 }
 
@@ -48,11 +45,11 @@ func newDarwin() *darwin {
 // Collect reads /etc/shells and returns the list of valid login shells.
 func (d *darwin) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	b, err := d.FS.ReadFile(etcShellsPath)
 	if err != nil {
-		return collector.Result(wrapReadError(err))
+		return wrapReadError(err)
 	}
 	return parseShells(b), nil
 }

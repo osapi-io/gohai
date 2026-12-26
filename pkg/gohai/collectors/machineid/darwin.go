@@ -35,8 +35,6 @@ var platformUUIDRE = pattern.New(`"IOPlatformUUID" = "([^"]+)"`)
 // darwin reads the machine ID on macOS: IOPlatformUUID, the stable
 // hardware identifier Apple gives for this, from ioreg.
 type darwin struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -49,8 +47,8 @@ func newDarwin() *darwin {
 // output, it gives no fact.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	out, err := d.Exec.Execute(ctx, "ioreg", "-rd1", "-c", "IOPlatformExpertDevice")
 	if err != nil {
 		return nil, fmt.Errorf("ioreg IOPlatformExpertDevice: %w", err)

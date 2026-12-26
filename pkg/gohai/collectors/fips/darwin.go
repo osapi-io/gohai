@@ -32,9 +32,7 @@ import (
 // Collect returns collector.ErrUnsupported, so the status is unsupported
 // and Facts has no FIPS field, as Ohai gives fips only on :linux and
 // :windows.
-type darwin struct {
-	base
-}
+type darwin struct{}
 
 // newDarwin returns a Darwin variant.
 func newDarwin() *darwin {
@@ -45,7 +43,7 @@ func newDarwin() *darwin {
 // facts.
 func (d *darwin) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	return nil, collector.ErrUnsupported
 }

@@ -43,8 +43,6 @@ const procScsiPath = "/proc/scsi/scsi"
 // executing any binary). If detected, or if vmware-toolbox-cmd exists at
 // the canonical path, we proceed to collect via the CLI.
 type linux struct {
-	base
-
 	FS   avfs.VFS
 	Exec source.Runner
 }
@@ -63,8 +61,8 @@ func newLinux() *linux {
 // that call with the error.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	guest, err := l.isVMwareGuest(ctx)
 	if err != nil || !guest {
 		return nil, err

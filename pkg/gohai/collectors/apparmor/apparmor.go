@@ -23,7 +23,10 @@
 package apparmor
 
 import (
+	"context"
+
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
@@ -48,46 +51,46 @@ type Profile struct {
 	Mode string `json:"mode"`
 }
 
-// base holds the fields every OS variant has in common.
-type base struct{}
-
-// Name returns "apparmor".
-func (base) Name() string { return "apparmor" }
-
-// Category returns "security".
-func (base) Category() collector.Category { return collector.CategorySecurity }
-
-// DefaultEnabled returns false, because AppArmor collection is opt-in, as
-// SELinux collection is.
-func (base) DefaultEnabled() bool { return false }
-
-// Privilege returns what a run that is not root lacks: the kernel lets
-// only root read the list of the loaded profiles.
-func (base) Privilege() collector.Privilege {
-	return collector.NeedsPrivilege(
+// Key is the apparmor collector. A collector that depends on it reads its
+// fact with Key.From(prior).
+var Key = collector.New(
+	"apparmor",
+	collector.CategorySecurity,
+	collect,
+	collector.ContentReads(contentReads),
+	// It is opt-in, as selinux is.
+	collector.OptIn(),
+	// A run that is not root lacks what only root can read: the kernel lets
+	// only root read the list of the loaded profiles.
+	collector.Privileged(
 		"/sys/kernel/security/apparmor/profiles, the loaded profiles, which only root can read",
 		"profiles is empty",
 		collector.StatusOK,
-	)
-}
+	),
+)
 
-// Dependencies returns no dependencies.
-func (base) Dependencies() []string { return nil }
-
-// New returns the apparmor collector variant appropriate to the detected
-// host OS.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the variant for src's family, reading the host through
-// src: its filesystem, its commands and its clock.
-func NewWith(
+// collect reads the fact with the variant for the family of src, which reads
+// the host through src: its filesystem, its commands and its clock.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
+	prior collector.FactReader,
+) (*Info, error) {
 	if collector.IsDarwin(src) {
-		return wire.Wire(newDarwin(), src)
+		return wire.Wire(newDarwin(), src).Collect(ctx, prior)
 	}
 
-	return wire.Wire(newLinux(), src)
+	return wire.Wire(newLinux(), src).Collect(ctx, prior)
+}
+
+// contentReads are the reads of the variant for platform on a host with
+// content, past what it reads on the empty host.
+func contentReads(
+	platform string,
+) collector.Reads {
+	if platform == family.Darwin {
+		return collector.Reads{}
+	}
+
+	return linuxContentReads()
 }

@@ -26,6 +26,7 @@
 package tc
 
 import (
+	"context"
 	"strconv"
 	"strings"
 
@@ -67,40 +68,29 @@ type Info struct {
 	Interfaces []Interface `json:"interfaces"`
 }
 
-// base holds fields shared by every OS variant.
-type base struct{}
+// Key is the tc collector. A collector that depends on it reads its fact
+// with Key.From(prior).
+var Key = collector.New(
+	"tc",
+	collector.CategoryLinux,
+	collect,
+	// It is opt-in, because tc requires iproute2 and is linux-specific.
+	collector.OptIn(),
+	collector.Unprivileged(),
+)
 
-// Name returns "tc".
-func (base) Name() string { return "tc" }
-
-// Category returns "linux".
-func (base) Category() collector.Category { return collector.CategoryLinux }
-
-// DefaultEnabled returns false, because tc requires iproute2 and is
-// linux-specific.
-func (base) DefaultEnabled() bool { return false }
-
-// Privilege returns NoPrivilege: it reads nothing that only root can read.
-func (base) Privilege() collector.Privilege { return collector.NoPrivilege() }
-
-// Dependencies returns no dependencies.
-func (base) Dependencies() []string { return nil }
-
-// New returns the tc collector variant for the detected host OS.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the variant for src's family, reading the host through
-// src: its filesystem, its commands and its clock.
-func NewWith(
+// collect reads the fact with the variant for the family of src, which reads
+// the host through src: its filesystem, its commands and its clock.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
+	prior collector.FactReader,
+) (*Info, error) {
 	if collector.IsDarwin(src) {
-		return wire.Wire(newDarwin(), src)
+		return wire.Wire(newDarwin(), src).Collect(ctx, prior)
 	}
 
-	return wire.Wire(newLinux(), src)
+	return wire.Wire(newLinux(), src).Collect(ctx, prior)
 }
 
 // parseTCOutput parses `tc -s qdisc show` output. Each qdisc stanza

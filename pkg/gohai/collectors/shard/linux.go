@@ -47,9 +47,7 @@ var ErrNoMachineID = errors.New(
 )
 
 // linux computes a shard seed from machinename + machine ID.
-type linux struct {
-	base
-}
+type linux struct{}
 
 // newLinux returns a Linux variant.
 func newLinux() *linux {
@@ -61,14 +59,17 @@ func newLinux() *linux {
 // of them is missing.
 func (l *linux) Collect(
 	_ context.Context,
-	prior collector.PriorResults,
-) (any, error) {
+	prior collector.FactReader,
+) (*Info, error) {
 	machinename, err := getMachineName(prior)
 	if err != nil {
 		return nil, err
 	}
-	info, ok := collector.GetDep[*machineid.Info](prior, "machine_id")
-	if !ok || info == nil || info.ID == "" || !machineIDFiles[info.Source] {
+	info, err := machineid.Key.From(prior)
+	if err != nil {
+		return nil, err
+	}
+	if info == nil || info.ID == "" || !machineIDFiles[info.Source] {
 		return nil, ErrNoMachineID
 	}
 

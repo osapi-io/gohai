@@ -37,8 +37,6 @@ import (
 // (the real hardware) and RosettaTranslated is set.
 // Module/kext enumeration now lives in the kernel_modules collector.
 type darwin struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -50,8 +48,8 @@ func newDarwin() *darwin {
 // Collect returns kernel Info. Every value comes from sysctl.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	// The four values of uname(3), one to a line, in the order asked.
 	out, err := d.Exec.Execute(ctx, "sysctl", "-n",
 		"kern.ostype", "kern.osrelease", "kern.version", "hw.machine")

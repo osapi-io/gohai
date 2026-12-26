@@ -36,8 +36,6 @@ import (
 // file and the CLI. We take the same stance: when the CLI is absent,
 // the collector gives no fact rather than parsing a possibly-stale file.
 type linux struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -51,8 +49,8 @@ func newLinux() *linux {
 // Info. A failed run is an error.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	out, err := l.Exec.Execute(ctx, "lsb_release", "-a")
 	if collector.Absent(err) {
 		return nil, nil

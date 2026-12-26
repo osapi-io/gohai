@@ -23,6 +23,7 @@
 package timezone
 
 import (
+	"context"
 	"path/filepath"
 	"strings"
 	"time"
@@ -45,33 +46,27 @@ type Info struct {
 	Offset int    `json:"offset"`           // Seconds from UTC
 }
 
-type base struct{}
+// Key is the timezone collector. A collector that depends on it reads its
+// fact with Key.From(prior).
+var Key = collector.New(
+	"timezone",
+	collector.CategorySystem,
+	collect,
+	collector.Unprivileged(),
+)
 
-func (base) Name() string                 { return "timezone" }
-func (base) Category() collector.Category { return collector.CategorySystem }
-func (base) DefaultEnabled() bool         { return true }
-
-// Privilege returns NoPrivilege: it reads nothing that only root can read.
-func (base) Privilege() collector.Privilege { return collector.NoPrivilege() }
-func (base) Dependencies() []string         { return nil }
-
-// New returns the timezone collector variant for the host OS. Linux and
-// macOS use different zoneinfo prefixes; the per-OS structs carry their
-// own.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the variant for src's family, reading the host through
-// src: its filesystem, its commands and its clock.
-func NewWith(
+// collect reads the fact with the variant for the family of src, which reads
+// the host through src: its filesystem, its commands and its clock.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
+	prior collector.FactReader,
+) (*Info, error) {
 	if collector.IsDarwin(src) {
-		return wire.Wire(newDarwin(), src)
+		return wire.Wire(newDarwin(), src).Collect(ctx, prior)
 	}
 
-	return wire.Wire(newLinux(), src)
+	return wire.Wire(newLinux(), src).Collect(ctx, prior)
 }
 
 // clockZone is the abbreviation and offset of the clock's time in the zone

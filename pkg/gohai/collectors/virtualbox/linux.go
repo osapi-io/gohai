@@ -32,8 +32,6 @@ import (
 // `VBoxControl guestproperty enumerate`. The command is only available when
 // VirtualBox Guest Additions are installed.
 type linux struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -48,8 +46,8 @@ func newLinux() *linux {
 // command is an error.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	out, err := l.Exec.Execute(ctx, "VBoxControl", "guestproperty", "enumerate")
 	if err != nil {
 		if collector.Absent(err) {

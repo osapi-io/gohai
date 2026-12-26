@@ -43,10 +43,7 @@ var brewPaths = []string{"/opt/homebrew/bin/brew", "/usr/local/bin/brew"}
 
 // darwin collects Homebrew-installed packages on macOS hosts via
 // `brew list --formula --versions` and `brew list --cask --versions`.
-// Embeds base for static collector metadata.
 type darwin struct {
-	base
-
 	FS   avfs.VFS
 	Exec source.Runner
 }
@@ -71,8 +68,8 @@ func newDarwin() *darwin {
 // the brew executable, as Ohai does, with sudo -u.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	name, prefix := d.brewCommand(ctx)
 	info := &Info{Packages: []Package{}}
 	read := false

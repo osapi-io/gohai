@@ -22,7 +22,6 @@ package dmi_test
 
 import (
 	"context"
-	"fmt"
 	"io/fs"
 	"testing"
 
@@ -43,39 +42,26 @@ func TestDMIPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(DMIPublicTestSuite))
 }
 
-func (s *DMIPublicTestSuite) TestNew() {
+func (s *DMIPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "linux",
-			detect: "debian",
+			name: "Key gives the dmi collector, in hardware, opt-in",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*dmi.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "darwin",
-			detect: "darwin",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*dmi.darwin", fmt.Sprintf("%T", c))
+				s.Equal("dmi", c.Name())
+				s.Equal("hardware", string(c.Category()))
+				s.False(c.DefaultEnabled())
+				s.False(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Nil(c.Dependencies())
 			},
 		},
 	}
-	s.NotNil(dmi.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := dmi.NewWith(source.Sources{Family: tt.detect})
-			s.Equal("dmi", c.Name())
-			s.Equal("hardware", string(c.Category()))
-			s.False(c.DefaultEnabled())
-			s.False(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Nil(c.Dependencies())
-
-			tt.validateFunc(c)
+			tt.validateFunc(dmi.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -296,7 +282,7 @@ func (s *DMIPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := dmi.NewWith(
+			c := dmi.Key.NewWith(
 				source.Sources{
 					Family: family.Darwin,
 					FS:     sourcetest.FS(s.T(), nil),
@@ -305,10 +291,10 @@ func (s *DMIPublicTestSuite) TestCollect() {
 			)
 			switch tt.variant {
 			case "host":
-				c = dmi.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = dmi.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				vfs := sourcetest.FailRead(s.T(), sourcetest.FS(s.T(), tt.files), tt.fail...)
-				c = dmi.NewWith(
+				c = dmi.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						FS:     sourcetest.ReadError(vfs, fs.ErrPermission, tt.denied...),

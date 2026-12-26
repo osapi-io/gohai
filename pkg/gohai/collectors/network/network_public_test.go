@@ -27,14 +27,12 @@ import (
 	"net"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/avfs/avfs"
-	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
@@ -58,71 +56,26 @@ func TestNetworkPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(NetworkPublicTestSuite))
 }
 
-func (s *NetworkPublicTestSuite) TestNew() {
+func (s *NetworkPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the network collector, in network, on by default",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*network.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*network.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*network.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*network.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*network.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				// New picks the variant for the host the test runs on.
-				darwin := fmt.Sprintf("%T", c) == "*network.darwin"
-				s.Equal(runtime.GOOS == "darwin", darwin)
+				s.Equal("network", c.Name())
+				s.Equal("network", string(c.Category()))
+				s.True(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := network.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = network.New()
-			}
-			s.Equal("network", c.Name())
-			s.Equal("network", string(c.Category()))
-			s.True(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(network.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -2586,14 +2539,14 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 		s.Run(tt.name, func() {
 			if tt.host != "" {
 				tt.validateFunc(
-					network.NewWith(sourcetest.Host(s.T(), tt.host)).
+					network.Key.NewWith(sourcetest.Host(s.T(), tt.host)).
 						Collect(context.Background(), nil),
 				)
 
 				return
 			}
 			if tt.runner != nil {
-				c := network.NewWith(
+				c := network.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						Exec:   tt.runner.Runner(s.T()),
@@ -2601,7 +2554,7 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 					},
 				)
 				if tt.variant == "linux" {
-					c = network.NewWith(
+					c = network.Key.NewWith(
 						source.Sources{
 							Family: family.Debian,
 							FS: sourcetest.Links(
@@ -2637,7 +2590,7 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 				if ifsErr != nil {
 					r.Err = map[string]error{"ifconfig -a -v": ifsErr}
 				}
-				c = network.NewWith(
+				c = network.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						Exec:   r.Runner(s.T()),
@@ -2672,8 +2625,12 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 						AnyTimes()
 					exec = mock
 				}
-				c = network.NewWith(source.Sources{Family: family.Debian, FS: tt.fs, Exec: exec})
-				network.SetEthtoolBudget(c, tt.budget)
+				c = network.Key.NewWith(
+					source.Sources{Family: family.Debian, FS: tt.fs, Exec: exec},
+				)
+				if tt.budget > 0 {
+					defer network.SetEthtoolBudget(tt.budget)()
+				}
 			}
 			ctx := tt.ctx
 			if ctx == nil {
@@ -2840,10 +2797,17 @@ func (s *NetworkPublicTestSuite) TestContentReads() {
 				s.Contains(r.Commands, "ethtool -i <interface>")
 			},
 		},
+		{
+			name:   "macOS reads nothing more",
+			detect: "darwin",
+			validateFunc: func(r collector.Reads) {
+				s.Empty(r)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c, ok := network.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			c, ok := network.Key.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
 			s.Require().True(ok)
 			tt.validateFunc(c.ContentReads(tt.detect))
 		})

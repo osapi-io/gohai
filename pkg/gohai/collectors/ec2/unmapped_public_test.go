@@ -28,7 +28,7 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/ec2"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
@@ -244,12 +244,12 @@ func (s *UnmappedPublicTestSuite) TestCollect() {
 			}
 			keys, err := unmapped.Keys(raw)
 			s.Require().NoError(err)
-			c := ec2.NewWith(source.Sources{
+			c := ec2.Key.NewWith(source.Sources{
 				HTTP:   sourcetest.Tree(leaves),
 				Family: family.Debian,
 			})
-			got, err := c.Collect(context.Background(), collector.PriorResults{
-				"dmi": &dmi.Info{BIOS: &dmi.BIOS{Manufacturer: "Amazon EC2"}},
+			got, err := c.Collect(context.Background(), &gohai.Facts{
+				DMI: &dmi.Info{BIOS: &dmi.BIOS{Manufacturer: "Amazon EC2"}},
 			})
 			tt.validateFunc(keys, got, err)
 		})

@@ -56,7 +56,7 @@ func (mr *MockCollectorMockRecorder) Category() *gomock.Call {
 }
 
 // Collect mocks base method.
-func (m *MockCollector) Collect(ctx context.Context, prior collector.PriorResults) (any, error) {
+func (m *MockCollector) Collect(ctx context.Context, prior collector.FactReader) (any, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Collect", ctx, prior)
 	ret0, _ := ret[0].(any)

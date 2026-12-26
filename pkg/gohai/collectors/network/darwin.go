@@ -40,8 +40,6 @@ import (
 // default interface and gateway, from `netstat -rn`. Encapsulation and
 // OpenVZ alias merging are Linux only.
 type darwin struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -56,8 +54,8 @@ func newDarwin() *darwin {
 // counters and no routes; a netstat that runs and fails is an error.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	out, err := d.Exec.Execute(ctx, "ifconfig", "-a", "-v")
 	if err != nil {
 		return nil, fmt.Errorf("ifconfig -a -v: %w", err)

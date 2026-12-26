@@ -360,7 +360,7 @@ func newPanickingCollector(
 	m.EXPECT().Dependencies().Return(deps).AnyTimes()
 	m.EXPECT().
 		Collect(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, collector.PriorResults) (any, error) {
+		DoAndReturn(func(context.Context, collector.FactReader) (any, error) {
 			panic(value)
 		}).
 		AnyTimes()
@@ -587,6 +587,67 @@ func (s *FactsPublicTestSuite) TestFactsJSON() {
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			tt.validateFunc(tt.run())
+		})
+	}
+}
+
+func (s *FactsPublicTestSuite) TestFact() {
+	raid := newRaid("acme.raid", giving(&raidInfo{Disks: 2}, nil))
+	tests := []struct {
+		name         string
+		facts        func() *gohai.Facts
+		validateFunc func(*gohai.Facts)
+	}{
+		{
+			name:  "nil facts have no fact",
+			facts: func() *gohai.Facts { return nil },
+			validateFunc: func(f *gohai.Facts) {
+				info, err := platform.Key.From(f)
+				s.NoError(err)
+				s.Nil(info)
+			},
+		},
+		{
+			name: "a built-in fact reads typed through the key of its collector",
+			facts: func() *gohai.Facts {
+				return &gohai.Facts{Platform: &platform.Info{Name: "ubuntu"}}
+			},
+			validateFunc: func(f *gohai.Facts) {
+				info, err := platform.Key.From(f)
+				s.NoError(err)
+				s.Same(f.Platform, info)
+			},
+		},
+		{
+			name:  "a built-in with no fact reads nil",
+			facts: func() *gohai.Facts { return &gohai.Facts{} },
+			validateFunc: func(f *gohai.Facts) {
+				info, err := platform.Key.From(f)
+				s.NoError(err)
+				s.Nil(info)
+			},
+		},
+		{
+			name: "an extension fact reads from its JSON",
+			facts: func() *gohai.Facts {
+				var f gohai.Facts
+				s.Require().NoError(json.Unmarshal(
+					[]byte(`{"collect_time":"2026-04-11T12:00:00Z","acme.raid":{"disks":3}}`),
+					&f,
+				))
+
+				return &f
+			},
+			validateFunc: func(f *gohai.Facts) {
+				info, err := raid.From(f)
+				s.NoError(err)
+				s.Equal(&raidInfo{Disks: 3}, info)
+			},
+		},
+	}
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			tt.validateFunc(tt.facts())
 		})
 	}
 }

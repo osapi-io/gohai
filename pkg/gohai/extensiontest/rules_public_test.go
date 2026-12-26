@@ -59,7 +59,7 @@ func giving(
 	out *extInfo,
 	err error,
 ) collector.CollectFunc[extInfo] {
-	return func(context.Context, source.Sources, collector.PriorResults) (*extInfo, error) {
+	return func(context.Context, source.Sources, collector.FactReader) (*extInfo, error) {
 		return out, err
 	}
 }
@@ -399,7 +399,7 @@ func (s *RulesPublicTestSuite) TestProblems() {
 					collector.New(
 						"acme.raid",
 						collector.CategoryMisc,
-						func(context.Context, source.Sources, collector.PriorResults) (*private, error) {
+						func(context.Context, source.Sources, collector.FactReader) (*private, error) {
 							return &private{note: "not in the fact"}, nil
 						},
 						collector.Unprivileged(),
@@ -416,7 +416,7 @@ func (s *RulesPublicTestSuite) TestProblems() {
 				return []collector.Extension{collector.New(
 					"acme.count",
 					collector.CategoryMisc,
-					func(context.Context, source.Sources, collector.PriorResults) (*int, error) {
+					func(context.Context, source.Sources, collector.FactReader) (*int, error) {
 						return nil, nil
 					},
 					collector.Unprivileged(),
@@ -435,7 +435,7 @@ func (s *RulesPublicTestSuite) TestProblems() {
 					collector.New(
 						"acme.raid",
 						collector.CategoryMisc,
-						func(context.Context, source.Sources, collector.PriorResults) (*untagged, error) {
+						func(context.Context, source.Sources, collector.FactReader) (*untagged, error) {
 							return nil, nil
 						},
 						collector.Unprivileged(),
@@ -472,7 +472,7 @@ func (s *RulesPublicTestSuite) TestProblems() {
 					collector.New(
 						"acme.raid",
 						collector.CategoryMisc,
-						func(context.Context, source.Sources, collector.PriorResults) (*nested, error) {
+						func(context.Context, source.Sources, collector.FactReader) (*nested, error) {
 							return nil, nil
 						},
 						collector.Unprivileged(),
@@ -507,7 +507,7 @@ func (s *RulesPublicTestSuite) TestProblems() {
 					collector.New(
 						"acme.raid",
 						collector.CategoryMisc,
-						func(context.Context, source.Sources, collector.PriorResults) (*undocumented, error) {
+						func(context.Context, source.Sources, collector.FactReader) (*undocumented, error) {
 							return nil, nil
 						},
 						collector.Unprivileged(),

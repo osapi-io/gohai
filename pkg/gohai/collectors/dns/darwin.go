@@ -36,8 +36,6 @@ import (
 // darwin reads /etc/resolv.conf through FS, and each interface's
 // resolver from `scutil --dns`.
 type darwin struct {
-	base
-
 	FS   avfs.VFS
 	Exec source.Runner
 }
@@ -57,8 +55,8 @@ var (
 // Collect returns the dns Info.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	info, err := readResolvConf(d.FS)
 	if err != nil {
 		return nil, err

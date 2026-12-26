@@ -31,8 +31,6 @@ import (
 // linux collects RPM macro definitions on Linux hosts. Exec runs
 // `rpm --showrc` (production: real executor; tests: gomock mock).
 type linux struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -47,8 +45,8 @@ func newLinux() *linux {
 // error.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	info := &Info{Macros: map[string]string{}}
 	out, err := l.Exec.Execute(ctx, "rpm", "--showrc")
 	if err != nil {

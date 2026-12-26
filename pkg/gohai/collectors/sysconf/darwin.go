@@ -32,8 +32,6 @@ import (
 // NPROCESSORS_CONF, NPROCESSORS_ONLN), so Darwin delegates to the
 // shared collectSysconf helper, which runs getconf through Exec.
 type darwin struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -46,7 +44,7 @@ func newDarwin() *darwin {
 // from getconf.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
-	return collector.Result(collectSysconf(ctx, d.Exec))
+	_ collector.FactReader,
+) (*Info, error) {
+	return collectSysconf(ctx, d.Exec)
 }

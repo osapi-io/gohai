@@ -32,14 +32,11 @@ import (
 
 // linux collects installed packages on Linux hosts. On Debian-family
 // systems it uses dpkg-query; on RHEL-family systems it uses rpm.
-// The database is Manager, which NewWith picks from the family. Embeds base for the
-// static Name / DefaultEnabled / Dependencies methods.
+// The database is Manager, which collect picks from the family.
 type linux struct {
-	base
-
 	Exec source.Runner
 	// Manager is the package database: dpkg, rpm, or "" for a family
-	// with neither. NewWith picks it from the family of its sources.
+	// with neither. collect picks it from the family of its sources.
 	Manager string
 }
 
@@ -55,13 +52,13 @@ func newLinux() *linux {
 // collector.ErrUnsupported, not an empty list.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	switch l.Manager {
 	case managerRPM:
-		return collector.Result(collectRPM(ctx, l.Exec))
+		return collectRPM(ctx, l.Exec)
 	case managerDpkg:
-		return collector.Result(collectDpkg(ctx, l.Exec))
+		return collectDpkg(ctx, l.Exec)
 	default:
 		return nil, collector.ErrUnsupported
 	}

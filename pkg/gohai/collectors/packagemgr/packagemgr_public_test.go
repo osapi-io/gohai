@@ -24,10 +24,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"runtime"
 	"testing"
 
-	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
@@ -45,71 +43,26 @@ func TestPackageMgrPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(PackageMgrPublicTestSuite))
 }
 
-func (s *PackageMgrPublicTestSuite) TestNew() {
+func (s *PackageMgrPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the package_mgr collector, in software, on by default",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*packagemgr.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Debian",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*packagemgr.debian", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to RHEL",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*packagemgr.rhel", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*packagemgr.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*packagemgr.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				// New picks the variant for the host the test runs on.
-				darwin := fmt.Sprintf("%T", c) == "*packagemgr.darwin"
-				s.Equal(runtime.GOOS == "darwin", darwin)
+				s.Equal("package_mgr", c.Name())
+				s.Equal("software", string(c.Category()))
+				s.True(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := packagemgr.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = packagemgr.New()
-			}
-			s.Equal("package_mgr", c.Name())
-			s.Equal("software", string(c.Category()))
-			s.True(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(packagemgr.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -162,7 +115,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		{
 			name: "debian: apt",
 			c: func(e source.Runner) collector.Collector {
-				return packagemgr.NewWith(
+				return packagemgr.Key.NewWith(
 					source.Sources{Family: family.Debian, Exec: e, FS: sourcetest.FS(s.T(), nil)},
 				)
 			},
@@ -174,7 +127,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		{
 			name: "debian: apt-get when apt is missing",
 			c: func(e source.Runner) collector.Collector {
-				return packagemgr.NewWith(
+				return packagemgr.Key.NewWith(
 					source.Sources{Family: family.Debian, Exec: e, FS: sourcetest.FS(s.T(), nil)},
 				)
 			},
@@ -184,7 +137,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		{
 			name: "rhel: dnf",
 			c: func(e source.Runner) collector.Collector {
-				return packagemgr.NewWith(
+				return packagemgr.Key.NewWith(
 					source.Sources{Family: family.RHEL, Exec: e, FS: sourcetest.FS(s.T(), nil)},
 				)
 			},
@@ -194,7 +147,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		{
 			name: "linux: apk",
 			c: func(e source.Runner) collector.Collector {
-				return packagemgr.NewWith(
+				return packagemgr.Key.NewWith(
 					source.Sources{Family: family.Arch, Exec: e, FS: sourcetest.FS(s.T(), nil)},
 				)
 			},
@@ -204,7 +157,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		{
 			name: "darwin: brew on the PATH",
 			c: func(e source.Runner) collector.Collector {
-				return packagemgr.NewWith(
+				return packagemgr.Key.NewWith(
 					source.Sources{Family: family.Darwin, Exec: e, FS: sourcetest.FS(s.T(), nil)},
 				)
 			},
@@ -214,7 +167,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		{
 			name: "darwin: an alias is not a path",
 			c: func(e source.Runner) collector.Collector {
-				return packagemgr.NewWith(
+				return packagemgr.Key.NewWith(
 					source.Sources{Family: family.Darwin, Exec: e, FS: sourcetest.FS(s.T(), nil)},
 				)
 			},
@@ -226,7 +179,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		{
 			name: "linux: none found",
 			c: func(e source.Runner) collector.Collector {
-				return packagemgr.NewWith(
+				return packagemgr.Key.NewWith(
 					source.Sources{Family: family.Arch, Exec: e, FS: sourcetest.FS(s.T(), nil)},
 				)
 			},
@@ -235,7 +188,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		{
 			name: "rhel: a command -v that exits 1 is not found, and the next is tried",
 			c: func(e source.Runner) collector.Collector {
-				return packagemgr.NewWith(
+				return packagemgr.Key.NewWith(
 					source.Sources{Family: family.RHEL, Exec: e, FS: sourcetest.FS(s.T(), nil)},
 				)
 			},
@@ -248,7 +201,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		{
 			name: "debian: a command -v that exits 127, as dash does, is not found",
 			c: func(e source.Runner) collector.Collector {
-				return packagemgr.NewWith(
+				return packagemgr.Key.NewWith(
 					source.Sources{Family: family.Debian, Exec: e, FS: sourcetest.FS(s.T(), nil)},
 				)
 			},
@@ -261,7 +214,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		{
 			name: "rhel: a command -v that exits 127 is not found, and the next is tried",
 			c: func(e source.Runner) collector.Collector {
-				return packagemgr.NewWith(
+				return packagemgr.Key.NewWith(
 					source.Sources{Family: family.RHEL, Exec: e, FS: sourcetest.FS(s.T(), nil)},
 				)
 			},
@@ -274,7 +227,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		{
 			name: "linux: on Alpine, a zypper that exits 127 in busybox ash is not found, so apk is",
 			c: func(e source.Runner) collector.Collector {
-				return packagemgr.NewWith(
+				return packagemgr.Key.NewWith(
 					source.Sources{Family: family.Arch, Exec: e, FS: sourcetest.FS(s.T(), nil)},
 				)
 			},
@@ -287,7 +240,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		{
 			name: "darwin: a command -v brew that exits 127 is not found",
 			c: func(e source.Runner) collector.Collector {
-				return packagemgr.NewWith(
+				return packagemgr.Key.NewWith(
 					source.Sources{Family: family.Darwin, Exec: e, FS: sourcetest.FS(s.T(), nil)},
 				)
 			},
@@ -299,7 +252,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		{
 			name: "rhel: a command -v that fails another way is an error",
 			c: func(e source.Runner) collector.Collector {
-				return packagemgr.NewWith(
+				return packagemgr.Key.NewWith(
 					source.Sources{Family: family.RHEL, Exec: e, FS: sourcetest.FS(s.T(), nil)},
 				)
 			},
@@ -311,7 +264,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		{
 			name: "debian: a cancelled context is an error",
 			c: func(e source.Runner) collector.Collector {
-				return packagemgr.NewWith(
+				return packagemgr.Key.NewWith(
 					source.Sources{Family: family.Debian, Exec: e, FS: sourcetest.FS(s.T(), nil)},
 				)
 			},
@@ -324,7 +277,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		{
 			name: "linux: a command -v that fails another way is an error",
 			c: func(e source.Runner) collector.Collector {
-				return packagemgr.NewWith(
+				return packagemgr.Key.NewWith(
 					source.Sources{Family: family.Arch, Exec: e, FS: sourcetest.FS(s.T(), nil)},
 				)
 			},
@@ -336,7 +289,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		{
 			name: "linux: a command -v that does not run is an error",
 			c: func(e source.Runner) collector.Collector {
-				return packagemgr.NewWith(
+				return packagemgr.Key.NewWith(
 					source.Sources{Family: family.Arch, Exec: e, FS: sourcetest.FS(s.T(), nil)},
 				)
 			},
@@ -348,7 +301,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		{
 			name: "darwin: a command -v that fails another way is an error",
 			c: func(e source.Runner) collector.Collector {
-				return packagemgr.NewWith(
+				return packagemgr.Key.NewWith(
 					source.Sources{Family: family.Darwin, Exec: e, FS: sourcetest.FS(s.T(), nil)},
 				)
 			},
@@ -360,7 +313,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 		{
 			name: "linux: no commands",
 			c: func(e source.Runner) collector.Collector {
-				return packagemgr.NewWith(
+				return packagemgr.Key.NewWith(
 					source.Sources{Family: family.Arch, Exec: e, FS: sourcetest.FS(s.T(), nil)},
 				)
 			},
@@ -406,7 +359,7 @@ func (s *PackageMgrPublicTestSuite) TestCollect() {
 			}
 			if tt.host != "" {
 				tt.validateFunc(
-					packagemgr.NewWith(sourcetest.Host(s.T(), tt.host)).Collect(ctx, nil),
+					packagemgr.Key.NewWith(sourcetest.Host(s.T(), tt.host)).Collect(ctx, nil),
 				)
 
 				return

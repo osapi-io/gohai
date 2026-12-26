@@ -22,10 +22,8 @@ package rootgroup_test
 
 import (
 	"context"
-	"fmt"
 	"testing"
 
-	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
@@ -43,69 +41,26 @@ func TestRootGroupPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(RootGroupPublicTestSuite))
 }
 
-func (s *RootGroupPublicTestSuite) TestNew() {
+func (s *RootGroupPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the root_group collector, in system, on by default",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*rootgroup.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*rootgroup.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*rootgroup.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*rootgroup.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*rootgroup.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				s.NotNil(c)
+				s.Equal("root_group", c.Name())
+				s.Equal("system", string(c.Category()))
+				s.True(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := rootgroup.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = rootgroup.New()
-			}
-			s.Equal("root_group", c.Name())
-			s.Equal("system", string(c.Category()))
-			s.True(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(rootgroup.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -212,9 +167,9 @@ func (s *RootGroupPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = rootgroup.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = rootgroup.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "darwin":
-				c = rootgroup.NewWith(
+				c = rootgroup.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						FS:     sourcetest.FS(s.T(), tt.files),
@@ -222,7 +177,7 @@ func (s *RootGroupPublicTestSuite) TestCollect() {
 					},
 				)
 			default:
-				c = rootgroup.NewWith(
+				c = rootgroup.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						FS:     sourcetest.FS(s.T(), tt.files),
@@ -258,7 +213,7 @@ func (s *RootGroupPublicTestSuite) TestContentReads() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c, ok := rootgroup.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			c, ok := rootgroup.Key.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
 			s.Require().True(ok)
 			tt.validateFunc(c.ContentReads(tt.detect))
 		})

@@ -47,18 +47,14 @@ const (
 // per Option A of issue #29 (Machine and the static string "GNU/Linux")
 // rather than shelling out to `uname -p` / `uname -o`.
 type linux struct {
-	base
-
 	FS   avfs.VFS
 	Exec source.Runner
 }
 
-// ContentReads are what l reads on a host with content, past what it reads
+// linuxContentReads are what l reads on a host with content, past what it reads
 // on the empty host: the architecture, the release and the version of the
 // kernel in /proc/sys/kernel.
-func (l *linux) ContentReads(
-	string,
-) collector.Reads {
+func linuxContentReads() collector.Reads {
 	return collector.Reads{
 		Files: []string{
 			"/proc/sys/kernel/arch",
@@ -77,8 +73,8 @@ func newLinux() *linux {
 // Collect returns kernel Info.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	name, err := l.FS.ReadFile(procOSType)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", procOSType, err)

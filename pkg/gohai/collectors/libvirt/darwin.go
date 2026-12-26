@@ -30,9 +30,7 @@ import (
 // on macOS targets QEMU/HVF but the CLI surface and daemon behaviour differ
 // substantially from the Linux case. Rather than emit partial data, we return
 // collector.ErrUnsupported, as Ohai has only the Linux branch.
-type darwin struct {
-	base
-}
+type darwin struct{}
 
 // newDarwin returns a Darwin variant.
 func newDarwin() *darwin {
@@ -43,7 +41,7 @@ func newDarwin() *darwin {
 // darwin.
 func (d *darwin) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	return nil, collector.ErrUnsupported
 }

@@ -26,7 +26,6 @@
 package ec2
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -66,6 +65,10 @@ const metadataTimeout = 10 * time.Second
 // minutes. It is less than the 60s life of the IMDSv2 token, so the token
 // cannot expire during a walk.
 const WalkTimeout = 30 * time.Second
+
+// walkTimeout is the walk timeout of a collection: WalkTimeout, which a
+// test makes shorter to end a walk that does not finish.
+var walkTimeout = WalkTimeout
 
 // DMI detection signatures. Matches Ohai's has_ec2_amazon_dmi? and
 // has_ec2_xen_dmi? checks.
@@ -300,23 +303,32 @@ type metadata struct {
 	HTTP http.RoundTripper
 	// FS is the filesystem that /sys/hypervisor/uuid is read from.
 	FS avfs.VFS
-	// Timeout is the longest that one collection runs, over all of its
-	// requests. Zero is WalkTimeout.
-	Timeout time.Duration
 }
 
-// New returns the ec2 collector on the real host.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
+// Key is the ec2 collector. A collector that depends on it reads its fact
+// with Key.From(prior).
+var Key = collector.New(
+	"ec2",
+	collector.CategoryCloud,
+	collect,
+	// Cloud collectors are opt-in.
+	collector.OptIn(),
+	// It depends on dmi, because EC2 writes "Amazon" as bios_vendor and/or
+	// "amazon" in bios_version. Matches Ohai's DMI-based gates.
+	collector.DependsOn("dmi"),
+	collector.Unprivileged(),
+	collector.Network("the metadata service of ec2, over HTTP"),
+)
 
-// NewWith returns the ec2 collector reading the host through src. It reads
-// the metadata service through src.HTTP, so a fake host can answer it. A
-// zero src.HTTP is the shared transport.
-func NewWith(
+// collect reads the fact of ec2 on the host of src. It reads the metadata
+// service through src.HTTP, so a fake host can answer it. A zero src.HTTP is
+// the shared transport.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
-	return wire.Wire(&metadata{}, src)
+	prior collector.FactReader,
+) (*Info, error) {
+	return wire.Wire(&metadata{}, src).Collect(ctx, prior)
 }
 
 // client is the metadata client of c, which reads through c.HTTP.
@@ -327,22 +339,6 @@ func (c *metadata) client() *cloudmetadata.Client {
 		cloudmetadata.WithTransport(c.HTTP),
 	)
 }
-
-// Name returns "ec2".
-func (*metadata) Name() string { return "ec2" }
-
-// Category returns "cloud".
-func (*metadata) Category() collector.Category { return collector.CategoryCloud }
-
-// DefaultEnabled returns false, because cloud collectors are opt-in.
-func (*metadata) DefaultEnabled() bool { return false }
-
-// Privilege returns NoPrivilege: it reads nothing that only root can read.
-func (*metadata) Privilege() collector.Privilege { return collector.NoPrivilege() }
-
-// Dependencies declares dmi, because EC2 writes "Amazon" as bios_vendor
-// and/or "amazon" in bios_version. Matches Ohai's DMI-based gates.
-func (*metadata) Dependencies() []string { return []string{"dmi"} }
 
 // Collect runs the EC2 IMDS sequence matching Ohai's plugin:
 //  1. DMI + hypervisor UUID gates (fail open when dmi absent)
@@ -356,13 +352,17 @@ func (*metadata) Dependencies() []string { return []string{"dmi"} }
 // It does not read user-data, which often holds secrets.
 func (c *metadata) Collect(
 	ctx context.Context,
-	prior collector.PriorResults,
-) (any, error) {
-	if !onEC2(c.FS, prior) {
+	prior collector.FactReader,
+) (*Info, error) {
+	d, err := dmi.Key.From(prior)
+	if err != nil {
+		return nil, err
+	}
+	if !onEC2(c.FS, d) {
 		return nil, ctx.Err()
 	}
 	parent := ctx
-	ctx, cancel := context.WithTimeout(ctx, cmp.Or(c.Timeout, WalkTimeout))
+	ctx, cancel := context.WithTimeout(ctx, walkTimeout)
 	defer cancel()
 
 	token := c.fetchIMDSv2Token(ctx)
@@ -529,10 +529,9 @@ func fetchPublicKeys(
 // ProbeWithoutDMI, which is for clouds with no macOS instances.
 func onEC2(
 	fs avfs.VFS,
-	prior collector.PriorResults,
+	info *dmi.Info,
 ) bool {
-	info, ok := collector.GetDep[*dmi.Info](prior, "dmi")
-	if !ok || info == nil {
+	if info == nil {
 		return true
 	}
 	if info.BIOS != nil {

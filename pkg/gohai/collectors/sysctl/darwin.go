@@ -31,8 +31,6 @@ import (
 // `sysctl -a`. macOS uses "key: value" output format; parseSysctl
 // handles both "=" (Linux) and ":" (macOS) separators.
 type darwin struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -47,7 +45,7 @@ func newDarwin() *darwin {
 // error.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
-	return collector.Result(run(ctx, d.Exec, darwinSep))
+	_ collector.FactReader,
+) (*Info, error) {
+	return run(ctx, d.Exec, darwinSep)
 }

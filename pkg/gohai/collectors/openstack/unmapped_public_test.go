@@ -28,7 +28,7 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/openstack"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
@@ -151,13 +151,13 @@ func (s *UnmappedPublicTestSuite) TestCollect() {
 			}
 			keys, err := unmapped.Keys(raw)
 			s.Require().NoError(err)
-			c := openstack.NewWith(source.Sources{
+			c := openstack.Key.NewWith(source.Sources{
 				HTTP:   sourcetest.Tree(leaves),
 				FS:     sourcetest.FS(s.T(), nil),
 				Family: family.Debian,
 			})
-			got, err := c.Collect(context.Background(), collector.PriorResults{
-				"dmi": &dmi.Info{Product: &dmi.Product{Name: "OpenStack Nova"}},
+			got, err := c.Collect(context.Background(), &gohai.Facts{
+				DMI: &dmi.Info{Product: &dmi.Product{Name: "OpenStack Nova"}},
 			})
 			tt.validateFunc(keys, got, err)
 		})

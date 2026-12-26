@@ -31,8 +31,6 @@ import (
 // `sysctl -a`. Matches Ohai's linux/sysctl plugin: a host with no sysctl
 // gives an empty Params map.
 type linux struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -46,7 +44,7 @@ func newLinux() *linux {
 // that part, and a run that fails and prints nothing is an error.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
-	return collector.Result(run(ctx, l.Exec, linuxSep))
+	_ collector.FactReader,
+) (*Info, error) {
+	return run(ctx, l.Exec, linuxSep)
 }

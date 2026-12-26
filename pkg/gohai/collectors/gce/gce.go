@@ -247,24 +247,37 @@ type metadata struct {
 	// HTTP is the transport of the metadata reads. A nil HTTP is the
 	// shared transport.
 	HTTP http.RoundTripper
-	// Family is the host's family, which NewWith sets. Google Cloud has no
+	// Family is the host's family, which wire.Wire sets. Google Cloud has no
 	// macOS instances, so with no dmi fact on macOS the collector does not
 	// ask the metadata service.
 	Family string
 }
 
-// New returns the gce collector on the real host.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
+// Key is the gce collector. A collector that depends on it reads its fact
+// with Key.From(prior).
+var Key = collector.New(
+	"gce",
+	collector.CategoryCloud,
+	collect,
+	// Cloud collectors are opt-in.
+	collector.OptIn(),
+	// It depends on dmi, because the DMI pre-check lets us skip the
+	// metadata-endpoint timeout, metadataTimeout, on non-GCE hosts. Matches
+	// Ohai's has_gce_dmi? gate in lib/ohai/plugins/gce.rb.
+	collector.DependsOn("dmi"),
+	collector.Unprivileged(),
+	collector.Network("the metadata service of gce, over HTTP"),
+)
 
-// NewWith returns the gce collector reading the host through src. It reads
-// the metadata service through src.HTTP, so a fake host can answer it. A
-// zero src.HTTP is the shared transport.
-func NewWith(
+// collect reads the fact of gce on the host of src. It reads the metadata
+// service through src.HTTP, so a fake host can answer it. A zero src.HTTP is
+// the shared transport.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
-	return wire.Wire(&metadata{}, src)
+	prior collector.FactReader,
+) (*Info, error) {
+	return wire.Wire(&metadata{}, src).Collect(ctx, prior)
 }
 
 // client is the metadata client of c, which reads through c.HTTP.
@@ -277,23 +290,6 @@ func (c *metadata) client() *cloudmetadata.Client {
 	)
 }
 
-// Name returns "gce".
-func (*metadata) Name() string { return "gce" }
-
-// Category returns "cloud".
-func (*metadata) Category() collector.Category { return collector.CategoryCloud }
-
-// DefaultEnabled returns false, because cloud collectors are opt-in.
-func (*metadata) DefaultEnabled() bool { return false }
-
-// Privilege returns NoPrivilege: it reads nothing that only root can read.
-func (*metadata) Privilege() collector.Privilege { return collector.NoPrivilege() }
-
-// Dependencies declares dmi, because the DMI pre-check lets us skip the
-// metadata-endpoint timeout, metadataTimeout, on non-GCE hosts. Matches Ohai's
-// has_gce_dmi? gate in lib/ohai/plugins/gce.rb.
-func (*metadata) Dependencies() []string { return []string{"dmi"} }
-
 // Collect gates the metadata fetch on a DMI product_name match.
 // Issues one recursive=true GET and unmarshals the body into the
 // typed rawResponse for the curated Info. It does not keep the full
@@ -304,9 +300,13 @@ func (*metadata) Dependencies() []string { return []string{"dmi"} }
 // facts are not lost with no word.
 func (c *metadata) Collect(
 	ctx context.Context,
-	prior collector.PriorResults,
-) (any, error) {
-	if !onGCE(prior, c.Family) {
+	prior collector.FactReader,
+) (*Info, error) {
+	d, err := dmi.Key.From(prior)
+	if err != nil {
+		return nil, err
+	}
+	if !onGCE(d, c.Family) {
 		return nil, ctx.Err()
 	}
 	body, err := c.client().Get(ctx, "/?recursive=true")
@@ -333,14 +333,13 @@ func (c *metadata) Collect(
 // a container or a host with no /sys/class/dmi, is not GCE, so it is
 // not probed.
 func onGCE(
-	prior collector.PriorResults,
+	info *dmi.Info,
 	fam string,
 ) bool {
-	info, ok := collector.GetDep[*dmi.Info](prior, "dmi")
-	if !ok {
+	if info == nil {
 		return cloudmetadata.ProbeWithoutDMI(fam)
 	}
-	if info == nil || info.Product == nil {
+	if info.Product == nil {
 		return false
 	}
 	return strings.Contains(info.Product.Name, dmiProductName)

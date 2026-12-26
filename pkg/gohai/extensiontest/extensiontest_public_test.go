@@ -82,7 +82,7 @@ func raid(
 	return collector.New(
 		name,
 		collector.CategoryHardware,
-		func(context.Context, source.Sources, collector.PriorResults) (*raidInfo, error) {
+		func(context.Context, source.Sources, collector.FactReader) (*raidInfo, error) {
 			return nil, nil
 		},
 		collector.DependsOn(deps...),
@@ -105,7 +105,7 @@ func (s *ExtensiontestPublicTestSuite) TestCheck() {
 			exts: []collector.Extension{collector.New(
 				"acme.array",
 				collector.CategoryHardware,
-				func(context.Context, source.Sources, collector.PriorResults) (*arrayInfo, error) {
+				func(context.Context, source.Sources, collector.FactReader) (*arrayInfo, error) {
 					return nil, nil
 				},
 				collector.Unprivileged(),
@@ -116,7 +116,7 @@ func (s *ExtensiontestPublicTestSuite) TestCheck() {
 			exts: []collector.Extension{collector.New(
 				"acme.run",
 				collector.CategoryHardware,
-				func(context.Context, source.Sources, collector.PriorResults) (*runInfo, error) {
+				func(context.Context, source.Sources, collector.FactReader) (*runInfo, error) {
 					return nil, nil
 				},
 				collector.Unprivileged(),

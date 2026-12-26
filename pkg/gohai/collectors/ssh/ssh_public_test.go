@@ -31,7 +31,6 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"strings"
 	"testing"
 
@@ -114,69 +113,26 @@ func TestSSHPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(SSHPublicTestSuite))
 }
 
-func (s *SSHPublicTestSuite) TestNew() {
+func (s *SSHPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the ssh collector, in security, opt-in",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*ssh.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*ssh.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*ssh.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*ssh.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*ssh.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				s.NotNil(c)
+				s.Equal("ssh", c.Name())
+				s.Equal("security", string(c.Category()))
+				s.False(c.DefaultEnabled())
+				s.False(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := gohaisssh.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = gohaisssh.New()
-			}
-			s.Equal("ssh", c.Name())
-			s.Equal("security", string(c.Category()))
-			s.False(c.DefaultEnabled())
-			s.False(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(gohaisssh.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -205,7 +161,7 @@ func (s *SSHPublicTestSuite) TestContentReads() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c, ok := gohaisssh.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			c, ok := gohaisssh.Key.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
 			s.Require().True(ok)
 			tt.validateFunc(c.ContentReads(tt.detect))
 		})
@@ -1200,13 +1156,13 @@ func (s *SSHPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = gohaisssh.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = gohaisssh.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				exec := tt.commands.Runner(s.T())
 				if tt.nilExec {
 					exec = sourcetest.Commands{}.Runner(s.T())
 				}
-				c = gohaisssh.NewWith(
+				c = gohaisssh.Key.NewWith(
 					source.Sources{Family: family.Debian, FS: tt.setupFS(), Exec: exec},
 				)
 			case "darwin":
@@ -1214,7 +1170,7 @@ func (s *SSHPublicTestSuite) TestCollect() {
 				if tt.nilExec {
 					exec = sourcetest.Commands{}.Runner(s.T())
 				}
-				c = gohaisssh.NewWith(
+				c = gohaisssh.Key.NewWith(
 					source.Sources{Family: family.Darwin, FS: tt.setupFS(), Exec: exec},
 				)
 			}

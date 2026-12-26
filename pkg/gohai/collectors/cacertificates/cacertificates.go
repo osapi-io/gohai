@@ -25,6 +25,7 @@
 package cacertificates
 
 import (
+	"context"
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/hex"
@@ -71,42 +72,32 @@ type Info struct {
 	Certificates []Certificate `json:"certificates"`
 }
 
-// base holds the fields every OS variant has in common.
-type base struct{}
+// Key is the ca_certificates collector. A collector that depends on it reads
+// its fact with Key.From(prior).
+var Key = collector.New(
+	"ca_certificates",
+	collector.CategorySecurity,
+	collect,
+	// It is opt-in: it reads and parses each CA file, more than a hundred on a
+	// typical host.
+	collector.OptIn(),
+	collector.Unprivileged(),
+)
 
-// Name returns "ca_certificates".
-func (base) Name() string { return "ca_certificates" }
-
-// Category returns "security".
-func (base) Category() collector.Category { return collector.CategorySecurity }
-
-// DefaultEnabled returns false: it reads and parses each CA file, more than
-// a hundred on a typical host.
-func (base) DefaultEnabled() bool { return false }
-
-// Privilege returns NoPrivilege: it reads nothing that only root can read.
-func (base) Privilege() collector.Privilege { return collector.NoPrivilege() }
-
-// Dependencies returns no dependencies.
-func (base) Dependencies() []string { return nil }
-
-// New returns the variant for the host's OS.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the variant for src's family, reading the host through
-// src. A Linux host's family decides where its CAs are.
-func NewWith(
+// collect reads the fact with the variant for the family of src, which reads
+// the host through src. A Linux host's family decides where its CAs are.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
+	prior collector.FactReader,
+) (*Info, error) {
 	if collector.IsDarwin(src) {
-		return wire.Wire(newDarwin(), src)
+		return wire.Wire(newDarwin(), src).Collect(ctx, prior)
 	}
 	l := newLinux()
 	l.Layout = LayoutFor(collector.Family(src))
 
-	return wire.Wire(l, src)
+	return wire.Wire(l, src).Collect(ctx, prior)
 }
 
 // certs are the certificates of the PEM blocks in data. A block that is

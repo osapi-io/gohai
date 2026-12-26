@@ -27,6 +27,7 @@
 package virtualbox
 
 import (
+	"context"
 	"strings"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
@@ -44,40 +45,28 @@ type Info struct {
 	LanguageID             string `json:"language_id,omitempty"`              // LanguageID guest property: the locale of the host
 }
 
-// base holds the fields every OS variant has in common.
-type base struct{}
+// Key is the virtualbox collector. A collector that depends on it reads its
+// fact with Key.From(prior).
+var Key = collector.New(
+	"virtualbox",
+	collector.CategoryVirtualization,
+	collect,
+	collector.OptIn(),
+	collector.Unprivileged(),
+)
 
-// Name returns "virtualbox".
-func (base) Name() string { return "virtualbox" }
-
-// Category returns "virtualization".
-func (base) Category() collector.Category { return collector.CategoryVirtualization }
-
-// DefaultEnabled returns false, because virtualbox is opt-in only.
-func (base) DefaultEnabled() bool { return false }
-
-// Privilege returns NoPrivilege: it reads nothing that only root can read.
-func (base) Privilege() collector.Privilege { return collector.NoPrivilege() }
-
-// Dependencies returns no dependencies.
-func (base) Dependencies() []string { return nil }
-
-// New returns the virtualbox collector variant appropriate to the detected
-// host OS.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the variant for src's family, reading the host through
-// src: its filesystem, its commands and its clock.
-func NewWith(
+// collect reads the fact with the variant for the family of src, which reads
+// the host through src: its filesystem, its commands and its clock.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
+	prior collector.FactReader,
+) (*Info, error) {
 	if collector.IsDarwin(src) {
-		return wire.Wire(newDarwin(), src)
+		return wire.Wire(newDarwin(), src).Collect(ctx, prior)
 	}
 
-	return wire.Wire(newLinux(), src)
+	return wire.Wire(newLinux(), src).Collect(ctx, prior)
 }
 
 // reLanguageID extracts the LanguageID value from VBoxControl output.

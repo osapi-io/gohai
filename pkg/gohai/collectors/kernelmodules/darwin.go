@@ -35,8 +35,6 @@ import (
 // System Extensions (macOS 11+) live under /Library/SystemExtensions/
 // and require systemextensionsctl, which gohai does not query yet.
 type darwin struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -49,8 +47,8 @@ func newDarwin() *darwin {
 // fact. A kextstat that runs and fails is an error.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	out, err := d.Exec.Execute(ctx, "kextstat", "-k", "-l")
 	if collector.Absent(err) {
 		return nil, nil

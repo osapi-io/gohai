@@ -92,47 +92,33 @@ type HostKey struct {
 	KeyLength int `json:"key_length"`
 }
 
-// base holds the fields every OS variant has in common.
-type base struct{}
-
-// Name returns "ssh".
-func (base) Name() string { return "ssh" }
-
-// Category returns "security".
-func (base) Category() collector.Category { return collector.CategorySecurity }
-
-// DefaultEnabled returns false, because host key collection is opt-in.
-func (base) DefaultEnabled() bool { return false }
-
-// Privilege says what ssh reads that only root can read, and what a run
-// that is not root gives.
-func (base) Privilege() collector.Privilege {
-	return collector.NeedsPrivilege(
+// Key is the ssh collector. A collector that depends on it reads its fact
+// with Key.From(prior).
+var Key = collector.New(
+	"ssh",
+	collector.CategorySecurity,
+	collect,
+	collector.ContentReads(contentReads),
+	collector.OptIn(),
+	collector.Privileged(
 		"sshd -T, for AuthorizedKeysFile, and the authorized_keys files of other users",
 		"the default AuthorizedKeysFile, and only the authorized_keys files that the user can read",
 		collector.StatusOK,
-	)
-}
+	),
+)
 
-// Dependencies returns no dependencies.
-func (base) Dependencies() []string { return nil }
-
-// New returns the ssh collector variant appropriate to the detected
-// host OS.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the variant for src's family, reading the host through
-// src: its filesystem, its commands and its clock.
-func NewWith(
+// collect reads the fact with the variant for the family of src, which reads
+// the host through src: its filesystem, its commands and its clock.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
+	prior collector.FactReader,
+) (*Info, error) {
 	if collector.IsDarwin(src) {
-		return wire.Wire(newDarwin(), src)
+		return wire.Wire(newDarwin(), src).Collect(ctx, prior)
 	}
 
-	return wire.Wire(newLinux(), src)
+	return wire.Wire(newLinux(), src).Collect(ctx, prior)
 }
 
 // collectHostKeys reads the well-known SSH host public key files from
@@ -329,11 +315,11 @@ func parsePasswd(
 // defaultKeyFiles is sshd's AuthorizedKeysFile when it does not say.
 var defaultKeyFiles = []string{".ssh/authorized_keys", ".ssh/authorized_keys2"}
 
-// ContentReads are the authorized keys files that ssh reads in the home of
+// contentReads are the authorized keys files that ssh reads in the home of
 // each user, on Linux and on macOS: the default AuthorizedKeysFile. An
 // AuthorizedKeysFile of sshd -T that names another path is a read that the
 // list does not have.
-func (base) ContentReads(
+func contentReads(
 	string,
 ) collector.Reads {
 	files := make([]string, 0, len(defaultKeyFiles))

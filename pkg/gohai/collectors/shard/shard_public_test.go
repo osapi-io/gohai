@@ -30,11 +30,11 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
+	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/hostname"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/machineid"
@@ -57,10 +57,10 @@ const (
 func priorWithMachineID(
 	id string,
 	source string,
-) collector.PriorResults {
-	return collector.PriorResults{
-		"hostname":   &hostname.Info{MachineName: machinename},
-		"machine_id": &machineid.Info{ID: id, Source: source},
+) collector.FactReader {
+	return &gohai.Facts{
+		Hostname:  &hostname.Info{MachineName: machinename},
+		MachineID: &machineid.Info{ID: id, Source: source},
 	}
 }
 
@@ -89,55 +89,26 @@ func TestShardPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(ShardPublicTestSuite))
 }
 
-func (s *ShardPublicTestSuite) TestNew() {
+func (s *ShardPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the shard collector, in system, on by default, after hostname and machine_id",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*shard.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*shard.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*shard.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				s.NotNil(c)
+				s.Equal("shard", c.Name())
+				s.Equal("system", string(c.Category()))
+				s.True(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Equal([]string{"hostname", "machine_id"}, c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := shard.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = shard.New()
-			}
-			s.Equal("shard", c.Name())
-			s.Equal("system", string(c.Category()))
-			s.True(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Equal([]string{"hostname", "machine_id"}, c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(shard.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -161,7 +132,7 @@ func (s *ShardPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
 		variant      string
-		prior        collector.PriorResults
+		prior        collector.FactReader
 		ioregOut     []byte
 		ioregErr     error
 		spOut        []byte
@@ -171,10 +142,34 @@ func (s *ShardPublicTestSuite) TestCollect() {
 		validateFunc func(any, error)
 	}{
 		{
+			name:    "a hostname fact that is not a *hostname.Info is an error",
+			prior:   priorOf(s.T(), map[string]any{"hostname": "not a fact"}),
+			variant: "linux",
+			validateFunc: func(out any, err error) {
+				s.Nil(out)
+				s.EqualError(err, "read the fact of hostname: a string, not a *hostname.Info")
+			},
+		},
+		{
+			name: "a machine_id fact that is not a *machineid.Info is an error",
+			prior: priorOf(
+				s.T(),
+				map[string]any{
+					"hostname":   &hostname.Info{MachineName: "web-01"},
+					"machine_id": "not a fact",
+				},
+			),
+			variant: "linux",
+			validateFunc: func(out any, err error) {
+				s.Nil(out)
+				s.EqualError(err, "read the fact of machine_id: a string, not a *machineid.Info")
+			},
+		},
+		{
 			name:    "darwin: no commands seeds from the machine name alone",
 			variant: "darwin",
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{MachineName: machinename},
+			prior: &gohai.Facts{
+				Hostname: &hostname.Info{MachineName: machinename},
 			},
 			nilExec: true,
 			validateFunc: func(got any, err error) {
@@ -229,8 +224,8 @@ func (s *ShardPublicTestSuite) TestCollect() {
 		{
 			name:    "linux: no machine_id prior → ErrNoMachineID, no seed",
 			variant: "linux",
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{MachineName: machinename},
+			prior: &gohai.Facts{
+				Hostname: &hostname.Info{MachineName: machinename},
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().ErrorIs(err, shard.ErrNoMachineID)
@@ -240,8 +235,8 @@ func (s *ShardPublicTestSuite) TestCollect() {
 		{
 			name:    "linux: no hostname prior → ErrNoMachineName, no seed",
 			variant: "linux",
-			prior: collector.PriorResults{
-				"machine_id": &machineid.Info{ID: machineID, Source: "/etc/machine-id"},
+			prior: &gohai.Facts{
+				MachineID: &machineid.Info{ID: machineID, Source: "/etc/machine-id"},
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().ErrorIs(err, shard.ErrNoMachineName)
@@ -251,7 +246,7 @@ func (s *ShardPublicTestSuite) TestCollect() {
 		{
 			name:    "linux: empty prior → ErrNoMachineName, no seed",
 			variant: "linux",
-			prior:   collector.PriorResults{},
+			prior:   &gohai.Facts{},
 			validateFunc: func(got any, err error) {
 				s.Require().ErrorIs(err, shard.ErrNoMachineName)
 				s.Exactly(nil, got)
@@ -260,8 +255,8 @@ func (s *ShardPublicTestSuite) TestCollect() {
 		{
 			name:    "linux: an empty machine name → ErrNoMachineName, no seed",
 			variant: "linux",
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{MachineName: "  "},
+			prior: &gohai.Facts{
+				Hostname: &hostname.Info{MachineName: "  "},
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().ErrorIs(err, shard.ErrNoMachineName)
@@ -271,7 +266,7 @@ func (s *ShardPublicTestSuite) TestCollect() {
 		{
 			name:    "darwin: no hostname prior → ErrNoMachineName, and no command runs",
 			variant: "darwin",
-			prior:   collector.PriorResults{},
+			prior:   &gohai.Facts{},
 			noExec:  true,
 			validateFunc: func(got any, err error) {
 				s.Require().ErrorIs(err, shard.ErrNoMachineName)
@@ -281,8 +276,8 @@ func (s *ShardPublicTestSuite) TestCollect() {
 		{
 			name:    "darwin: gives the seed of Ohai's test input",
 			variant: "darwin",
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{MachineName: machinename},
+			prior: &gohai.Facts{
+				Hostname: &hostname.Info{MachineName: machinename},
 			},
 			ioregOut: []byte(`"IOPlatformUUID" = "` + uuid + `"`),
 			spOut:    []byte(sysProfJSON),
@@ -296,8 +291,8 @@ func (s *ShardPublicTestSuite) TestCollect() {
 		{
 			name:    "darwin: an ioreg that fails is an error and no seed",
 			variant: "darwin",
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{MachineName: machinename},
+			prior: &gohai.Facts{
+				Hostname: &hostname.Info{MachineName: machinename},
 			},
 			ioregErr: errors.New("signal: killed"),
 			spOut:    []byte(sysProfJSON),
@@ -309,8 +304,8 @@ func (s *ShardPublicTestSuite) TestCollect() {
 		{
 			name:    "darwin: no ioreg on the host seeds without the uuid",
 			variant: "darwin",
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{MachineName: machinename},
+			prior: &gohai.Facts{
+				Hostname: &hostname.Info{MachineName: machinename},
 			},
 			ioregErr: fmt.Errorf("ioreg: %w", exec.ErrNotFound),
 			spOut:    []byte(sysProfJSON),
@@ -324,8 +319,8 @@ func (s *ShardPublicTestSuite) TestCollect() {
 		{
 			name:    "darwin: no UUID in ioreg's output seeds without the uuid",
 			variant: "darwin",
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{MachineName: machinename},
+			prior: &gohai.Facts{
+				Hostname: &hostname.Info{MachineName: machinename},
 			},
 			ioregOut: []byte("{}"),
 			spOut:    []byte(sysProfJSON),
@@ -339,8 +334,8 @@ func (s *ShardPublicTestSuite) TestCollect() {
 		{
 			name:    "darwin: system_profiler JSON that does not parse is an error and no seed",
 			variant: "darwin",
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{MachineName: machinename},
+			prior: &gohai.Facts{
+				Hostname: &hostname.Info{MachineName: machinename},
 			},
 			ioregOut: []byte(`"IOPlatformUUID" = "` + uuid + `"`),
 			spOut:    []byte("not json"),
@@ -352,8 +347,8 @@ func (s *ShardPublicTestSuite) TestCollect() {
 		{
 			name:    "darwin: an empty items array seeds without the serial",
 			variant: "darwin",
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{MachineName: machinename},
+			prior: &gohai.Facts{
+				Hostname: &hostname.Info{MachineName: machinename},
 			},
 			ioregOut: []byte(`"IOPlatformUUID" = "` + uuid + `"`),
 			spOut:    []byte(`{"SPHardwareDataType": []}`),
@@ -367,8 +362,8 @@ func (s *ShardPublicTestSuite) TestCollect() {
 		{
 			name:    "darwin: a system_profiler that times out is an error and no seed",
 			variant: "darwin",
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{MachineName: machinename},
+			prior: &gohai.Facts{
+				Hostname: &hostname.Info{MachineName: machinename},
 			},
 			ioregOut: []byte(`"IOPlatformUUID" = "` + uuid + `"`),
 			spErr:    context.DeadlineExceeded,
@@ -380,8 +375,8 @@ func (s *ShardPublicTestSuite) TestCollect() {
 		{
 			name:    "darwin: no system_profiler on the host seeds without the serial",
 			variant: "darwin",
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{MachineName: machinename},
+			prior: &gohai.Facts{
+				Hostname: &hostname.Info{MachineName: machinename},
 			},
 			ioregOut: []byte(`"IOPlatformUUID" = "` + uuid + `"`),
 			spErr:    fmt.Errorf("system_profiler: %w", exec.ErrNotFound),
@@ -398,7 +393,7 @@ func (s *ShardPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "linux":
-				c = shard.NewWith(
+				c = shard.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						FS:     sourcetest.FS(s.T(), nil),
@@ -409,7 +404,7 @@ func (s *ShardPublicTestSuite) TestCollect() {
 				ctrl := gomock.NewController(s.T())
 				mockExec := mocks.NewMockRunner(ctrl)
 				if tt.nilExec {
-					c = shard.NewWith(
+					c = shard.Key.NewWith(
 						source.Sources{
 							Family: family.Darwin,
 							FS:     sourcetest.FS(s.T(), nil),
@@ -419,7 +414,7 @@ func (s *ShardPublicTestSuite) TestCollect() {
 					break
 				}
 				if tt.noExec {
-					c = shard.NewWith(
+					c = shard.Key.NewWith(
 						source.Sources{
 							Family: family.Darwin,
 							Exec:   mockExec,
@@ -440,7 +435,7 @@ func (s *ShardPublicTestSuite) TestCollect() {
 						Execute(gomock.Any(), "system_profiler", "SPHardwareDataType", "-json").
 						Return(tt.spOut, nil)
 				}
-				c = shard.NewWith(
+				c = shard.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						Exec:   mockExec,
@@ -452,4 +447,23 @@ func (s *ShardPublicTestSuite) TestCollect() {
 			tt.validateFunc(c.Collect(context.Background(), tt.prior))
 		})
 	}
+}
+
+// priorOf is a prior that gives the fact of each collector by its name,
+// such as a value that is not the type of the collector.
+func priorOf(
+	t *testing.T,
+	facts map[string]any,
+) collector.FactReader {
+	m := mocks.NewMockFactReader(gomock.NewController(t))
+	m.EXPECT().
+		Fact(gomock.Any()).
+		DoAndReturn(func(k collector.Key) (any, bool) {
+			v, ok := facts[k.Name()]
+
+			return v, ok
+		}).
+		AnyTimes()
+
+	return m
 }

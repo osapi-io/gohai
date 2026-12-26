@@ -31,8 +31,6 @@ import (
 // arch, alpine, suse, etc. Probes common package managers in order of
 // likelihood.
 type linux struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -51,8 +49,8 @@ func newLinux() *linux {
 // to the Debian or RHEL variant before ever reaching this one.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	name, path, err := firstFound(ctx, l.Exec, "zypper", "pacman", "apk", "xbps-install", "emerge")
 	if err != nil {
 		return nil, err

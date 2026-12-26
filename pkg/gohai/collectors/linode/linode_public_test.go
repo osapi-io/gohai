@@ -30,6 +30,7 @@ import (
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 
+	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/hostname"
@@ -56,15 +57,13 @@ func TestLinodePublicTestSuite(t *testing.T) {
 	suite.Run(t, new(LinodePublicTestSuite))
 }
 
-func (s *LinodePublicTestSuite) TestNew() {
+func (s *LinodePublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		collector    func() collector.Collector
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:      "New gives the linode cloud collector, opt-in, after dmi and hostname",
-			collector: linode.New,
+			name: "Key gives the linode cloud collector, opt-in, after dmi and hostname",
 			validateFunc: func(c collector.Collector) {
 				s.Equal("linode", c.Name())
 				s.Equal(collector.CategoryCloud, c.Category())
@@ -77,7 +76,7 @@ func (s *LinodePublicTestSuite) TestNew() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			tt.validateFunc(tt.collector())
+			tt.validateFunc(linode.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -87,7 +86,7 @@ func (s *LinodePublicTestSuite) TestCollect() {
 		name         string
 		family       string // the host's family; zero is debian
 		files        map[string]string
-		prior        collector.PriorResults
+		prior        collector.FactReader
 		ip           string // the output of ip -o -4 addr show
 		ipErr        error
 		noIP         bool
@@ -95,11 +94,27 @@ func (s *LinodePublicTestSuite) TestCollect() {
 		validateFunc func(any, error)
 	}{
 		{
+			name:  "a dmi fact that is not a *dmi.Info is an error",
+			prior: priorOf(s.T(), map[string]any{"dmi": "not a fact"}),
+			validateFunc: func(out any, err error) {
+				s.Nil(out)
+				s.EqualError(err, "read the fact of dmi: a string, not a *dmi.Info")
+			},
+		},
+		{
+			name:  "a hostname fact that is not a *hostname.Info is an error",
+			prior: priorOf(s.T(), map[string]any{"hostname": "not a fact"}),
+			validateFunc: func(out any, err error) {
+				s.Nil(out)
+				s.EqualError(err, "read the fact of hostname: a string, not a *hostname.Info")
+			},
+		},
+		{
 			name:   "macOS with no dmi fact is not a Linode",
 			family: family.Darwin,
 			files:  linodeApt,
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{FQDN: "myhost.members.linode.com"},
+			prior: &gohai.Facts{
+				Hostname: &hostname.Info{FQDN: "myhost.members.linode.com"},
 			},
 			validateFunc: func(out any, err error) {
 				s.Require().NoError(err)
@@ -109,8 +124,8 @@ func (s *LinodePublicTestSuite) TestCollect() {
 		{
 			name:  "with no ip command, a Linode has no addresses",
 			files: map[string]string{"/etc/apt/sources.list": ubuntuApt},
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{FQDN: "myhost.members.linode.com"},
+			prior: &gohai.Facts{
+				Hostname: &hostname.Info{FQDN: "myhost.members.linode.com"},
 			},
 			noIP: true,
 			validateFunc: func(out any, err error) {
@@ -121,8 +136,8 @@ func (s *LinodePublicTestSuite) TestCollect() {
 		{
 			name:  "an FQDN in the linode.com domain triggers detection without apt",
 			files: map[string]string{"/etc/apt/sources.list": ubuntuApt},
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{FQDN: "myhost.members.linode.com"},
+			prior: &gohai.Facts{
+				Hostname: &hostname.Info{FQDN: "myhost.members.linode.com"},
 			},
 			ip: ipLine("eth0", "eth0", "50.1.2.3/24"),
 			validateFunc: func(out any, err error) {
@@ -135,8 +150,8 @@ func (s *LinodePublicTestSuite) TestCollect() {
 		{
 			name:  "a Domain in linode.com triggers detection",
 			files: map[string]string{"/etc/apt/sources.list": ubuntuApt},
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{Domain: "members.linode.com"},
+			prior: &gohai.Facts{
+				Hostname: &hostname.Info{Domain: "members.linode.com"},
 			},
 			ip: ipLine("eth0", "eth0", "50.1.2.3/24"),
 			validateFunc: func(out any, err error) {
@@ -149,8 +164,8 @@ func (s *LinodePublicTestSuite) TestCollect() {
 		{
 			name:  "hostname without linode + no apt → nil",
 			files: map[string]string{"/etc/apt/sources.list": ubuntuApt},
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{FQDN: "host.example.com", Domain: "example.com"},
+			prior: &gohai.Facts{
+				Hostname: &hostname.Info{FQDN: "host.example.com", Domain: "example.com"},
 			},
 			validateFunc: func(out any, err error) {
 				s.Require().NoError(err)
@@ -160,7 +175,7 @@ func (s *LinodePublicTestSuite) TestCollect() {
 		{
 			name:  "a nil hostname Info is no signal",
 			files: map[string]string{"/etc/apt/sources.list": ubuntuApt},
-			prior: collector.PriorResults{"hostname": (*hostname.Info)(nil)},
+			prior: &gohai.Facts{Hostname: (*hostname.Info)(nil)},
 			validateFunc: func(out any, err error) {
 				s.Require().NoError(err)
 				s.Exactly(nil, out)
@@ -168,8 +183,8 @@ func (s *LinodePublicTestSuite) TestCollect() {
 		},
 		{
 			name: "the DMI vendor Linode triggers detection with no apt file",
-			prior: collector.PriorResults{
-				"dmi": &dmi.Info{Product: &dmi.Product{VendorName: "Linode"}},
+			prior: &gohai.Facts{
+				DMI: &dmi.Info{Product: &dmi.Product{VendorName: "Linode"}},
 			},
 			ip: ipLine("eth0", "eth0", "50.1.2.3/24"),
 			validateFunc: func(out any, err error) {
@@ -181,8 +196,8 @@ func (s *LinodePublicTestSuite) TestCollect() {
 		},
 		{
 			name: "another DMI vendor is no signal",
-			prior: collector.PriorResults{
-				"dmi": &dmi.Info{Product: &dmi.Product{VendorName: "QEMU"}},
+			prior: &gohai.Facts{
+				DMI: &dmi.Info{Product: &dmi.Product{VendorName: "QEMU"}},
 			},
 			validateFunc: func(out any, err error) {
 				s.Require().NoError(err)
@@ -192,9 +207,9 @@ func (s *LinodePublicTestSuite) TestCollect() {
 		{
 			name:  "a host that DMI says is not a Linode is not one, though it uses mirrors.linode.com",
 			files: linodeApt,
-			prior: collector.PriorResults{
-				"dmi":      &dmi.Info{Product: &dmi.Product{VendorName: "QEMU"}},
-				"hostname": &hostname.Info{FQDN: "box.members.linode.com"},
+			prior: &gohai.Facts{
+				DMI:      &dmi.Info{Product: &dmi.Product{VendorName: "QEMU"}},
+				Hostname: &hostname.Info{FQDN: "box.members.linode.com"},
 			},
 			validateFunc: func(out any, err error) {
 				s.Require().NoError(err)
@@ -203,8 +218,8 @@ func (s *LinodePublicTestSuite) TestCollect() {
 		},
 		{
 			name: "the DMI vendor Akamai triggers detection",
-			prior: collector.PriorResults{
-				"dmi": &dmi.Info{Product: &dmi.Product{VendorName: "Akamai"}},
+			prior: &gohai.Facts{
+				DMI: &dmi.Info{Product: &dmi.Product{VendorName: "Akamai"}},
 			},
 			ip: ipLine("eth0", "eth0", "50.1.2.3/24"),
 			validateFunc: func(out any, err error) {
@@ -217,7 +232,7 @@ func (s *LinodePublicTestSuite) TestCollect() {
 		{
 			name:  "dmi with no product table is not a Linode",
 			files: linodeApt,
-			prior: collector.PriorResults{"dmi": &dmi.Info{}},
+			prior: &gohai.Facts{DMI: &dmi.Info{}},
 			validateFunc: func(out any, err error) {
 				s.Require().NoError(err)
 				s.Exactly(nil, out)
@@ -225,8 +240,8 @@ func (s *LinodePublicTestSuite) TestCollect() {
 		},
 		{
 			name: "a name that only contains linode is not in the linode.com domain",
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{
+			prior: &gohai.Facts{
+				Hostname: &hostname.Info{
 					FQDN:   "linode-builder.example.com",
 					Domain: "example.com",
 				},
@@ -238,8 +253,8 @@ func (s *LinodePublicTestSuite) TestCollect() {
 		},
 		{
 			name: "a FQDN of notlinode.com is not in the linode.com domain",
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{FQDN: "notlinode.com"},
+			prior: &gohai.Facts{
+				Hostname: &hostname.Info{FQDN: "notlinode.com"},
 			},
 			validateFunc: func(out any, err error) {
 				s.Require().NoError(err)
@@ -248,8 +263,8 @@ func (s *LinodePublicTestSuite) TestCollect() {
 		},
 		{
 			name: "a FQDN of linode.com.evil is not in the linode.com domain",
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{FQDN: "linode.com.evil"},
+			prior: &gohai.Facts{
+				Hostname: &hostname.Info{FQDN: "linode.com.evil"},
 			},
 			validateFunc: func(out any, err error) {
 				s.Require().NoError(err)
@@ -258,8 +273,8 @@ func (s *LinodePublicTestSuite) TestCollect() {
 		},
 		{
 			name: "a Domain of notlinode.com is not in the linode.com domain",
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{Domain: "notlinode.com"},
+			prior: &gohai.Facts{
+				Hostname: &hostname.Info{Domain: "notlinode.com"},
 			},
 			validateFunc: func(out any, err error) {
 				s.Require().NoError(err)
@@ -268,8 +283,8 @@ func (s *LinodePublicTestSuite) TestCollect() {
 		},
 		{
 			name: "a Domain of linode.com.evil is not in the linode.com domain",
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{Domain: "linode.com.evil"},
+			prior: &gohai.Facts{
+				Hostname: &hostname.Info{Domain: "linode.com.evil"},
 			},
 			validateFunc: func(out any, err error) {
 				s.Require().NoError(err)
@@ -278,8 +293,8 @@ func (s *LinodePublicTestSuite) TestCollect() {
 		},
 		{
 			name: "a fully qualified name with a trailing dot is in the domain",
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{FQDN: "li1-2.members.linode.com."},
+			prior: &gohai.Facts{
+				Hostname: &hostname.Info{FQDN: "li1-2.members.linode.com."},
 			},
 			ip: ipLine("eth0", "eth0", "50.1.2.3/24"),
 			validateFunc: func(out any, err error) {
@@ -292,8 +307,8 @@ func (s *LinodePublicTestSuite) TestCollect() {
 		{
 			name:    "with no files, apt is no signal",
 			noFiles: true,
-			prior: collector.PriorResults{
-				"hostname": &hostname.Info{FQDN: "host.example.com"},
+			prior: &gohai.Facts{
+				Hostname: &hostname.Info{FQDN: "host.example.com"},
 			},
 			validateFunc: func(out any, err error) {
 				s.Require().NoError(err)
@@ -416,20 +431,20 @@ func (s *LinodePublicTestSuite) TestCollect() {
 				Return([]byte(tt.ip), tt.ipErr).
 				AnyTimes()
 
-			c := linode.NewWith(source.Sources{
+			c := linode.Key.NewWith(source.Sources{
 				FS:     sourcetest.FS(s.T(), tt.files),
 				Exec:   m,
 				Family: cmp.Or(tt.family, family.Debian),
 			})
 			if tt.noIP {
-				c = linode.NewWith(source.Sources{
+				c = linode.Key.NewWith(source.Sources{
 					FS:     sourcetest.FS(s.T(), tt.files),
 					Exec:   sourcetest.Commands{}.Runner(s.T()),
 					Family: family.Debian,
 				})
 			}
 			if tt.noFiles {
-				c = linode.NewWith(source.Sources{
+				c = linode.Key.NewWith(source.Sources{
 					FS:     sourcetest.FS(s.T(), nil),
 					Exec:   m,
 					Family: family.Debian,
@@ -477,9 +492,28 @@ func (s *LinodePublicTestSuite) TestContentReads() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c, ok := linode.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			c, ok := linode.Key.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
 			s.Require().True(ok)
 			tt.validateFunc(c.ContentReads(tt.detect))
 		})
 	}
+}
+
+// priorOf is a prior that gives the fact of each collector by its name,
+// such as a value that is not the type of the collector.
+func priorOf(
+	t *testing.T,
+	facts map[string]any,
+) collector.FactReader {
+	m := mocks.NewMockFactReader(gomock.NewController(t))
+	m.EXPECT().
+		Fact(gomock.Any()).
+		DoAndReturn(func(k collector.Key) (any, bool) {
+			v, ok := facts[k.Name()]
+
+			return v, ok
+		}).
+		AnyTimes()
+
+	return m
 }

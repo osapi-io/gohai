@@ -41,8 +41,6 @@ const sectorSize = 512
 
 // linux collects I/O counters from /proc/diskstats.
 type linux struct {
-	base
-
 	FS avfs.VFS
 }
 
@@ -57,8 +55,8 @@ func newLinux() *linux {
 // is an error.
 func (l *linux) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	b, err := l.FS.ReadFile(procDiskstats)
 	if collector.Absent(err) {
 		return &Info{Devices: []Device{}}, nil

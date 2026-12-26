@@ -278,9 +278,8 @@ func disabledDependency(
 }
 
 // registerBuiltins registers every built-in collector. A registration error
-// is a duplicate or empty name, or a source field of the wrong type, in
-// builtinCollectors: a bug that would drop a collector with no signal, so the
-// caller returns it.
+// is a duplicate or empty name in builtinCollectors: a bug that would drop a
+// collector with no signal, so the caller returns it.
 func registerBuiltins(
 	reg *registry.Registry,
 	builtins []collector.Collector,
@@ -327,7 +326,7 @@ func registerExtensions(
 				c.Category(),
 			)
 		}
-		// collector.New returns an extensionCollector, whose Validate method
+		// collector.New returns a collector, whose Validate method
 		// reports a nil collect function. The interface stays sealed.
 		if v, ok := c.(interface{ Validate() error }); ok {
 			if err := v.Validate(); err != nil {

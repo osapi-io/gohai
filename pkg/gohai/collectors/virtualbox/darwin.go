@@ -33,8 +33,6 @@ import (
 // VirtualBox Guest Additions are installed. If absent, returns nil with no
 // error, because macOS hosts are rarely VirtualBox guests.
 type darwin struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -47,8 +45,8 @@ func newDarwin() *darwin {
 // Returns nil (no error) when not running on a VirtualBox guest.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	out, err := d.Exec.Execute(ctx, "VBoxControl", "guestproperty", "enumerate")
 	if err != nil {
 		if collector.Absent(err) {

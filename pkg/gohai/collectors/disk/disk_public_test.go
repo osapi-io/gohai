@@ -23,7 +23,6 @@ package disk_test
 import (
 	"context"
 	"errors"
-	"fmt"
 	"slices"
 	"testing"
 
@@ -44,59 +43,26 @@ func TestDiskPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(DiskPublicTestSuite))
 }
 
-func (s *DiskPublicTestSuite) TestNew() {
+func (s *DiskPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the disk collector, in hardware, on by default",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*disk.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*disk.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*disk.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*disk.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*disk.linux", fmt.Sprintf("%T", c))
+				s.Equal("disk", c.Name())
+				s.Equal("hardware", string(c.Category()))
+				s.True(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
-	s.NotNil(disk.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := disk.NewWith(source.Sources{Family: tt.detect})
-			s.Equal("disk", c.Name())
-			s.Equal("hardware", string(c.Category()))
-			s.True(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(disk.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -309,9 +275,9 @@ func (s *DiskPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = disk.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = disk.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = disk.NewWith(
+				c = disk.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						FS:     sourcetest.FS(s.T(), tt.files),
@@ -319,7 +285,7 @@ func (s *DiskPublicTestSuite) TestCollect() {
 					},
 				)
 			case "darwin":
-				c = disk.NewWith(
+				c = disk.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						Exec:   tt.runner.Runner(s.T()),

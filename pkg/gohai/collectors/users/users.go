@@ -47,23 +47,34 @@ const (
 	shadowPath = "/etc/shadow"
 )
 
-// New returns the users variant for the host OS. Linux reads
-// /etc/passwd and /etc/group. Darwin reads the directory service, and
-// the same files when dscl cannot list the accounts.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
+// Key is the users collector. A collector that depends on it reads its fact
+// with Key.From(prior).
+var Key = collector.New(
+	"users",
+	collector.CategoryUsers,
+	collect,
+	// It is opt-in. Enumerating /etc/passwd is opt-in because consumers rarely
+	// need a full account dump.
+	collector.OptIn(),
+	collector.Privileged(
+		"/etc/shadow, for the locked state of each account on Linux",
+		"locked is unset for each account on Linux",
+		collector.StatusOK,
+	),
+)
 
-// NewWith returns the variant for src's family, reading the host through
-// src: its filesystem, its commands and its clock.
-func NewWith(
+// collect reads the fact with the variant for the family of src, which reads
+// the host through src: its filesystem, its commands and its clock.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
+	prior collector.FactReader,
+) (*Info, error) {
 	if collector.IsDarwin(src) {
-		return wire.Wire(newDarwin(), src)
+		return wire.Wire(newDarwin(), src).Collect(ctx, prior)
 	}
 
-	return wire.Wire(newLinux(), src)
+	return wire.Wire(newLinux(), src).Collect(ctx, prior)
 }
 
 // collectPOSIX is the shared implementation used by both Linux and
@@ -182,26 +193,6 @@ type GroupEntry struct {
 	GID     int      `json:"gid"`
 	Members []string `json:"members,omitempty"`
 }
-
-type base struct{}
-
-func (base) Name() string                 { return "users" }
-func (base) Category() collector.Category { return collector.CategoryUsers }
-
-// DefaultEnabled is false. Enumerating /etc/passwd is opt-in
-// because consumers rarely need a full account dump.
-func (base) DefaultEnabled() bool { return false }
-
-// Privilege says what users reads that only root can read, and what a run
-// that is not root gives.
-func (base) Privilege() collector.Privilege {
-	return collector.NeedsPrivilege(
-		"/etc/shadow, for the locked state of each account on Linux",
-		"locked is unset for each account on Linux",
-		collector.StatusOK,
-	)
-}
-func (base) Dependencies() []string { return nil }
 
 // parsePasswd turns the contents of /etc/passwd into a name→entry map.
 // Duplicate usernames keep the first occurrence (matches Ohai's

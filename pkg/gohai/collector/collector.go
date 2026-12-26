@@ -124,43 +124,6 @@ func StatusOf(
 	}
 }
 
-// Result returns v as a Collect result. A nil v becomes an untyped nil, so
-// the registry records no fact. A typed nil pointer in an any is not nil,
-// and would put a null fact in the output.
-func Result[T any](
-	v *T,
-	err error,
-) (any, error) {
-	if v == nil {
-		return nil, err
-	}
-
-	return v, err
-}
-
-// PriorResults is the map of already-completed collector outputs
-// passed to each collector's Collect call. Access typed values via
-// GetDep, which does the runtime type assertion for you.
-type PriorResults map[string]any
-
-// GetDep returns the prior collector's result cast to T, such as
-// GetDep[*dmi.Info](prior, "dmi"). ok is false when the collector wasn't in
-// prior (disabled or missing) or when the stored value's type doesn't match
-// T. The type check is at run time: a T that is not what the dependency
-// returns compiles, and gives ok false.
-func GetDep[T any](
-	prior PriorResults,
-	name string,
-) (T, bool) {
-	var zero T
-	raw, ok := prior[name]
-	if !ok {
-		return zero, false
-	}
-	v, ok := raw.(T)
-	return v, ok
-}
-
 // The categories of the collectors, which gohai.WithCategory and the CLI's
 // --category flag enable at once. They are the set: gohai.New refuses an
 // extension in another category, and the rules of gohai collector validate
@@ -192,7 +155,10 @@ func Categories() []Category {
 	}
 }
 
-// Collector is the interface every fact collector must implement.
+// Collector is a collector on the host of its sources: what the NewWith of
+// a key that New made gives, and what gohai runs. The registry holds the
+// fact of each one as an any, because Go has no generic method on an
+// interface. Collect gives the *T of its key.
 type Collector interface {
 	// Name returns the unique identifier (e.g., "platform").
 	Name() string
@@ -218,16 +184,17 @@ type Collector interface {
 	// NeedsPrivilege. gohai collector get prints it.
 	Privilege() Privilege
 
-	// Collect gathers facts and returns a typed struct, nil when the host
-	// does not have them, or ErrUnsupported on a platform with nothing to
-	// read. prior contains the typed outputs of collectors that finished
-	// before this one. It holds each dependency declared in Dependencies
-	// that gave a fact, and may hold other upstream collectors. When a
-	// dependency fails with no fact, Collect is not called, and the
-	// collector's error wraps ErrDependencyFailed. Access typed values via
-	// GetDep[T].
+	// Collect gathers facts and returns the *T of the collect function
+	// that New got, nil when the host does not have them, or
+	// ErrUnsupported on a platform with nothing to read. prior holds the
+	// facts of the collectors that finished before this one: each
+	// dependency declared in Dependencies that gave a fact, and maybe
+	// other upstream collectors. When a dependency fails with no fact,
+	// Collect is not called, and the collector's error wraps
+	// ErrDependencyFailed. The collect function reads a dependency with
+	// the From of its key, such as dmi.Key.From(prior).
 	Collect(
 		ctx context.Context,
-		prior PriorResults,
+		prior FactReader,
 	) (any, error)
 }

@@ -105,7 +105,7 @@ func giving(
 	out *raidInfo,
 	err error,
 ) collector.CollectFunc[raidInfo] {
-	return func(context.Context, source.Sources, collector.PriorResults) (*raidInfo, error) {
+	return func(context.Context, source.Sources, collector.FactReader) (*raidInfo, error) {
 		return out, err
 	}
 }
@@ -174,10 +174,10 @@ func (s *OptionsPublicTestSuite) TestWithExtension() {
 					func(
 						_ context.Context,
 						_ source.Sources,
-						prior collector.PriorResults,
+						prior collector.FactReader,
 					) (*raidInfo, error) {
-						_, ok := collector.GetDep[*dmi.Info](prior, "dmi")
-						if !ok {
+						d, err := dmi.Key.From(prior)
+						if err != nil || d == nil {
 							return nil, errors.New("no dmi")
 						}
 
@@ -234,7 +234,7 @@ func (s *OptionsPublicTestSuite) TestWithExtension() {
 				gohai.WithExtension(newRaid("acme.raid", func(
 					_ context.Context,
 					src source.Sources,
-					_ collector.PriorResults,
+					_ collector.FactReader,
 				) (*raidInfo, error) {
 					b, err := src.FS.ReadFile("/etc/raid")
 					if err != nil {

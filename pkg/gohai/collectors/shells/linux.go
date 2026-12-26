@@ -29,13 +29,10 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// linux collects the shell list on Linux hosts. Embeds base for the
-// static Name / DefaultEnabled / Dependencies methods. FS is the
-// virtual filesystem the collector reads from. Production uses the real
+// linux collects the shell list on Linux hosts. FS is the virtual
+// filesystem the collector reads from. Production uses the real
 // OS FS via avfs/osfs; tests inject an avfs memfs with canned content.
 type linux struct {
-	base
-
 	FS avfs.VFS
 }
 
@@ -49,11 +46,11 @@ func newLinux() *linux {
 // containers legitimately lack /etc/shells.
 func (l *linux) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	b, err := l.FS.ReadFile(etcShellsPath)
 	if err != nil {
-		return collector.Result(wrapReadError(err))
+		return wrapReadError(err)
 	}
 	return parseShells(b), nil
 }

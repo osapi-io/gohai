@@ -29,9 +29,7 @@ import (
 // darwin is the macOS variant of the block_device collector. macOS does
 // not expose /sys/block, so Collect returns collector.ErrUnsupported, and
 // the status of the collector is unsupported.
-type darwin struct {
-	base
-}
+type darwin struct{}
 
 // newDarwin returns a Darwin variant.
 func newDarwin() *darwin {
@@ -42,7 +40,7 @@ func newDarwin() *darwin {
 // linux-only.
 func (d *darwin) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	return nil, collector.ErrUnsupported
 }

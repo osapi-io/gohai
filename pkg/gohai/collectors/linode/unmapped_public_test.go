@@ -27,7 +27,7 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/linode"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
@@ -101,7 +101,7 @@ func (s *UnmappedPublicTestSuite) TestCollect() {
 		s.Run(tt.name, func() {
 			out, err := os.ReadFile(tt.fixture)
 			s.Require().NoError(err)
-			c := linode.NewWith(source.Sources{
+			c := linode.Key.NewWith(source.Sources{
 				Family: family.Debian,
 				FS:     sourcetest.FS(s.T(), nil),
 				Exec: sourcetest.Commands{
@@ -110,8 +110,8 @@ func (s *UnmappedPublicTestSuite) TestCollect() {
 					s.T(),
 				),
 			})
-			prior := collector.PriorResults{
-				"dmi": &dmi.Info{Product: &dmi.Product{VendorName: "Linode"}},
+			prior := &gohai.Facts{
+				DMI: &dmi.Info{Product: &dmi.Product{VendorName: "Linode"}},
 			}
 			tt.validateFunc(c.Collect(context.Background(), prior))
 		})

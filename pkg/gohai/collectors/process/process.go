@@ -25,6 +25,7 @@ import (
 	"context"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
@@ -70,7 +71,8 @@ type Process struct {
 
 // reader is a variant of the collector, which also reads one process.
 type reader interface {
-	collector.Collector
+	// Collect reads each process.
+	Collect(ctx context.Context, prior collector.FactReader) (*Info, error)
 
 	// Read is the one process pid, through the same sources as Collect,
 	// without reading the others. It is an error when there is no such
@@ -78,39 +80,32 @@ type reader interface {
 	Read(ctx context.Context, pid int32) (*Process, error)
 }
 
-type base struct{}
-
-func (base) Name() string                 { return "process" }
-func (base) Category() collector.Category { return collector.CategoryMisc }
-
-// DefaultEnabled is false: process enumeration scales with process
-// count and isn't useful on every invocation. Opt in via
-// --collector.process or WithEnabled("process").
-func (base) DefaultEnabled() bool { return false }
-
-// Privilege says what process reads that only root can read, and what a run
-// that is not root gives.
-func (base) Privilege() collector.Privilege {
-	return collector.NeedsPrivilege(
+// Key is the process collector. A collector that depends on it reads its
+// fact with Key.From(prior).
+var Key = collector.New(
+	"process",
+	collector.CategoryMisc,
+	collect,
+	collector.ContentReads(contentReads),
+	// It is opt-in: process enumeration scales with process count and isn't
+	// useful on every invocation. Opt in via --collector.process or
+	// WithEnabled("process").
+	collector.OptIn(),
+	collector.Privileged(
 		"the fd directory of a process of another user",
 		"open_files is empty for each process of another user",
 		collector.StatusOK,
-	)
-}
-func (base) Dependencies() []string { return nil }
+	),
+)
 
-// New returns the process variant for the host OS: Linux reads /proc,
-// and macOS runs ps.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the variant for src's family, reading the host through
-// src: its filesystem, its commands and its clock.
-func NewWith(
+// collect reads the fact with the variant for the family of src, which reads
+// the host through src: its filesystem, its commands and its clock.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
-	return variant(src)
+	prior collector.FactReader,
+) (*Info, error) {
+	return variant(src).Collect(ctx, prior)
 }
 
 // Read is the one process pid on the host of src, read as the collector
@@ -149,4 +144,16 @@ func state(
 	s string,
 ) string {
 	return states[s[0]]
+}
+
+// contentReads are the reads of the variant for platform on a host with
+// content, past what it reads on the empty host.
+func contentReads(
+	platform string,
+) collector.Reads {
+	if platform == family.Darwin {
+		return collector.Reads{}
+	}
+
+	return linuxContentReads()
 }

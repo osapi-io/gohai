@@ -22,7 +22,6 @@ package grub2_test
 
 import (
 	"context"
-	"fmt"
 	"strings"
 	"testing"
 
@@ -52,59 +51,26 @@ func TestGrub2PublicTestSuite(t *testing.T) {
 	suite.Run(t, new(Grub2PublicTestSuite))
 }
 
-func (s *Grub2PublicTestSuite) TestNew() {
+func (s *Grub2PublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the grub2 collector, in linux, opt-in",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*grub2.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*grub2.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*grub2.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*grub2.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*grub2.linux", fmt.Sprintf("%T", c))
+				s.Equal("grub2", c.Name())
+				s.Equal("linux", string(c.Category()))
+				s.False(c.DefaultEnabled())
+				s.False(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
-	s.NotNil(grub2.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := grub2.NewWith(source.Sources{Family: tt.detect})
-			s.Equal("grub2", c.Name())
-			s.Equal("linux", string(c.Category()))
-			s.False(c.DefaultEnabled())
-			s.False(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(grub2.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -313,9 +279,9 @@ func (s *Grub2PublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = grub2.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = grub2.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = grub2.NewWith(
+				c = grub2.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						FS:     tt.setupFS(),
@@ -323,7 +289,7 @@ func (s *Grub2PublicTestSuite) TestCollect() {
 					},
 				)
 			case "darwin":
-				c = grub2.NewWith(
+				c = grub2.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						FS:     sourcetest.FS(s.T(), nil),

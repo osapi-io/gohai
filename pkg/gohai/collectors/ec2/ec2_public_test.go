@@ -33,19 +33,22 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/suite"
+	"go.uber.org/mock/gomock"
 
+	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/ec2"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/cloudmetadata"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
-func ec2Prior() collector.PriorResults {
-	return collector.PriorResults{
-		"dmi": &dmi.Info{BIOS: &dmi.BIOS{Manufacturer: "Amazon EC2"}},
+func ec2Prior() collector.FactReader {
+	return &gohai.Facts{
+		DMI: &dmi.Info{BIOS: &dmi.BIOS{Manufacturer: "Amazon EC2"}},
 	}
 }
 
@@ -257,13 +260,13 @@ func handlerFor(
 	}
 }
 
-func (s *EC2PublicTestSuite) TestNew() {
+func (s *EC2PublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name: "New gives the ec2 cloud collector, opt-in, after dmi",
+			name: "Key gives the ec2 cloud collector, opt-in, after dmi",
 			validateFunc: func(c collector.Collector) {
 				s.Equal("ec2", c.Name())
 				s.Equal(collector.CategoryCloud, c.Category())
@@ -276,7 +279,7 @@ func (s *EC2PublicTestSuite) TestNew() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			tt.validateFunc(ec2.New())
+			tt.validateFunc(ec2.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -309,7 +312,7 @@ func (s *EC2PublicTestSuite) TestCollect() {
 
 	tests := []struct {
 		name         string
-		prior        collector.PriorResults
+		prior        collector.FactReader
 		files        map[string]string // the host's files, such as /sys/hypervisor/uuid
 		family       string            // the host's family; "" is Linux
 		opts         *serverOpts
@@ -320,6 +323,11 @@ func (s *EC2PublicTestSuite) TestCollect() {
 		wantErr      string        // the error Collect returns; "" is none. With validateFunc, the fact is partial
 		validateFunc func(any, bool)
 	}{
+		{
+			name:    "a dmi fact that is not a *dmi.Info is an error",
+			prior:   priorOf(s.T(), map[string]any{"dmi": "not a fact"}),
+			wantErr: "read the fact of dmi: a string, not a *dmi.Info",
+		},
 		{
 			name: "a walk that outlives its timeout is an error",
 			// The server never answers, so only the walk's deadline can end
@@ -552,8 +560,8 @@ func (s *EC2PublicTestSuite) TestCollect() {
 		},
 		{
 			name: "dmi says not EC2 and no xen UUID short-circuits",
-			prior: collector.PriorResults{
-				"dmi": &dmi.Info{BIOS: &dmi.BIOS{Manufacturer: "Dell Inc."}},
+			prior: &gohai.Facts{
+				DMI: &dmi.Info{BIOS: &dmi.BIOS{Manufacturer: "Dell Inc."}},
 			},
 			opts: (&serverOpts{}).withDefaults(),
 			validateFunc: func(out any, httpCalled bool) {
@@ -563,8 +571,8 @@ func (s *EC2PublicTestSuite) TestCollect() {
 		},
 		{
 			name: "detection via bios_version substring",
-			prior: collector.PriorResults{
-				"dmi": &dmi.Info{BIOS: &dmi.BIOS{Manufacturer: "Xen", Ver: "4.2.amazon"}},
+			prior: &gohai.Facts{
+				DMI: &dmi.Info{BIOS: &dmi.BIOS{Manufacturer: "Xen", Ver: "4.2.amazon"}},
 			},
 			opts: (&serverOpts{}).withDefaults(),
 			validateFunc: func(out any, _ bool) {
@@ -576,8 +584,8 @@ func (s *EC2PublicTestSuite) TestCollect() {
 		},
 		{
 			name: "detection via hypervisor UUID prefix",
-			prior: collector.PriorResults{
-				"dmi": &dmi.Info{BIOS: &dmi.BIOS{Manufacturer: "Xen"}},
+			prior: &gohai.Facts{
+				DMI: &dmi.Info{BIOS: &dmi.BIOS{Manufacturer: "Xen"}},
 			},
 			files: map[string]string{"/sys/hypervisor/uuid": "ec2-abc-def"},
 			opts:  (&serverOpts{}).withDefaults(),
@@ -590,8 +598,8 @@ func (s *EC2PublicTestSuite) TestCollect() {
 		},
 		{
 			name: "hypervisor UUID without ec2 prefix doesn't match",
-			prior: collector.PriorResults{
-				"dmi": &dmi.Info{BIOS: &dmi.BIOS{Manufacturer: "Xen"}},
+			prior: &gohai.Facts{
+				DMI: &dmi.Info{BIOS: &dmi.BIOS{Manufacturer: "Xen"}},
 			},
 			files: map[string]string{"/sys/hypervisor/uuid": "kvm-12345"},
 			opts:  (&serverOpts{}).withDefaults(),
@@ -602,7 +610,7 @@ func (s *EC2PublicTestSuite) TestCollect() {
 		},
 		{
 			name:   "macOS, where dmi has no fact, probes the metadata service",
-			prior:  collector.PriorResults{},
+			prior:  &gohai.Facts{},
 			family: family.Darwin,
 			opts:   (&serverOpts{}).withDefaults(),
 			validateFunc: func(out any, httpCalled bool) {
@@ -614,7 +622,7 @@ func (s *EC2PublicTestSuite) TestCollect() {
 		},
 		{
 			name:  "Linux with an empty dmi and no xen UUID is not EC2",
-			prior: collector.PriorResults{"dmi": &dmi.Info{}},
+			prior: &gohai.Facts{DMI: &dmi.Info{}},
 			opts:  (&serverOpts{}).withDefaults(),
 			validateFunc: func(out any, httpCalled bool) {
 				s.False(httpCalled)
@@ -623,8 +631,8 @@ func (s *EC2PublicTestSuite) TestCollect() {
 		},
 		{
 			name: "no BIOS in dmi still triggers hypervisor UUID check",
-			prior: collector.PriorResults{
-				"dmi": &dmi.Info{},
+			prior: &gohai.Facts{
+				DMI: &dmi.Info{},
 			},
 			files: map[string]string{"/sys/hypervisor/uuid": "ec2-abc"},
 			opts:  (&serverOpts{}).withDefaults(),
@@ -636,7 +644,7 @@ func (s *EC2PublicTestSuite) TestCollect() {
 		},
 		{
 			name:  "no dmi in prior fails open",
-			prior: collector.PriorResults{},
+			prior: &gohai.Facts{},
 			opts:  (&serverOpts{}).withDefaults(),
 			validateFunc: func(out any, _ bool) {
 				info, ok := out.(*ec2.Info)
@@ -913,7 +921,7 @@ func (s *EC2PublicTestSuite) TestCollect() {
 				defer srv.Close()
 			}
 
-			c := ec2.NewWith(source.Sources{
+			c := ec2.Key.NewWith(source.Sources{
 				HTTP:   sourcetest.Server(srv.URL),
 				FS:     sourcetest.FS(s.T(), tt.files),
 				Family: tt.family,
@@ -924,7 +932,7 @@ func (s *EC2PublicTestSuite) TestCollect() {
 				prior = ec2Prior()
 			}
 			if tt.timeout > 0 {
-				ec2.SetTimeout(c, tt.timeout)
+				defer ec2.SetTimeout(tt.timeout)()
 			}
 			out, err := c.Collect(ctx, prior)
 			if tt.wantErr != "" {
@@ -943,4 +951,23 @@ func (s *EC2PublicTestSuite) TestCollect() {
 			tt.validateFunc(out, httpCalled.Load())
 		})
 	}
+}
+
+// priorOf is a prior that gives the fact of each collector by its name,
+// such as a value that is not the type of the collector.
+func priorOf(
+	t *testing.T,
+	facts map[string]any,
+) collector.FactReader {
+	m := mocks.NewMockFactReader(gomock.NewController(t))
+	m.EXPECT().
+		Fact(gomock.Any()).
+		DoAndReturn(func(k collector.Key) (any, bool) {
+			v, ok := facts[k.Name()]
+
+			return v, ok
+		}).
+		AnyTimes()
+
+	return m
 }

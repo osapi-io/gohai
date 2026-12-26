@@ -29,7 +29,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
@@ -63,55 +62,26 @@ func TestUsersPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(UsersPublicTestSuite))
 }
 
-func (s *UsersPublicTestSuite) TestNew() {
+func (s *UsersPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the users collector, in users, opt-in",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*users.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*users.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*users.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				s.NotNil(c)
+				s.Equal("users", c.Name())
+				s.Equal("users", string(c.Category()))
+				s.False(c.DefaultEnabled())
+				s.False(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := users.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = users.New()
-			}
-			s.Equal("users", c.Name())
-			s.Equal("users", string(c.Category()))
-			s.False(c.DefaultEnabled())
-			s.False(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(users.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -798,14 +768,14 @@ func (s *UsersPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = users.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = users.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = users.NewWith(source.Sources{Family: family.Debian, FS: sourcetest.FailRead(
+				c = users.Key.NewWith(source.Sources{Family: family.Debian, FS: sourcetest.FailRead(
 					s.T(),
 					sourcetest.FS(s.T(), tt.files),
 					tt.failRead...), Exec: exec})
 			case "darwin":
-				c = users.NewWith(source.Sources{Family: family.Darwin, FS: sourcetest.FailRead(
+				c = users.Key.NewWith(source.Sources{Family: family.Darwin, FS: sourcetest.FailRead(
 					s.T(),
 					sourcetest.FS(s.T(), tt.files),
 					tt.failRead...), Exec: exec})

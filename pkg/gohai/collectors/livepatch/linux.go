@@ -33,8 +33,6 @@ import (
 // virtual filesystem. Production uses the real OS filesystem; tests
 // inject an avfs memfs with canned sysfs structure.
 type linux struct {
-	base
-
 	FS avfs.VFS
 }
 
@@ -49,8 +47,8 @@ func newLinux() *linux {
 // read.
 func (l *linux) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	patches, err := collectPatches(l.FS)
 	if err != nil || patches == nil {
 		return nil, err

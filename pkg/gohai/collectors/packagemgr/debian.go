@@ -29,8 +29,6 @@ import (
 
 // debian covers debian / ubuntu / raspbian: the apt-based hosts.
 type debian struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -42,8 +40,8 @@ func newDebian() *debian {
 // Collect returns apt if present.
 func (d *debian) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	name, path, err := firstFound(ctx, d.Exec, "apt", "apt-get")
 	if err != nil {
 		return nil, err

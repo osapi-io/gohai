@@ -32,7 +32,6 @@ import (
 // output. A host without lsscsi gives an empty Info. A failed lsscsi
 // run is an error.
 type linux struct {
-	base
 	Exec source.Runner
 }
 
@@ -44,8 +43,8 @@ func newLinux() *linux {
 // Collect runs `lsscsi` and parses the output.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	info := &Info{Devices: map[string]Device{}}
 	out, err := l.Exec.Execute(ctx, "lsscsi")
 	if err != nil {

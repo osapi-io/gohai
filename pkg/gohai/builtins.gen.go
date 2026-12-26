@@ -79,72 +79,212 @@ func builtinCollectors(
 	src source.Sources,
 ) []collector.Collector {
 	return []collector.Collector{
-		platform.NewWith(src),
-		hostname.NewWith(src),
-		kernel.NewWith(src),
-		kernelmodules.NewWith(src),
-		uptime.NewWith(src),
-		virtualization.NewWith(src),
-		machineid.NewWith(src),
-		cpu.NewWith(src),
-		load.NewWith(src),
-		memory.NewWith(src),
-		filesystem.NewWith(src),
-		disk.NewWith(src),
-		network.NewWith(src),
-		process.NewWith(src),
-		users.NewWith(src),
-		sessions.NewWith(src),
-		timezone.NewWith(src),
-		dns.NewWith(src),
-		rootgroup.NewWith(src),
-		shells.NewWith(src),
-		fips.NewWith(src),
-		osrelease.NewWith(src),
-		lsb.NewWith(src),
-		initd.NewWith(src),
-		shard.NewWith(src),
-		packagemgr.NewWith(src),
-		gce.NewWith(src),
-		ec2.NewWith(src),
-		azure.NewWith(src),
-		digitalocean.NewWith(src),
-		oci.NewWith(src),
-		alibaba.NewWith(src),
-		linode.NewWith(src),
-		openstack.NewWith(src),
-		scaleway.NewWith(src),
-		dmi.NewWith(src),
-		gpu.NewWith(src),
-		pci.NewWith(src),
-		scsi.NewWith(src),
-		hardware.NewWith(src),
-		blockdevice.NewWith(src),
-		command.NewWith(src),
-		docker.NewWith(src),
-		grub2.NewWith(src),
-		hostnamectl.NewWith(src),
-		interrupts.NewWith(src),
-		ipc.NewWith(src),
-		languages.NewWith(src),
-		libvirt.NewWith(src),
-		livepatch.NewWith(src),
-		mdadm.NewWith(src),
-		packages.NewWith(src),
-		rpm.NewWith(src),
-		selinux.NewWith(src),
-		apparmor.NewWith(src),
-		services.NewWith(src),
-		ssh.NewWith(src),
-		sysconf.NewWith(src),
-		sysctl.NewWith(src),
-		systemdpaths.NewWith(src),
-		tc.NewWith(src),
-		virtualbox.NewWith(src),
-		vmware.NewWith(src),
-		zpools.NewWith(src),
-		cacertificates.NewWith(src),
+		platform.Key.NewWith(src),
+		hostname.Key.NewWith(src),
+		kernel.Key.NewWith(src),
+		kernelmodules.Key.NewWith(src),
+		uptime.Key.NewWith(src),
+		virtualization.Key.NewWith(src),
+		machineid.Key.NewWith(src),
+		cpu.Key.NewWith(src),
+		load.Key.NewWith(src),
+		memory.Key.NewWith(src),
+		filesystem.Key.NewWith(src),
+		disk.Key.NewWith(src),
+		network.Key.NewWith(src),
+		process.Key.NewWith(src),
+		users.Key.NewWith(src),
+		sessions.Key.NewWith(src),
+		timezone.Key.NewWith(src),
+		dns.Key.NewWith(src),
+		rootgroup.Key.NewWith(src),
+		shells.Key.NewWith(src),
+		fips.Key.NewWith(src),
+		osrelease.Key.NewWith(src),
+		lsb.Key.NewWith(src),
+		initd.Key.NewWith(src),
+		shard.Key.NewWith(src),
+		packagemgr.Key.NewWith(src),
+		gce.Key.NewWith(src),
+		ec2.Key.NewWith(src),
+		azure.Key.NewWith(src),
+		digitalocean.Key.NewWith(src),
+		oci.Key.NewWith(src),
+		alibaba.Key.NewWith(src),
+		linode.Key.NewWith(src),
+		openstack.Key.NewWith(src),
+		scaleway.Key.NewWith(src),
+		dmi.Key.NewWith(src),
+		gpu.Key.NewWith(src),
+		pci.Key.NewWith(src),
+		scsi.Key.NewWith(src),
+		hardware.Key.NewWith(src),
+		blockdevice.Key.NewWith(src),
+		command.Key.NewWith(src),
+		docker.Key.NewWith(src),
+		grub2.Key.NewWith(src),
+		hostnamectl.Key.NewWith(src),
+		interrupts.Key.NewWith(src),
+		ipc.Key.NewWith(src),
+		languages.Key.NewWith(src),
+		libvirt.Key.NewWith(src),
+		livepatch.Key.NewWith(src),
+		mdadm.Key.NewWith(src),
+		packages.Key.NewWith(src),
+		rpm.Key.NewWith(src),
+		selinux.Key.NewWith(src),
+		apparmor.Key.NewWith(src),
+		services.Key.NewWith(src),
+		ssh.Key.NewWith(src),
+		sysconf.Key.NewWith(src),
+		sysctl.Key.NewWith(src),
+		systemdpaths.Key.NewWith(src),
+		tc.Key.NewWith(src),
+		virtualbox.Key.NewWith(src),
+		vmware.Key.NewWith(src),
+		zpools.Key.NewWith(src),
+		cacertificates.Key.NewWith(src),
 	}
+}
+
+// builtin is the fact of the built-in collector called name in f, and
+// true, or false when f has none or name is not a built-in collector.
+func (f *Facts) builtin(
+	name string,
+) (any, bool) {
+	switch name {
+	case "platform":
+		return f.Platform, f.Platform != nil
+	case "hostname":
+		return f.Hostname, f.Hostname != nil
+	case "kernel":
+		return f.Kernel, f.Kernel != nil
+	case "kernel_modules":
+		return f.KernelModules, f.KernelModules != nil
+	case "uptime":
+		return f.Uptime, f.Uptime != nil
+	case "virtualization":
+		return f.Virtualization, f.Virtualization != nil
+	case "machine_id":
+		return f.MachineID, f.MachineID != nil
+	case "cpu":
+		return f.CPU, f.CPU != nil
+	case "load":
+		return f.Load, f.Load != nil
+	case "memory":
+		return f.Memory, f.Memory != nil
+	case "filesystem":
+		return f.Filesystem, f.Filesystem != nil
+	case "disk":
+		return f.Disk, f.Disk != nil
+	case "network":
+		return f.Network, f.Network != nil
+	case "process":
+		return f.Process, f.Process != nil
+	case "users":
+		return f.Users, f.Users != nil
+	case "sessions":
+		return f.Sessions, f.Sessions != nil
+	case "timezone":
+		return f.Timezone, f.Timezone != nil
+	case "dns":
+		return f.DNS, f.DNS != nil
+	case "root_group":
+		return f.RootGroup, f.RootGroup != nil
+	case "shells":
+		return f.Shells, f.Shells != nil
+	case "fips":
+		return f.FIPS, f.FIPS != nil
+	case "os_release":
+		return f.OSRelease, f.OSRelease != nil
+	case "lsb":
+		return f.LSB, f.LSB != nil
+	case "init":
+		return f.Init, f.Init != nil
+	case "shard":
+		return f.Shard, f.Shard != nil
+	case "package_mgr":
+		return f.PackageMgr, f.PackageMgr != nil
+	case "gce":
+		return f.GCE, f.GCE != nil
+	case "ec2":
+		return f.EC2, f.EC2 != nil
+	case "azure":
+		return f.Azure, f.Azure != nil
+	case "digital_ocean":
+		return f.DigitalOcean, f.DigitalOcean != nil
+	case "oci":
+		return f.OCI, f.OCI != nil
+	case "alibaba":
+		return f.Alibaba, f.Alibaba != nil
+	case "linode":
+		return f.Linode, f.Linode != nil
+	case "openstack":
+		return f.OpenStack, f.OpenStack != nil
+	case "scaleway":
+		return f.Scaleway, f.Scaleway != nil
+	case "dmi":
+		return f.DMI, f.DMI != nil
+	case "gpu":
+		return f.GPU, f.GPU != nil
+	case "pci":
+		return f.PCI, f.PCI != nil
+	case "scsi":
+		return f.SCSI, f.SCSI != nil
+	case "hardware":
+		return f.Hardware, f.Hardware != nil
+	case "block_device":
+		return f.BlockDevice, f.BlockDevice != nil
+	case "command":
+		return f.Command, f.Command != nil
+	case "docker":
+		return f.Docker, f.Docker != nil
+	case "grub2":
+		return f.Grub2, f.Grub2 != nil
+	case "hostnamectl":
+		return f.Hostnamectl, f.Hostnamectl != nil
+	case "interrupts":
+		return f.Interrupts, f.Interrupts != nil
+	case "ipc":
+		return f.IPC, f.IPC != nil
+	case "languages":
+		return f.Languages, f.Languages != nil
+	case "libvirt":
+		return f.Libvirt, f.Libvirt != nil
+	case "livepatch":
+		return f.Livepatch, f.Livepatch != nil
+	case "mdadm":
+		return f.Mdadm, f.Mdadm != nil
+	case "packages":
+		return f.Packages, f.Packages != nil
+	case "rpm":
+		return f.RPM, f.RPM != nil
+	case "selinux":
+		return f.SELinux, f.SELinux != nil
+	case "apparmor":
+		return f.AppArmor, f.AppArmor != nil
+	case "services":
+		return f.Services, f.Services != nil
+	case "ssh":
+		return f.SSH, f.SSH != nil
+	case "sysconf":
+		return f.Sysconf, f.Sysconf != nil
+	case "sysctl":
+		return f.Sysctl, f.Sysctl != nil
+	case "systemd_paths":
+		return f.SystemdPaths, f.SystemdPaths != nil
+	case "tc":
+		return f.TC, f.TC != nil
+	case "virtualbox":
+		return f.VirtualBox, f.VirtualBox != nil
+	case "vmware":
+		return f.VMware, f.VMware != nil
+	case "zpools":
+		return f.Zpools, f.Zpools != nil
+	case "ca_certificates":
+		return f.CACertificates, f.CACertificates != nil
+	}
+	return nil, false
 }
 
 // set assigns the result of a single collector into the correct typed

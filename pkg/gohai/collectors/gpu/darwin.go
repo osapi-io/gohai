@@ -35,8 +35,6 @@ import (
 // shared Executor. Apple's output uses "sppci_"/"spdisplays_" prefixes
 // on every key; we normalize them onto Card.
 type darwin struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -50,8 +48,8 @@ func newDarwin() *darwin {
 // error.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	info := &Info{}
 	out, err := d.Exec.Execute(ctx, "system_profiler", "SPDisplaysDataType", "-json")
 	if collector.Absent(err) {

@@ -43,8 +43,6 @@ import (
 // A host with no sw_vers leaves the version and the build empty. A
 // sw_vers that runs and fails is an error.
 type darwin struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -56,8 +54,8 @@ func newDarwin() *darwin {
 // Collect returns platform Info.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	arch, err := darwinArch(ctx, d.Exec)
 	if err != nil {
 		return nil, err

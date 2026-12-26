@@ -47,7 +47,7 @@ func init() {
 func collect(
 	_ context.Context,
 	src source.Sources,
-	_ collector.PriorResults,
+	_ collector.FactReader,
 ) (*Info, error) {
 	b, err := src.FS.ReadFile(path)
 	if collector.Absent(err) {

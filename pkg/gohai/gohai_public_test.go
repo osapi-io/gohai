@@ -46,6 +46,7 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/pattern"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/registry"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
@@ -154,7 +155,7 @@ func newCancellingCollector(
 	m.EXPECT().Dependencies().Return([]string{after}).AnyTimes()
 	m.EXPECT().
 		Collect(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, collector.PriorResults) (any, error) {
+		DoAndReturn(func(context.Context, collector.FactReader) (any, error) {
 			cancel()
 			return nil, nil
 		}).
@@ -241,14 +242,25 @@ func (h *hosts) RoundTrip(
 func (s *GohaiPublicTestSuite) TestBuiltinCollectors() {
 	ctrl := gomock.NewController(s.T())
 	fs := memfs.New()
-	exec := mocks.NewMockRunner(ctrl)
+	exec := sourcetest.Commands{}.Runner(s.T())
 	resolver := mocks.NewMockResolver(ctrl)
+	resolver.EXPECT().
+		LookupHost(gomock.Any(), gomock.Any()).
+		Return(nil, errors.New("no such host")).
+		AnyTimes()
+	resolver.EXPECT().
+		LookupAddr(gomock.Any(), gomock.Any()).
+		Return(nil, errors.New("no such host")).
+		AnyTimes()
 	now := func() time.Time { return time.Unix(42, 0) }
+	// A *hosts is comparable, so takesSources can find it in a field.
+	transport := &hosts{seen: map[string]bool{}, next: sourcetest.HTTP(nil)}
 	sources := map[reflect.Type]any{
-		reflect.TypeFor[avfs.VFS]():         avfs.VFS(fs),
-		reflect.TypeFor[source.Runner]():    source.Runner(exec),
-		reflect.TypeFor[source.Resolver]():  source.Resolver(resolver),
-		reflect.TypeFor[func() time.Time](): now,
+		reflect.TypeFor[avfs.VFS]():          avfs.VFS(fs),
+		reflect.TypeFor[source.Runner]():     exec,
+		reflect.TypeFor[source.Resolver]():   source.Resolver(resolver),
+		reflect.TypeFor[func() time.Time]():  now,
+		reflect.TypeFor[http.RoundTripper](): http.RoundTripper(transport),
 	}
 	ft := reflect.TypeFor[gohai.Facts]()
 	byName := map[string]reflect.StructField{}
@@ -258,13 +270,9 @@ func (s *GohaiPublicTestSuite) TestBuiltinCollectors() {
 		byName[name] = f
 	}
 
-	// takesSources checks that each source field of c is exported and has
-	// the source that was given.
-	takesSources := func(c collector.Collector) {
-		v := reflect.ValueOf(c)
-		if v.Kind() != reflect.Pointer || v.Elem().Kind() != reflect.Struct {
-			return
-		}
+	// takesSources checks that each source field of the variant v is
+	// exported and has the source that was given.
+	takesSources := func(v reflect.Value) {
 		st := v.Elem()
 		for i := range st.NumField() {
 			field := st.Type().Field(i)
@@ -305,6 +313,34 @@ func (s *GohaiPublicTestSuite) TestBuiltinCollectors() {
 			}
 		}
 	}
+	// variants runs each collector of cs, and fn for each variant that its
+	// collect function gives its sources, as a subtest named for its type.
+	// Each collector wires one variant.
+	variants := func(fn func(reflect.Value)) func([]collector.Collector) {
+		return func(cs []collector.Collector) {
+			var (
+				mu    sync.Mutex
+				wired []reflect.Value
+			)
+			wire.Wired = func(c any) {
+				mu.Lock()
+				defer mu.Unlock()
+				wired = append(wired, reflect.ValueOf(c))
+			}
+			defer func() { wire.Wired = nil }()
+			ctx := context.Background()
+			for _, c := range cs {
+				// Only the wiring counts, not the fact or the error.
+				_, _ = c.Collect(ctx, nil) //nolint:errcheck
+			}
+			s.Len(wired, len(cs))
+			for _, v := range wired {
+				s.Run(v.Type().String(), func() {
+					fn(v)
+				})
+			}
+		}
+	}
 	// names is the set of names of cs.
 	names := func(cs []collector.Collector) map[string]bool {
 		out := map[string]bool{}
@@ -340,16 +376,18 @@ func (s *GohaiPublicTestSuite) TestBuiltinCollectors() {
 		{
 			name: "debian: each source field has the source that was given",
 			src: source.Sources{
-				FS: fs, Exec: exec, Now: now, Resolver: resolver, Family: family.Debian,
+				FS: fs, Exec: exec, Now: now, Resolver: resolver, HTTP: transport,
+				Family: family.Debian,
 			},
-			validateFunc: each(takesSources),
+			validateFunc: variants(takesSources),
 		},
 		{
 			name: "darwin: each source field has the source that was given",
 			src: source.Sources{
-				FS: fs, Exec: exec, Now: now, Resolver: resolver, Family: family.Darwin,
+				FS: fs, Exec: exec, Now: now, Resolver: resolver, HTTP: transport,
+				Family: family.Darwin,
 			},
-			validateFunc: each(takesSources),
+			validateFunc: variants(takesSources),
 		},
 		{
 			name:         "each collector has a Facts field that Facts.set fills",
@@ -829,7 +867,7 @@ func (s *GohaiPublicTestSuite) TestNew() {
 		{
 			name: "a built-in collector that does not register errors",
 			builtins: func(src source.Sources) []collector.Collector {
-				return []collector.Collector{platform.NewWith(src), platform.NewWith(src)}
+				return []collector.Collector{platform.Key.NewWith(src), platform.Key.NewWith(src)}
 			},
 			validateFunc: func(_ any, err error) {
 				s.ErrorContains(err, `register built-in collector "platform"`)

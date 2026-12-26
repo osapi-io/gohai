@@ -89,47 +89,41 @@ type host struct {
 	// Exec runs `ip -o -4 addr show`, which gives the addresses of eth0
 	// and its eth0:1 alias.
 	Exec source.Runner
-	// Family is the host's family, which NewWith sets. Linode has no macOS
+	// Family is the host's family, which wire.Wire sets. Linode has no macOS
 	// instances, so with no dmi fact on macOS the collector does not look
 	// for one.
 	Family string
 }
 
-var _ collector.Collector = (*host)(nil)
+// Key is the linode collector. A collector that depends on it reads its fact
+// with Key.From(prior).
+var Key = collector.New(
+	"linode",
+	collector.CategoryCloud,
+	collect,
+	collector.ContentReads(contentReads),
+	// Cloud collectors are opt-in.
+	collector.OptIn(),
+	// It depends on dmi, for the vendor of a Linode VM, and hostname so the
+	// FQDN/Domain check can run against the host's resolved name (matches
+	// Ohai's has_linode_domain? signal which reads node['domain']).
+	collector.DependsOn("dmi", "hostname"),
+	collector.Unprivileged(),
+)
 
-// New returns the linode collector on the real host.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the linode collector reading the host through src.
-func NewWith(
+// collect reads the fact of linode on the host of src.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
-	return wire.Wire(&host{}, src)
+	prior collector.FactReader,
+) (*Info, error) {
+	return wire.Wire(&host{}, src).Collect(ctx, prior)
 }
 
-// Name returns "linode".
-func (*host) Name() string { return "linode" }
-
-// Category returns "cloud".
-func (*host) Category() collector.Category { return collector.CategoryCloud }
-
-// DefaultEnabled returns false, because cloud collectors are opt-in.
-func (*host) DefaultEnabled() bool { return false }
-
-// Privilege returns NoPrivilege: it reads nothing that only root can read.
-func (*host) Privilege() collector.Privilege { return collector.NoPrivilege() }
-
-// Dependencies declares dmi, for the vendor of a Linode VM, and hostname
-// so the FQDN/Domain check can run against the host's resolved name
-// (matches Ohai's has_linode_domain? signal which reads node['domain']).
-func (*host) Dependencies() []string { return []string{"dmi", "hostname"} }
-
-// ContentReads are what the collector reads on a Linode, past what it reads
+// contentReads are what the collector reads on a Linode, past what it reads
 // on the empty host: the addresses of eth0 and its alias, from ip. Linode
 // has no macOS instances, so macOS reads nothing more.
-func (*host) ContentReads(
+func contentReads(
 	platform string,
 ) collector.Reads {
 	if platform == family.Darwin {
@@ -143,9 +137,17 @@ func (*host) ContentReads(
 // (nil, nil).
 func (c *host) Collect(
 	ctx context.Context,
-	prior collector.PriorResults,
-) (any, error) {
-	if !onLinode(c.FS, prior, c.Family) {
+	prior collector.FactReader,
+) (*Info, error) {
+	d, err := dmi.Key.From(prior)
+	if err != nil {
+		return nil, err
+	}
+	h, err := hostname.Key.From(prior)
+	if err != nil {
+		return nil, err
+	}
+	if !onLinode(c.FS, d, h, c.Family) {
 		return nil, ctx.Err()
 	}
 	info := &Info{}
@@ -176,12 +178,12 @@ func (c *host) Collect(
 //     from a substring to the domain)
 func onLinode(
 	fs avfs.VFS,
-	prior collector.PriorResults,
+	d *dmi.Info,
+	h *hostname.Info,
 	fam string,
 ) bool {
-	if d, ok := collector.GetDep[*dmi.Info](prior, "dmi"); ok {
-		return d != nil && d.Product != nil &&
-			slices.Contains(dmiVendorNames, d.Product.VendorName)
+	if d != nil {
+		return d.Product != nil && slices.Contains(dmiVendorNames, d.Product.VendorName)
 	}
 	if !cloudmetadata.ProbeWithoutDMI(fam) {
 		return false
@@ -189,7 +191,7 @@ func onLinode(
 	if aptNamesLinode(fs) {
 		return true
 	}
-	if h, ok := collector.GetDep[*hostname.Info](prior, "hostname"); ok && h != nil {
+	if h != nil {
 		return inLinodeDomain(h.FQDN) || inLinodeDomain(h.Domain)
 	}
 	return false

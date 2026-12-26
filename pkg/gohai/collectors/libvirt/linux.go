@@ -40,8 +40,6 @@ import (
 // nil with no error: not every Linux host is a KVM hypervisor. Once the
 // daemon answers, a failed read is an error.
 type linux struct {
-	base
-
 	// FS is where the collector looks for the daemons' sockets.
 	FS   avfs.VFS
 	Exec source.Runner
@@ -58,8 +56,8 @@ func newLinux() *linux {
 // daemon's socket, or when the URI or the domain list cannot be read.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	// Probe: virsh absent or the daemon down gives no fact; any other
 	// failure, such as no permission on the daemon's socket, is an error.
 	verOut, err := l.virsh(ctx, "version")

@@ -28,9 +28,7 @@ import (
 
 // darwin reports the macOS init system. It is always launchd, because macOS
 // doesn't support alternative init systems.
-type darwin struct {
-	base
-}
+type darwin struct{}
 
 // newDarwin returns a Darwin variant.
 func newDarwin() *darwin {
@@ -40,7 +38,7 @@ func newDarwin() *darwin {
 // Collect returns launchd.
 func (d *darwin) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	return &Info{Name: "launchd"}, nil
 }
