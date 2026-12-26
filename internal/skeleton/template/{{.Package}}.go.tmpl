@@ -24,8 +24,11 @@ type Info struct {
 	Lines []string `json:"lines" doc:"The lines of the file that are not empty."`
 }
 
-// {{.Ident}} is the extension {{.Name}}. Read its fact with {{.Ident}}.From(facts).
-// It reads only a file that each user can read, so it needs no privilege.
+// {{.Ident}} is the extension {{.Name}}. Read its fact with {{.Ident}}.From(facts),
+// or run it alone with {{.Ident}}.Collect(ctx, src, nil): each gives a *Info.
+// To run after a built-in, give collector.DependsOn(platform.Key), and read
+// its fact in collect with platform.Key.From(prior). It reads only a file
+// that each user can read, so it needs no privilege.
 var {{.Ident}} = collector.New(
 	"{{.Name}}",
 	collector.CategoryMisc,
