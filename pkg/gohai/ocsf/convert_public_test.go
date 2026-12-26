@@ -21,7 +21,10 @@
 package ocsf_test
 
 import (
+	"encoding/json"
+	"maps"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -623,13 +626,13 @@ func (s *ConvertPublicTestSuite) TestFromFacts() {
 
 var separatorRE = regexp.MustCompile(`^\|[\s:|-]+\|$`)
 
-// mappingRows is the number of data rows in the tables of md: each row that
-// is not a header or the separator under it.
-func mappingRows(
+// mappingTable is the data rows of the tables of md, each as its cells:
+// each row that is not a header or the separator under it.
+func mappingTable(
 	md string,
-) int {
+) [][]string {
 	lines := strings.Split(md, "\n")
-	rows := 0
+	var rows [][]string
 	for i, l := range lines {
 		l = strings.TrimSpace(l)
 		if !strings.HasPrefix(l, "|") || separatorRE.MatchString(l) {
@@ -638,53 +641,399 @@ func mappingRows(
 		if i+1 < len(lines) && separatorRE.MatchString(strings.TrimSpace(lines[i+1])) {
 			continue
 		}
-		rows++
+		cells := strings.Split(strings.Trim(l, "|"), "|")
+		for j := range cells {
+			cells[j] = strings.TrimSpace(cells[j])
+		}
+		rows = append(rows, cells)
 	}
 
 	return rows
 }
 
+// statedCount is a count that a page states about field-mapping.md: the
+// page, the pattern of the statement, and the tier that it counts, or ""
+// for each row.
+type statedCount struct {
+	page    string
+	pattern string
+	tier    string
+}
+
+// statedCounts are the counts of field-mapping.md that the pages state.
+var statedCounts = []statedCount{
+	{"schemas/README.md", `\((\d+) rows\)`, ""},
+	{"schemas/README.md", `\*\*OCSF\*\* \((\d+) fields\)`, "T1"},
+	{"schemas/README.md", `Conventions\*\* \((\d+) fields\)`, "T2"},
+	{"schemas/README.md", `\*\*gohai convention\*\* \((\d+) fields\)`, "T3"},
+	{"CONTRIBUTING.md", `It has (\d+) rows\.`, ""},
+	{"docs/collectors/README.md", `gives\s+the\s+names\s+of\s+(\d+)\s+fields`, "T1"},
+	{"docs/collectors/README.md", `This\s+applies\s+to\s+(\d+)\s+fields`, "T2"},
+	{"docs/collectors/README.md", `names\s+of\s+the\s+other\s+(\d+)\s+fields`, "T3"},
+}
+
+// schemaNode is a property of a $defs entry of the JSON schema: a reference
+// to an entry, an array of its items, or a map of its values.
+type schemaNode struct {
+	Ref                  string          `json:"$ref"`
+	Items                *schemaNode     `json:"items"`
+	AdditionalProperties json.RawMessage `json:"additionalProperties"`
+}
+
+// defPaths are the paths of each $defs entry that a collector's fact
+// reaches, by walking $ref from each property of Facts whose entry ends in
+// Info, the fact of a collector. A property joins its parent with ".", and
+// an item of an array or a value of a map adds "[]", as the Collector
+// column of field-mapping.md names a struct, such as openstack.devices[].
+func defPaths(
+	defs map[string]map[string]schemaNode,
+) map[string][]string {
+	paths := map[string][]string{}
+	var walk func(def string, path string, seen []string)
+	var follow func(n schemaNode, path string, seen []string)
+	follow = func(n schemaNode, path string, seen []string) {
+		if def, ok := strings.CutPrefix(n.Ref, "#/$defs/"); ok && !slices.Contains(seen, def) {
+			walk(def, path, seen)
+		}
+		if n.Items != nil {
+			follow(*n.Items, path+"[]", seen)
+		}
+		var value schemaNode
+		if json.Unmarshal(n.AdditionalProperties, &value) == nil {
+			follow(value, path+"[]", seen)
+		}
+	}
+	walk = func(def string, path string, seen []string) {
+		paths[def] = append(paths[def], path)
+		for _, p := range slices.Sorted(maps.Keys(defs[def])) {
+			follow(defs[def][p], path+"."+p, append(slices.Clone(seen), def))
+		}
+	}
+	for _, c := range slices.Sorted(maps.Keys(defs["Facts"])) {
+		if strings.HasSuffix(defs["Facts"][c].Ref, "Info") {
+			follow(defs["Facts"][c], c, nil)
+		}
+	}
+
+	return paths
+}
+
+// mappingProblems are the problems of field-mapping.md, md, against the
+// JSON schema of the facts and the pages that state its counts, by path:
+//   - a property of a $defs entry with no row of the entry's own struct, a
+//     row whose Collector column is a path of the entry (defPaths) and
+//     whose current or chosen JSON name is the property, that gaps does
+//     not list;
+//   - a listed gap that is not such a property, because it has its row now;
+//   - a row with no Tier or no Citation;
+//   - a count that a page states and that the rows do not give.
+func mappingProblems(
+	schema []byte,
+	md string,
+	pages map[string]string,
+	gaps []string,
+) []string {
+	var problems []string
+	var doc struct {
+		Defs map[string]struct {
+			Properties map[string]schemaNode `json:"properties"`
+		} `json:"$defs"`
+	}
+	if err := json.Unmarshal(schema, &doc); err != nil {
+		return []string{"the schema does not decode: " + err.Error()}
+	}
+	rows := mappingTable(md)
+	names := map[string]map[string]bool{}
+	tiers := map[string]int{}
+	for _, r := range rows {
+		if len(r) < 8 || r[3] == "" || r[7] == "" {
+			problems = append(problems, "the row "+strings.Join(r[:min(2, len(r))], " ")+
+				" has no Tier or no Citation")
+		}
+		if len(r) < 5 {
+			continue
+		}
+		if names[r[0]] == nil {
+			names[r[0]] = map[string]bool{}
+		}
+		names[r[0]][strings.Trim(r[2], "`")] = true
+		names[r[0]][strings.Trim(r[4], "`")] = true
+		tiers[r[3]]++
+	}
+	defs := map[string]map[string]schemaNode{}
+	for name, d := range doc.Defs {
+		defs[name] = d.Properties
+	}
+	missing := map[string]bool{}
+	for def, paths := range defPaths(defs) {
+		for p := range defs[def] {
+			if !slices.ContainsFunc(paths, func(path string) bool { return names[path][p] }) {
+				missing[def+"."+p] = true
+			}
+		}
+	}
+	for _, g := range gaps {
+		if !missing[g] {
+			problems = append(
+				problems,
+				"the gap "+g+" is not a property with no row: remove it from the list",
+			)
+		}
+		delete(missing, g)
+	}
+	for _, m := range slices.Sorted(maps.Keys(missing)) {
+		problems = append(problems, "the property "+m+" has no row")
+	}
+	for _, sc := range statedCounts {
+		want := len(rows)
+		if sc.tier != "" {
+			want = tiers[sc.tier]
+		}
+		m := regexp.MustCompile(sc.pattern).FindStringSubmatch(pages[sc.page])
+		if m == nil || m[1] != strconv.Itoa(want) {
+			problems = append(
+				problems,
+				sc.page+" does not state "+strconv.Itoa(want)+" for "+sc.pattern,
+			)
+		}
+	}
+	slices.Sort(problems)
+
+	return problems
+}
+
+// mappingGaps are the properties of the schema that had no row of
+// field-mapping.md before the check of each property. The list only
+// shrinks: a property that gets its row leaves it, and a new property has
+// its row.
+var mappingGaps = []string{
+	"ApparmorInfo.profiles",
+	"ApparmorInfo.status",
+	"ApparmorProfile.mode",
+	"ApparmorProfile.name",
+	"AzureDisk.managed_disk",
+	"AzureInfo.additional_capabilities",
+	"AzureInfo.extended_location",
+	"AzureInfo.host",
+	"AzureInfo.host_group",
+	"AzureInfo.os_profile",
+	"AzureInfo.plan",
+	"AzureInfo.public_keys",
+	"AzureInfo.security_profile",
+	"AzureInfo.storage_profile",
+	"AzureInterface.ipv4",
+	"AzureInterface.ipv6",
+	"CacertificatesCertificate.enabled",
+	"CacertificatesCertificate.fingerprint",
+	"CacertificatesCertificate.name",
+	"CacertificatesCertificate.not_after",
+	"CacertificatesCertificate.path",
+	"CacertificatesCertificate.source",
+	"CacertificatesCertificate.subject",
+	"CacertificatesInfo.certificates",
+	"DnsInfo.global",
+	"DockerContainer.created",
+	"DockerContainer.env_names",
+	"DockerContainer.health",
+	"DockerContainer.mounts",
+	"DockerContainer.networks",
+	"DockerContainer.ports",
+	"DockerMount.destination",
+	"DockerMount.read_only",
+	"DockerMount.source",
+	"DockerMount.type",
+	"DockerNetwork.gateway",
+	"DockerNetwork.name",
+	"DockerNetwork.ip_address",
+	"DockerPort.container_port",
+	"DockerPort.host_ip",
+	"DockerPort.host_port",
+	"HostnamectlInfo.transient_hostname",
+	"MdadmArray.failed_disks",
+	"MdadmArray.faulty",
+	"MdadmArray.journal",
+	"MdadmArray.working_disks",
+	"NetworkAddress.peer",
+	"NetworkRoute.type",
+	"OciInfo.agent_config",
+	"OciInfo.availability_config",
+	"OciInfo.launch_options",
+	"OciInfo.region_info",
+	"OciInfo.shape_config",
+	"OciInfo.source_details",
+	"PackagesPackage.versions",
+	"PciDevice.svendor_id",
+	"ScsiDevice.vendor",
+	"SelinuxInfo.modules",
+	"ServicesService.description",
+	"ServicesService.kind",
+	"ServicesService.loaded",
+	"ServicesService.unit_file_state",
+	"ShardInfo.inputs",
+	"TcQDisc.stats",
+	"TcStats.backlog_bytes",
+	"TcStats.backlog_packets",
+	"TcStats.dropped",
+	"TcStats.overlimits",
+	"TcStats.requeues",
+	"TcStats.sent_bytes",
+	"TcStats.sent_packets",
+}
+
 func (s *ConvertPublicTestSuite) TestFieldMappingRows() {
 	repo := osfs.New()
-	// schemas is the directory of field-mapping.md, from this package.
-	schemas := repo.Join("..", "..", "..", "schemas")
-	mapping, err := repo.ReadFile(repo.Join(schemas, "field-mapping.md"))
-	s.Require().NoError(err)
-	rows := strconv.Itoa(mappingRows(string(mapping)))
+	// root is the root of the repository, from this package.
+	root := repo.Join("..", "..", "..")
+	read := func(path string) string {
+		b, err := repo.ReadFile(repo.Join(root, path))
+		s.Require().NoError(err)
+
+		return string(b)
+	}
+	pages := map[string]string{}
+	for _, sc := range statedCounts {
+		pages[sc.page] = read(sc.page)
+	}
+	// A schema of one collector, foo, with two fields, and the pages that
+	// state the counts of a file of one row, for the rows of each problem.
+	schema := []byte(`{"$defs": {"Facts": {"properties": {` +
+		`"foo": {"$ref": "#/$defs/FooInfo"}, "_timings": {"$ref": "#/$defs/Timings"}}},` +
+		`"FooInfo": {"properties": {"a": {}, "b": {}}}, "Timings": {"properties": {"c": {}}}}}`)
+	// nested is a schema whose fact has a struct, FooItem, in an array and in
+	// a map, and nestedRows has a row of FooItem for b only.
+	nested := []byte(`{"$defs": {"Facts": {"properties": {"foo": {"$ref": "#/$defs/FooInfo"}}},` +
+		`"FooInfo": {"properties": {"a": {},` +
+		`"items": {"type": "array", "items": {"$ref": "#/$defs/FooItem"}},` +
+		`"by_name": {"type": "object", "additionalProperties": {"$ref": "#/$defs/FooItem"}}}},` +
+		`"FooItem": {"properties": {"a": {}, "b": {}}}}}`)
+	nestedRows := "| foo | A | `a` | T3 | `a` | no | src | cit |\n" +
+		"| foo | Items | `items` | T3 | `items` | no | src | cit |\n" +
+		"| foo | ByName | `by_name` | T3 | `by_name` | no | src | cit |\n"
+	// noRow are the problems of a property with no row, of got.
+	noRow := func(got []string) []string {
+		return slices.DeleteFunc(slices.Clone(got), func(p string) bool {
+			return !strings.HasSuffix(p, " has no row")
+		})
+	}
+	row := "| foo | A | `a` | T3 | `a` | no | No OCSF/OTel equivalent | Convention, foo `a` |"
+	table := "| Collector | Go Field | Current JSON | Tier | Chosen JSON | Changed? | Source | Citation |\n" +
+		"| --- | --- | --- | --- | --- | --- | --- | --- |\n"
+	onePage := map[string]string{
+		"schemas/README.md": "(1 rows) **OCSF** (0 fields) Conventions** (0 fields) " +
+			"**gohai convention** (1 fields)",
+		"CONTRIBUTING.md": "It has 1 rows.",
+		"docs/collectors/README.md": "gives the names of 0 fields. This applies to 0 fields. " +
+			"the names of the other 1 fields",
+	}
 
 	tests := []struct {
-		name string
-		page string
-		// stated finds the row count that page states.
-		stated       string
-		validateFunc func(m [][]byte)
+		name         string
+		schema       []byte
+		md           string
+		pages        map[string]string
+		gaps         []string
+		validateFunc func([]string)
 	}{
 		{
-			name:   "schemas/README.md states the row count of field-mapping.md",
-			page:   repo.Join(schemas, "README.md"),
-			stated: `\((\d+) rows\)`,
-			validateFunc: func(m [][]byte) {
-				s.Require().NotNil(m)
-				s.Equal(rows, string(m[1]))
+			name:   "the schema, field-mapping.md and the pages of the repository have no problem",
+			schema: []byte(read("pkg/gohai/validate/gohai.schema.json")),
+			md:     read("schemas/field-mapping.md"),
+			pages:  pages,
+			gaps:   mappingGaps,
+			validateFunc: func(got []string) {
+				s.Empty(got)
 			},
 		},
 		{
-			name:   "CONTRIBUTING.md states the row count of field-mapping.md",
-			page:   repo.Join(schemas, "..", "CONTRIBUTING.md"),
-			stated: `It has (\d+) rows\.`,
-			validateFunc: func(m [][]byte) {
-				s.Require().NotNil(m)
-				s.Equal(rows, string(m[1]))
+			name:   "a property of a collector with no row is a problem, and one of Timings is not",
+			schema: schema,
+			md:     table + row,
+			pages:  onePage,
+			validateFunc: func(got []string) {
+				s.Equal([]string{"the property FooInfo.b has no row"}, got)
+			},
+		},
+		{
+			name:   "a property of a nested struct with only a row of the same name in another struct is a problem",
+			schema: nested,
+			md:     table + nestedRows + "| foo.items[] | B | `b` | T3 | `b` | no | src | cit |",
+			validateFunc: func(got []string) {
+				s.Equal([]string{"the property FooItem.a has no row"}, noRow(got))
+			},
+		},
+		{
+			name:   "a nested struct that a map reaches is matched by its path, and its removed rows are problems",
+			schema: nested,
+			md:     table + nestedRows,
+			validateFunc: func(got []string) {
+				s.Equal([]string{
+					"the property FooItem.a has no row",
+					"the property FooItem.b has no row",
+				}, noRow(got))
+			},
+		},
+		{
+			name:   "a row of the struct by its map path matches its property",
+			schema: nested,
+			md:     table + nestedRows + "| foo.by_name[] | A | `a` | T3 | `a` | no | src | cit |\n" + "| foo.by_name[] | B | `b` | T3 | `b` | no | src | cit |",
+			validateFunc: func(got []string) {
+				s.Empty(noRow(got))
+			},
+		},
+		{
+			name:   "a listed gap that has its row is a problem",
+			schema: schema,
+			md:     table + row,
+			pages:  onePage,
+			gaps:   []string{"FooInfo.a", "FooInfo.b"},
+			validateFunc: func(got []string) {
+				s.Equal([]string{
+					"the gap FooInfo.a is not a property with no row: remove it from the list",
+				}, got)
+			},
+		},
+		{
+			name:   "a row with no Tier or no Citation is a problem",
+			schema: schema,
+			md: table + "| foo | A | `a` |  | `a` | no | src |  |\n| foo | B | `b` | T3 | `b` | no | src |  |\n" +
+				"| foo | C |",
+			pages: map[string]string{
+				"schemas/README.md": "(3 rows) **OCSF** (0 fields) Conventions** (0 fields) " +
+					"**gohai convention** (1 fields)",
+				"CONTRIBUTING.md": "It has 3 rows.",
+				"docs/collectors/README.md": "gives the names of 0 fields. This applies to 0 fields. " +
+					"the names of the other 1 fields",
+			},
+			validateFunc: func(got []string) {
+				s.Equal([]string{
+					"the row foo A has no Tier or no Citation",
+					"the row foo B has no Tier or no Citation",
+					"the row foo C has no Tier or no Citation",
+				}, got)
+			},
+		},
+		{
+			name:   "a count that a page states and the rows do not give is a problem",
+			schema: schema,
+			md:     table + row + "\n| foo | B | `b` | T3 | `b` | no | src | Convention, foo `b` |",
+			pages:  onePage,
+			validateFunc: func(got []string) {
+				s.Len(got, 4)
+				s.Contains(got, "CONTRIBUTING.md does not state 2 for It has (\\d+) rows\\.")
+			},
+		},
+		{
+			name:   "a schema that does not decode is a problem",
+			schema: []byte("{"),
+			validateFunc: func(got []string) {
+				s.Len(got, 1)
+				s.Contains(got[0], "the schema does not decode")
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			page, err := repo.ReadFile(tt.page)
-			s.Require().NoError(err)
-			re, err := regexp.Compile(tt.stated)
-			s.Require().NoError(err)
-			tt.validateFunc(re.FindSubmatch(page))
+			tt.validateFunc(mappingProblems(tt.schema, tt.md, tt.pages, tt.gaps))
 		})
 	}
 }

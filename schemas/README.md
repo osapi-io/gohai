@@ -1,7 +1,7 @@
 # Schemas
 
 This directory holds the rules for field names, the JSON Schema, and the gap
-analysis for the 950 JSON fields of gohai.
+analysis for the JSON fields of gohai.
 
 ## What's here
 
