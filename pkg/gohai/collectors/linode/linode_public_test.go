@@ -451,3 +451,35 @@ func ipLine(
 	return "2: " + dev + "    inet " + cidr + " scope global " + label +
 		"\\       valid_lft forever preferred_lft forever\n"
 }
+
+func (s *LinodePublicTestSuite) TestContentReads() {
+	tests := []struct {
+		name         string
+		detect       string
+		validateFunc func(collector.Reads)
+	}{
+		{
+			name:   "Linux runs ip for the addresses of a Linode",
+			detect: family.Debian,
+			validateFunc: func(r collector.Reads) {
+				s.Equal([]string{"ip -o -4 addr show"}, r.Commands)
+				s.Empty(r.Files)
+			},
+		},
+		{
+			name:   "macOS has no Linode, so it reads nothing more",
+			detect: family.Darwin,
+			validateFunc: func(r collector.Reads) {
+				s.Empty(r.Commands)
+				s.Empty(r.Files)
+			},
+		},
+	}
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			c, ok := linode.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			s.Require().True(ok)
+			tt.validateFunc(c.ContentReads(tt.detect))
+		})
+	}
+}

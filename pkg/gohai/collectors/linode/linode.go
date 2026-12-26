@@ -40,6 +40,7 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/hostname"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/cloudmetadata"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
@@ -124,6 +125,19 @@ func (*host) Privilege() collector.Privilege { return collector.NoPrivilege() }
 // so the FQDN/Domain check can run against the host's resolved name
 // (matches Ohai's has_linode_domain? signal which reads node['domain']).
 func (*host) Dependencies() []string { return []string{"dmi", "hostname"} }
+
+// ContentReads are what the collector reads on a Linode, past what it reads
+// on the empty host: the addresses of eth0 and its alias, from ip. Linode
+// has no macOS instances, so macOS reads nothing more.
+func (*host) ContentReads(
+	platform string,
+) collector.Reads {
+	if platform == family.Darwin {
+		return collector.Reads{}
+	}
+
+	return collector.Reads{Commands: []string{"ip -o -4 addr show"}}
+}
 
 // Collect returns the Linode Info when onLinode finds a Linode, else
 // (nil, nil).
