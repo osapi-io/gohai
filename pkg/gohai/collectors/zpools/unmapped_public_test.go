@@ -37,9 +37,9 @@ import (
 // The source of zpools is zpool list, whose default columns are the pool
 // properties that zpool-list(8) names for -o
 // (https://openzfs.github.io/openzfs-docs/man/master/8/zpool-list.8.html).
-// The collector asks for six of them, so the fixture is the output of its
+// The collector asks for eight of them, so the fixture is the output of its
 // own command line, with example values.
-const line = "zpool list -H -o name,size,alloc,free,health,altroot"
+const line = "zpool list -H -o name,size,alloc,free,health,altroot,fragmentation,dedupratio"
 
 var (
 	sourceKeys = []string{
@@ -49,21 +49,21 @@ var (
 
 	// mapped is the field of the fact that maps each key of the source.
 	mapped = map[string]string{
-		"name":      "pools[].name",
-		"size":      "pools[].size",
-		"allocated": "pools[].alloc",
-		"free":      "pools[].free",
-		"health":    "pools[].health",
-		"altroot":   "pools[].altroot",
+		"name":          "pools[].name",
+		"size":          "pools[].size",
+		"allocated":     "pools[].alloc",
+		"free":          "pools[].free",
+		"health":        "pools[].health",
+		"altroot":       "pools[].altroot",
+		"fragmentation": "pools[].fragmentation",
+		"dedupratio":    "pools[].dedupratio",
 	}
 
 	// dropped is each key of the source that the fact drops, and why.
 	dropped = map[string]string{
-		"checkpoint":    "the space of a checkpoint of the pool, - when it has none",
-		"expandsize":    "the space of the devices past the pool, - on most pools",
-		"fragmentation": "to map in phase 2: pools[].fragmentation",
-		"capacity":      "the percent of size that allocated is; the fact has the two",
-		"dedupratio":    "to map in phase 2: pools[].dedupratio",
+		"checkpoint": "the space of a checkpoint of the pool, - when it has none",
+		"expandsize": "the space of the devices past the pool, - on most pools",
+		"capacity":   "the percent of size that allocated is; the fact has the two",
 	}
 )
 

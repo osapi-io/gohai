@@ -39,7 +39,7 @@ import (
 
 // The command lines that the rows answer, as sourcetest.Commands keys them.
 const (
-	zpoolLine = "zpool list -H -o name,size,alloc,free,health,altroot"
+	zpoolLine = "zpool list -H -o name,size,alloc,free,health,altroot,fragmentation,dedupratio"
 )
 
 type ZpoolsPublicTestSuite struct {
@@ -75,14 +75,14 @@ func (s *ZpoolsPublicTestSuite) TestKey() {
 }
 
 func (s *ZpoolsPublicTestSuite) TestCollect() {
-	// Typical output from `zpool list -H -o name,size,alloc,free,health,altroot`
-	onePool := []byte("tank\t1.82T\t672G\t1.17T\tONLINE\t-\n")
+	// Typical output from `zpool list -H -o name,size,alloc,free,health,altroot,fragmentation,dedupratio`
+	onePool := []byte("tank\t1.82T\t672G\t1.17T\tONLINE\t-\t12%\t1.00x\n")
 	twoPools := []byte(
-		"data\t3.62T\t1.20T\t2.42T\tONLINE\t-\n" +
-			"backup\t931G\t450G\t481G\tDEGRADED\t/mnt/alt\n",
+		"data\t3.62T\t1.20T\t2.42T\tONLINE\t-\t5%\t1.00x\n" +
+			"backup\t931G\t450G\t481G\tDEGRADED\t/mnt/alt\t30%\t1.50x\n",
 	)
-	altRootPool := []byte("tank\t1.82T\t672G\t1.17T\tONLINE\t/alternate\n")
-	dashFields := []byte("pool1\t-\t-\t-\tOFFLINE\t-\n")
+	altRootPool := []byte("tank\t1.82T\t672G\t1.17T\tONLINE\t/alternate\t12%\t1.00x\n")
+	dashFields := []byte("pool1\t-\t-\t-\tOFFLINE\t-\t-\t-\n")
 	malformedLine := []byte("notEnoughFields\tonly3\n")
 
 	tests := []struct {
@@ -106,7 +106,10 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 				info, ok := got.(*zpools.Info)
 				s.Require().True(ok)
 				s.Equal([]zpools.Pool{
-					{Name: "tank", Size: "1.82T", Alloc: "672G", Free: "1.17T", Health: "ONLINE"},
+					{
+						Name: "tank", Size: "1.82T", Alloc: "672G", Free: "1.17T", Health: "ONLINE",
+						Fragmentation: "12%", Dedupratio: "1.00x",
+					},
 				}, info.Pools)
 			},
 		},
@@ -126,7 +129,10 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 				info, ok := got.(*zpools.Info)
 				s.Require().True(ok)
 				s.Equal([]zpools.Pool{
-					{Name: "tank", Size: "1.82T", Alloc: "672G", Free: "1.17T", Health: "ONLINE"},
+					{
+						Name: "tank", Size: "1.82T", Alloc: "672G", Free: "1.17T", Health: "ONLINE",
+						Fragmentation: "12%", Dedupratio: "1.00x",
+					},
 				}, info.Pools)
 			},
 		},
@@ -145,14 +151,24 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 				info, ok := got.(*zpools.Info)
 				s.Require().True(ok)
 				s.Equal([]zpools.Pool{
-					{Name: "data", Size: "3.62T", Alloc: "1.20T", Free: "2.42T", Health: "ONLINE"},
 					{
-						Name:    "backup",
-						Size:    "931G",
-						Alloc:   "450G",
-						Free:    "481G",
-						Health:  "DEGRADED",
-						Altroot: "/mnt/alt",
+						Name:          "data",
+						Size:          "3.62T",
+						Alloc:         "1.20T",
+						Free:          "2.42T",
+						Health:        "ONLINE",
+						Fragmentation: "5%",
+						Dedupratio:    "1.00x",
+					},
+					{
+						Name:          "backup",
+						Size:          "931G",
+						Alloc:         "450G",
+						Free:          "481G",
+						Health:        "DEGRADED",
+						Altroot:       "/mnt/alt",
+						Fragmentation: "30%",
+						Dedupratio:    "1.50x",
 					},
 				}, info.Pools)
 			},
@@ -192,12 +208,14 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 				s.Require().True(ok)
 				s.Equal([]zpools.Pool{
 					{
-						Name:    "tank",
-						Size:    "1.82T",
-						Alloc:   "672G",
-						Free:    "1.17T",
-						Health:  "ONLINE",
-						Altroot: "/alternate",
+						Name:          "tank",
+						Size:          "1.82T",
+						Alloc:         "672G",
+						Free:          "1.17T",
+						Health:        "ONLINE",
+						Altroot:       "/alternate",
+						Fragmentation: "12%",
+						Dedupratio:    "1.00x",
 					},
 				}, info.Pools)
 			},
@@ -293,7 +311,10 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 				info, ok := got.(*zpools.Info)
 				s.Require().True(ok)
 				s.Equal([]zpools.Pool{
-					{Name: "tank", Size: "1.82T", Alloc: "672G", Free: "1.17T", Health: "ONLINE"},
+					{
+						Name: "tank", Size: "1.82T", Alloc: "672G", Free: "1.17T", Health: "ONLINE",
+						Fragmentation: "12%", Dedupratio: "1.00x",
+					},
 				}, info.Pools)
 			},
 		},

@@ -19,8 +19,11 @@
 // DEALINGS IN THE SOFTWARE.
 
 // Package zpools reports ZFS pool status by running
-// `zpool list -H -o name,size,alloc,free,health,altroot`. Both Linux and
-// macOS can host ZFS (OpenZFS), so both variants run zpool when available.
+//
+//	zpool list -H -o name,size,alloc,free,health,altroot,fragmentation,dedupratio
+//
+// Both Linux and macOS can host ZFS (OpenZFS), so both variants run zpool
+// when available.
 package zpools
 
 import (
@@ -52,6 +55,12 @@ type Pool struct {
 	// Altroot is the alternate root directory for the pool.
 	// Empty when none is set (zpool reports "-").
 	Altroot string `json:"altroot,omitempty"`
+	// Fragmentation is the percent of the free space of the pool that is in
+	// small pieces (e.g. "12%"). Empty when zpool reports "-".
+	Fragmentation string `json:"fragmentation,omitempty"`
+	// Dedupratio is the ratio of deduplication of the pool (e.g. "1.00x").
+	// Empty when zpool reports "-".
+	Dedupratio string `json:"dedupratio,omitempty"`
 }
 
 // Info holds the list of ZFS pools found on the host.
@@ -85,7 +94,12 @@ func collect(
 
 // zpoolArgs are the arguments passed to zpool to enumerate pools.
 // -H suppresses the header; -o selects exactly the fields we want.
-var zpoolArgs = []string{"list", "-H", "-o", "name,size,alloc,free,health,altroot"}
+var zpoolArgs = []string{
+	"list",
+	"-H",
+	"-o",
+	"name,size,alloc,free,health,altroot,fragmentation,dedupratio",
+}
 
 // sanitize converts "-" (zpool's "not available" sentinel) to empty
 // string so consumers don't have to special-case the sentinel.
@@ -99,8 +113,8 @@ func sanitize(
 }
 
 // parseZpoolList parses the tab-separated output of
-// `zpool list -H -o name,size,alloc,free,health,altroot`.
-// Lines that don't have exactly 6 tab-separated fields are skipped.
+// `zpool list -H -o name,size,alloc,free,health,altroot,fragmentation,dedupratio`.
+// Lines that don't have exactly 8 tab-separated fields are skipped.
 func parseZpoolList(
 	out []byte,
 ) []Pool {
@@ -110,16 +124,18 @@ func parseZpoolList(
 	for rawLine := range strings.Lines(string(out)) {
 		line := strings.TrimRight(rawLine, "\r\n")
 		fields := strings.Split(line, "\t")
-		if len(fields) != 6 {
+		if len(fields) != 8 {
 			continue
 		}
 		pools = append(pools, Pool{
-			Name:    fields[0],
-			Size:    sanitize(fields[1]),
-			Alloc:   sanitize(fields[2]),
-			Free:    sanitize(fields[3]),
-			Health:  sanitize(fields[4]),
-			Altroot: sanitize(fields[5]),
+			Name:          fields[0],
+			Size:          sanitize(fields[1]),
+			Alloc:         sanitize(fields[2]),
+			Free:          sanitize(fields[3]),
+			Health:        sanitize(fields[4]),
+			Altroot:       sanitize(fields[5]),
+			Fragmentation: sanitize(fields[6]),
+			Dedupratio:    sanitize(fields[7]),
 		})
 	}
 	return pools

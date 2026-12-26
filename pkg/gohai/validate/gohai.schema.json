@@ -5636,6 +5636,12 @@
         },
         "altroot": {
           "type": "string"
+        },
+        "fragmentation": {
+          "type": "string"
+        },
+        "dedupratio": {
+          "type": "string"
         }
       },
       "additionalProperties": false,
