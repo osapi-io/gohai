@@ -274,6 +274,20 @@ func onAlibaba(
 // names the role, and never a path below it.
 const securityCredentialsPath = "meta-data/ram/security-credentials"
 
+// dataDirs are the directories whose entries are data, not names of the
+// documented structure: a disk serial, a MAC, a key pair ID and a tag key.
+// The walk keeps such an entry as its key, so the tag key cost-center stays
+// cost-center.
+var dataDirs = []string{
+	"meta-data/disks/",
+	"meta-data/network/interfaces/macs/",
+	"meta-data/public-keys/",
+	tagsDir,
+}
+
+// tagsDir is the directory of the tags of the instance.
+const tagsDir = "meta-data/tags/instance/"
+
 // errWalkLimit is the error of a read after maxWalkRequests.
 var errWalkLimit = errors.New("alibaba metadata walk: request limit reached")
 
@@ -319,7 +333,13 @@ func (w *walker) walk(
 		if line == "" {
 			continue
 		}
-		if !cloudmetadata.SafeName(line) {
+		// A tag key can hold + = , @, which SafeName refuses and which do
+		// not change the path of a request.
+		safe := cloudmetadata.SafeName
+		if path == tagsDir {
+			safe = cloudmetadata.SafeTagName
+		}
+		if !safe(line) {
 			continue
 		}
 		// Replicate Ohai's root-level "/user-data" skip.
@@ -339,6 +359,9 @@ func (w *walker) walk(
 			continue
 		}
 		key := sanitizeKey(line)
+		if slices.Contains(dataDirs, path) {
+			key = strings.TrimSuffix(line, "/")
+		}
 		if strings.HasSuffix(line, "/") {
 			if depth >= maxWalkDepth {
 				continue
@@ -386,7 +409,8 @@ func (w *walker) get(
 }
 
 // sanitizeKey mirrors Ohai's sanitize_key + trailing-underscore strip.
-// Dashes and slashes become underscores; trailing `_` is removed.
+// Dashes and slashes become underscores; trailing `_` is removed. The walk
+// does not sanitize an entry of a data directory (dataDirs).
 func sanitizeKey(
 	k string,
 ) string {

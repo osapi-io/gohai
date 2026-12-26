@@ -605,6 +605,47 @@ func (s *AlibabaPublicTestSuite) TestCollect() {
 			},
 		},
 		{
+			name: "a tag key and a disk serial keep their dashes",
+			tree: map[string]string{
+				"/":                                    "meta-data/",
+				"/meta-data/":                          "tags/\ndisks/",
+				"/meta-data/tags/":                     "instance/",
+				"/meta-data/tags/instance/":            "cost-center",
+				"/meta-data/tags/instance/cost-center": "cc-1",
+				"/meta-data/disks/":                    "bp1-abc/",
+				"/meta-data/disks/bp1-abc/":            "id\nname",
+				"/meta-data/disks/bp1-abc/id":          "d-bp1abc",
+				"/meta-data/disks/bp1-abc/name":        "root-disk",
+			},
+			validateFunc: func(out any, _ []string) {
+				info, ok := out.(*alibaba.Info)
+				s.Require().True(ok)
+				s.Equal(map[string]string{"cost-center": "cc-1"}, info.Tags)
+				s.Equal(map[string]alibaba.Disk{
+					"bp1-abc": {ID: "d-bp1abc", Name: "root-disk"},
+				}, info.Disks)
+			},
+		},
+		{
+			name: "a tag key with + = , @ is kept, and a disk name with @ is not read",
+			tree: map[string]string{
+				"/":                         "meta-data/",
+				"/meta-data/":               "tags/\ndisks/",
+				"/meta-data/tags/":          "instance/",
+				"/meta-data/tags/instance/": "team@example.com+a=b,c\n../x",
+				"/meta-data/tags/instance/team@example.com+a=b,c": "platform",
+				"/meta-data/disks/":           "bp1@abc/",
+				"/meta-data/disks/bp1@abc/":   "id",
+				"/meta-data/disks/bp1@abc/id": "d-bp1abc",
+			},
+			validateFunc: func(out any, _ []string) {
+				info, ok := out.(*alibaba.Info)
+				s.Require().True(ok)
+				s.Equal(map[string]string{"team@example.com+a=b,c": "platform"}, info.Tags)
+				s.Empty(info.Disks)
+			},
+		},
+		{
 			name: "a numeric leaf keeps its digits",
 			tree: map[string]string{
 				"/":                      "meta-data/",
