@@ -193,11 +193,13 @@ func (s *OpenStackPublicTestSuite) TestCollect() {
 				s.Equal([]string{"default", "ssh"}, info.SecurityGroups)
 				s.Equal("uuid-xxx", info.UUID)
 				s.Equal("proj-1", info.ProjectUID)
+				s.Equal(new(0), info.LaunchIndex)
 				// The user-defined meta can hold secrets. The facts
 				// leave it out.
 				facts, err := json.Marshal(info)
 				s.Require().NoError(err)
 				s.NotContains(string(facts), "hunter2-secret")
+				s.Contains(string(facts), `"launch_index":0`)
 				s.Require().Len(info.Devices, 1)
 				s.Equal("disk", info.Devices[0].Type)
 				s.Equal("virtio", info.Devices[0].Bus)
@@ -279,6 +281,29 @@ func (s *OpenStackPublicTestSuite) TestCollect() {
 				s.Require().NotNil(info)
 				s.Equal("uuid-xxx", info.UUID)
 				s.Empty(info.ID) // no EC2-mirror data
+			},
+		},
+		{
+			name:     "a launch index that is not 0 is kept",
+			tree:     metadataTree,
+			novaBody: strings.Replace(novaDoc, `"launch_index": 0`, `"launch_index": 2`, 1),
+			validateFunc: func(out any, _ bool, err error) {
+				s.Require().NoError(err)
+				info, ok := out.(*openstack.Info)
+				s.Require().True(ok)
+				s.Equal(new(2), info.LaunchIndex)
+			},
+		},
+		{
+			name:     "a Nova doc with no launch_index has no launch index",
+			tree:     metadataTree,
+			novaBody: strings.Replace(novaDoc, `"launch_index": 0,`, ``, 1),
+			validateFunc: func(out any, _ bool, err error) {
+				s.Require().NoError(err)
+				info, ok := out.(*openstack.Info)
+				s.Require().True(ok)
+				s.Equal("uuid-xxx", info.UUID)
+				s.Nil(info.LaunchIndex)
 			},
 		},
 		{

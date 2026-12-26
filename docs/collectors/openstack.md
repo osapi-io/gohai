@@ -37,7 +37,7 @@ result.
 | `name`            | `string`             | The Nova name field.                                                                                                                               |
 | `project_uid`     | `string`             | The Nova project ID.                                                                                                                               |
 | `uuid`            | `string`             | The Nova UUID.                                                                                                                                     |
-| `launch_index`    | `int`                | The Nova launch_index. This is the position of the instance in a launch request for many instances.                                                |
+| `launch_index`    | `*int`               | The Nova launch_index. This is the position of the instance in a launch request for many instances.                                                |
 | `public_keys`     | `map[string]string`  | A map of the SSH keys, from name to key.                                                                                                           |
 | `devices`         | `[]openstack.Device` | The list of attached block devices, from meta_data.json: type, bus, serial, path, address, tags.                                                   |
 | `provider`        | `string`             | 'openstack' or 'dreamhost'. Old Dreamhost OpenStack images had a dhc-user account. The value is the same as the provider of Ohai's openstack fact. |

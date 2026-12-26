@@ -105,7 +105,7 @@ type Info struct {
 	Name        string            `json:"name,omitempty"         doc:"The Nova name field."`
 	ProjectUID  string            `json:"project_uid,omitempty"  doc:"The Nova project ID."`
 	UUID        string            `json:"uuid,omitempty"         doc:"The Nova UUID."`
-	LaunchIndex int               `json:"launch_index,omitempty" doc:"The Nova launch_index. This is the position of the instance in a launch request for many instances."`
+	LaunchIndex *int              `json:"launch_index,omitempty" doc:"The Nova launch_index. This is the position of the instance in a launch request for many instances."`
 	PublicKeys  map[string]string `json:"public_keys,omitempty"  doc:"A map of the SSH keys, from name to key."`
 
 	// Devices is the attached-block-device list from meta_data.json.
@@ -143,7 +143,7 @@ type openStackMetaDoc struct {
 	Hostname         string            `json:"hostname"`
 	PublicKeys       map[string]string `json:"public_keys"`
 	AvailabilityZone string            `json:"availability_zone"`
-	LaunchIndex      int               `json:"launch_index"`
+	LaunchIndex      *int              `json:"launch_index"`
 	Devices          []rawDevice       `json:"devices"`
 }
 
