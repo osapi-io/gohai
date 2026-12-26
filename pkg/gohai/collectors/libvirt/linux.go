@@ -69,7 +69,8 @@ func (l *linux) Collect(
 	}
 
 	info := &Info{
-		Version: parseVirshVersion(verOut),
+		Version:    parseVirshVersion(verOut),
+		Hypervisor: parseVirshHypervisor(verOut),
 	}
 
 	uriOut, err := l.virsh(ctx, "uri")
@@ -84,7 +85,7 @@ func (l *linux) Collect(
 	}
 	domains := parseVirshList(listOut)
 
-	// Enrich each domain with UUID, vCPUs, memory, and autostart via
+	// Enrich each domain with UUID, vCPUs, memory, persistent and autostart via
 	// dominfo. A failed dominfo keeps the domain with its name and state
 	// only, and its error goes into the joined error, so the result is
 	// partial. A context that is done stops the collection.

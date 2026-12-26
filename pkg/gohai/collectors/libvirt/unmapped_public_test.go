@@ -44,28 +44,28 @@ import (
 var (
 	// mapped is the field of the fact that maps each key of the source.
 	mapped = map[string]string{
-		"uri":                   "uri",
-		"version.Using library": "version",
-		"list[].Name":           "domains[].name",
-		"list[].State":          "domains[].state",
-		"dominfo.UUID":          "domains[].uuid",
-		"dominfo.CPU(s)":        "domains[].vcpus",
-		"dominfo.Max memory":    "domains[].max_memory",
-		"dominfo.Autostart":     "domains[].autostart",
+		"uri":                        "uri",
+		"version.Using library":      "version",
+		"list[].Name":                "domains[].name",
+		"list[].State":               "domains[].state",
+		"dominfo.UUID":               "domains[].uuid",
+		"dominfo.CPU(s)":             "domains[].vcpus",
+		"dominfo.Max memory":         "domains[].max_memory",
+		"dominfo.Autostart":          "domains[].autostart",
+		"version.Running hypervisor": "hypervisor",
+		"dominfo.Persistent":         "domains[].persistent",
 	}
 
 	// dropped is each key of the source that the fact drops, and why.
 	dropped = map[string]string{
 		"version.Compiled against library": "the libvirt that virsh was built with, not the one that runs",
 		"version.Using API":                "the driver of the connection and its version, QEMU's for qemu:///system",
-		"version.Running hypervisor":       "to map in phase 2: hypervisor_version",
 		"list[].Id":                        "changes on each start of the domain, - when it is off",
 		"dominfo.Id":                       "changes on each start of the domain, - when it is off",
 		"dominfo.Name":                     "the same as the Name of virsh list",
 		"dominfo.OS Type":                  "the kind of guest, hvm for each QEMU domain",
 		"dominfo.State":                    "the same as the State of virsh list",
 		"dominfo.Used memory":              "changes as the domain runs",
-		"dominfo.Persistent":               "to map in phase 2: domains[].persistent",
 		"dominfo.Managed save":             "changes when the domain saves its state",
 	}
 )
