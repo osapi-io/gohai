@@ -55,13 +55,13 @@ func aliPrior() collector.FactReader {
 // leaves. Matches what Ohai's fetch_metadata would encounter.
 var treeResponses = map[string]string{
 	"/":                                                     "meta-data/\nuser-data",
-	"/meta-data/":                                           "hostname\ninstance-id\nregion-id\nzone-id\nimage-id\ninstance/\nmac\nprivate-ipv4\neipv4\nvpc-id\nvpc-cidr-block\nvswitch-id\nvswitch-cidr-block\nserial-number\nnetwork-type\nowner-account-id\nsource-address\ndns-conf/\nntp-conf/\nram/\nimage/\ntags/\ndisks/\nnetwork/",
+	"/meta-data/":                                           "hostname\ninstance-id\nregion-id\nzone-id\nimage-id\ninstance/\nmac\nprivate-ipv4\neipv4\nvpc-id\nvpc-cidr-block\nvswitch-id\nvswitch-cidr-block\nserial-number\nnetwork-type\nowner-account-id\nsource-address\ndns-conf/\nntp-conf/\nram/\nimage/\ntags/\ndisks/\nnetwork/\npublic-keys/",
 	"/meta-data/hostname":                                   "prod-1",
 	"/meta-data/instance-id":                                "i-abc",
 	"/meta-data/region-id":                                  "cn-hangzhou",
 	"/meta-data/zone-id":                                    "cn-hangzhou-b",
 	"/meta-data/image-id":                                   "img-1",
-	"/meta-data/instance/":                                  "instance-type\ninstance-name\nmax-netbw-ingress\nmax-netbw-egress\nvirtualization-solution\nvirtualization-solution-version\nspot/",
+	"/meta-data/instance/":                                  "instance-type\ninstance-name\nmax-netbw-ingress\nmax-netbw-egress\nvirtualization-solution\nvirtualization-solution-version\nspot/\ninstance-type-spec/",
 	"/meta-data/instance/instance-type":                     "ecs.g6.large",
 	"/meta-data/instance/instance-name":                     "prod-1",
 	"/meta-data/instance/max-netbw-ingress":                 "1048576",
@@ -104,7 +104,7 @@ var treeResponses = map[string]string{
 	"/meta-data/network/":                                   "interfaces/",
 	"/meta-data/network/interfaces/":                        "macs/",
 	"/meta-data/network/interfaces/macs/":                   "00:16:3e:00:00:01/",
-	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/": "network-interface-id\nprimary-ip-address\nprivate-ipv4s\nipv4-prefixes\nnetmask\ngateway\nvpc-id\nvpc-cidr-block\nvpc-ipv6-cidr-blocks\nvswitch-id\nvswitch-cidr-block\nvswitch-ipv6-cidr-block\nipv6s\nipv6-prefixes\nipv6-gateway",
+	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/": "network-interface-id\nprimary-ip-address\nprivate-ipv4s\nipv4-prefixes\nnetmask\ngateway\nvpc-id\nvpc-cidr-block\nvpc-ipv6-cidr-blocks\nvswitch-id\nvswitch-cidr-block\nvswitch-ipv6-cidr-block\nipv6s\nipv6-prefixes\nipv6-gateway\nipv4-associations/",
 	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/network-interface-id":    "eni-bp1-primary",
 	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/primary-ip-address":      "172.16.0.5",
 	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/private-ipv4s":           "172.16.0.5,172.16.0.6",
@@ -120,6 +120,20 @@ var treeResponses = map[string]string{
 	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/vpc-ipv6-cidr-blocks":    "2001:db8::/56",
 	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/vswitch-ipv6-cidr-block": "2001:db8::/64",
 	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/ipv6-prefixes":           "2001:db8:0:0:1::/80",
+
+	// The type limits of the instance, the public key of each key pair, and
+	// the elastic IP associations of an ENI.
+	"/meta-data/instance/instance-type-spec/":                                              "max-connections\nmax-netpps",
+	"/meta-data/instance/instance-type-spec/max-connections":                               "250000",
+	"/meta-data/instance/instance-type-spec/max-netpps":                                    "1000000",
+	"/meta-data/public-keys/":                                                              "skp-example0000002/\nskp-example0000001/",
+	"/meta-data/public-keys/skp-example0000001/":                                           "openssh-key",
+	"/meta-data/public-keys/skp-example0000001/openssh-key":                                "ssh-ed25519 AAAAexample1 alice@example.com",
+	"/meta-data/public-keys/skp-example0000002/":                                           "openssh-key",
+	"/meta-data/public-keys/skp-example0000002/openssh-key":                                "ssh-ed25519 AAAAexample2 bob@example.com",
+	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/ipv4-associations/":              "198.51.100.20",
+	"/meta-data/network/interfaces/macs/00:16:3e:00:00:01/ipv4-associations/198.51.100.20": "192.0.2.10",
+
 	// /user-data is served but should be excluded from the walk.
 	"/user-data": "#!/bin/bash\\necho secret",
 }
@@ -257,11 +271,18 @@ func (s *AlibabaPublicTestSuite) TestCollect() {
 							IPv6s:                []string{"2001:db8::1", "2001:db8::2"},
 							IPv6Prefixes:         []string{"2001:db8:0:0:1::/80"},
 							IPv6Gateway:          "2001:db8::",
+							IPv4Associations:     map[string]string{"198.51.100.20": "192.0.2.10"},
 						},
 					},
 					MaxBandwidthIngress: 1048576,
 					MaxBandwidthEgress:  2097152,
-					RAMRoleName:         "ecs-default",
+					MaxConnections:      250000,
+					MaxPacketsPerSecond: 1000000,
+					PublicKeys: []string{
+						"ssh-ed25519 AAAAexample1 alice@example.com",
+						"ssh-ed25519 AAAAexample2 bob@example.com",
+					},
+					RAMRoleName: "ecs-default",
 					Disks: map[string]alibaba.Disk{
 						"bp1abc": {ID: "d-bp1abc", Name: "root-disk"},
 					},

@@ -44,10 +44,13 @@ is the same as Ohai's `has_ali_dmi?`.
 | `network_interfaces`              | `map[string]alibaba.NetworkInterface` | Each elastic network interface (ENI), with its MAC as the key: its ID, its IP addresses, its gateway, its VPC and its vSwitch. |
 | `max_bandwidth_ingress`           | `int64`                               | The maximum ingress bandwidth (bytes/sec).                                                                                     |
 | `max_bandwidth_egress`            | `int64`                               | The maximum egress bandwidth (bytes/sec).                                                                                      |
+| `max_connections`                 | `int64`                               | The maximum number of connections that the instance type permits.                                                              |
+| `max_packets_per_second`          | `int64`                               | The maximum packet forwarding rate of the instance type, in packets per second.                                                |
 | `ram_role_name`                   | `string`                              | The name of the attached RAM role.                                                                                             |
 | `disks`                           | `map[string]alibaba.Disk`             | The ID and the name of each attached disk, with its serial number as the key.                                                  |
 | `marketplace`                     | `*alibaba.Marketplace`                | The billing data of a Marketplace image. Only Marketplace images have it.                                                      |
 | `tags`                            | `map[string]string`                   | The instance tags that the user defined.                                                                                       |
+| `public_keys`                     | `[]string`                            | The public keys in OpenSSH format of the key pairs of the instance, in the order of the key pair IDs.                          |
 
 <!-- END fields -->
 
@@ -67,23 +70,24 @@ each field.
 
 ### NetworkInterface
 
-| Field                     | Type       | Description                             |
-| ------------------------- | ---------- | --------------------------------------- |
-| `network_interface_id`    | `string`   | The ENI ID (`eni-...`).                 |
-| `primary_ip_address`      | `string`   | The primary private IPv4.               |
-| `private_ipv4s`           | `[]string` | All private IPv4 addresses on this ENI. |
-| `ipv4_prefixes`           | `[]string` | The delegated IPv4 prefixes.            |
-| `netmask`                 | `string`   | The subnet netmask of the primary IP.   |
-| `gateway`                 | `string`   | The default gateway of this ENI.        |
-| `vpc_id`                  | `string`   | The VPC ID.                             |
-| `vpc_cidr_block`          | `string`   | The VPC IPv4 CIDR.                      |
-| `vpc_ipv6_cidr_blocks`    | `[]string` | The VPC IPv6 CIDRs.                     |
-| `vswitch_id`              | `string`   | The vSwitch (subnet) ID.                |
-| `vswitch_cidr_block`      | `string`   | The vSwitch IPv4 CIDR.                  |
-| `vswitch_ipv6_cidr_block` | `string`   | The vSwitch IPv6 CIDR.                  |
-| `ipv6s`                   | `[]string` | All IPv6 addresses on this ENI.         |
-| `ipv6_prefixes`           | `[]string` | The delegated IPv6 prefixes.            |
-| `ipv6_gateway`            | `string`   | The IPv6 default gateway.               |
+| Field                     | Type                | Description                                                                                 |
+| ------------------------- | ------------------- | ------------------------------------------------------------------------------------------- |
+| `network_interface_id`    | `string`            | The ENI ID (`eni-...`).                                                                     |
+| `primary_ip_address`      | `string`            | The primary private IPv4.                                                                   |
+| `private_ipv4s`           | `[]string`          | All private IPv4 addresses on this ENI.                                                     |
+| `ipv4_prefixes`           | `[]string`          | The delegated IPv4 prefixes.                                                                |
+| `netmask`                 | `string`            | The subnet netmask of the primary IP.                                                       |
+| `gateway`                 | `string`            | The default gateway of this ENI.                                                            |
+| `vpc_id`                  | `string`            | The VPC ID.                                                                                 |
+| `vpc_cidr_block`          | `string`            | The VPC IPv4 CIDR.                                                                          |
+| `vpc_ipv6_cidr_blocks`    | `[]string`          | The VPC IPv6 CIDRs.                                                                         |
+| `vswitch_id`              | `string`            | The vSwitch (subnet) ID.                                                                    |
+| `vswitch_cidr_block`      | `string`            | The vSwitch IPv4 CIDR.                                                                      |
+| `vswitch_ipv6_cidr_block` | `string`            | The vSwitch IPv6 CIDR.                                                                      |
+| `ipv6s`                   | `[]string`          | All IPv6 addresses on this ENI.                                                             |
+| `ipv6_prefixes`           | `[]string`          | The delegated IPv6 prefixes.                                                                |
+| `ipv6_gateway`            | `string`            | The IPv6 default gateway.                                                                   |
+| `ipv4_associations`       | `map[string]string` | The private IPv4 address of each elastic IPv4 address, with the elastic address as the key. |
 
 ### Disk
 
@@ -179,24 +183,25 @@ on Alibaba Cloud, and the collector sends no request.
     Such a name would change the path or the query of the next request. Ohai
     does not check the names.
 05. **Leaf parsing:** the collector keeps each leaf as its trimmed text, and
-    reads the bandwidth fields as integers from that text. Ohai parses each leaf
-    as JSON first. That turns a numeric leaf, such as `owner-account-id`, into a
-    number, which loses digits above 2^53 and which a text field cannot keep.
+    reads the bandwidth fields and the limits of the instance type as integers
+    from that text. Ohai parses each leaf as JSON first. That turns a numeric
+    leaf, such as `owner-account-id`, into a number, which loses digits above
+    2^53 and which a text field cannot keep.
 06. **Key sanitization:** dashes and slashes in path segments become underscores
     in the map keys. The collector removes underscores at the end of a key. This
     is the same as Ohai's `sanitize_key`.
 07. **Transformation:** the collector puts the walked tree into the typed
     `Info`. It flattens the identity, location and network fields from
     `meta-data/`. It also adds the nested sub-objects `instance/` (with
-    `spot/termination-time`), `image/market-place/`, `tags/instance/`,
-    `disks/<serial>/` and `network/interfaces/macs/<mac>/`. All reported fields
-    are typed. There is no `Raw` field for other data.
+    `spot/termination-time` and `instance-type-spec/`), `image/market-place/`,
+    `tags/instance/`, `disks/<serial>/` and `network/interfaces/macs/<mac>/`
+    (with `ipv4-associations/`). It puts the `openssh-key` of each
+    `public-keys/<keypair>/` into `public_keys`, in the order of the key pair
+    IDs. All reported fields are typed. There is no `Raw` field for other data.
 08. **Deliberately excluded:** of `meta-data/ram/security-credentials/`, the
     walk reads only the listing, which names the role (`ram_role_name`). It
     reads no path below it, which holds a short-lived AccessKey and
-    SecurityToken, so the credentials are never fetched or held in memory. The
-    typed output also leaves out `public-keys/<keypair>/openssh-key`. Both are
-    sensitive for security and have no value for an inventory.
+    SecurityToken, so the credentials are never fetched or held in memory.
 09. **User-Agent:** `gohai` (the cloudmetadata default). Alibaba's metadata
     service filters some requests by User-Agent.
 10. **Timeout:** 6 seconds for each request. This is the same as Ohai's
