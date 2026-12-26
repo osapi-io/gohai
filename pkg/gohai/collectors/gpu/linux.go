@@ -56,6 +56,23 @@ func newLinux() *linux {
 	return &linux{FS: osfs.NewWithNoIdm()}
 }
 
+// ContentReads are what l reads on a host with content, past what it reads
+// on the empty host: the PCI device of each card, and pci.ids for the names
+// of its vendor and model.
+func (l *linux) ContentReads(
+	string,
+) collector.Reads {
+	return collector.Reads{
+		Files: []string{
+			"/sys/bus/pci/devices",
+			"/usr/share/hwdata/pci.ids",
+			"/usr/share/hwdata/pci.ids.gz",
+			"/usr/share/misc/pci.ids",
+			"/usr/share/misc/pci.ids.gz",
+		},
+	}
+}
+
 // Collect returns the GPU Info.
 func (l *linux) Collect(
 	_ context.Context,
