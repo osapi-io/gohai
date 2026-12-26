@@ -32,6 +32,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/avfs/avfs"
@@ -290,7 +291,7 @@ type rawCompute struct {
 	ExtendedLocation         *rawExtendedLocation       `json:"extendedLocation"`
 	Host                     *rawHost                   `json:"host"`
 	HostGroup                *rawHostGroup              `json:"hostGroup"`
-	IsHostCompatibilityLayer bool                       `json:"isHostCompatibilityLayerVm"`
+	IsHostCompatibilityLayer string                     `json:"isHostCompatibilityLayerVm"`
 	LicenseType              string                     `json:"licenseType"`
 	Location                 string                     `json:"location"`
 	Name                     string                     `json:"name"`
@@ -361,7 +362,7 @@ type rawDisk struct {
 	CreateOption      string          `json:"createOption"`
 	WriteAccelEnabled string          `json:"writeAcceleratorEnabled"`
 	ManagedDisk       *rawManagedDisk `json:"managedDisk"`
-	LUN               int             `json:"lun"`
+	LUN               string          `json:"lun"`
 }
 
 type rawManagedDisk struct {
@@ -469,7 +470,7 @@ func (c *metadata) Collect(
 		}
 		return nil, fmt.Errorf("read azure metadata: %w", err)
 	}
-	return transform(r), nil
+	return transform(r)
 }
 
 // onAzure returns true when any of these detection signals fire:
@@ -538,11 +539,14 @@ func (c *metadata) negotiateAPIVersion(
 }
 
 // transform reshapes Azure's two-section response into the flat Info,
-// aggregating per-interface IP addresses into top-level lists.
+// aggregating per-interface IP addresses into top-level lists. IMDS gives
+// each primitive as a string; a flag or a number that does not parse is an
+// error, and the rest of Info is kept with it.
 func transform(
 	r raw,
-) *Info {
+) (*Info, error) {
 	info := &Info{}
+	var errs []error
 	if r.Compute != nil {
 		info.ID = r.Compute.VMID
 		info.Name = r.Compute.Name
@@ -569,7 +573,11 @@ func transform(
 		info.Plan = r.Compute.Plan
 		info.Tags = r.Compute.Tags
 		info.TagsList = r.Compute.TagsList
-		info.IsHostCompatibilityLayer = r.Compute.IsHostCompatibilityLayer
+		var err error
+		info.IsHostCompatibilityLayer, err = parseBool(
+			"isHostCompatibilityLayerVm", r.Compute.IsHostCompatibilityLayer,
+		)
+		errs = append(errs, err)
 
 		if r.Compute.SecurityProfile != nil {
 			sp := SecurityProfile(*r.Compute.SecurityProfile)
@@ -601,13 +609,14 @@ func transform(
 		if r.Compute.StorageProfile != nil {
 			info.StorageProfile = &StorageProfile{}
 			if r.Compute.StorageProfile.OSDisk != nil {
-				d := convertDisk(*r.Compute.StorageProfile.OSDisk)
+				d, err := convertDisk(*r.Compute.StorageProfile.OSDisk)
+				errs = append(errs, err)
 				info.StorageProfile.OSDisk = &d
 			}
-			for _, d := range r.Compute.StorageProfile.DataDisks {
-				info.StorageProfile.DataDisks = append(
-					info.StorageProfile.DataDisks, convertDisk(d),
-				)
+			for _, rd := range r.Compute.StorageProfile.DataDisks {
+				d, err := convertDisk(rd)
+				errs = append(errs, err)
+				info.StorageProfile.DataDisks = append(info.StorageProfile.DataDisks, d)
 			}
 		}
 	}
@@ -654,23 +663,57 @@ func transform(
 			info.Interfaces[ri.MACAddress] = iface
 		}
 	}
-	return info
+	return info, errors.Join(errs...)
 }
 
+// convertDisk is the Disk of r. A lun that does not parse is an error.
 func convertDisk(
 	r rawDisk,
-) Disk {
+) (Disk, error) {
+	lun, err := parseInt("lun", r.LUN)
 	d := Disk{
 		Name:              r.Name,
 		DiskSizeGB:        r.DiskSizeGB,
 		Caching:           r.Caching,
 		CreateOption:      r.CreateOption,
 		WriteAccelEnabled: r.WriteAccelEnabled,
-		LUN:               r.LUN,
+		LUN:               lun,
 	}
 	if r.ManagedDisk != nil {
 		md := ManagedDisk(*r.ManagedDisk)
 		d.ManagedDisk = &md
 	}
-	return d
+	return d, err
+}
+
+// parseBool reads the flag key of IMDS, which JSON gives as a string. An
+// empty string is a value that does not apply, and is false.
+func parseBool(
+	key string,
+	s string,
+) (bool, error) {
+	if s == "" {
+		return false, nil
+	}
+	v, err := strconv.ParseBool(s)
+	if err != nil {
+		return false, fmt.Errorf("read azure metadata %s: %w", key, err)
+	}
+	return v, nil
+}
+
+// parseInt reads the number key of IMDS, which JSON gives as a string. An
+// empty string is a value that does not apply, and is 0.
+func parseInt(
+	key string,
+	s string,
+) (int, error) {
+	if s == "" {
+		return 0, nil
+	}
+	v, err := strconv.Atoi(s)
+	if err != nil {
+		return 0, fmt.Errorf("read azure metadata %s: %w", key, err)
+	}
+	return v, nil
 }

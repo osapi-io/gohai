@@ -67,7 +67,7 @@ const cannedResponse = `{
     "tagsList": [{"name": "env", "value": "prod"}],
     "userData": "dXNlcg==",
     "customData": "Y3VzdG9t",
-    "isHostCompatibilityLayerVm": true,
+    "isHostCompatibilityLayerVm": "true",
     "plan": {"name": "p", "publisher": "pub", "product": "prod"},
     "securityProfile": {
       "secureBootEnabled": "true",
@@ -90,7 +90,7 @@ const cannedResponse = `{
         "caching": "None",
         "createOption": "Empty",
         "writeAcceleratorEnabled": "false",
-        "lun": 2,
+        "lun": "2",
         "managedDisk": {"id": "/disks/data0", "storageAccountType": "Standard_LRS"}
       }]
     },
@@ -399,6 +399,62 @@ func (s *AzurePublicTestSuite) TestCollect() {
 				s.NoError(err)
 				s.Exactly(nil, out)
 				s.Empty(m.requests)
+			},
+		},
+		{
+			name:  "a lun that is not a number is an error, and the other facts are kept",
+			files: waagent,
+			meta: &metadata{
+				negotiation: answer{status: http.StatusBadRequest, body: negotiationBody},
+				instance: answer{status: http.StatusOK, body: strings.Replace(
+					cannedResponse, `"lun": "2"`, `"lun": "two"`, 1,
+				)},
+			},
+			validateFunc: func(out any, err error, _ *metadata) {
+				s.ErrorContains(err, "read azure metadata lun")
+				info, ok := out.(*azure.Info)
+				s.Require().True(ok)
+				s.Equal("web-1", info.Name)
+				s.Zero(info.StorageProfile.DataDisks[0].LUN)
+			},
+		},
+		{
+			name:  "a flag that is not a boolean is an error, and the other facts are kept",
+			files: waagent,
+			meta: &metadata{
+				negotiation: answer{status: http.StatusBadRequest, body: negotiationBody},
+				instance: answer{status: http.StatusOK, body: strings.Replace(
+					cannedResponse,
+					`"isHostCompatibilityLayerVm": "true"`,
+					`"isHostCompatibilityLayerVm": "yes"`,
+					1,
+				)},
+			},
+			validateFunc: func(out any, err error, _ *metadata) {
+				s.ErrorContains(err, "read azure metadata isHostCompatibilityLayerVm")
+				info, ok := out.(*azure.Info)
+				s.Require().True(ok)
+				s.Equal("web-1", info.Name)
+				s.False(info.IsHostCompatibilityLayer)
+			},
+		},
+		{
+			name:  "an empty flag does not apply, and is false",
+			files: waagent,
+			meta: &metadata{
+				negotiation: answer{status: http.StatusBadRequest, body: negotiationBody},
+				instance: answer{status: http.StatusOK, body: strings.Replace(
+					cannedResponse,
+					`"isHostCompatibilityLayerVm": "true"`,
+					`"isHostCompatibilityLayerVm": ""`,
+					1,
+				)},
+			},
+			validateFunc: func(out any, err error, _ *metadata) {
+				s.Require().NoError(err)
+				info, ok := out.(*azure.Info)
+				s.Require().True(ok)
+				s.False(info.IsHostCompatibilityLayer)
 			},
 		},
 		{
