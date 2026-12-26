@@ -268,7 +268,7 @@ of the CLI.
     collectors.
 - **`schemas/`.** The field-name artifacts. It has no Go code.
   - `field-mapping.md`. The tier mapping of each field (OCSF/OTel/ convention),
-    with citations. It has 1043 rows. A test of `pkg/gohai/ocsf` checks that
+    with citations. It has 1047 rows. A test of `pkg/gohai/ocsf` checks that
     count.
   - `ocsf-gaps.md`. The candidates for upstream OCSF PRs, from the audit that
     the page gives the date of.

@@ -62,15 +62,17 @@ const dmiVendorSignature = "DigitalOcean"
 // it commonly contains cloud-init user scripts with credentials
 // (matches Ohai's explicit drop).
 type Info struct {
-	ID         int64    `json:"id"                         doc:"The numeric ID of the DigitalOcean droplet."`
-	Hostname   string   `json:"hostname,omitempty"         doc:"The droplet hostname."`
-	Region     string   `json:"region,omitempty"           doc:"The DigitalOcean region, for example nyc3."`
-	PublicKeys []string `json:"public_keys,omitempty"      doc:"The SSH public keys of the droplet."`
-	Tags       []string `json:"tags,omitempty"             doc:"The tags that the user defined."`
-	Features   []string `json:"features,omitempty"         doc:"The DO feature flags that are enabled on this droplet."`
-	FloatingIP string   `json:"floating_ip,omitempty"      doc:"The floating IPv4 of the droplet, if it has one."`
-	ReservedIP string   `json:"reserved_ip,omitempty"      doc:"The newer DO replacement for floating_ip (IPv4)."` // DO's newer replacement for floating_ip
-	IPv4NS     []string `json:"ipv4_nameservers,omitempty" doc:"The DNS resolvers."`
+	ID               int64    `json:"id"                           doc:"The numeric ID of the DigitalOcean droplet."`
+	Hostname         string   `json:"hostname,omitempty"           doc:"The droplet hostname."`
+	Region           string   `json:"region,omitempty"             doc:"The DigitalOcean region, for example nyc3."`
+	PublicKeys       []string `json:"public_keys,omitempty"        doc:"The SSH public keys of the droplet."`
+	Tags             []string `json:"tags,omitempty"               doc:"The tags that the user defined."`
+	Features         []string `json:"features,omitempty"           doc:"The DO feature flags that are enabled on this droplet."`
+	FloatingIP       string   `json:"floating_ip,omitempty"        doc:"The floating IPv4 of the droplet, if it has one."`
+	FloatingIPActive bool     `json:"floating_ip_active,omitempty" doc:"True when the floating IP of the droplet is active."`
+	ReservedIP       string   `json:"reserved_ip,omitempty"        doc:"The newer DO replacement for floating_ip (IPv4)."` // DO's newer replacement for floating_ip
+	ReservedIPActive bool     `json:"reserved_ip_active,omitempty" doc:"True when the reserved IP of the droplet is active."`
+	IPv4NS           []string `json:"ipv4_nameservers,omitempty"   doc:"The DNS resolvers."`
 
 	Interfaces []Interface `json:"interfaces,omitempty" doc:"The public and private interfaces of the Droplet: the MAC, the type, and the IPv4 and IPv6 addresses of each."`
 }
@@ -88,6 +90,10 @@ type Interface struct {
 	IPv6Mask int    `json:"ipv6_cidr,omitempty"`
 	IPv6GW   string `json:"ipv6_gateway,omitempty"`
 	Anchor   string `json:"anchor_ipv4,omitempty"`
+	// AnchorMask and AnchorGW are the netmask and the gateway of the
+	// anchor IPv4 address.
+	AnchorMask string `json:"anchor_ipv4_netmask,omitempty"`
+	AnchorGW   string `json:"anchor_ipv4_gateway,omitempty"`
 }
 
 // raw mirrors DO's JSON shape; we reshape into Info for flat access.
@@ -103,11 +109,13 @@ type raw struct {
 	FloatingIP *struct {
 		IPv4 *struct {
 			IPAddress string `json:"ip_address"`
+			Active    bool   `json:"active"`
 		} `json:"ipv4"`
 	} `json:"floating_ip"`
 	ReservedIP *struct {
 		IPv4 *struct {
 			IPAddress string `json:"ip_address"`
+			Active    bool   `json:"active"`
 		} `json:"ipv4"`
 	} `json:"reserved_ip"`
 	DNS *struct {
@@ -249,9 +257,11 @@ func transform(
 	slices.Sort(info.Features)
 	if r.FloatingIP != nil && r.FloatingIP.IPv4 != nil {
 		info.FloatingIP = r.FloatingIP.IPv4.IPAddress
+		info.FloatingIPActive = r.FloatingIP.IPv4.Active
 	}
 	if r.ReservedIP != nil && r.ReservedIP.IPv4 != nil {
 		info.ReservedIP = r.ReservedIP.IPv4.IPAddress
+		info.ReservedIPActive = r.ReservedIP.IPv4.Active
 	}
 	if r.DNS != nil {
 		info.IPv4NS = r.DNS.Nameservers
@@ -277,6 +287,8 @@ func transform(
 			}
 			if ri.AnchorIPv4 != nil {
 				iface.Anchor = ri.AnchorIPv4.IPAddress
+				iface.AnchorMask = ri.AnchorIPv4.Netmask
+				iface.AnchorGW = ri.AnchorIPv4.Gateway
 			}
 			info.Interfaces = append(info.Interfaces, iface)
 		}
