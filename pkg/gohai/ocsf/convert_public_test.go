@@ -807,30 +807,6 @@ func mappingProblems(
 // shrinks: a property that gets its row leaves it, and a new property has
 // its row.
 var mappingGaps = []string{
-	"DnsInfo.global",
-	"HostnamectlInfo.transient_hostname",
-	"MdadmArray.failed_disks",
-	"MdadmArray.faulty",
-	"MdadmArray.journal",
-	"MdadmArray.working_disks",
-	"NetworkAddress.peer",
-	"NetworkRoute.type",
-	"PackagesPackage.versions",
-	"PciDevice.svendor_id",
-	"ScsiDevice.vendor",
-	"ServicesService.description",
-	"ServicesService.kind",
-	"ServicesService.loaded",
-	"ServicesService.unit_file_state",
-	"ShardInfo.inputs",
-	"TcQDisc.stats",
-	"TcStats.backlog_bytes",
-	"TcStats.backlog_packets",
-	"TcStats.dropped",
-	"TcStats.overlimits",
-	"TcStats.requeues",
-	"TcStats.sent_bytes",
-	"TcStats.sent_packets",
 }
 
 func (s *ConvertPublicTestSuite) TestFieldMappingRows() {
