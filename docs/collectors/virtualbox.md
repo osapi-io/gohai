@@ -23,7 +23,7 @@ inventory, use the VBoxManage API directly.
 | -------------------------- | -------- | -------------------------------------------------------- |
 | `version`                  | `string` | The VirtualBox host version (7.0.14), from VBoxVer.      |
 | `revision`                 | `string` | The VirtualBox host revision (161095), from VBoxRev.     |
-| `guest_additions_version`  | `string` | The Guest Additions version, from GuestAdd/VersionExt.   |
+| `guest_additions_version`  | `string` | The Guest Additions version, from GuestAdd/Version.      |
 | `guest_additions_revision` | `string` | The Guest Additions revision, from GuestAdd/Revision.    |
 | `language_id`              | `string` | The host locale or language ID (en_US), from LanguageID. |
 
@@ -101,10 +101,12 @@ None.
 
 Ohai's `virtualbox.rb` has two modes: the host side (through `VBoxManage`) and
 the guest side (through `VBoxControl`). gohai has only the guest side. It runs
-`VBoxControl guestproperty enumerate` and gets the same five properties as Ohai
-(VBoxVer, VBoxRev, GuestAdd/VersionExt, GuestAdd/Revision, LanguageID). It uses
-the same regex patterns as Ohai. gohai does not have the host-side `VBoxManage`
-list.
+`VBoxControl guestproperty enumerate` and gets five properties: VBoxVer,
+VBoxRev, GuestAdd/Version, GuestAdd/Revision and LanguageID. Ohai reads
+GuestAdd/VersionExt, not GuestAdd/Version. The VirtualBox manual does not name
+VersionExt. It is the same version with the prerelease tag and the publisher of
+the build after it, for example `7.0.14_Ubuntu`. gohai does not have the
+host-side `VBoxManage` list.
 
 On Linux and on macOS, the collector runs `VBoxControl guestproperty enumerate`.
 `VBoxControl` is part of the VirtualBox Guest Additions package. The package is
@@ -113,12 +115,12 @@ on RHEL. On macOS, it is the Guest Additions disk image.
 
 The command lists all guest properties that the hypervisor gives. gohai parses
 five properties with the regex patterns from the guest branch of Ohai's
-`virtualbox.rb`:
+`virtualbox.rb`, with GuestAdd/Version in place of GuestAdd/VersionExt:
 
 - `LanguageID, value: <val>,` → `language_id`
 - `VBoxVer, value: <val>,` → `version`
 - `VBoxRev, value: <val>,` → `revision`
-- `GuestAdd/VersionExt, value: <val>,` → `guest_additions_version`
+- `GuestAdd/Version, value: <val>,` → `guest_additions_version`
 - `GuestAdd/Revision, value: <val>,` → `guest_additions_revision`
 
 If `VBoxControl` is missing, `Collect` returns `nil`, not an error.
