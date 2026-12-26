@@ -38,6 +38,20 @@ func SafeName(
 	return name != ".." && name != "." && safeName.MatchString(name)
 }
 
+// safeTagName matches a tag key that EC2 permits in the instance metadata:
+// letters, digits and the characters + - = . , _ : @. None of them changes
+// the path or the query of a request.
+var safeTagName = pattern.New(`^[A-Za-z0-9_.:+=,@-]+$`)
+
+// SafeTagName reports whether name, a tag key from the listing of the tags
+// of an instance, is safe to join into a request path. It permits the
+// characters + = , @ of a tag key, which SafeName refuses.
+func SafeTagName(
+	name string,
+) bool {
+	return name != ".." && name != "." && safeTagName.MatchString(name)
+}
+
 // trimDirSlash removes one trailing slash, which marks a subdirectory in a
 // metadata listing.
 func trimDirSlash(

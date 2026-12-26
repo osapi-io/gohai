@@ -49,10 +49,10 @@ The "Implemented" column shows the status of the collector:
 **Schema.** The field names follow a naming ladder with three tiers:
 
 1. [OCSF] (Open Cybersecurity Schema Framework) is the primary authority. It
-   gives the names of 107 fields.
+   gives the names of 109 fields.
 2. [OpenTelemetry Resource Semantic Conventions][otel-semconv] give the name
-   when OCSF has no name. This applies to 91 fields.
-3. A documented gohai convention gives the names of the other 752 fields. The
+   when OCSF has no name. This applies to 92 fields.
+3. A documented gohai convention gives the names of the other 792 fields. The
    Tier column of `schemas/field-mapping.md` gives these counts.
 
 To see the canonical names, read [schema.ocsf.io][ocsf-schema] and the

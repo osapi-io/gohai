@@ -141,3 +141,53 @@ func (s *NamePublicTestSuite) TestSafeName() {
 		})
 	}
 }
+
+func (s *NamePublicTestSuite) TestSafeTagName() {
+	tests := []struct {
+		name         string
+		in           string
+		validateFunc func(got bool)
+	}{
+		{
+			name: "a tag key with + = , @ and the characters of a name is safe",
+			in:   "team@example.com+a=b,c_d.e:f-g",
+			validateFunc: func(got bool) {
+				s.True(got)
+			},
+		},
+		{
+			name: "a slash is not safe",
+			in:   "a/b",
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
+		},
+		{
+			name: "a parent-directory name is not safe",
+			in:   "..",
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
+		},
+		{
+			name: "a current-directory name is not safe",
+			in:   ".",
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
+		},
+		{
+			name: "a space, a query and a fragment are not safe",
+			in:   "a b?c#d",
+			validateFunc: func(got bool) {
+				s.False(got)
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			tt.validateFunc(cloudmetadata.SafeTagName(tt.in))
+		})
+	}
+}

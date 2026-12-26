@@ -1473,6 +1473,21 @@
         "ami_manifest_path": {
           "type": "string"
         },
+        "ancestor_ami_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "architecture": {
+          "type": "string"
+        },
+        "system": {
+          "type": "string"
+        },
+        "pending_time": {
+          "type": "string"
+        },
         "hostname": {
           "type": "string"
         },
@@ -1492,6 +1507,9 @@
           "type": "array"
         },
         "public_ipv4": {
+          "type": "string"
+        },
+        "ipv6": {
           "type": "string"
         },
         "mac": {
@@ -1545,6 +1563,12 @@
         "spot_termination_time": {
           "type": "string"
         },
+        "rebalance_notice_time": {
+          "type": "string"
+        },
+        "autoscaling_target_lifecycle_state": {
+          "type": "string"
+        },
         "services_domain": {
           "type": "string"
         },
@@ -1552,6 +1576,18 @@
           "type": "string"
         },
         "product_codes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "billing_products": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "devpay_product_codes": {
           "items": {
             "type": "string"
           },
@@ -1577,6 +1613,15 @@
         },
         "iam_info": {
           "$ref": "#/$defs/Ec2IAMInstanceInfo"
+        },
+        "instance_monitoring": {
+          "type": "string"
+        },
+        "tags": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
         },
         "api_version": {
           "type": "string"
@@ -1666,6 +1711,18 @@
           "type": "array"
         },
         "ipv6s": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "ipv4_associations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "ipv6_prefixes": {
           "items": {
             "type": "string"
           },
