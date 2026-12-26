@@ -65,8 +65,9 @@ type Spec struct {
 	// Reads are what it reads from a host of each platform.
 	Reads []Reads `json:"reads"`
 	// Network is what it reads over the network, through source.Sources'
-	// HTTP, such as the metadata service of a cloud. Empty for a collector
-	// that reads only the host.
+	// HTTP, such as the metadata service of a cloud, or what
+	// collector.Network of an extension says. Empty for a collector that
+	// reads only the host.
 	Network string `json:"network,omitempty"`
 	// Privilege is what it reads that only root can read, and what a run
 	// that is not root gives.
@@ -176,6 +177,10 @@ func buildSpecs(
 		}
 		if hasHTTP(c) {
 			spec.Network = "the metadata service of " + c.Name() + ", over HTTP"
+		}
+		// The collector of an extension says it, from collector.Network.
+		if n, ok := c.(interface{ Network() string }); ok {
+			spec.Network = n.Network()
 		}
 		for _, platform := range Platforms() {
 			src, log, err := host(platform)

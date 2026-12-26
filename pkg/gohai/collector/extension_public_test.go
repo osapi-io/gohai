@@ -168,6 +168,29 @@ func (s *ExtensionPublicTestSuite) TestNew() {
 			},
 		},
 		{
+			name: "Network says what the extension reads over the network",
+			of: collector.New(
+				"acme.raid",
+				collector.CategoryHardware,
+				two,
+				collector.Network("the API of the RAID controller, over HTTPS"),
+			),
+			validateFunc: func(o *collector.Of[raidInfo]) {
+				c, ok := o.NewWith(source.Sources{Family: family.Debian}).(interface{ Network() string })
+				s.Require().True(ok)
+				s.Equal("the API of the RAID controller, over HTTPS", c.Network())
+			},
+		},
+		{
+			name: "with no Network, an extension reads only the host",
+			of:   collector.New("acme.raid", collector.CategoryHardware, two),
+			validateFunc: func(o *collector.Of[raidInfo]) {
+				c, ok := o.NewWith(source.Sources{Family: family.Debian}).(interface{ Network() string })
+				s.Require().True(ok)
+				s.Empty(c.Network())
+			},
+		},
+		{
 			name: "the collect function reads the sources of NewWith, with the family",
 			of: collector.New(
 				"acme.raid",

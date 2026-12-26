@@ -50,7 +50,7 @@ type raidInfo struct {
 }
 
 // raid is an extension that reads /proc/mdstat, after the platform
-// collector.
+// collector, and says that it reads the API of its controller.
 var raid = collector.New(
 	"acme.raid",
 	collector.CategoryHardware,
@@ -63,6 +63,7 @@ var raid = collector.New(
 	},
 	collector.DependsOn("platform"),
 	collector.OptIn(),
+	collector.Network("the API of the RAID controller, over HTTPS"),
 )
 
 // mdadm is an extension that reads /proc/mdstat on an empty host, and
@@ -137,6 +138,7 @@ func (s *ExtensionPublicTestSuite) TestExtensionSpecs() {
 				)
 				s.Require().Len(c.Reads, len(catalog.Platforms()))
 				s.Contains(c.Reads[0].Files, "/proc/mdstat")
+				s.Equal("the API of the RAID controller, over HTTPS", c.Network)
 			},
 		},
 		{

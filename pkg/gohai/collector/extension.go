@@ -93,6 +93,7 @@ type options struct {
 	deps         []string
 	privilege    Privilege
 	contentReads func(platform string) Reads
+	network      string
 }
 
 // OptIn makes the extension run only when a caller names it, such as with
@@ -151,6 +152,21 @@ func ContentReads(
 ) Option {
 	return func(o *options) {
 		o.contentReads = reads
+	}
+}
+
+// Network says what the extension reads over the network through src.HTTP,
+// such as "the API of the RAID controller, over HTTPS". gohai extension get
+// prints it as the network of the extension, as it prints the metadata
+// service of a cloud collector. The collector of each extension has the
+// same type and the same sources, so gohai cannot find this from the type,
+// as it does for a built-in. A run on an empty host also cannot find it: an
+// extension can send a request only after it finds content.
+func Network(
+	what string,
+) Option {
+	return func(o *options) {
+		o.network = what
 	}
 }
 
@@ -309,6 +325,12 @@ func (c *extensionCollector[T]) ContentReads(
 	}
 
 	return c.of.contentReads(platform)
+}
+
+// Network is what the option Network gives, or "" for an extension that
+// reads only the host.
+func (c *extensionCollector[T]) Network() string {
+	return c.of.network
 }
 
 // Validate is the error of an extension that cannot run: one with no
