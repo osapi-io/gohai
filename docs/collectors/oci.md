@@ -9,8 +9,11 @@ link-local server at `http://169.254.169.254/opc/v2/`. It reads three different
 JSON endpoints: `/instance`, `/vnics` and `/allVolumeAttachments`. If
 `facts.OCI != nil`, the host is an OCI instance.
 
-The collector does not keep the `metadata` key-value pairs of `/instance`. The
-user sets them, and they often hold `user_data` and `ssh_authorized_keys`.
+The collector keeps one key of the `metadata` key-value pairs of `/instance`:
+`ssh_authorized_keys`. Each line of it is an SSH public key, and `public_keys`
+has each key. The other pairs and `user_data` are data that OCI passes to
+software in the guest, not labels of the instance. Thus the collector does not
+keep them.
 
 The collector does the detection only if the DMI `chassis.asset_tag` contains
 `"OracleCloud.com"`. This is the same as Ohai's `oci_chassis_asset_tag?` regex.
@@ -22,34 +25,36 @@ sets.
 
 <!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
 
-| Field                   | Type                              | Description                                                                                                                                     |
-| ----------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                    | `string`                          | The instance OCID.                                                                                                                              |
-| `name`                  | `string`                          | The instance display name.                                                                                                                      |
-| `hostname`              | `string`                          | The instance hostname.                                                                                                                          |
-| `type`                  | `string`                          | The compute shape, for example VM.Standard.E4.Flex.                                                                                             |
-| `shape_config`          | `*oci.ShapeConfig`                | The resource profile of the shape.                                                                                                              |
-| `image_id`              | `string`                          | The image OCID.                                                                                                                                 |
-| `region`                | `string`                          | The short code of the region, for example phx.                                                                                                  |
-| `canonical_region_name` | `string`                          | The full region name, for example us-phoenix-1.                                                                                                 |
-| `zone`                  | `string`                          | The OCI availability domain.                                                                                                                    |
-| `fault_domain`          | `string`                          | The OCI fault domain.                                                                                                                           |
-| `compartment_id`        | `string`                          | The compartment OCID.                                                                                                                           |
-| `account_uid`           | `string`                          | The tenancy OCID.                                                                                                                               |
-| `state`                 | `string`                          | The lifecycle state, for example RUNNING.                                                                                                       |
-| `time_created`          | `int64`                           | The creation time, in Unix milliseconds.                                                                                                        |
-| `defined_tags`          | `map[string]map[string]string`    | The OCI defined tags, by tag namespace, then by tag key, such as {'Operations': {'CostCenter': '42'}}.                                          |
-| `freeform_tags`         | `map[string]string`               | The OCI free-form tags.                                                                                                                         |
-| `region_info`           | `*oci.RegionInfo`                 | A subrecord that identifies the geographic location.                                                                                            |
-| `agent_config`          | `*oci.AgentConfig`                | The Oracle Cloud Agent state: the management, monitoring and plugin switches.                                                                   |
-| `availability_config`   | `*oci.AvailabilityConfig`         | The recovery preferences for maintenance: live migration and the recovery action.                                                               |
-| `instance_pool_id`      | `string`                          | The OCID of the parent instance pool. It is empty on stand-alone VMs.                                                                           |
-| `dedicated_vm_host_id`  | `string`                          | The OCID of the dedicated VM host. It is empty on shared infrastructure.                                                                        |
-| `launch_options`        | `*oci.LaunchOptions`              | The VM configuration at launch: boot volume type, firmware, network type and encryption in transit.                                             |
-| `source_details`        | `*oci.SourceDetails`              | The image or boot volume source data: source_type, image_id, boot_volume_size_in_gbs, kms_key_id.                                               |
-| `platform_config`       | `*oci.PlatformConfig`             | The platform configuration of the shape. Its type, such as AMD_VM or AMD_MILAN_BM, decides which other fields OCI gives.                        |
-| `vnics`                 | `[]oci.VNIC`                      | Each virtual NIC: its private IP address, its MAC, its VLAN tag, its subnet and its virtual router.                                             |
-| `volume_attachments`    | `map[string]oci.VolumeAttachment` | Each attached volume, with its attachment OCID as the key, as Ohai's metadata.volumes has them: its type, its volume, its device and its state. |
+| Field                   | Type                              | Description                                                                                                                                                            |
+| ----------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                    | `string`                          | The instance OCID.                                                                                                                                                     |
+| `name`                  | `string`                          | The instance display name.                                                                                                                                             |
+| `hostname`              | `string`                          | The instance hostname.                                                                                                                                                 |
+| `type`                  | `string`                          | The compute shape, for example VM.Standard.E4.Flex.                                                                                                                    |
+| `shape_config`          | `*oci.ShapeConfig`                | The resource profile of the shape.                                                                                                                                     |
+| `image_id`              | `string`                          | The image OCID.                                                                                                                                                        |
+| `region`                | `string`                          | The short code of the region, for example phx.                                                                                                                         |
+| `canonical_region_name` | `string`                          | The full region name, for example us-phoenix-1.                                                                                                                        |
+| `zone`                  | `string`                          | The OCI availability domain.                                                                                                                                           |
+| `ad_name`               | `string`                          | The name of the availability domain in its region, for example iad-ad-1.                                                                                               |
+| `fault_domain`          | `string`                          | The OCI fault domain.                                                                                                                                                  |
+| `compartment_id`        | `string`                          | The compartment OCID.                                                                                                                                                  |
+| `account_uid`           | `string`                          | The tenancy OCID.                                                                                                                                                      |
+| `state`                 | `string`                          | The lifecycle state, for example RUNNING.                                                                                                                              |
+| `time_created`          | `int64`                           | The creation time, in Unix milliseconds.                                                                                                                               |
+| `defined_tags`          | `map[string]map[string]string`    | The OCI defined tags, by tag namespace, then by tag key, such as {'Operations': {'CostCenter': '42'}}.                                                                 |
+| `freeform_tags`         | `map[string]string`               | The OCI free-form tags.                                                                                                                                                |
+| `region_info`           | `*oci.RegionInfo`                 | A subrecord that identifies the geographic location.                                                                                                                   |
+| `public_keys`           | `[]string`                        | The SSH public keys of the instance, from metadata.ssh_authorized_keys.                                                                                                |
+| `agent_config`          | `*oci.AgentConfig`                | The Oracle Cloud Agent state: the management, monitoring and plugin switches, and the desired state of each plugin.                                                    |
+| `availability_config`   | `*oci.AvailabilityConfig`         | The recovery preferences for maintenance: live migration and the recovery action.                                                                                      |
+| `instance_pool_id`      | `string`                          | The OCID of the parent instance pool. It is empty on stand-alone VMs.                                                                                                  |
+| `dedicated_vm_host_id`  | `string`                          | The OCID of the dedicated VM host. It is empty on shared infrastructure.                                                                                               |
+| `launch_options`        | `*oci.LaunchOptions`              | The VM configuration at launch: boot volume type, firmware, network type and encryption in transit.                                                                    |
+| `source_details`        | `*oci.SourceDetails`              | The image or boot volume source data: source_type, image_id, boot_volume_size_in_gbs, kms_key_id.                                                                      |
+| `platform_config`       | `*oci.PlatformConfig`             | The platform configuration of the shape. Its type, such as AMD_VM or AMD_MILAN_BM, decides which other fields OCI gives.                                               |
+| `vnics`                 | `[]oci.VNIC`                      | Each virtual NIC: its private IPv4 and IPv6 addresses, its MAC, its VLAN tag, its subnets and its virtual routers.                                                     |
+| `volume_attachments`    | `map[string]oci.VolumeAttachment` | Each attached volume, with its attachment OCID as the key, as Ohai's metadata.volumes has them: its type, its volume, its device, its state and its multipath devices. |
 
 <!-- END fields -->
 
@@ -88,31 +93,40 @@ each field.
 
 ### VNIC
 
-| Field               | Type     | Description                                         |
-| ------------------- | -------- | --------------------------------------------------- |
-| `vnic_id`           | `string` | The VNIC OCID.                                      |
-| `private_ip`        | `string` | The private IPv4 address.                           |
-| `vlan_tag`          | `*int`   | The 802.1Q VLAN tag.                                |
-| `mac_addr`          | `string` | The MAC address.                                    |
-| `virtual_router_ip` | `string` | The IP address of the virtual router (the gateway). |
-| `subnet_cidr_block` | `string` | The subnet CIDR.                                    |
-| `nic_index`         | `*int`   | The NIC index.                                      |
+| Field                        | Type       | Description                                           |
+| ---------------------------- | ---------- | ----------------------------------------------------- |
+| `vnic_id`                    | `string`   | The VNIC OCID.                                        |
+| `private_ip`                 | `string`   | The private IPv4 address.                             |
+| `vlan_tag`                   | `*int`     | The 802.1Q VLAN tag.                                  |
+| `mac_addr`                   | `string`   | The MAC address.                                      |
+| `virtual_router_ip`          | `string`   | The IP address of the virtual router (the gateway).   |
+| `subnet_cidr_block`          | `string`   | The subnet CIDR.                                      |
+| `nic_index`                  | `*int`     | The NIC index.                                        |
+| `secondary_private_ips`      | `[]string` | The other private IPv4 addresses of the VNIC.         |
+| `secondary_private_ip_cidrs` | `[]string` | The other private IPv4 addresses, in CIDR form.       |
+| `subnet_cidr_blocks`         | `[]string` | The IPv4 CIDRs of the subnet.                         |
+| `ipv6_addresses`             | `[]string` | The IPv6 addresses of the VNIC.                       |
+| `ipv6_address_cidrs`         | `[]string` | The IPv6 addresses, in CIDR form.                     |
+| `ipv6_subnet_cidr_block`     | `string`   | The IPv6 CIDR of the subnet.                          |
+| `ipv6_subnet_cidr_blocks`    | `[]string` | The IPv6 CIDRs of the subnet.                         |
+| `ipv6_virtual_router_ip`     | `string`   | The IPv6 address of the virtual router (the gateway). |
 
 ### VolumeAttachment
 
-| Field                   | Type     | Description                            |
-| ----------------------- | -------- | -------------------------------------- |
-| `id`                    | `string` | The attachment OCID.                   |
-| `attachment_type`       | `string` | `paravirtualized` or `iscsi`.          |
-| `display_name`          | `string` | The display name of the attachment.    |
-| `volume_id`             | `string` | The volume OCID.                       |
-| `is_read_only`          | `bool`   | True if the attachment is read-only.   |
-| `lifecycle_state`       | `string` | The lifecycle state of the attachment. |
-| `device`                | `string` | The device path on the instance.       |
-| `iqn`                   | `string` | The iSCSI IQN. Only for iSCSI.         |
-| `ipv4`                  | `string` | The IPv4 address of the iSCSI target.  |
-| `port`                  | `int`    | The port of the iSCSI target.          |
-| `encryption_in_transit` | `bool`   | True if encryption in transit is on.   |
+| Field                   | Type                    | Description                                                                            |
+| ----------------------- | ----------------------- | -------------------------------------------------------------------------------------- |
+| `id`                    | `string`                | The attachment OCID.                                                                   |
+| `attachment_type`       | `string`                | `paravirtualized` or `iscsi`.                                                          |
+| `display_name`          | `string`                | The display name of the attachment.                                                    |
+| `volume_id`             | `string`                | The volume OCID.                                                                       |
+| `is_read_only`          | `bool`                  | True if the attachment is read-only.                                                   |
+| `lifecycle_state`       | `string`                | The lifecycle state of the attachment.                                                 |
+| `device`                | `string`                | The device path on the instance.                                                       |
+| `iqn`                   | `string`                | The iSCSI IQN. Only for iSCSI.                                                         |
+| `ipv4`                  | `string`                | The IPv4 address of the iSCSI target.                                                  |
+| `port`                  | `int`                   | The port of the iSCSI target.                                                          |
+| `encryption_in_transit` | `bool`                  | True if encryption in transit is on.                                                   |
+| `multipath_devices`     | `[]oci.MultipathDevice` | The other iSCSI paths of a multipath attachment: the `ipv4`, `iqn` and `port` of each. |
 
 ## Platform support
 

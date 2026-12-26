@@ -83,6 +83,7 @@ type Info struct {
 	Region              string       `json:"region,omitempty"                doc:"The short code of the region, for example phx."`
 	CanonicalRegionName string       `json:"canonical_region_name,omitempty" doc:"The full region name, for example us-phoenix-1."`
 	Zone                string       `json:"zone,omitempty"                  doc:"The OCI availability domain."`
+	ADName              string       `json:"ad_name,omitempty"               doc:"The name of the availability domain in its region, for example iad-ad-1."`
 	FaultDomain         string       `json:"fault_domain,omitempty"          doc:"The OCI fault domain."`
 	CompartmentID       string       `json:"compartment_id,omitempty"        doc:"The compartment OCID."`
 	AccountUID          string       `json:"account_uid,omitempty"           doc:"The tenancy OCID."`
@@ -94,9 +95,10 @@ type Info struct {
 	DefinedTags  map[string]map[string]string `json:"defined_tags,omitempty"  doc:"The OCI defined tags, by tag namespace, then by tag key, such as {'Operations': {'CostCenter': '42'}}."`
 	FreeformTags map[string]string            `json:"freeform_tags,omitempty" doc:"The OCI free-form tags."`
 	RegionInfo   *RegionInfo                  `json:"region_info,omitempty"   doc:"A subrecord that identifies the geographic location."`
+	PublicKeys   []string                     `json:"public_keys,omitempty"   doc:"The SSH public keys of the instance, from metadata.ssh_authorized_keys."`
 
 	// Agent + availability + lifecycle.
-	AgentConfig        *AgentConfig        `json:"agent_config,omitempty"         doc:"The Oracle Cloud Agent state: the management, monitoring and plugin switches."`
+	AgentConfig        *AgentConfig        `json:"agent_config,omitempty"         doc:"The Oracle Cloud Agent state: the management, monitoring and plugin switches, and the desired state of each plugin."`
 	AvailabilityConfig *AvailabilityConfig `json:"availability_config,omitempty"  doc:"The recovery preferences for maintenance: live migration and the recovery action."`
 	InstancePoolID     string              `json:"instance_pool_id,omitempty"     doc:"The OCID of the parent instance pool. It is empty on stand-alone VMs."`
 	DedicatedVMHostID  string              `json:"dedicated_vm_host_id,omitempty" doc:"The OCID of the dedicated VM host. It is empty on shared infrastructure."`
@@ -107,11 +109,11 @@ type Info struct {
 	PlatformConfig *PlatformConfig `json:"platform_config,omitempty" doc:"The platform configuration of the shape. Its type, such as AMD_VM or AMD_MILAN_BM, decides which other fields OCI gives."`
 
 	// From /vnics: virtual NICs.
-	VNICs []VNIC `json:"vnics,omitempty" doc:"Each virtual NIC: its private IP address, its MAC, its VLAN tag, its subnet and its virtual router."`
+	VNICs []VNIC `json:"vnics,omitempty" doc:"Each virtual NIC: its private IPv4 and IPv6 addresses, its MAC, its VLAN tag, its subnets and its virtual routers."`
 
 	// From /allVolumeAttachments. Keyed by attachment OCID to match
 	// Ohai's metadata.volumes[<id>] = v shape.
-	VolumeAttachments map[string]VolumeAttachment `json:"volume_attachments,omitempty" doc:"Each attached volume, with its attachment OCID as the key, as Ohai's metadata.volumes has them: its type, its volume, its device and its state."`
+	VolumeAttachments map[string]VolumeAttachment `json:"volume_attachments,omitempty" doc:"Each attached volume, with its attachment OCID as the key, as Ohai's metadata.volumes has them: its type, its volume, its device, its state and its multipath devices."`
 }
 
 // AgentConfig carries the Oracle Cloud Agent's enablement state and
@@ -120,6 +122,18 @@ type AgentConfig struct {
 	IsManagementDisabled bool `json:"is_management_disabled,omitempty"`
 	IsMonitoringDisabled bool `json:"is_monitoring_disabled,omitempty"`
 	AllPluginsDisabled   bool `json:"are_all_plugins_disabled,omitempty"`
+	// Plugins is each plugin of the agent that the instance configures.
+	Plugins []AgentPlugin `json:"plugins,omitempty"`
+}
+
+// AgentPlugin is one plugin of the Oracle Cloud Agent, from
+// compute.agentConfig.pluginsConfig.
+type AgentPlugin struct {
+	// Name is the name of the plugin, for example Compute Instance
+	// Monitoring.
+	Name string `json:"name,omitempty"`
+	// DesiredState is ENABLED or DISABLED.
+	DesiredState string `json:"desired_state,omitempty"`
 }
 
 // AvailabilityConfig is OCI's maintenance / recovery preferences.
@@ -198,6 +212,24 @@ type VNIC struct {
 	VirtualRouterIP string `json:"virtual_router_ip,omitempty"`
 	SubnetCIDRBlock string `json:"subnet_cidr_block,omitempty"`
 	NICIndex        *int   `json:"nic_index,omitempty"`
+	// SecondaryPrivateIPs are the other private IPv4 addresses of the
+	// VNIC, and SecondaryPrivateIPCIDRs are the same addresses in CIDR
+	// form.
+	SecondaryPrivateIPs     []string `json:"secondary_private_ips,omitempty"`
+	SecondaryPrivateIPCIDRs []string `json:"secondary_private_ip_cidrs,omitempty"`
+	// SubnetCIDRBlocks are the IPv4 CIDRs of the subnet.
+	SubnetCIDRBlocks []string `json:"subnet_cidr_blocks,omitempty"`
+	// IPv6Addresses are the IPv6 addresses of the VNIC, and
+	// IPv6AddressCIDRs are the same addresses in CIDR form.
+	IPv6Addresses    []string `json:"ipv6_addresses,omitempty"`
+	IPv6AddressCIDRs []string `json:"ipv6_address_cidrs,omitempty"`
+	// IPv6SubnetCIDRBlock is the IPv6 CIDR of the subnet, and
+	// IPv6SubnetCIDRBlocks are all the IPv6 CIDRs of the subnet.
+	IPv6SubnetCIDRBlock  string   `json:"ipv6_subnet_cidr_block,omitempty"`
+	IPv6SubnetCIDRBlocks []string `json:"ipv6_subnet_cidr_blocks,omitempty"`
+	// IPv6VirtualRouterIP is the IPv6 address of the virtual router (the
+	// gateway).
+	IPv6VirtualRouterIP string `json:"ipv6_virtual_router_ip,omitempty"`
 }
 
 // VolumeAttachment is one attached volume.
@@ -213,6 +245,17 @@ type VolumeAttachment struct {
 	IPv4                string `json:"ipv4,omitempty"`
 	Port                int    `json:"port,omitempty"`
 	EncryptionInTransit bool   `json:"encryption_in_transit,omitempty"`
+	// MultipathDevices are the other iSCSI paths of a multipath
+	// attachment.
+	MultipathDevices []MultipathDevice `json:"multipath_devices,omitempty"`
+}
+
+// MultipathDevice is one iSCSI path of a multipath volume attachment. The
+// source has the same keys, so the raw attachment uses this type too.
+type MultipathDevice struct {
+	IPv4 string `json:"ipv4,omitempty"`
+	IQN  string `json:"iqn,omitempty"`
+	Port int    `json:"port,omitempty"`
 }
 
 // raw types mirror OCI's response shapes for verbatim unmarshal.
@@ -226,6 +269,7 @@ type rawInstance struct {
 	Region              string                       `json:"region"`
 	CanonicalRegionName string                       `json:"canonicalRegionName"`
 	AvailabilityDomain  string                       `json:"availabilityDomain"`
+	OCIADName           string                       `json:"ociAdName"`
 	FaultDomain         string                       `json:"faultDomain"`
 	CompartmentID       string                       `json:"compartmentId"`
 	TenantID            string                       `json:"tenantId"`
@@ -234,6 +278,11 @@ type rawInstance struct {
 	DefinedTags         map[string]map[string]string `json:"definedTags"`
 	FreeformTags        map[string]string            `json:"freeformTags"`
 	RegionInfo          *rawRegionInfo               `json:"regionInfo"`
+	// Metadata reads only ssh_authorized_keys: the other keys and user_data
+	// are data that OCI passes to software in the guest, not labels.
+	Metadata struct {
+		SSHAuthorizedKeys string `json:"ssh_authorized_keys"`
+	} `json:"metadata"`
 
 	AgentConfig        *rawAgentConfig        `json:"agentConfig"`
 	AvailabilityConfig *rawAvailabilityConfig `json:"availabilityConfig"`
@@ -247,9 +296,15 @@ type rawInstance struct {
 // rawAgentConfig is the agentConfig of the instance metadata, whose keys
 // have no "is" or "are", as the documentation of the metadata gives them.
 type rawAgentConfig struct {
-	IsManagementDisabled bool `json:"managementDisabled"`
-	IsMonitoringDisabled bool `json:"monitoringDisabled"`
-	AllPluginsDisabled   bool `json:"allPluginsDisabled"`
+	IsManagementDisabled bool             `json:"managementDisabled"`
+	IsMonitoringDisabled bool             `json:"monitoringDisabled"`
+	AllPluginsDisabled   bool             `json:"allPluginsDisabled"`
+	PluginsConfig        []rawAgentPlugin `json:"pluginsConfig"`
+}
+
+type rawAgentPlugin struct {
+	Name         string `json:"name"`
+	DesiredState string `json:"desiredState"`
 }
 
 type rawAvailabilityConfig struct {
@@ -312,6 +367,15 @@ type rawVNIC struct {
 	VirtualRouterIP string `json:"virtualRouterIp"`
 	SubnetCIDRBlock string `json:"subnetCidrBlock"`
 	NICIndex        *int   `json:"nicIndex"`
+
+	SecondaryPrivateIPs     []string `json:"secondaryPrivateIps"`
+	SecondaryPrivateIPCIDRs []string `json:"secondaryPrivateIpCidrs"`
+	SubnetCIDRBlocks        []string `json:"subnetCidrBlocks"`
+	IPv6Addresses           []string `json:"ipv6Addresses"`
+	IPv6AddressCIDRs        []string `json:"ipv6AddressCidrs"`
+	IPv6SubnetCIDRBlock     string   `json:"ipv6SubnetCidrBlock"`
+	IPv6SubnetCIDRBlocks    []string `json:"ipv6SubnetCidrBlocks"`
+	IPv6VirtualRouterIP     string   `json:"ipv6VirtualRouterIp"`
 }
 
 type rawVolumeAttachment struct {
@@ -326,6 +390,8 @@ type rawVolumeAttachment struct {
 	IPv4                string `json:"ipv4"`
 	Port                int    `json:"port"`
 	EncryptionInTransit bool   `json:"encryptionInTransit"`
+
+	MultipathDevices []MultipathDevice `json:"multipathDevices"`
 }
 
 // metadata fetches OCI's three metadata endpoints.
@@ -487,6 +553,7 @@ func transformInstance(
 		Region:              r.Region,
 		CanonicalRegionName: r.CanonicalRegionName,
 		Zone:                r.AvailabilityDomain,
+		ADName:              r.OCIADName,
 		FaultDomain:         r.FaultDomain,
 		CompartmentID:       r.CompartmentID,
 		AccountUID:          r.TenantID,
@@ -505,8 +572,20 @@ func transformInstance(
 		ri := RegionInfo(*r.RegionInfo)
 		info.RegionInfo = &ri
 	}
+	for line := range strings.Lines(r.Metadata.SSHAuthorizedKeys) {
+		if key := strings.TrimSpace(line); key != "" {
+			info.PublicKeys = append(info.PublicKeys, key)
+		}
+	}
 	if r.AgentConfig != nil {
-		ac := AgentConfig(*r.AgentConfig)
+		ac := AgentConfig{
+			IsManagementDisabled: r.AgentConfig.IsManagementDisabled,
+			IsMonitoringDisabled: r.AgentConfig.IsMonitoringDisabled,
+			AllPluginsDisabled:   r.AgentConfig.AllPluginsDisabled,
+		}
+		for _, p := range r.AgentConfig.PluginsConfig {
+			ac.Plugins = append(ac.Plugins, AgentPlugin(p))
+		}
 		info.AgentConfig = &ac
 	}
 	if r.AvailabilityConfig != nil {

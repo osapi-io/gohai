@@ -3873,6 +3873,24 @@
         },
         "are_all_plugins_disabled": {
           "type": "boolean"
+        },
+        "plugins": {
+          "items": {
+            "$ref": "#/$defs/OciAgentPlugin"
+          },
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "OciAgentPlugin": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "desired_state": {
+          "type": "string"
         }
       },
       "additionalProperties": false,
@@ -3919,6 +3937,9 @@
         "zone": {
           "type": "string"
         },
+        "ad_name": {
+          "type": "string"
+        },
         "fault_domain": {
           "type": "string"
         },
@@ -3951,6 +3972,12 @@
         },
         "region_info": {
           "$ref": "#/$defs/OciRegionInfo"
+        },
+        "public_keys": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "agent_config": {
           "$ref": "#/$defs/OciAgentConfig"
@@ -4011,6 +4038,21 @@
         },
         "is_pv_encryption_in_transit_enabled": {
           "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "OciMultipathDevice": {
+      "properties": {
+        "ipv4": {
+          "type": "string"
+        },
+        "iqn": {
+          "type": "string"
+        },
+        "port": {
+          "type": "integer"
         }
       },
       "additionalProperties": false,
@@ -4143,6 +4185,48 @@
         },
         "nic_index": {
           "type": "integer"
+        },
+        "secondary_private_ips": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "secondary_private_ip_cidrs": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "subnet_cidr_blocks": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "ipv6_addresses": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "ipv6_address_cidrs": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "ipv6_subnet_cidr_block": {
+          "type": "string"
+        },
+        "ipv6_subnet_cidr_blocks": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "ipv6_virtual_router_ip": {
+          "type": "string"
         }
       },
       "additionalProperties": false,
@@ -4185,6 +4269,12 @@
         },
         "encryption_in_transit": {
           "type": "boolean"
+        },
+        "multipath_devices": {
+          "items": {
+            "$ref": "#/$defs/OciMultipathDevice"
+          },
+          "type": "array"
         }
       },
       "additionalProperties": false,
