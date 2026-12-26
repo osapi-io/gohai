@@ -1,0 +1,11 @@
+Id:             1
+Name:           example
+UUID:           00000000-0000-4000-8000-000000000001
+OS Type:        hvm
+State:          running
+CPU(s):         2
+Max memory:     2097152 KiB
+Used memory:    2097152 KiB
+Persistent:     yes
+Autostart:      disable
+Managed save:   no

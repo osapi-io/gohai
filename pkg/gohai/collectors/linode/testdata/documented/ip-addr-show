@@ -1,0 +1,2 @@
+2: eth0    inet 192.0.2.10/24 brd 192.0.2.255 scope global eth0\       valid_lft forever preferred_lft forever
+2: eth0    inet 198.51.100.10/24 scope global eth0:1\       valid_lft forever preferred_lft forever

@@ -1,0 +1,4 @@
+Compiled against library: libvirt 11.0.0
+Using library: libvirt 11.0.0
+Using API: QEMU 11.0.0
+Running hypervisor: QEMU 9.2.0
