@@ -334,3 +334,32 @@ process linux file /etc/passwd
 process linux file /proc/1/stat
 process linux file /proc/1/status
 process linux file /proc/1/cmdline
+
+apparmor linux file /sys/module/apparmor/parameters/enabled
+apparmor linux file /sys/kernel/security/apparmor/profiles
+
+docker linux execv |docker|version|--format|{{.Server.Version}}
+docker linux execv |docker|ps|-a|--no-trunc|--format|{{json .}}
+docker linux execv |docker|images|--format|{{json .}}
+
+gpu linux link /sys/class/drm/card*
+gpu linux glob /sys/bus/pci/devices/*/modalias
+gpu linux glob /sys/bus/pci/devices/*/revision
+gpu linux link /sys/bus/pci/devices/*/driver
+gpu linux link /sys/bus/pci/devices/*/iommu_group
+gpu darwin exec system_profiler SPDisplaysDataType -json
+
+hardware darwin exec system_profiler SPHardwareDataType -json
+hardware darwin exec system_profiler SPStorageDataType -json
+hardware darwin exec system_profiler SPPowerDataType -json
+
+shard linux file /proc/sys/kernel/hostname
+shard linux exec hostname -s
+shard linux exec hostname
+shard linux file /etc/machine-id
+shard linux file /var/lib/dbus/machine-id
+shard linux file /sys/class/dmi/id/product_uuid
+shard darwin exec hostname -s
+shard darwin exec hostname
+shard darwin exec system_profiler SPHardwareDataType -json
+shard darwin execgrep IOPlatformUUID ioreg -rd1 -c IOPlatformExpertDevice

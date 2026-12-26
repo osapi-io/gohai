@@ -1,0 +1,438 @@
+{
+  "images": [
+    {
+      "CreatedAt": "2025-12-05 01:02:03 +0000 UTC",
+      "CreatedSince": "3 weeks ago",
+      "Digest": "sha256:00000000000000000000000000000000000000000000000000000000e0a1b2c5",
+      "ID": "e0a1b2c4d5e6",
+      "Repository": "nginx",
+      "Size": "192MB",
+      "Tag": "1.27"
+    }
+  ],
+  "inspect": [
+    {
+      "AppArmorProfile": "example",
+      "Args": [
+        "example"
+      ],
+      "Config": {
+        "ArgsEscaped": false,
+        "AttachStderr": false,
+        "AttachStdin": false,
+        "AttachStdout": false,
+        "Cmd": [
+          "example"
+        ],
+        "Domainname": "example",
+        "Entrypoint": [
+          "example"
+        ],
+        "Env": [
+          "APP_PASSWORD=example-secret",
+          "PATH=/usr/bin"
+        ],
+        "ExposedPorts": {
+          "80/tcp": {}
+        },
+        "Healthcheck": {
+          "Interval": 1,
+          "Retries": 1,
+          "StartInterval": 1,
+          "StartPeriod": 1,
+          "Test": [
+            "example"
+          ],
+          "Timeout": 1
+        },
+        "Hostname": "web",
+        "Image": "nginx:1.27",
+        "Labels": {
+          "role": "example"
+        },
+        "MacAddress": "00:00:5e:00:53:02",
+        "NetworkDisabled": false,
+        "OnBuild": [
+          "example"
+        ],
+        "OpenStdin": false,
+        "Shell": [
+          "example"
+        ],
+        "StdinOnce": false,
+        "StopSignal": "example",
+        "StopTimeout": 1,
+        "Tty": false,
+        "User": "example",
+        "Volumes": {
+          "/data": {}
+        },
+        "WorkingDir": "example"
+      },
+      "Created": "2026-01-02T03:04:05.000000000Z",
+      "Driver": "example",
+      "ExecIDs": [
+        "example"
+      ],
+      "GraphDriver": {
+        "Data": {
+          "MergedDir": "example"
+        },
+        "Name": "example"
+      },
+      "HostConfig": {
+        "Annotations": {
+          "example": "example"
+        },
+        "AutoRemove": false,
+        "Binds": [
+          "example"
+        ],
+        "BlkioDeviceReadBps": [
+          {
+            "Path": "example",
+            "Rate": 1
+          }
+        ],
+        "BlkioDeviceReadIOps": [
+          {
+            "Path": "example",
+            "Rate": 1
+          }
+        ],
+        "BlkioDeviceWriteBps": [
+          {
+            "Path": "example",
+            "Rate": 1
+          }
+        ],
+        "BlkioDeviceWriteIOps": [
+          {
+            "Path": "example",
+            "Rate": 1
+          }
+        ],
+        "BlkioWeight": 1,
+        "BlkioWeightDevice": [
+          {
+            "Path": "example",
+            "Weight": 1
+          }
+        ],
+        "CapAdd": [
+          "example"
+        ],
+        "CapDrop": [
+          "example"
+        ],
+        "Cgroup": "example",
+        "CgroupParent": "example",
+        "CgroupnsMode": "example",
+        "ConsoleSize": [
+          "example"
+        ],
+        "ContainerIDFile": "example",
+        "CpuCount": 1,
+        "CpuPercent": 1,
+        "CpuPeriod": 1,
+        "CpuQuota": 1,
+        "CpuRealtimePeriod": 1,
+        "CpuRealtimeRuntime": 1,
+        "CpuShares": 1,
+        "CpusetCpus": "example",
+        "CpusetMems": "example",
+        "DeviceCgroupRules": [
+          "example"
+        ],
+        "DeviceRequests": [
+          {
+            "Capabilities": [
+              [
+                "example"
+              ]
+            ],
+            "Count": 1,
+            "DeviceIDs": [
+              "example"
+            ],
+            "Driver": "example",
+            "Options": {
+              "example": "example"
+            }
+          }
+        ],
+        "Devices": [
+          {
+            "CgroupPermissions": "example",
+            "PathInContainer": "example",
+            "PathOnHost": "example"
+          }
+        ],
+        "Dns": [
+          "example"
+        ],
+        "DnsOptions": [
+          "example"
+        ],
+        "DnsSearch": [
+          "example"
+        ],
+        "ExtraHosts": [
+          "example"
+        ],
+        "GroupAdd": [
+          "example"
+        ],
+        "IOMaximumBandwidth": 1,
+        "IOMaximumIOps": 1,
+        "Init": false,
+        "IpcMode": "example",
+        "Isolation": "example",
+        "KernelMemoryTCP": 1,
+        "Links": [
+          "example"
+        ],
+        "LogConfig": {
+          "Config": {
+            "max-size": "example"
+          },
+          "Type": "example"
+        },
+        "MaskedPaths": [
+          "example"
+        ],
+        "Memory": 1,
+        "MemoryReservation": 1,
+        "MemorySwap": 1,
+        "MemorySwappiness": 1,
+        "Mounts": [
+          {
+            "BindOptions": {
+              "CreateMountpoint": false,
+              "NonRecursive": false,
+              "Propagation": "example",
+              "ReadOnlyForceRecursive": false,
+              "ReadOnlyNonRecursive": false
+            },
+            "Consistency": "example",
+            "ReadOnly": false,
+            "Source": "example",
+            "Target": "example",
+            "TmpfsOptions": {
+              "Mode": 1,
+              "Options": [
+                [
+                  "example"
+                ]
+              ],
+              "SizeBytes": 1
+            },
+            "Type": "example",
+            "VolumeOptions": {
+              "DriverConfig": {
+                "Name": "example",
+                "Options": {
+                  "type": "example"
+                }
+              },
+              "Labels": {
+                "role": "example"
+              },
+              "NoCopy": false,
+              "Subpath": "example"
+            }
+          }
+        ],
+        "NanoCpus": 1,
+        "NetworkMode": "example",
+        "OomKillDisable": false,
+        "OomScoreAdj": 1,
+        "PidMode": "example",
+        "PidsLimit": 1,
+        "PortBindings": {
+          "80/tcp": [
+            {
+              "HostIp": "example",
+              "HostPort": "example"
+            }
+          ]
+        },
+        "Privileged": false,
+        "PublishAllPorts": false,
+        "ReadonlyPaths": [
+          "example"
+        ],
+        "ReadonlyRootfs": false,
+        "RestartPolicy": {
+          "MaximumRetryCount": 1,
+          "Name": "unless-stopped"
+        },
+        "Runtime": "example",
+        "SecurityOpt": [
+          "example"
+        ],
+        "ShmSize": 1,
+        "StorageOpt": {
+          "size": "example"
+        },
+        "Sysctls": {
+          "net.ipv4.ip_forward": "example"
+        },
+        "Tmpfs": {
+          "/run": "example"
+        },
+        "UTSMode": "example",
+        "Ulimits": [
+          {
+            "Hard": 1,
+            "Name": "example",
+            "Soft": 1
+          }
+        ],
+        "UsernsMode": "example",
+        "VolumeDriver": "example",
+        "VolumesFrom": [
+          "example"
+        ]
+      },
+      "HostnamePath": "example",
+      "HostsPath": "example",
+      "Id": "00000000000000000000000000000000000000000000000000000000e0a1b2c3",
+      "Image": "sha256:00000000000000000000000000000000000000000000000000000000e0a1b2c4",
+      "LogPath": "example",
+      "MountLabel": "example",
+      "Mounts": [
+        {
+          "Destination": "/data",
+          "Driver": "example",
+          "Mode": "example",
+          "Name": "data",
+          "Propagation": "example",
+          "RW": true,
+          "Source": "/var/lib/docker/volumes/data/_data",
+          "Type": "volume"
+        }
+      ],
+      "Name": "/web",
+      "NetworkSettings": {
+        "Bridge": "example",
+        "EndpointID": "example",
+        "Gateway": "192.0.2.1",
+        "GlobalIPv6Address": "example",
+        "GlobalIPv6PrefixLen": 1,
+        "HairpinMode": false,
+        "IPAddress": "192.0.2.2",
+        "IPPrefixLen": 1,
+        "IPv6Gateway": "example",
+        "LinkLocalIPv6Address": "example",
+        "LinkLocalIPv6PrefixLen": 1,
+        "MacAddress": "00:00:5e:00:53:02",
+        "Networks": {
+          "bridge": {
+            "Aliases": [
+              "example"
+            ],
+            "DNSNames": [
+              "example"
+            ],
+            "DriverOpts": {
+              "mtu": "example"
+            },
+            "EndpointID": "example",
+            "Gateway": "192.0.2.1",
+            "GlobalIPv6Address": "example",
+            "GlobalIPv6PrefixLen": 1,
+            "IPAMConfig": {
+              "IPv4Address": "example",
+              "IPv6Address": "example",
+              "LinkLocalIPs": [
+                "example"
+              ]
+            },
+            "IPAddress": "192.0.2.2",
+            "IPPrefixLen": 1,
+            "IPv6Gateway": "example",
+            "Links": [
+              "example"
+            ],
+            "MacAddress": "00:00:5e:00:53:02",
+            "NetworkID": "example"
+          }
+        },
+        "Ports": {
+          "80/tcp": [
+            {
+              "HostIp": "0.0.0.0",
+              "HostPort": "8080"
+            }
+          ]
+        },
+        "SandboxID": "example",
+        "SandboxKey": "example",
+        "SecondaryIPAddresses": [
+          {
+            "Addr": "example",
+            "PrefixLen": 1
+          }
+        ],
+        "SecondaryIPv6Addresses": [
+          {
+            "Addr": "example",
+            "PrefixLen": 1
+          }
+        ]
+      },
+      "Path": "example",
+      "Platform": "example",
+      "ProcessLabel": "example",
+      "ResolvConfPath": "example",
+      "RestartCount": 1,
+      "SizeRootFs": 1,
+      "SizeRw": 1,
+      "State": {
+        "Dead": false,
+        "Error": "example",
+        "ExitCode": 1,
+        "FinishedAt": "example",
+        "Health": {
+          "FailingStreak": 1,
+          "Log": [
+            {
+              "End": "example",
+              "ExitCode": 1,
+              "Output": "example",
+              "Start": "example"
+            }
+          ],
+          "Status": "healthy"
+        },
+        "OOMKilled": false,
+        "Paused": false,
+        "Pid": 1,
+        "Restarting": false,
+        "Running": false,
+        "StartedAt": "2026-01-02T03:04:06Z",
+        "Status": "running"
+      }
+    }
+  ],
+  "ps": [
+    {
+      "Command": "\"/docker-entrypoint.sh nginx\"",
+      "CreatedAt": "2026-01-02 03:04:05 +0000 UTC",
+      "HealthStatus": "healthy",
+      "ID": "00000000000000000000000000000000000000000000000000000000e0a1b2c3",
+      "Image": "nginx:1.27",
+      "Labels": "role=web",
+      "Mounts": "data",
+      "Names": "web",
+      "Networks": "bridge",
+      "Ports": "0.0.0.0:8080->80/tcp",
+      "RunningFor": "2 hours ago",
+      "Size": "1.09kB (virtual 192MB)",
+      "State": "running",
+      "Status": "Up 2 hours (healthy)"
+    }
+  ],
+  "version": "29.1.3"
+}

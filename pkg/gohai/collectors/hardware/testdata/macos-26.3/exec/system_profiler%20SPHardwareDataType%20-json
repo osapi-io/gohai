@@ -1,0 +1,19 @@
+{
+  "SPHardwareDataType" : [
+    {
+      "_name" : "hardware_overview",
+      "activation_lock_status" : "activation_lock_enabled",
+      "boot_rom_version" : "13822.81.10",
+      "chip_type" : "Apple M4",
+      "machine_model" : "Mac16,10",
+      "machine_name" : "Mac mini",
+      "model_number" : "MU9D3LL/A",
+      "number_processors" : "proc 10:4:6",
+      "os_loader_version" : "13822.81.10",
+      "physical_memory" : "16 GB",
+      "platform_UUID" : "00000000-0000-4000-8000-000000000002",
+      "provisioning_UDID" : "00000000-0000000000000001",
+      "serial_number" : "redacted2"
+    }
+  ]
+}
