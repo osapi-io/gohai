@@ -58,8 +58,8 @@ const cannedResponse = `{
   "tags": ["prod"],
   "features": {"dhcp_enabled": true},
   "vendor_data": "#cloud-config\nsecret: dropped",
-  "floating_ip": {"ipv4": {"ip_address": "138.1.2.3"}},
-  "reserved_ip": {"ipv4": {"ip_address": "162.1.2.3"}},
+  "floating_ip": {"ipv4": {"ip_address": "138.1.2.3", "active": true}},
+  "reserved_ip": {"ipv4": {"ip_address": "162.1.2.3", "active": false}},
   "auth_key": "secret-auth-token",
   "user_data": "#cloud-config\nhostname: web-1",
   "dns": {"nameservers": ["67.207.67.2", "67.207.67.3"]},
@@ -69,7 +69,7 @@ const cannedResponse = `{
       "type": "public",
       "ipv4": {"ip_address": "138.4.5.6", "netmask": "255.255.240.0", "gateway": "138.4.0.1"},
       "ipv6": {"ip_address": "2001:db8::1", "cidr": 64, "gateway": "fe80::1"},
-      "anchor_ipv4": {"ip_address": "10.15.0.2"}
+      "anchor_ipv4": {"ip_address": "10.15.0.2", "netmask": "255.255.0.0", "gateway": "10.15.0.1"}
     }],
     "private": [{
       "mac": "f6:a0:aa:bb:cc:dd",
@@ -144,7 +144,9 @@ func (s *DigitalOceanPublicTestSuite) TestCollect() {
 				s.Equal([]string{"dhcp_enabled"}, info.Features)
 				s.Equal([]string{"ssh-rsa AAAA..."}, info.PublicKeys)
 				s.Equal("138.1.2.3", info.FloatingIP)
+				s.True(info.FloatingIPActive)
 				s.Equal("162.1.2.3", info.ReservedIP)
+				s.False(info.ReservedIPActive)
 				// The auth key and the user-data are secrets: the facts
 				// leave them out.
 				facts, err := json.Marshal(info)
@@ -158,7 +160,7 @@ func (s *DigitalOceanPublicTestSuite) TestCollect() {
 						Scope: "public", MAC: "f6:a0:11:22:33:44", Type: "public",
 						IPv4: "138.4.5.6", IPv4Mask: "255.255.240.0", IPv4GW: "138.4.0.1",
 						IPv6: "2001:db8::1", IPv6Mask: 64, IPv6GW: "fe80::1",
-						Anchor: "10.15.0.2",
+						Anchor: "10.15.0.2", AnchorMask: "255.255.0.0", AnchorGW: "10.15.0.1",
 					},
 					{
 						Scope: "private", MAC: "f6:a0:aa:bb:cc:dd", Type: "private",

@@ -65,7 +65,9 @@ var (
 		doc + "tags[]":                      "tags[]",
 		doc + "features.dhcp_enabled":       "features[]",
 		doc + "floating_ip.ipv4.ip_address": "floating_ip",
+		doc + "floating_ip.ipv4.active":     "floating_ip_active",
 		doc + "reserved_ip.ipv4.ip_address": "reserved_ip",
+		doc + "reserved_ip.ipv4.active":     "reserved_ip_active",
 		doc + "dns.nameservers[]":           "ipv4_nameservers[]",
 		public + "mac":                      "interfaces[].mac",
 		public + "type":                     "interfaces[].type",
@@ -76,6 +78,8 @@ var (
 		public + "ipv6.cidr":                "interfaces[].ipv6_cidr",
 		public + "ipv6.gateway":             "interfaces[].ipv6_gateway",
 		public + "anchor_ipv4.ip_address":   "interfaces[].anchor_ipv4",
+		public + "anchor_ipv4.netmask":      "interfaces[].anchor_ipv4_netmask",
+		public + "anchor_ipv4.gateway":      "interfaces[].anchor_ipv4_gateway",
 		private + "mac":                     "interfaces[].mac",
 		private + "type":                    "interfaces[].type",
 		private + "ipv4.ip_address":         "interfaces[].ipv4",
@@ -85,11 +89,7 @@ var (
 
 	// dropped is each key of the source that the fact drops, and why.
 	dropped = map[string]string{
-		doc + "vendor_data":             "secret: the cloud-init vendor data, which can hold credentials",
-		doc + "floating_ip.ipv4.active": "to map in phase 2: floating_ip_active",
-		doc + "reserved_ip.ipv4.active": "to map in phase 2: reserved_ip_active",
-		public + "anchor_ipv4.netmask":  "to map in phase 2: interfaces[].anchor_ipv4_netmask",
-		public + "anchor_ipv4.gateway":  "to map in phase 2: interfaces[].anchor_ipv4_gateway",
+		doc + "vendor_data": "data that the provider passes to software in the guest, not a label of the resource",
 	}
 )
 

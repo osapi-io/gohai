@@ -18,18 +18,20 @@ cloud-init user scripts with credentials. Ohai also removes it.
 
 <!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
 
-| Field              | Type                       | Description                                                                                                   |
-| ------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `id`               | `int64`                    | The numeric ID of the DigitalOcean droplet.                                                                   |
-| `hostname`         | `string`                   | The droplet hostname.                                                                                         |
-| `region`           | `string`                   | The DigitalOcean region, for example nyc3.                                                                    |
-| `public_keys`      | `[]string`                 | The SSH public keys of the droplet.                                                                           |
-| `tags`             | `[]string`                 | The tags that the user defined.                                                                               |
-| `features`         | `[]string`                 | The DO feature flags that are enabled on this droplet.                                                        |
-| `floating_ip`      | `string`                   | The floating IPv4 of the droplet, if it has one.                                                              |
-| `reserved_ip`      | `string`                   | The newer DO replacement for floating_ip (IPv4).                                                              |
-| `ipv4_nameservers` | `[]string`                 | The DNS resolvers.                                                                                            |
-| `interfaces`       | `[]digitalocean.Interface` | The public and private interfaces of the Droplet: the MAC, the type, and the IPv4 and IPv6 addresses of each. |
+| Field                | Type                       | Description                                                                                                   |
+| -------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `id`                 | `int64`                    | The numeric ID of the DigitalOcean droplet.                                                                   |
+| `hostname`           | `string`                   | The droplet hostname.                                                                                         |
+| `region`             | `string`                   | The DigitalOcean region, for example nyc3.                                                                    |
+| `public_keys`        | `[]string`                 | The SSH public keys of the droplet.                                                                           |
+| `tags`               | `[]string`                 | The tags that the user defined.                                                                               |
+| `features`           | `[]string`                 | The DO feature flags that are enabled on this droplet.                                                        |
+| `floating_ip`        | `string`                   | The floating IPv4 of the droplet, if it has one.                                                              |
+| `floating_ip_active` | `bool`                     | True when the floating IP of the droplet is active.                                                           |
+| `reserved_ip`        | `string`                   | The newer DO replacement for floating_ip (IPv4).                                                              |
+| `reserved_ip_active` | `bool`                     | True when the reserved IP of the droplet is active.                                                           |
+| `ipv4_nameservers`   | `[]string`                 | The DNS resolvers.                                                                                            |
+| `interfaces`         | `[]digitalocean.Interface` | The public and private interfaces of the Droplet: the MAC, the type, and the IPv4 and IPv6 addresses of each. |
 
 <!-- END fields -->
 
@@ -44,18 +46,20 @@ each field.
 
 ### Interface
 
-| Field          | Type     | Description                                         |
-| -------------- | -------- | --------------------------------------------------- |
-| `scope`        | `string` | `"public"` or `"private"`.                          |
-| `mac`          | `string` | The MAC address.                                    |
-| `type`         | `string` | The interface type.                                 |
-| `ipv4`         | `string` | The primary IPv4 address.                           |
-| `ipv4_netmask` | `string` | The IPv4 netmask.                                   |
-| `ipv4_gateway` | `string` | The IPv4 gateway.                                   |
-| `ipv6`         | `string` | The primary IPv6 address.                           |
-| `ipv6_cidr`    | `int`    | The IPv6 CIDR prefix length.                        |
-| `ipv6_gateway` | `string` | The IPv6 gateway.                                   |
-| `anchor_ipv4`  | `string` | The DO anchor IP, for the network between droplets. |
+| Field                 | Type     | Description                                         |
+| --------------------- | -------- | --------------------------------------------------- |
+| `scope`               | `string` | `"public"` or `"private"`.                          |
+| `mac`                 | `string` | The MAC address.                                    |
+| `type`                | `string` | The interface type.                                 |
+| `ipv4`                | `string` | The primary IPv4 address.                           |
+| `ipv4_netmask`        | `string` | The IPv4 netmask.                                   |
+| `ipv4_gateway`        | `string` | The IPv4 gateway.                                   |
+| `ipv6`                | `string` | The primary IPv6 address.                           |
+| `ipv6_cidr`           | `int`    | The IPv6 CIDR prefix length.                        |
+| `ipv6_gateway`        | `string` | The IPv6 gateway.                                   |
+| `anchor_ipv4`         | `string` | The DO anchor IP, for the network between droplets. |
+| `anchor_ipv4_netmask` | `string` | The netmask of the anchor IP.                       |
+| `anchor_ipv4_gateway` | `string` | The gateway of the anchor IP.                       |
 
 ## Platform support
 

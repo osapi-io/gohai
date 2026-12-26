@@ -1078,8 +1078,14 @@
         "floating_ip": {
           "type": "string"
         },
+        "floating_ip_active": {
+          "type": "boolean"
+        },
         "reserved_ip": {
           "type": "string"
+        },
+        "reserved_ip_active": {
+          "type": "boolean"
         },
         "ipv4_nameservers": {
           "items": {
@@ -1130,6 +1136,12 @@
           "type": "string"
         },
         "anchor_ipv4": {
+          "type": "string"
+        },
+        "anchor_ipv4_netmask": {
+          "type": "string"
+        },
+        "anchor_ipv4_gateway": {
           "type": "string"
         }
       },
