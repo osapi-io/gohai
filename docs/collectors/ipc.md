@@ -24,18 +24,27 @@ Consumers use this data to:
 
 ## Collected fields
 
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field | Type            | Description                                      |
+| ----- | --------------- | ------------------------------------------------ |
+| `sem` | `ipc.SemLimits` | The semaphore limits, from /proc/sys/kernel/sem. |
+| `msg` | `ipc.MsgLimits` | The message queue limits.                        |
+| `shm` | `ipc.ShmLimits` | The shared memory limits.                        |
+
+<!-- END fields -->
+
+Each row of the next table is a field inside a field of the table above.
+
 | Field        | Type     | Description                                                                                         | Schema mapping   |
 | ------------ | -------- | --------------------------------------------------------------------------------------------------- | ---------------- |
-| `sem`        | `object` | The semaphore limits, from `/proc/sys/kernel/sem`.                                                  | gohai convention |
 | `sem.semmsl` | `string` | The maximum number of semaphores in one semaphore set (`SEMMSL`).                                   | gohai convention |
 | `sem.semmns` | `string` | The maximum number of semaphores on the system (`SEMMNS`).                                          | gohai convention |
 | `sem.semopm` | `string` | The maximum number of operations in one `semop(2)` call (`SEMOPM`).                                 | gohai convention |
 | `sem.semmni` | `string` | The maximum number of semaphore sets on the system (`SEMMNI`).                                      | gohai convention |
-| `msg`        | `object` | The message queue limits.                                                                           | gohai convention |
 | `msg.msgmnb` | `string` | The default maximum size in bytes of one message queue, from `/proc/sys/kernel/msgmnb`.             | gohai convention |
 | `msg.msgmni` | `string` | The maximum number of message queue identifiers, from `/proc/sys/kernel/msgmni`.                    | gohai convention |
 | `msg.msgmax` | `string` | The maximum message size in bytes, from `/proc/sys/kernel/msgmax`.                                  | gohai convention |
-| `shm`        | `object` | The shared memory limits.                                                                           | gohai convention |
 | `shm.shmall` | `string` | The total quantity of shared memory pages (bytes on newer kernels), from `/proc/sys/kernel/shmall`. | gohai convention |
 | `shm.shmmax` | `string` | The maximum size in bytes of one shared memory segment, from `/proc/sys/kernel/shmmax`.             | gohai convention |
 | `shm.shmmni` | `string` | The maximum number of shared memory segments, from `/proc/sys/kernel/shmmni`.                       | gohai convention |

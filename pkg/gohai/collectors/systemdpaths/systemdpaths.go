@@ -37,7 +37,7 @@ import (
 // by `systemd-path` (e.g. "systemd", "systemd-search-system-unit",
 // "user-configuration"), values are the absolute directory paths.
 type Info struct {
-	Paths map[string]string `json:"paths"`
+	Paths map[string]string `json:"paths" doc:"A map of systemd path names to absolute directory paths, as systemd-path reports them."`
 }
 
 // Key is the systemd_paths collector. A collector that depends on it reads

@@ -40,15 +40,37 @@ Consumers use this data to:
 
 ## Collected fields
 
-| Field                       | Type     | Description                                                                                     | Schema mapping                                                                  |
-| --------------------------- | -------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `status`                    | `string` | Tells if SELinux is available: `"enabled"` or `"disabled"`.                                     | No direct OCSF mapping. OTel has no SELinux object. gohai convention: `status`. |
-| `current_mode`              | `string` | The runtime enforcement mode from `sestatus` (`enforcing`/`permissive`).                        | No direct OCSF or OTel mapping. gohai convention: `current_mode`.               |
-| `config_mode`               | `string` | The SELINUX= value from `/etc/selinux/config` (`enforcing`/`permissive`/`disabled`).            | No direct OCSF or OTel mapping. gohai convention: `config_mode`.                |
-| `policy_version`            | `string` | The version number of the running policy, for example `"33"`.                                   | No direct OCSF or OTel mapping. gohai convention: `policy_version`.             |
-| `max_kernel_policy_version` | `string` | The maximum policy version that the kernel supports, for example `"33"`.                        | No direct OCSF or OTel mapping. gohai convention: `max_kernel_policy_version`.  |
-| `loaded_policy_name`        | `string` | The name of the loaded SELinux policy module (`targeted`, `mls`, `minimum`).                    | No direct OCSF or OTel mapping. gohai convention: `loaded_policy_name`.         |
-| `modules`                   | `array`  | The modules in the store of the loaded policy, sorted, such as `osapi`. Empty in a run as user. | No direct OCSF or OTel mapping. gohai convention: `modules`.                    |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field                       | Type       | Description                                                                                   |
+| --------------------------- | ---------- | --------------------------------------------------------------------------------------------- |
+| `status`                    | `string`   | Tells if SELinux is available: 'enabled' or 'disabled'.                                       |
+| `current_mode`              | `string`   | The runtime enforcement mode from sestatus (enforcing/permissive).                            |
+| `config_mode`               | `string`   | The SELINUX= value from /etc/selinux/config (enforcing/permissive/disabled).                  |
+| `policy_version`            | `string`   | The version number of the running policy, for example '33'.                                   |
+| `max_kernel_policy_version` | `string`   | The maximum policy version that the kernel supports, for example '33'.                        |
+| `loaded_policy_name`        | `string`   | The name of the loaded SELinux policy module (targeted, mls, minimum).                        |
+| `modules`                   | `[]string` | The modules in the store of the loaded policy, sorted, such as osapi. Empty in a run as user. |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `status`: No direct OCSF mapping. OTel has no SELinux object. gohai
+  convention: `status`.
+- `current_mode`: No direct OCSF or OTel mapping. gohai convention:
+  `current_mode`.
+- `config_mode`: No direct OCSF or OTel mapping. gohai convention:
+  `config_mode`.
+- `policy_version`: No direct OCSF or OTel mapping. gohai convention:
+  `policy_version`.
+- `max_kernel_policy_version`: No direct OCSF or OTel mapping. gohai convention:
+  `max_kernel_policy_version`.
+- `loaded_policy_name`: No direct OCSF or OTel mapping. gohai convention:
+  `loaded_policy_name`.
+- `modules`: No direct OCSF or OTel mapping. gohai convention: `modules`.
 
 ## Platform support
 

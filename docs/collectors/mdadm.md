@@ -29,9 +29,18 @@ Consumers use this data to:
 
 ## Collected fields
 
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field    | Type            | Description                                 |
+| -------- | --------------- | ------------------------------------------- |
+| `arrays` | `[]mdadm.Array` | The list of MD RAID arrays in /proc/mdstat. |
+
+<!-- END fields -->
+
+Each row of the next table is a field inside a field of the table above.
+
 | Field                    | Type       | Description                                                                                                                                   | Schema mapping   |
 | ------------------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| `arrays`                 | `array`    | The list of MD RAID arrays in `/proc/mdstat`.                                                                                                 | gohai convention |
 | `arrays[].device`        | `string`   | The kernel device name, for example `"md0"` or `"md127"`.                                                                                     | gohai convention |
 | `arrays[].level`         | `string`   | The RAID level, from `mdadm --detail`, for example `"raid1"` or `"raid5"`. Empty when it is not available.                                    | gohai convention |
 | `arrays[].state`         | `string`   | The array state as `mdadm --detail` prints it, a list separated by `, `, for example `"clean"`, `"active, resyncing"` or `"clean, degraded"`. | gohai convention |

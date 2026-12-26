@@ -25,11 +25,28 @@ The offset is the value at the time of collection. A host on
 
 ## Collected fields
 
-| Field    | Type   | Description                                                      | Schema mapping                                                                                                                                                                       |
-| -------- | ------ | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `name`   | string | The IANA timezone name.                                          | No direct schema mapping. OCSF's `device.location.tz_name` (in the Location object) is the nearest equivalent. But it is about the location of an event, not the host configuration. |
-| `abbrev` | string | The current short abbreviation (`PDT`, `PST`, `UTC`).            | No direct schema mapping. Abbreviations can have more than one meaning. For example, `IST` means India, Israel or Ireland. Thus OCSF uses offsets and IANA names.                    |
-| `offset` | int    | The current offset from UTC in seconds. It is positive for east. | Nearest: OCSF's timestamps use ISO-8601 with an offset, but OCSF has no host configuration field.                                                                                    |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field    | Type     | Description                                                      |
+| -------- | -------- | ---------------------------------------------------------------- |
+| `name`   | `string` | The IANA timezone name.                                          |
+| `abbrev` | `string` | The current short abbreviation (PDT, PST, UTC).                  |
+| `offset` | `int`    | The current offset from UTC in seconds. It is positive for east. |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `name`: No direct schema mapping. OCSF's `device.location.tz_name` (in the
+  Location object) is the nearest equivalent. But it is about the location of an
+  event, not the host configuration.
+- `abbrev`: No direct schema mapping. Abbreviations can have more than one
+  meaning. For example, `IST` means India, Israel or Ireland. Thus OCSF uses
+  offsets and IANA names.
+- `offset`: Nearest: OCSF's timestamps use ISO-8601 with an offset, but OCSF has
+  no host configuration field.
 
 ## Platform support
 

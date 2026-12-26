@@ -36,18 +36,18 @@ import (
 type Info struct {
 	// ClkTck is the number of clock ticks per second (SC_CLK_TCK).
 	// Used to convert /proc/stat jiffies to wall-clock seconds.
-	ClkTck int64 `json:"clk_tck"`
+	ClkTck int64 `json:"clk_tck" doc:"The clock ticks per second (SC_CLK_TCK)."`
 
 	// Pagesize is the system memory page size in bytes (SC_PAGESIZE).
-	Pagesize int64 `json:"pagesize"`
+	Pagesize int64 `json:"pagesize" doc:"The memory page size in bytes (SC_PAGESIZE)."`
 
 	// NprocessorsConf is the total number of CPUs configured in the
 	// kernel (SC_NPROCESSORS_CONF). Includes offline CPUs.
-	NprocessorsConf int64 `json:"nprocessors_conf"`
+	NprocessorsConf int64 `json:"nprocessors_conf" doc:"The total configured CPU count, with offline CPUs (SC_NPROCESSORS_CONF)."`
 
 	// NprocessorsOnln is the number of CPUs currently online
 	// (SC_NPROCESSORS_ONLN).
-	NprocessorsOnln int64 `json:"nprocessors_onln"`
+	NprocessorsOnln int64 `json:"nprocessors_onln" doc:"The count of CPUs that are online now (SC_NPROCESSORS_ONLN)."`
 }
 
 // Key is the sysconf collector. A collector that depends on it reads its

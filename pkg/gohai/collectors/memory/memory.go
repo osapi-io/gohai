@@ -40,80 +40,80 @@ import (
 // fields stay zero on macOS and vice versa, because the struct is the union.
 type Info struct {
 	// Core totals (both platforms).
-	Total       uint64  `json:"total"`
-	Available   uint64  `json:"available,omitempty"`
-	Used        uint64  `json:"used,omitempty"`
-	UsedPercent float64 `json:"used_percent,omitempty"`
-	Free        uint64  `json:"free,omitempty"`
+	Total       uint64  `json:"total"                  doc:"The total physical memory in bytes."`
+	Available   uint64  `json:"available,omitempty"    doc:"The memory that is available for new allocations."`
+	Used        uint64  `json:"used,omitempty"         doc:"The used memory in bytes."`
+	UsedPercent float64 `json:"used_percent,omitempty" doc:"The percent of total that is used (0 to 100)."`
+	Free        uint64  `json:"free,omitempty"         doc:"The free memory in bytes."`
 
 	// LRU buckets. macOS populates Active / Inactive / Wired from
 	// vm_stat; Linux populates them, and the finer anon/file splits,
 	// from /proc/meminfo.
-	Active       uint64 `json:"active,omitempty"`
-	Inactive     uint64 `json:"inactive,omitempty"`
-	ActiveAnon   uint64 `json:"active_anon,omitempty"`
-	InactiveAnon uint64 `json:"inactive_anon,omitempty"`
-	ActiveFile   uint64 `json:"active_file,omitempty"`
-	InactiveFile uint64 `json:"inactive_file,omitempty"`
-	Unevictable  uint64 `json:"unevictable,omitempty"`
+	Active       uint64 `json:"active,omitempty"        doc:"The active LRU pages, in bytes."`
+	Inactive     uint64 `json:"inactive,omitempty"      doc:"The inactive LRU pages, in bytes."`
+	ActiveAnon   uint64 `json:"active_anon,omitempty"   doc:"The active anonymous pages (Linux)."`
+	InactiveAnon uint64 `json:"inactive_anon,omitempty" doc:"The inactive anonymous pages (Linux)."`
+	ActiveFile   uint64 `json:"active_file,omitempty"   doc:"The active pages that a file backs (Linux)."`
+	InactiveFile uint64 `json:"inactive_file,omitempty" doc:"The inactive pages that a file backs (Linux)."`
+	Unevictable  uint64 `json:"unevictable,omitempty"   doc:"The pages that the kernel cannot evict, for example mlock and ramfs (Linux)."`
 
 	// macOS-specific buckets, parsed from vm_stat.
-	Wired       uint64 `json:"wired,omitempty"`
-	Speculative uint64 `json:"speculative,omitempty"`
-	Compressed  uint64 `json:"compressed,omitempty"`
+	Wired       uint64 `json:"wired,omitempty"       doc:"The pages that cannot go to swap. This is the primary signal on macOS. On Linux, 0."`
+	Speculative uint64 `json:"speculative,omitempty" doc:"The macOS speculative pages, a cache similar to prefetch. On Linux, 0."`
+	Compressed  uint64 `json:"compressed,omitempty"  doc:"The macOS memory in the compressor. On Linux, 0."`
 
 	// Page-cache / writeback state.
-	Buffers      uint64 `json:"buffers,omitempty"`
-	Cached       uint64 `json:"cached,omitempty"`
-	Dirty        uint64 `json:"dirty,omitempty"`
-	WriteBack    uint64 `json:"writeback,omitempty"`
-	WriteBackTmp uint64 `json:"writeback_tmp,omitempty"`
-	Shared       uint64 `json:"shared,omitempty"`
-	Mapped       uint64 `json:"mapped,omitempty"`
+	Buffers      uint64 `json:"buffers,omitempty"       doc:"The block-layer buffers (Linux)."`
+	Cached       uint64 `json:"cached,omitempty"        doc:"The page cache (Linux)."`
+	Dirty        uint64 `json:"dirty,omitempty"         doc:"The pages that wait for writeback."`
+	WriteBack    uint64 `json:"writeback,omitempty"     doc:"The pages that the kernel writes back now."`
+	WriteBackTmp uint64 `json:"writeback_tmp,omitempty" doc:"The temporary writeback memory that FUSE uses."`
+	Shared       uint64 `json:"shared,omitempty"        doc:"The shared memory (tmpfs and SysV shm)."`
+	Mapped       uint64 `json:"mapped,omitempty"        doc:"The pages that mmap maps."`
 
 	// Kernel allocations.
-	Slab         uint64 `json:"slab,omitempty"`
-	SReclaimable uint64 `json:"s_reclaimable,omitempty"`
-	SUnreclaim   uint64 `json:"s_unreclaim,omitempty"`
-	KReclaimable uint64 `json:"k_reclaimable,omitempty"`
-	PageTables   uint64 `json:"page_tables,omitempty"`
-	KernelStack  uint64 `json:"kernel_stack,omitempty"`
-	PerCPU       uint64 `json:"percpu,omitempty"`
+	Slab         uint64 `json:"slab,omitempty"          doc:"The total memory of the slab allocator."`
+	SReclaimable uint64 `json:"s_reclaimable,omitempty" doc:"The slab memory that the kernel can reclaim."`
+	SUnreclaim   uint64 `json:"s_unreclaim,omitempty"   doc:"The slab memory that the kernel cannot reclaim."`
+	KReclaimable uint64 `json:"k_reclaimable,omitempty" doc:"Other kernel memory that the kernel can reclaim (Linux)."`
+	PageTables   uint64 `json:"page_tables,omitempty"   doc:"The page-table allocations."`
+	KernelStack  uint64 `json:"kernel_stack,omitempty"  doc:"The kernel stack allocations (Linux)."`
+	PerCPU       uint64 `json:"percpu,omitempty"        doc:"The allocations for each CPU (Linux)."`
 
 	// 32-bit legacy high/low memory split (HighTotal > 0 only on
 	// 32-bit kernels with >4GB RAM; parsed for Ohai parity. On 64-bit
 	// kernels these stay zero).
-	HighTotal uint64 `json:"high_total,omitempty"`
-	HighFree  uint64 `json:"high_free,omitempty"`
-	LowTotal  uint64 `json:"low_total,omitempty"`
-	LowFree   uint64 `json:"low_free,omitempty"`
+	HighTotal uint64 `json:"high_total,omitempty" doc:"The total high memory of a 32-bit kernel. Zero on 64-bit."`
+	HighFree  uint64 `json:"high_free,omitempty"  doc:"The free high memory of a 32-bit kernel. Zero on 64-bit."`
+	LowTotal  uint64 `json:"low_total,omitempty"  doc:"The total low memory of a 32-bit kernel. Zero on 64-bit."`
+	LowFree   uint64 `json:"low_free,omitempty"   doc:"The free low memory of a 32-bit kernel. Zero on 64-bit."`
 
 	// NFS and legacy DMA bounce buffers.
-	NFSUnstable uint64 `json:"nfs_unstable,omitempty"`
-	Bounce      uint64 `json:"bounce,omitempty"`
+	NFSUnstable uint64 `json:"nfs_unstable,omitempty" doc:"The NFS pages that wait for a commit to the server."`
+	Bounce      uint64 `json:"bounce,omitempty"       doc:"The bounce-buffer memory (legacy DMA)."`
 
 	// Anonymous + shared (Linux-specific splits from /proc/meminfo).
-	AnonPages uint64 `json:"anon_pages,omitempty"`
-	Shmem     uint64 `json:"shmem,omitempty"`
+	AnonPages uint64 `json:"anon_pages,omitempty" doc:"The anonymous pages, which no file backs (Linux)."`
+	Shmem     uint64 `json:"shmem,omitempty"      doc:"The shared memory (tmpfs and SysV shm) (Linux)."`
 
 	// DirectMap: size of physical memory covered by each page-table
 	// granularity (4k / 2M / 1G). Populated from /proc/meminfo.
-	DirectMap *DirectMap `json:"direct_map,omitempty"`
+	DirectMap *DirectMap `json:"direct_map,omitempty" doc:"The physical memory that each page size of the page table maps: 4k, 2M and 1G, from /proc/meminfo. Linux only."`
 
 	// Commit accounting.
-	CommitLimit uint64 `json:"commit_limit,omitempty"`
-	CommittedAS uint64 `json:"committed_as,omitempty"`
+	CommitLimit uint64 `json:"commit_limit,omitempty" doc:"The overcommit limit."`
+	CommittedAS uint64 `json:"committed_as,omitempty" doc:"The committed address space."`
 
 	// Vmalloc arena.
-	VmallocTotal uint64 `json:"vmalloc_total,omitempty"`
-	VmallocUsed  uint64 `json:"vmalloc_used,omitempty"`
-	VmallocChunk uint64 `json:"vmalloc_chunk,omitempty"`
+	VmallocTotal uint64 `json:"vmalloc_total,omitempty" doc:"The size of the vmalloc area."`
+	VmallocUsed  uint64 `json:"vmalloc_used,omitempty"  doc:"The vmalloc memory in use."`
+	VmallocChunk uint64 `json:"vmalloc_chunk,omitempty" doc:"The largest free vmalloc chunk."`
 
 	// Hugepages.
-	HugePages *Hugepages `json:"hugepages,omitempty"`
+	HugePages *Hugepages `json:"hugepages,omitempty" doc:"The huge pages of the host, from /proc/meminfo."`
 
 	// Swap.
-	Swap *Swap `json:"swap,omitempty"`
+	Swap *Swap `json:"swap,omitempty" doc:"The swap space of the host."`
 }
 
 // Hugepages holds the hugepage-configuration picture as reported by

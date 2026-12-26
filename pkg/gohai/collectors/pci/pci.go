@@ -39,7 +39,7 @@ import (
 
 // Info holds the enumerated PCI devices keyed by address.
 type Info struct {
-	Devices map[string]Device `json:"devices"`
+	Devices map[string]Device `json:"devices" doc:"The PCI devices, with the address as the key."`
 }
 
 // Device is one PCI device entry. Matches the shape Ohai's

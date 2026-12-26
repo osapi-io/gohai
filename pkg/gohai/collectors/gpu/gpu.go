@@ -46,7 +46,7 @@ import (
 // on headless servers, VMs without a virtual display, or containers
 // that don't expose /sys/class/drm.
 type Info struct {
-	Cards []Card `json:"cards,omitempty"`
+	Cards []Card `json:"cards,omitempty" doc:"Each GPU of the host."`
 }
 
 // Card is a single GPU / graphics device. Fields are populated

@@ -37,7 +37,7 @@ import (
 
 // Info holds the loaded-module map.
 type Info struct {
-	Modules map[string]Module `json:"modules,omitempty"` // loaded kernel modules (Linux: /proc/modules; macOS: kextstat)
+	Modules map[string]Module `json:"modules,omitempty" doc:"The loaded kernel modules or kexts."` // loaded kernel modules (Linux: /proc/modules; macOS: kextstat)
 }
 
 // Module describes a single loaded kernel module.

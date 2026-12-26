@@ -19,12 +19,25 @@ there `scutil --get HostName` can be different.
 
 ## Collected fields
 
-| Field          | Type   | Description                                                                                                                 | Schema mapping                                                                            |
-| -------------- | ------ | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `name`         | string | The short hostname, for example `web01`.                                                                                    | OCSF `device.hostname`. The leaf is removed because it is the same as the collector name. |
-| `fqdn`         | string | The canonical FQDN. If DNS canonicalization fails on all tries, this is the short hostname.                                 | `device.domain` + `.hostname`.                                                            |
-| `domain`       | string | The DNS domain: all text after the first `.` of the FQDN. Empty if the FQDN is the same as `name`.                          | `device.domain`.                                                                          |
-| `machine_name` | string | The output of `hostname` with no arguments. It is not the macOS `ComputerName`. On Linux, it is usually the same as `name`. | No direct schema mapping.                                                                 |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field          | Type     | Description                                                                                                           |
+| -------------- | -------- | --------------------------------------------------------------------------------------------------------------------- |
+| `name`         | `string` | The short hostname, for example web01.                                                                                |
+| `machine_name` | `string` | The output of hostname with no arguments. It is not the macOS ComputerName. On Linux, it is usually the same as name. |
+| `fqdn`         | `string` | The canonical FQDN. If DNS canonicalization fails on all tries, this is the short hostname.                           |
+| `domain`       | `string` | The DNS domain: all text after the first dot of the FQDN. Empty if the FQDN is the same as name.                      |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `name`: OCSF `device.hostname`. The leaf is removed because it is the same as
+  the collector name.
+- `fqdn`: `device.domain` + `.hostname`.
+- `domain`: `device.domain`.
 
 ## Platform support
 

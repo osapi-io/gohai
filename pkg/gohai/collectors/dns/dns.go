@@ -40,17 +40,17 @@ import (
 
 // Info is the resolver configuration.
 type Info struct {
-	Nameservers []string `json:"nameservers,omitempty"` // resolv.conf nameserver lines
-	Search      []string `json:"search,omitempty"`      // resolv.conf search (or domain)
-	Options     []string `json:"options,omitempty"`     // resolv.conf options
+	Nameservers []string `json:"nameservers,omitempty" doc:"The nameserver lines of /etc/resolv.conf, in order."` // resolv.conf nameserver lines
+	Search      []string `json:"search,omitempty"      doc:"The last search or domain line."`                     // resolv.conf search (or domain)
+	Options     []string `json:"options,omitempty"     doc:"The options lines, each option a value."`             // resolv.conf options
 	// Interfaces is the resolver of each interface that has one, by
 	// interface name.
-	Interfaces map[string]Resolver `json:"interfaces,omitempty"`
+	Interfaces map[string]Resolver `json:"interfaces,omitempty" doc:"The resolver of each interface that has one, by name."`
 	// Global is the resolver that belongs to no interface: on Linux,
 	// systemd-resolved's (resolvectl's Global line), where resolv.conf
 	// names only its stub, 127.0.0.53, so these are the upstream servers;
 	// on macOS, scutil's default resolver, from which resolv.conf comes.
-	Global *Resolver `json:"global,omitempty"`
+	Global *Resolver `json:"global,omitempty" doc:"The resolver of no interface: its nameservers and domains. On Linux, systemd-resolved's (resolvectl's Global line). With systemd-resolved, resolv.conf names only the stub, so these are the upstream servers. On macOS, scutil's default resolver."`
 }
 
 // Resolver is the name servers and domains of one interface.

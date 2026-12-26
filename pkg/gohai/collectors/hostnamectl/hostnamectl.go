@@ -41,22 +41,22 @@ var nonASCIIRe = pattern.New(`[^\x00-\x7F]+`)
 
 // Info holds hostnamectl fields.
 type Info struct {
-	StaticHostname string `json:"static_hostname,omitempty"`
+	StaticHostname string `json:"static_hostname,omitempty" doc:"The static hostname that hostnamectl sets."`
 	// TransientHostname is the hostname that DHCP or mDNS set, which
 	// hostnamectl shows when it differs from the static one.
-	TransientHostname         string `json:"transient_hostname,omitempty"`
-	IconName                  string `json:"icon_name,omitempty"`
-	Chassis                   string `json:"chassis,omitempty"`
-	Deployment                string `json:"deployment,omitempty"`
-	Location                  string `json:"location,omitempty"`
-	KernelName                string `json:"kernel_name,omitempty"`
-	KernelRelease             string `json:"kernel_release,omitempty"`
-	OperatingSystemPrettyName string `json:"operating_system_pretty_name,omitempty"`
-	OperatingSystemCPEName    string `json:"operating_system_cpe_name,omitempty"`
-	Virtualization            string `json:"virtualization,omitempty"`
-	HardwareVendor            string `json:"hardware_vendor,omitempty"`
-	HardwareModel             string `json:"hardware_model,omitempty"`
-	FirmwareVersion           string `json:"firmware_version,omitempty"`
+	TransientHostname         string `json:"transient_hostname,omitempty"           doc:"The hostname that DHCP or mDNS set, when it differs from the static one."`
+	IconName                  string `json:"icon_name,omitempty"                    doc:"The Freedesktop icon name for the chassis class."`
+	Chassis                   string `json:"chassis,omitempty"                      doc:"The chassis type, for example vm, container, desktop or server."`
+	Deployment                string `json:"deployment,omitempty"                   doc:"The deployment environment, for example production or staging."`
+	Location                  string `json:"location,omitempty"                     doc:"The physical or logical location."`
+	KernelName                string `json:"kernel_name,omitempty"                  doc:"The kernel name, for example Linux."`
+	KernelRelease             string `json:"kernel_release,omitempty"               doc:"The kernel release, for example 5.15.0-91-generic."`
+	OperatingSystemPrettyName string `json:"operating_system_pretty_name,omitempty" doc:"The human-readable OS name, for example Ubuntu 22.04.3 LTS."`
+	OperatingSystemCPEName    string `json:"operating_system_cpe_name,omitempty"    doc:"The CPE OS identifier, for example cpe:/o:ubuntu:ubuntu:22.04."`
+	Virtualization            string `json:"virtualization,omitempty"               doc:"The virtualization type that systemd finds, for example kvm or docker."`
+	HardwareVendor            string `json:"hardware_vendor,omitempty"              doc:"The hardware vendor."`
+	HardwareModel             string `json:"hardware_model,omitempty"               doc:"The hardware model."`
+	FirmwareVersion           string `json:"firmware_version,omitempty"             doc:"The firmware or BIOS version."`
 }
 
 // Key is the hostnamectl collector. A collector that depends on it reads its

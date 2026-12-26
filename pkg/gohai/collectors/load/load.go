@@ -36,9 +36,9 @@ import (
 // `getloadavg(3)` output: the values are runnable+uninterruptible task
 // counts averaged over each window.
 type Info struct {
-	One     float64 `json:"one"`     // 1-minute load average
-	Five    float64 `json:"five"`    // 5-minute load average
-	Fifteen float64 `json:"fifteen"` // 15-minute load average
+	One     float64 `json:"one"     doc:"The 1-minute load average."`  // 1-minute load average
+	Five    float64 `json:"five"    doc:"The 5-minute load average."`  // 5-minute load average
+	Fifteen float64 `json:"fifteen" doc:"The 15-minute load average."` // 15-minute load average
 }
 
 // Key is the load collector. A collector that depends on it reads its fact

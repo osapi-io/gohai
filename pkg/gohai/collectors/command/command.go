@@ -43,7 +43,7 @@ import (
 type Info struct {
 	// PS contains the lines from `ps -ef` including the header, with
 	// the arguments of each command removed.
-	PS []string `json:"ps"`
+	PS []string `json:"ps" doc:"The lines from ps -ef with no arguments, with the header row."`
 }
 
 // Key is the command collector. A collector that depends on it reads its

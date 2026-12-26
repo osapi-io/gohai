@@ -15,29 +15,44 @@ which instances that boot through UEFI or GRUB have, then for the substring
 
 ## Collected fields
 
-| Field               | Type          | Description                                                                                                    | Schema mapping                 |
-| ------------------- | ------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| `id`                | `string`      | The instance UUID.                                                                                             | OTel `cloud.resource_id`       |
-| `name`              | `string`      | The instance display name.                                                                                     | OTel `host.name`               |
-| `hostname`          | `string`      | The instance hostname.                                                                                         | OCSF `device.hostname`         |
-| `account_uid`       | `string`      | The Scaleway organization UUID.                                                                                | OTel `cloud.account.id`        |
-| `project_uid`       | `string`      | The Scaleway project UUID.                                                                                     | No direct schema mapping.      |
-| `type`              | `string`      | The instance type, for example `DEV1-S`.                                                                       | OTel `host.type`               |
-| `tags`              | `[]string`    | The instance tags.                                                                                             | No direct schema mapping.      |
-| `state_detail`      | `string`      | The instance lifecycle state.                                                                                  | No direct schema mapping.      |
-| `public_ip`         | `string`      | The public IPv4 address.                                                                                       | No direct schema mapping.      |
-| `public_ip_id`      | `string`      | The resource ID of the public IP.                                                                              | No direct schema mapping.      |
-| `public_ip_dynamic` | `bool`        | True if the public IP is dynamic.                                                                              | No direct schema mapping.      |
-| `private_ip`        | `string`      | The private IPv4 address.                                                                                      | No direct schema mapping.      |
-| `ipv6_address`      | `string`      | The public IPv6 address.                                                                                       | No direct schema mapping.      |
-| `ipv6_netmask`      | `string`      | The IPv6 prefix.                                                                                               | No direct schema mapping.      |
-| `ipv6_gateway`      | `string`      | The IPv6 gateway.                                                                                              | No direct schema mapping.      |
-| `zone`              | `string`      | The availability zone, for example `fr-par-1`.                                                                 | OTel `cloud.availability_zone` |
-| `platform_id`       | `string`      | The identifier of the Scaleway hardware platform.                                                              | No direct schema mapping.      |
-| `ssh_public_keys`   | `[]string`    | The SSH public keys of the account.                                                                            | No direct schema mapping.      |
-| `volumes`           | `[]Volume`    | The attached volumes.                                                                                          | No direct schema mapping.      |
-| `timezone`          | `string`      | The instance timezone from the IMDS, for example `Europe/Paris`.                                               | No direct schema mapping.      |
-| `bootscript`        | `*Bootscript` | The old boot configuration. It is deprecated, and modern instances use local boot. Refer to the section below. | No direct schema mapping.      |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field               | Type                   | Description                                                                                                                      |
+| ------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                | `string`               | The instance UUID.                                                                                                               |
+| `name`              | `string`               | The instance display name.                                                                                                       |
+| `hostname`          | `string`               | The instance hostname.                                                                                                           |
+| `account_uid`       | `string`               | The Scaleway organization UUID.                                                                                                  |
+| `project_uid`       | `string`               | The Scaleway project UUID.                                                                                                       |
+| `type`              | `string`               | The instance type, for example DEV1-S.                                                                                           |
+| `tags`              | `[]string`             | The instance tags.                                                                                                               |
+| `state_detail`      | `string`               | The instance lifecycle state.                                                                                                    |
+| `public_ip`         | `string`               | The public IPv4 address.                                                                                                         |
+| `public_ip_id`      | `string`               | The resource ID of the public IP.                                                                                                |
+| `public_ip_dynamic` | `bool`                 | True if the public IP is dynamic.                                                                                                |
+| `private_ip`        | `string`               | The private IPv4 address.                                                                                                        |
+| `ipv6_address`      | `string`               | The public IPv6 address.                                                                                                         |
+| `ipv6_netmask`      | `string`               | The IPv6 prefix.                                                                                                                 |
+| `ipv6_gateway`      | `string`               | The IPv6 gateway.                                                                                                                |
+| `zone`              | `string`               | The availability zone, for example fr-par-1.                                                                                     |
+| `platform_id`       | `string`               | The identifier of the Scaleway hardware platform.                                                                                |
+| `ssh_public_keys`   | `[]string`             | The SSH public keys of the account.                                                                                              |
+| `volumes`           | `[]scaleway.Volume`    | The attached volumes.                                                                                                            |
+| `timezone`          | `string`               | The instance timezone from the IMDS, for example Europe/Paris.                                                                   |
+| `bootscript`        | `*scaleway.Bootscript` | The bootscript of the instance: its kernel, its initrd and its boot arguments. It is deprecated, and new instances boot locally. |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `id`: OTel `cloud.resource_id`
+- `name`: OTel `host.name`
+- `hostname`: OCSF `device.hostname`
+- `account_uid`: OTel `cloud.account.id`
+- `type`: OTel `host.type`
+- `zone`: OTel `cloud.availability_zone`
 
 ### Volume
 

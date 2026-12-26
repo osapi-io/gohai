@@ -52,56 +52,56 @@ const vulnerabilitiesDir = "/sys/devices/system/cpu/vulnerabilities"
 // additional cache levels) come from `lscpu` on Linux to match Ohai's
 // full cpu plugin coverage.
 type Info struct {
-	Count           int               `json:"count"`                // logical CPU count (OCSF: device.cpu_count)
-	Sockets         int               `json:"sockets"`              // physical packages
-	Cores           int               `json:"cores"`                // physical core count
-	ModelName       string            `json:"model_name,omitempty"` // human-readable CPU name
-	VendorID        string            `json:"vendor_id,omitempty"`
-	Family          string            `json:"family,omitempty"`
-	ModelID         string            `json:"model_id,omitempty"`
-	Stepping        int32             `json:"stepping,omitempty"`
-	Speed           float64           `json:"speed,omitempty"`      // MHz: the maximum clock when the OS gives one, else the current clock
-	CacheSize       int32             `json:"cache_size,omitempty"` // KB, of the first logical CPU in /proc/cpuinfo
-	Flags           []string          `json:"flags,omitempty"`
-	Caches          *Caches           `json:"caches,omitempty"`           // per-level sizes from lscpu (Linux)
-	NUMANodes       map[int][]int     `json:"numa_nodes,omitempty"`       // node id → CPU indices (Linux)
-	NUMANodesCount  int               `json:"numa_nodes_count,omitempty"` // NUMA node count from "NUMA node(s):" line
-	Vulnerabilities map[string]string `json:"vulnerabilities,omitempty"`  // mitigation → status (Linux)
+	Count           int               `json:"count"                      doc:"The number of logical CPUs (the threads that the scheduler sees)."`                                   // logical CPU count (OCSF: device.cpu_count)
+	Sockets         int               `json:"sockets"                    doc:"The physical packages. macOS: hw.packages. Linux: physical id (x86) or lscpu (other architectures)."` // physical packages
+	Cores           int               `json:"cores"                      doc:"The physical cores of all sockets. macOS: hw.physicalcpu. Linux: /proc/cpuinfo or lscpu."`            // physical core count
+	ModelName       string            `json:"model_name,omitempty"       doc:"The CPU name that a person can read, from /proc/cpuinfo or sysctl."`                                  // human-readable CPU name
+	VendorID        string            `json:"vendor_id,omitempty"        doc:"The CPU vendor ('GenuineIntel', 'AuthenticAMD')."`
+	Family          string            `json:"family,omitempty"           doc:"The CPU family number."`
+	ModelID         string            `json:"model_id,omitempty"         doc:"The model number in the family."`
+	Stepping        int32             `json:"stepping,omitempty"         doc:"The revision of the model."`
+	Speed           float64           `json:"speed,omitempty"            doc:"The clock in MHz: the maximum when the OS gives one, else the current clock. Linux: cpufreq cpuinfo_max_freq, then cpu MHz of /proc/cpuinfo. macOS: hw.cpufrequency_max, then hw.cpufrequency. Missing on Apple Silicon."` // MHz: the maximum clock when the OS gives one, else the current clock
+	CacheSize       int32             `json:"cache_size,omitempty"       doc:"The cache size in KB of the first logical CPU, from /proc/cpuinfo. One value, Linux only."`                                                                                                                                // KB, of the first logical CPU in /proc/cpuinfo
+	Flags           []string          `json:"flags,omitempty"            doc:"The CPU feature flags."`
+	Caches          *Caches           `json:"caches,omitempty"           doc:"The size of each CPU cache level, such as l1d and l3, from lscpu. Linux only."`                                  // per-level sizes from lscpu (Linux)
+	NUMANodes       map[int][]int     `json:"numa_nodes,omitempty"       doc:"The NUMA node id → the list of CPU indices, from lscpu (Linux)."`                                                // node id → CPU indices (Linux)
+	NUMANodesCount  int               `json:"numa_nodes_count,omitempty" doc:"The number of NUMA nodes, from the NUMA node(s): line of lscpu."`                                                // NUMA node count from "NUMA node(s):" line
+	Vulnerabilities map[string]string `json:"vulnerabilities,omitempty"  doc:"The status of each mitigation, by its name, from the files of /sys/devices/system/cpu/vulnerabilities (Linux)."` // mitigation → status (Linux)
 
 	// CPU availability (Linux, from lscpu).
-	Online  int `json:"online,omitempty"`
-	Offline int `json:"offline,omitempty"`
+	Online  int `json:"online,omitempty"  doc:"The number of online CPUs, from the On-line CPU(s) list: line of lscpu."`
+	Offline int `json:"offline,omitempty" doc:"The number of offline CPUs, from the Off-line CPU(s) list: line of lscpu."`
 
 	// BIOS / machine identity (Linux, from lscpu).
-	BIOSVendorID  string `json:"bios_vendor_id,omitempty"`
-	BIOSModelName string `json:"bios_model_name,omitempty"`
-	MachineType   string `json:"machine_type,omitempty"` // s390x mainframes
+	BIOSVendorID  string `json:"bios_vendor_id,omitempty"  doc:"The BIOS vendor, for example 'Dell Inc.', from the BIOS Vendor ID: line of lscpu."`
+	BIOSModelName string `json:"bios_model_name,omitempty" doc:"The machine model, from the BIOS Model name: line of lscpu."`
+	MachineType   string `json:"machine_type,omitempty"    doc:"The s390x mainframe machine type."` // s390x mainframes
 
 	// Frequency range (Linux, from lscpu). Strings mirror lscpu output
 	// (e.g. `3200.0000`); same convention Ohai follows.
-	MhzMax     string `json:"mhz_max,omitempty"`
-	MhzMin     string `json:"mhz_min,omitempty"`
-	MhzDynamic string `json:"mhz_dynamic,omitempty"`
-	Bogomips   string `json:"bogomips,omitempty"`
+	MhzMax     string `json:"mhz_max,omitempty"     doc:"The maximum clock frequency, from lscpu."`
+	MhzMin     string `json:"mhz_min,omitempty"     doc:"The minimum clock frequency, from lscpu."`
+	MhzDynamic string `json:"mhz_dynamic,omitempty" doc:"The dynamic (current) clock frequency, from lscpu."`
+	Bogomips   string `json:"bogomips,omitempty"    doc:"The BogoMIPS value, from lscpu."`
 
 	// Execution mode metadata (Linux, from lscpu).
-	Opmodes      []string `json:"opmodes,omitempty"`
-	ByteOrder    string   `json:"byte_order,omitempty"`
-	AddressSizes []string `json:"address_sizes,omitempty"`
+	Opmodes      []string `json:"opmodes,omitempty"       doc:"The supported operation modes, for example 32-bit and 64-bit."`
+	ByteOrder    string   `json:"byte_order,omitempty"    doc:"The endianness that lscpu reports, in lowercase."`
+	AddressSizes []string `json:"address_sizes,omitempty" doc:"The physical and virtual address sizes, from lscpu."`
 
 	// Virtualization capabilities (Linux, from lscpu). `HypervisorVendor`
 	// is the key signal our virtualization collector would consume when
 	// /sys/devices/virtual/misc/kvm is absent (Ohai does the same).
-	Virtualization     string `json:"virtualization,omitempty"`
-	VirtualizationType string `json:"virtualization_type,omitempty"`
-	HypervisorVendor   string `json:"hypervisor_vendor,omitempty"`
-	DispatchingMode    string `json:"dispatching_mode,omitempty"` // s390x
+	Virtualization     string `json:"virtualization,omitempty"      doc:"The hardware virtualization capability ('VT-x', 'AMD-V')."`
+	VirtualizationType string `json:"virtualization_type,omitempty" doc:"The virtualization type, if the host is a guest ('full', 'para')."`
+	HypervisorVendor   string `json:"hypervisor_vendor,omitempty"   doc:"The hypervisor vendor ('KVM', 'VMware'). The virtualization collector can use this signal as a fallback."`
+	DispatchingMode    string `json:"dispatching_mode,omitempty"    doc:"The s390x dispatching mode ('horizontal' or 'vertical')."` // s390x
 
 	// CPUs is the per-logical-CPU breakdown. Matters on hybrid-core
 	// architectures (Intel Alder Lake P+E, Apple Silicon P+E) where
 	// cores genuinely differ. Mirrors Ohai's `cpu["0"]`, `cpu["1"]`,
 	// ... entries: one CPU for each processor line in /proc/cpuinfo.
-	CPUs []CPU `json:"cpus,omitempty"`
+	CPUs []CPU `json:"cpus,omitempty" doc:"The data of each logical CPU. The cores of a hybrid CPU, such as Intel Alder Lake or Apple silicon, can be different."`
 }
 
 // CPU is one logical CPU's identity + topology placement. Fields

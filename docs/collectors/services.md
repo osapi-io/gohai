@@ -38,9 +38,24 @@ services. This collector is a gohai addition.
 
 ## Collected fields
 
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field      | Type                 | Description                 |
+| ---------- | -------------------- | --------------------------- |
+| `services` | `[]services.Service` | The list of service objects |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `services`: No mapping
+
+Each row of the next table is a field inside a field of the table above.
+
 | Field                        | Type     | Description                                                                                                                                                                                                              | Schema mapping              |
 | ---------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
-| `services`                   | `list`   | The list of service objects                                                                                                                                                                                              | No mapping                  |
 | `services[].name`            | `string` | The unit name without its `.service` or `.socket` suffix                                                                                                                                                                 | No direct OCSF/OTel mapping |
 | `services[].kind`            | `string` | The type of the unit: `service`, `socket` or `timer`. A launchd daemon is a `service`                                                                                                                                    | No direct OCSF/OTel mapping |
 | `services[].state`           | `string` | The systemd SUB state, for example `running` or `dead`                                                                                                                                                                   | No direct OCSF/OTel mapping |

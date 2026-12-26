@@ -38,11 +38,11 @@ import (
 
 // Info holds VirtualBox guest additions data gathered from the guest VM.
 type Info struct {
-	HostVersion            string `json:"version,omitempty"`                  // VBoxVer guest property: the VirtualBox version of the host
-	HostRevision           string `json:"revision,omitempty"`                 // VBoxRev guest property: the VirtualBox revision of the host
-	GuestAdditionsVersion  string `json:"guest_additions_version,omitempty"`  // GuestAdd/VersionExt: the Guest Additions version
-	GuestAdditionsRevision string `json:"guest_additions_revision,omitempty"` // GuestAdd/Revision: the Guest Additions revision
-	LanguageID             string `json:"language_id,omitempty"`              // LanguageID guest property: the locale of the host
+	HostVersion            string `json:"version,omitempty"                  doc:"The VirtualBox host version (7.0.14), from VBoxVer."`      // VBoxVer guest property: the VirtualBox version of the host
+	HostRevision           string `json:"revision,omitempty"                 doc:"The VirtualBox host revision (161095), from VBoxRev."`     // VBoxRev guest property: the VirtualBox revision of the host
+	GuestAdditionsVersion  string `json:"guest_additions_version,omitempty"  doc:"The Guest Additions version, from GuestAdd/VersionExt."`   // GuestAdd/VersionExt: the Guest Additions version
+	GuestAdditionsRevision string `json:"guest_additions_revision,omitempty" doc:"The Guest Additions revision, from GuestAdd/Revision."`    // GuestAdd/Revision: the Guest Additions revision
+	LanguageID             string `json:"language_id,omitempty"              doc:"The host locale or language ID (en_US), from LanguageID."` // LanguageID guest property: the locale of the host
 }
 
 // Key is the virtualbox collector. A collector that depends on it reads its

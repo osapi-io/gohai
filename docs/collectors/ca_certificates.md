@@ -21,6 +21,14 @@ host has more than one hundred.
 
 ## Collected fields
 
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field          | Type                           | Description                               |
+| -------------- | ------------------------------ | ----------------------------------------- |
+| `certificates` | `[]cacertificates.Certificate` | Each CA certificate that the host trusts. |
+
+<!-- END fields -->
+
 | Field                        | Type     | Description                                                                                                                                                             | Schema mapping                                                               |
 | ---------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `certificates[].name`        | `string` | The name of the CA: the path of its file under its directory, with no extension, or its subject's common name when one file holds many CAs.                             | No direct schema mapping. gohai treats the trust store as a gohai extension. |

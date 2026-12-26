@@ -46,7 +46,7 @@ import (
 
 // Info holds the set of logged-in sessions.
 type Info struct {
-	LoggedIn []Session `json:"logged_in"`
+	LoggedIn []Session `json:"logged_in" doc:"One entry for each active user session"`
 }
 
 // Session represents one logged-in user session.

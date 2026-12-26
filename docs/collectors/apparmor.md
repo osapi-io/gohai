@@ -16,12 +16,29 @@ loaded its profile. On an Ubuntu host the list has tens of profiles, such as
 
 ## Collected fields
 
-| Field             | Type     | Description                                                                     | Schema mapping                                                                   |
-| ----------------- | -------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `status`          | `string` | Tells if the kernel has AppArmor on: `"enabled"` or `"disabled"`.               | No direct OCSF mapping. OTel has no AppArmor object. gohai convention: `status`. |
-| `profiles`        | `array`  | The profiles that the kernel has loaded, in its order. Empty in a run as user.  | No direct OCSF or OTel mapping. gohai convention: `profiles`.                    |
-| `profiles[].name` | `string` | The name of the profile, such as `docker-default` or `/usr/bin/man`.            | No direct OCSF or OTel mapping. gohai convention: `name`.                        |
-| `profiles[].mode` | `string` | The mode of the profile: `enforce`, `complain`, `kill`, `unconfined`, `prompt`. | No direct OCSF or OTel mapping. gohai convention: `mode`.                        |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field      | Type                 | Description                                                                    |
+| ---------- | -------------------- | ------------------------------------------------------------------------------ |
+| `status`   | `string`             | Tells if the kernel has AppArmor on: 'enabled' or 'disabled'.                  |
+| `profiles` | `[]apparmor.Profile` | The profiles that the kernel has loaded, in its order. Empty in a run as user. |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `status`: No direct OCSF mapping. OTel has no AppArmor object. gohai
+  convention: `status`.
+- `profiles`: No direct OCSF or OTel mapping. gohai convention: `profiles`.
+
+Each row of the next table is a field inside a field of the table above.
+
+| Field             | Type     | Description                                                                     | Schema mapping                                            |
+| ----------------- | -------- | ------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `profiles[].name` | `string` | The name of the profile, such as `docker-default` or `/usr/bin/man`.            | No direct OCSF or OTel mapping. gohai convention: `name`. |
+| `profiles[].mode` | `string` | The mode of the profile: `enforce`, `complain`, `kill`, `unconfined`, `prompt`. | No direct OCSF or OTel mapping. gohai convention: `mode`. |
 
 ## Platform support
 

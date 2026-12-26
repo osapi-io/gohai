@@ -35,11 +35,11 @@ import (
 type Info struct {
 	// Status is "enabled" when the kernel has AppArmor on, and "disabled"
 	// when it has AppArmor off or not built in.
-	Status string `json:"status"`
+	Status string `json:"status" doc:"Tells if the kernel has AppArmor on: 'enabled' or 'disabled'."`
 	// Profiles are the profiles that the kernel has loaded, in the order
 	// that the kernel lists them. Only root can read them, so a run that
 	// is not root has none.
-	Profiles []Profile `json:"profiles,omitempty"`
+	Profiles []Profile `json:"profiles,omitempty" doc:"The profiles that the kernel has loaded, in its order. Empty in a run as user."`
 }
 
 // Profile is one loaded profile of AppArmor.

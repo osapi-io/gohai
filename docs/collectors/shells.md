@@ -26,9 +26,20 @@ same as Ohai's strict `/`-prefix filter.
 
 ## Collected fields
 
-| Field   | Type       | Description                                                  | Schema mapping                                                                                                                               |
-| ------- | ---------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `paths` | `[]string` | The absolute paths of the valid login shells, in file order. | No direct schema mapping. OCSF has `user.shell` for each user, but no object for the shells of a host. gohai treats it as a gohai extension. |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field   | Type       | Description                                                  |
+| ------- | ---------- | ------------------------------------------------------------ |
+| `paths` | `[]string` | The absolute paths of the valid login shells, in file order. |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `paths`: No direct schema mapping. OCSF has `user.shell` for each user, but no
+  object for the shells of a host. gohai treats it as a gohai extension.
 
 ## Platform support
 

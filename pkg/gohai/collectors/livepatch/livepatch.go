@@ -47,7 +47,7 @@ type Info struct {
 	// exists). When the livepatch sysfs directory does not exist, because
 	// the kernel has no livepatch support, the collector gives no fact, so
 	// Patches is never nil.
-	Patches map[string]Patch `json:"patches"`
+	Patches map[string]Patch `json:"patches" doc:"A map of patch module name to status. Empty when no patch is loaded. With no livepatch support, there is no livepatch fact."`
 }
 
 // Patch describes a single loaded livepatch module.

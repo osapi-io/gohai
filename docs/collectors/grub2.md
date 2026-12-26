@@ -22,9 +22,20 @@ Consumers use this data to:
 
 ## Collected fields
 
-| Field         | Type                | Description                                                                                            | Schema mapping                                                                                  |
-| ------------- | ------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `environment` | `map[string]string` | The key=value pairs from the grubenv file. With no grubenv file on any path, there is no `grub2` fact. | No direct OCSF or OTel mapping. gohai convention: `environment`. Ohai uses `grub2.environment`. |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field         | Type                | Description                                                                                          |
+| ------------- | ------------------- | ---------------------------------------------------------------------------------------------------- |
+| `environment` | `map[string]string` | The key=value pairs from the grubenv file. With no grubenv file on any path, there is no grub2 fact. |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `environment`: No direct OCSF or OTel mapping. gohai convention:
+  `environment`. Ohai uses `grub2.environment`.
 
 ## Platform support
 

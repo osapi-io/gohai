@@ -105,26 +105,29 @@ go-generate-check:
 # Write the reference pages of the CLI under docs/reference from the binary
 #
 # A page for each command, from the command tree, and a page for each spec,
-# from the declarations that spec get and validate read. go generate runs the
-# same generator, cmd/docgen.
+# from the declarations that spec get and validate read. It also writes the
+# table of fields of each page under docs/collectors, from the doc tags, between
+# its markers. go generate runs the same generator, cmd/docgen.
 docs-generate:
     go generate ./cmd/docgen
 
-# Fail when a reference page of the CLI is not what the binary writes
+# Fail when a reference page of the CLI, or a table of fields of a collector,
+# is not what the binary writes
 #
 # A command without a page, a page without a command, or a flag or a spec
-# that changed fails here, as cli-docs-gen-check does in osapi.
+# that changed fails here, as cli-docs-gen-check does in osapi. So does a doc
+# tag that changed without its table.
 docs-gen-check:
     #!/usr/bin/env bash
     set -euo pipefail
     pages() {
-        find docs/reference -type f -print | sort | xargs shasum
+        find docs/reference docs/collectors -type f -print | sort | xargs shasum
     }
     before=$(pages)
     just docs-generate
     if [ "$before" != "$(pages)" ]; then
         diff <(echo "$before") <(pages) || true
-        echo "reference pages are stale: run just docs-generate and commit the result" >&2
+        echo "generated pages are stale: run just docs-generate and commit the result" >&2
         exit 1
     fi
 

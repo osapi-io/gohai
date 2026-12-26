@@ -35,44 +35,62 @@ reads:
 
 ## Collected fields
 
-| Field                   | Type                          | Description                                                                                           | Schema mapping                 |
-| ----------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------ |
-| `id`                    | `string`                      | The EC2 instance ID.                                                                                  | OTel `cloud.resource_id`       |
-| `type`                  | `string`                      | The instance type, for example `t3.micro`.                                                            | OTel `host.type`               |
-| `instance_life_cycle`   | `string`                      | `on-demand`, `spot` or `scheduled`.                                                                   | No direct schema mapping.      |
-| `image_id`              | `string`                      | The ID of the boot AMI.                                                                               | OTel `host.image.id`           |
-| `ami_launch_index`      | `string`                      | The launch index in the reservation.                                                                  | No direct schema mapping.      |
-| `ami_manifest_path`     | `string`                      | The legacy manifest path.                                                                             | No direct schema mapping.      |
-| `hostname`              | `string`                      | The hostname that EC2 gives.                                                                          | No direct schema mapping.      |
-| `local_hostname`        | `string`                      | The internal DNS name.                                                                                | OCSF `device.hostname`         |
-| `public_hostname`       | `string`                      | The public DNS name, if there is one.                                                                 | No direct schema mapping.      |
-| `local_ipv4`            | `string`                      | The primary private IPv4 address.                                                                     | No direct schema mapping.      |
-| `public_ipv4`           | `string`                      | The primary public IPv4 address.                                                                      | No direct schema mapping.      |
-| `mac`                   | `string`                      | The MAC address of the primary interface.                                                             | OCSF `network_interface.mac`   |
-| `security_groups`       | `[]string`                    | The security group names.                                                                             | No direct schema mapping.      |
-| `region`                | `string`                      | The AWS region, for example `us-east-1`.                                                              | OTel `cloud.region`            |
-| `zone`                  | `string`                      | The availability zone, for example `us-east-1a`.                                                      | OTel `cloud.availability_zone` |
-| `account_uid`           | `string`                      | The AWS account ID, from the identity document.                                                       | OTel `cloud.account.id`        |
-| `reservation_id`        | `string`                      | The reservation ID.                                                                                   | No direct schema mapping.      |
-| `profile`               | `string`                      | The virtualization profile (`default-hvm`).                                                           | No direct schema mapping.      |
-| `iam_info`              | `*IAMInstanceInfo`            | The attached IAM profile. Refer to the table below.                                                   | No direct schema mapping.      |
-| `local_ipv4s`           | `[]string`                    | All private IPv4 addresses of the primary interface.                                                  | No direct schema mapping.      |
-| `network_interfaces`    | `map[string]NetworkInterface` | The subtree of each ENI, with the MAC as the key. Refer to the table below.                           | OCSF `network_interface`       |
-| `api_version`           | `string`                      | The IMDS API version that the collector negotiated.                                                   | No direct schema mapping.      |
-| `availability_zone_id`  | `string`                      | The AZ identifier, for example `use1-az1`.                                                            | No direct schema mapping.      |
-| `group_name`            | `string`                      | The placement group name.                                                                             | No direct schema mapping.      |
-| `host_id`               | `string`                      | The Dedicated Host ID. It is empty on shared hosts.                                                   | No direct schema mapping.      |
-| `partition_number`      | `string`                      | The partition index, for partition placement.                                                         | No direct schema mapping.      |
-| `kernel_id`             | `string`                      | The legacy paravirtual kernel ID. It is empty on HVM.                                                 | No direct schema mapping.      |
-| `ramdisk_id`            | `string`                      | The legacy paravirtual ramdisk ID.                                                                    | No direct schema mapping.      |
-| `instance_action`       | `string`                      | The pending instance action (`none`, `shutdown`, `stop`, `terminate`).                                | No direct schema mapping.      |
-| `spot_instance_action`  | `string`                      | The spot lifecycle signal (`stop`, `terminate`, `hibernate`).                                         | No direct schema mapping.      |
-| `spot_termination_time` | `string`                      | The time of the spot termination warning, in ISO-8601.                                                | No direct schema mapping.      |
-| `services_domain`       | `string`                      | The domain of the AWS service endpoints. GovCloud and China use a domain that is not `amazonaws.com`. | No direct schema mapping.      |
-| `cloud_partition`       | `string`                      | The AWS partition (`aws`, `aws-us-gov`, `aws-cn`).                                                    | No direct schema mapping.      |
-| `product_codes`         | `[]string`                    | The Marketplace product codes of the AMI.                                                             | No direct schema mapping.      |
-| `public_keys`           | `[]string`                    | The public keys in OpenSSH format that EC2 adds at launch.                                            | No direct schema mapping.      |
-| `block_device_mapping`  | `map[string]string`           | The virtual disk name to the device path, for example `ami` to `/dev/xvda`.                           | No direct schema mapping.      |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field                   | Type                              | Description                                                                                                                           |
+| ----------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                    | `string`                          | The EC2 instance ID.                                                                                                                  |
+| `type`                  | `string`                          | The instance type, for example t3.micro.                                                                                              |
+| `instance_life_cycle`   | `string`                          | on-demand, spot or scheduled.                                                                                                         |
+| `image_id`              | `string`                          | The ID of the boot AMI.                                                                                                               |
+| `ami_launch_index`      | `string`                          | The launch index in the reservation.                                                                                                  |
+| `ami_manifest_path`     | `string`                          | The legacy manifest path.                                                                                                             |
+| `hostname`              | `string`                          | The hostname that EC2 gives.                                                                                                          |
+| `local_hostname`        | `string`                          | The internal DNS name.                                                                                                                |
+| `public_hostname`       | `string`                          | The public DNS name, if there is one.                                                                                                 |
+| `local_ipv4`            | `string`                          | The primary private IPv4 address.                                                                                                     |
+| `local_ipv4s`           | `[]string`                        | All private IPv4 addresses of the primary interface.                                                                                  |
+| `public_ipv4`           | `string`                          | The primary public IPv4 address.                                                                                                      |
+| `mac`                   | `string`                          | The MAC address of the primary interface.                                                                                             |
+| `security_groups`       | `[]string`                        | The security group names.                                                                                                             |
+| `network_interfaces`    | `map[string]ec2.NetworkInterface` | Each elastic network interface (ENI), with its MAC as the key: its ID, its IP addresses, its subnet, its VPC and its security groups. |
+| `region`                | `string`                          | The AWS region, for example us-east-1.                                                                                                |
+| `zone`                  | `string`                          | The availability zone, for example us-east-1a.                                                                                        |
+| `account_uid`           | `string`                          | The AWS account ID, from the identity document.                                                                                       |
+| `availability_zone_id`  | `string`                          | The AZ identifier, for example use1-az1.                                                                                              |
+| `group_name`            | `string`                          | The placement group name.                                                                                                             |
+| `host_id`               | `string`                          | The Dedicated Host ID. It is empty on shared hosts.                                                                                   |
+| `partition_number`      | `string`                          | The partition index, for partition placement.                                                                                         |
+| `kernel_id`             | `string`                          | The legacy paravirtual kernel ID. It is empty on HVM.                                                                                 |
+| `ramdisk_id`            | `string`                          | The legacy paravirtual ramdisk ID.                                                                                                    |
+| `instance_action`       | `string`                          | The pending instance action (none, shutdown, stop, terminate).                                                                        |
+| `spot_instance_action`  | `string`                          | The spot lifecycle signal (stop, terminate, hibernate).                                                                               |
+| `spot_termination_time` | `string`                          | The time of the spot termination warning, in ISO-8601.                                                                                |
+| `services_domain`       | `string`                          | The domain of the AWS service endpoints. GovCloud and China use a domain that is not amazonaws.com.                                   |
+| `cloud_partition`       | `string`                          | The AWS partition (aws, aws-us-gov, aws-cn).                                                                                          |
+| `product_codes`         | `[]string`                        | The Marketplace product codes of the AMI.                                                                                             |
+| `public_keys`           | `[]string`                        | The public keys in OpenSSH format that EC2 adds at launch.                                                                            |
+| `block_device_mapping`  | `map[string]string`               | The virtual disk name to the device path, for example ami to /dev/xvda.                                                               |
+| `reservation_id`        | `string`                          | The reservation ID.                                                                                                                   |
+| `profile`               | `string`                          | The virtualization profile (default-hvm).                                                                                             |
+| `iam_info`              | `*ec2.IAMInstanceInfo`            | The IAM instance profile of the instance: its ARN, its ID and the time of its last update. The collector does not read credentials.   |
+| `api_version`           | `string`                          | The IMDS API version that the collector negotiated.                                                                                   |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `id`: OTel `cloud.resource_id`
+- `type`: OTel `host.type`
+- `image_id`: OTel `host.image.id`
+- `local_hostname`: OCSF `device.hostname`
+- `mac`: OCSF `network_interface.mac`
+- `region`: OTel `cloud.region`
+- `zone`: OTel `cloud.availability_zone`
+- `account_uid`: OTel `cloud.account.id`
+- `network_interfaces`: OCSF `network_interface`
 
 ### NetworkInterface
 

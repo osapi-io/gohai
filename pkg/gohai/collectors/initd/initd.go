@@ -38,7 +38,7 @@ const proc1CommPath = "/proc/1/comm"
 
 // Info holds init system identification.
 type Info struct {
-	Name string `json:"name"` // e.g., "systemd", "openrc", "runit", "init", "launchd"
+	Name string `json:"name" doc:"The canonical name of the init system, such as systemd, upstart, init, openrc, runit or launchd. The collector keeps a name that it does not know."` // e.g., "systemd", "openrc", "runit", "init", "launchd"
 }
 
 // Key is the init collector. A collector that depends on it reads its fact

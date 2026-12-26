@@ -40,7 +40,7 @@ import (
 
 // Info holds the complete sysctl parameter table.
 type Info struct {
-	Params map[string]string `json:"params"`
+	Params map[string]string `json:"params" doc:"All the sysctl key/value pairs from sysctl -a."`
 }
 
 // Key is the sysctl collector. A collector that depends on it reads its fact

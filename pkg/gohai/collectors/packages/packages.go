@@ -58,7 +58,7 @@ type Package struct {
 
 // Info holds the list of installed packages.
 type Info struct {
-	Packages []Package `json:"packages"`
+	Packages []Package `json:"packages" doc:"The list of installed package objects."`
 }
 
 // Key is the packages collector. A collector that depends on it reads its

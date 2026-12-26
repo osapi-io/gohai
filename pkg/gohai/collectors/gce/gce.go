@@ -71,49 +71,49 @@ const metadataFlavorHeader = "Metadata-Flavor"
 // forms; everything else is passed through verbatim.
 type Info struct {
 	// Identity.
-	ID          int64    `json:"id"`
-	Name        string   `json:"name"`
-	Hostname    string   `json:"hostname"`
-	CPUPlatform string   `json:"cpu_platform,omitempty"`
-	Type        string   `json:"type"`
-	ImageID     string   `json:"image_id,omitempty"`
-	Description string   `json:"description,omitempty"`
-	Tags        []string `json:"tags,omitempty"`
+	ID          int64    `json:"id"                     doc:"The numeric GCE instance ID."`
+	Name        string   `json:"name"                   doc:"The VM instance name."`
+	Hostname    string   `json:"hostname"               doc:"The fully qualified internal DNS name."`
+	CPUPlatform string   `json:"cpu_platform,omitempty" doc:"The CPU platform, for example Intel Broadwell."`
+	Type        string   `json:"type"                   doc:"The short machine type, for example n1-standard-1."`
+	ImageID     string   `json:"image_id,omitempty"     doc:"The short image name, for example debian-12."`
+	Description string   `json:"description,omitempty"  doc:"The free-form description of the instance."`
+	Tags        []string `json:"tags,omitempty"         doc:"The GCE instance tags. These are firewall-rule targets, not labels."`
 
 	// Scheduling.
-	Preemptible       bool   `json:"preemptible"`
-	AutomaticRestart  string `json:"automatic_restart,omitempty"`
-	OnHostMaintenance string `json:"on_host_maintenance,omitempty"`
-	MaintenanceEvent  string `json:"maintenance_event,omitempty"`
+	Preemptible       bool   `json:"preemptible"                   doc:"true when the VM is preemptible or spot."`
+	AutomaticRestart  string `json:"automatic_restart,omitempty"   doc:"'TRUE' or 'FALSE'. The restart policy after a failure."`
+	OnHostMaintenance string `json:"on_host_maintenance,omitempty" doc:"MIGRATE or TERMINATE. What the VM does during host maintenance."`
+	MaintenanceEvent  string `json:"maintenance_event,omitempty"   doc:"The current maintenance event, for example NONE or MIGRATE_ON_HOST_MAINTENANCE."`
 
 	// Location.
-	Zone   string `json:"zone"`
-	Region string `json:"region"`
+	Zone   string `json:"zone"   doc:"The GCE zone, for example us-central1-a."`
+	Region string `json:"region" doc:"The GCE region, from the zone, for example us-central1."`
 
 	// Project.
-	ProjectUID       string `json:"project_uid"`
-	NumericProjectID int64  `json:"numeric_project_id"`
+	ProjectUID       string `json:"project_uid"        doc:"The GCP project ID."`
+	NumericProjectID int64  `json:"numeric_project_id" doc:"The numeric GCP project ID."`
 
 	// Licensing: the raw GCP license IDs attached to the VM.
-	Licenses []string `json:"licenses,omitempty"`
+	Licenses []string `json:"licenses,omitempty" doc:"The GCP license IDs of the VM, for BYOL and compliance records."`
 
 	// Network interfaces.
-	NetworkInterfaces []NetworkInterface `json:"network_interfaces,omitempty"`
+	NetworkInterfaces []NetworkInterface `json:"network_interfaces,omitempty" doc:"Each network interface of the VM: its IP address, its MAC, its network, its gateway and its external access configs."`
 
 	// Attached disks.
-	Disks []Disk `json:"disks,omitempty"`
+	Disks []Disk `json:"disks,omitempty" doc:"Each attached disk: its device name, its type, its mode and its interface."`
 
 	// Service accounts attached to the VM.
-	ServiceAccounts []ServiceAccount `json:"service_accounts,omitempty"`
+	ServiceAccounts []ServiceAccount `json:"service_accounts,omitempty" doc:"Each service account of the VM: its email, its aliases and its scopes."`
 
 	// VirtualClockDriftToken is the opaque drift token from the
 	// instance's virtualClock subtree. Present on all modern GCE
 	// instances; used by some monitoring tools to detect VM migration.
-	VirtualClockDriftToken string `json:"virtual_clock_drift_token,omitempty"`
+	VirtualClockDriftToken string `json:"virtual_clock_drift_token,omitempty" doc:"The opaque drift token from instance.virtualClock. Some monitoring tools use it to find VM migration."`
 
 	// RemainingCPUTime is the remaining CPU time in seconds for Spot
 	// VMs before preemption. -1 (or absent) on standard instances.
-	RemainingCPUTime int64 `json:"remaining_cpu_time,omitempty"`
+	RemainingCPUTime int64 `json:"remaining_cpu_time,omitempty" doc:"The CPU seconds that remain before Spot VM preemption. Zero on standard instances."`
 }
 
 // NetworkInterface is one attached VNIC. All fields GCE reports,

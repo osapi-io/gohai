@@ -14,9 +14,13 @@ manages.
 
 ## Collected fields
 
-| Field   | Type              | Description                                                                              | Schema mapping    |
-| ------- | ----------------- | ---------------------------------------------------------------------------------------- | ----------------- |
-| `paths` | map[string]string | A map of systemd path names to absolute directory paths, as `systemd-path` reports them. | gohai convention. |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field   | Type                | Description                                                                            |
+| ------- | ------------------- | -------------------------------------------------------------------------------------- |
+| `paths` | `map[string]string` | A map of systemd path names to absolute directory paths, as systemd-path reports them. |
+
+<!-- END fields -->
 
 Some common keys in `paths` are below. Other keys can also occur.
 

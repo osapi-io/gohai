@@ -831,9 +831,9 @@ Before you mark a collector as complete, each item below must be true:
 02. **You checked the OCSF schema** ([schema.ocsf.io](https://schema.ocsf.io/))
     for canonical field names. If OCSF has no field, you checked the
     [OpenTelemetry Resource Semantic Conventions][otel-semconv]. You recorded
-    the schema mappings in the **Schema mapping** column of the Collected fields
-    table on the collector page. If a schema has a field that we can report but
-    do not, add the field or write why not.
+    the schema mappings after the Collected fields table on the collector page,
+    and in `schemas/field-mapping.md`. If a schema has a field that we can
+    report but do not, add the field or write why not.
 
 03. **The osapi pattern of one struct for each OS**. No build tags. The collect
     function selects the variant from the family of its sources. Each struct for
@@ -863,8 +863,10 @@ Before you mark a collector as complete, each item below must be true:
     itself. It has these sections:
 
     - Description: what and why, in our voice.
-    - Collected fields, with a **Schema mapping** column. Give the OCSF path
-      first. If OCSF has no field, give the OpenTelemetry attribute.
+    - Collected fields: the table that `just docs-generate` writes from the
+      `doc` tag of each field of `Info`, then the schema mapping of each field
+      that has one. Give the OCSF path first. If OCSF has no field, give the
+      OpenTelemetry attribute.
     - Platform support.
     - Example output.
     - SDK usage.

@@ -65,7 +65,7 @@ type Interface struct {
 
 // Info holds traffic-control configuration indexed by interface.
 type Info struct {
-	Interfaces []Interface `json:"interfaces"`
+	Interfaces []Interface `json:"interfaces" doc:"The list of interfaces that have a qdisc configuration"`
 }
 
 // Key is the tc collector. A collector that depends on it reads its fact

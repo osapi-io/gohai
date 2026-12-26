@@ -57,12 +57,12 @@ var hostKeyFiles = []string{
 
 // Info holds the SSH host keys found on this host.
 type Info struct {
-	Keys []HostKey `json:"keys"`
+	Keys []HostKey `json:"keys" doc:"Each SSH host key of the host."`
 	// AuthorizedKeys is the keys of each user's authorized_keys files, by
 	// user name: the AuthorizedKeysFile of `sshd -T`, else
 	// ~/.ssh/authorized_keys and ~/.ssh/authorized_keys2. A user with no
 	// file is not in it.
-	AuthorizedKeys map[string][]AuthorizedKey `json:"authorized_keys,omitempty"`
+	AuthorizedKeys map[string][]AuthorizedKey `json:"authorized_keys,omitempty" doc:"The keys of each user's authorized keys files, by user name."`
 }
 
 // AuthorizedKey is one line of an authorized_keys file.

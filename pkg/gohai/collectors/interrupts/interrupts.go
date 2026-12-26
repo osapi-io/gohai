@@ -52,7 +52,7 @@ type IRQ struct {
 
 // Info holds all interrupt lines parsed from /proc/interrupts.
 type Info struct {
-	IRQs []IRQ `json:"irqs"`
+	IRQs []IRQ `json:"irqs" doc:"The list of interrupt lines from /proc/interrupts."`
 }
 
 // Key is the interrupts collector. A collector that depends on it reads its

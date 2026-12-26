@@ -58,7 +58,7 @@ type Spec struct {
 	// Package is its Go package.
 	Package string `json:"package"`
 	// Constructor builds it on a host of the caller's, such as
-	// services.NewWith(src), with src a source.Sources.
+	// services.Key.NewWith(src), with src a source.Sources.
 	Constructor string `json:"constructor"`
 	// Fields are the fields of its facts.
 	Fields []Field `json:"fields"`
@@ -80,9 +80,9 @@ type Field struct {
 	Name string `json:"name"`
 	// Type is its Go type.
 	Type string `json:"type"`
-	// Doc is what it holds, from its doc tag. A field of an extension has
-	// one: gohai extension validate refuses a field with none. A built-in
-	// field has none, and the page of its collector describes it.
+	// Doc is what it holds, from its doc tag. Each field has one: gohai
+	// extension validate and gohai collector validate refuse a field with
+	// none.
 	Doc string `json:"doc,omitempty"`
 }
 

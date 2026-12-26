@@ -23,27 +23,39 @@ platforms, the collector returns an empty `Info`.
 
 ## Collected fields
 
-| Field                     | Type        | Description                                                                                                                                         | Schema mapping                      |
-| ------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| `machine_model`           | `string`    | The model identifier, for example `MacBookPro18,2` or `Macmini9,1`.                                                                                 | No direct schema mapping.           |
-| `machine_name`            | `string`    | The marketing name, for example `MacBook Pro` or `Mac mini`.                                                                                        | No direct schema mapping.           |
-| `serial_number`           | `string`    | The hardware serial.                                                                                                                                | OCSF `device.hw_info.serial_number` |
-| `platform_uuid`           | `string`    | The platform UUID, from IOKit.                                                                                                                      | No direct schema mapping.           |
-| `provisioning_udid`       | `string`    | The Apple provisioning UDID.                                                                                                                        | No direct schema mapping.           |
-| `cpu_type`                | `string`    | The CPU label on Intel Macs, for example `Intel Core i7`.                                                                                           | OTel `host.cpu.model.name`          |
-| `chip_type`               | `string`    | The CPU label on Apple Silicon, for example `Apple M1 Pro`. Empty on Intel Macs. On Apple Silicon, `cpu_type` is empty.                             | OTel `host.cpu.model.name`          |
-| `current_processor_speed` | `string`    | The clock speed, as a string. Intel only. Apple Silicon does not have it.                                                                           | No direct schema mapping.           |
-| `number_processors`       | `string`    | Intel: `"2"`. Apple Silicon: the string that `system_profiler` gives, for example `"proc 10:8:2:0"` on macOS 26.5. The collector does not parse it. | No direct schema mapping.           |
-| `packages`                | `int`       | The number of physical CPU sockets. Intel only.                                                                                                     | No direct schema mapping.           |
-| `l2_cache_core`           | `string`    | The L2 cache of each core. Intel only. A string with the unit.                                                                                      | No direct schema mapping.           |
-| `l3_cache`                | `string`    | The shared L3 cache. Intel only. A string with the unit.                                                                                            | No direct schema mapping.           |
-| `physical_memory`         | `string`    | The RAM size as a string, for example `"16 GB"`. The value is as `system_profiler` gives it.                                                        | No direct schema mapping.           |
-| `boot_rom_version`        | `string`    | The Boot ROM or UEFI version.                                                                                                                       | No direct schema mapping.           |
-| `os_loader_version`       | `string`    | The OS loader version on Apple Silicon. Not there on Intel.                                                                                         | No direct schema mapping.           |
-| `smc_version_system`      | `string`    | The SMC firmware version. Intel only, because Apple Silicon has no SMC.                                                                             | No direct schema mapping.           |
-| `storage`                 | `[]Storage` | The attached logical volumes. See below.                                                                                                            | No direct schema mapping.           |
-| `battery`                 | `*Battery`  | The battery data. `nil` on desktop Macs that have no battery. See below.                                                                            | No direct schema mapping.           |
-| `charger`                 | `*Charger`  | The AC charger data, if a charger is connected. See below.                                                                                          | No direct schema mapping.           |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field                     | Type                 | Description                                                                                                                                   |
+| ------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `machine_model`           | `string`             | The model identifier, for example MacBookPro18,2 or Macmini9,1.                                                                               |
+| `machine_name`            | `string`             | The marketing name, for example MacBook Pro or Mac mini.                                                                                      |
+| `serial_number`           | `string`             | The hardware serial.                                                                                                                          |
+| `platform_uuid`           | `string`             | The platform UUID, from IOKit.                                                                                                                |
+| `provisioning_udid`       | `string`             | The Apple provisioning UDID.                                                                                                                  |
+| `cpu_type`                | `string`             | The CPU label on Intel Macs, for example Intel Core i7.                                                                                       |
+| `chip_type`               | `string`             | The CPU label on Apple Silicon, for example Apple M1 Pro. Empty on Intel Macs. On Apple Silicon, cpu_type is empty.                           |
+| `current_processor_speed` | `string`             | The clock speed, as a string. Intel only. Apple Silicon does not have it.                                                                     |
+| `number_processors`       | `string`             | Intel: '2'. Apple Silicon: the string that system_profiler gives, for example 'proc 10:8:2:0' on macOS 26.5. The collector does not parse it. |
+| `packages`                | `int`                | The number of physical CPU sockets. Intel only.                                                                                               |
+| `l2_cache_core`           | `string`             | The L2 cache of each core. Intel only. A string with the unit.                                                                                |
+| `l3_cache`                | `string`             | The shared L3 cache. Intel only. A string with the unit.                                                                                      |
+| `physical_memory`         | `string`             | The RAM size as a string, for example '16 GB'. The value is as system_profiler gives it.                                                      |
+| `boot_rom_version`        | `string`             | The Boot ROM or UEFI version.                                                                                                                 |
+| `os_loader_version`       | `string`             | The OS loader version on Apple Silicon. Not there on Intel.                                                                                   |
+| `smc_version_system`      | `string`             | The SMC firmware version. Intel only, because Apple Silicon has no SMC.                                                                       |
+| `storage`                 | `[]hardware.Storage` | Each logical volume: its name, its size, its free space, its filesystem and its mount point.                                                  |
+| `battery`                 | `*hardware.Battery`  | The battery: its capacity, its charge, its cycle count and its health. Nil on a desktop Mac that has no battery.                              |
+| `charger`                 | `*hardware.Charger`  | The AC charger, when one is connected: its wattage, its family and its serial number.                                                         |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `serial_number`: OCSF `device.hw_info.serial_number`
+- `cpu_type`: OTel `host.cpu.model.name`
+- `chip_type`: OTel `host.cpu.model.name`
 
 ### Storage
 

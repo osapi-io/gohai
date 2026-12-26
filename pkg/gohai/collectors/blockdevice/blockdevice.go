@@ -71,7 +71,7 @@ type BlockDevice struct {
 
 // Info holds the list of block devices discovered from /sys/block.
 type Info struct {
-	Devices []BlockDevice `json:"devices"`
+	Devices []BlockDevice `json:"devices" doc:"The list of block devices under /sys/block."`
 }
 
 // Key is the block_device collector. A collector that depends on it reads

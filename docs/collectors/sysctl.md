@@ -14,9 +14,13 @@ thousands of entries. Most consumers need only some keys.
 
 ## Collected fields
 
-| Field    | Type              | Description                                      | Schema mapping    |
-| -------- | ----------------- | ------------------------------------------------ | ----------------- |
-| `params` | map[string]string | All the sysctl key/value pairs from `sysctl -a`. | gohai convention. |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field    | Type                | Description                                    |
+| -------- | ------------------- | ---------------------------------------------- |
+| `params` | `map[string]string` | All the sysctl key/value pairs from sysctl -a. |
+
+<!-- END fields -->
 
 ## Platform support
 

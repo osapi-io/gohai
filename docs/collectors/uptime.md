@@ -19,13 +19,28 @@ Consumers use this to:
 
 ## Collected fields
 
-| Field          | Type   | Description                                                  | Schema mapping                                                                                                |
-| -------------- | ------ | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `seconds`      | uint64 | The seconds since boot.                                      | No direct schema mapping. OCSF records the times of single events. Host uptime is not a primary OCSF concept. |
-| `boot_time`    | uint64 | The Unix timestamp of boot. Left out when it is not known.   | OCSF `device.first_seen_time` records the same idea for asset inventory.                                      |
-| `human`        | string | The uptime as text for a person, for example `3d 4h 12m 5s`. | N/A (presentation).                                                                                           |
-| `idle_seconds` | uint64 | The total CPU idle seconds of all cores (Linux only).        | No direct schema mapping.                                                                                     |
-| `idle_human`   | string | The idle time as text for a person (Linux only).             | N/A (presentation).                                                                                           |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field          | Type     | Description                                                |
+| -------------- | -------- | ---------------------------------------------------------- |
+| `seconds`      | `uint64` | The seconds since boot.                                    |
+| `boot_time`    | `uint64` | The Unix timestamp of boot. Left out when it is not known. |
+| `human`        | `string` | The uptime as text for a person, for example 3d 4h 12m 5s. |
+| `idle_seconds` | `uint64` | The total CPU idle seconds of all cores (Linux only).      |
+| `idle_human`   | `string` | The idle time as text for a person (Linux only).           |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `seconds`: No direct schema mapping. OCSF records the times of single events.
+  Host uptime is not a primary OCSF concept.
+- `boot_time`: OCSF `device.first_seen_time` records the same idea for asset
+  inventory.
+- `human`: N/A (presentation).
+- `idle_human`: N/A (presentation).
 
 ## Platform support
 

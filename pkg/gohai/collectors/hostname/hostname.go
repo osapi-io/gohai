@@ -67,10 +67,10 @@ func readShortHostname(
 
 // Info holds hostname identification data.
 type Info struct {
-	Name        string `json:"name"`                   // short hostname (OCSF: device.hostname, with the leaf that matches the collector name removed)
-	MachineName string `json:"machine_name,omitempty"` // raw `hostname` output (macOS: kern.hostname, not ComputerName)
-	FQDN        string `json:"fqdn,omitempty"`         // fully qualified (e.g., "web01.example.com")
-	Domain      string `json:"domain,omitempty"`       // domain portion (e.g., "example.com")
+	Name        string `json:"name"                   doc:"The short hostname, for example web01."`                                                                                // short hostname (OCSF: device.hostname, with the leaf that matches the collector name removed)
+	MachineName string `json:"machine_name,omitempty" doc:"The output of hostname with no arguments. It is not the macOS ComputerName. On Linux, it is usually the same as name."` // raw `hostname` output (macOS: kern.hostname, not ComputerName)
+	FQDN        string `json:"fqdn,omitempty"         doc:"The canonical FQDN. If DNS canonicalization fails on all tries, this is the short hostname."`                           // fully qualified (e.g., "web01.example.com")
+	Domain      string `json:"domain,omitempty"       doc:"The DNS domain: all text after the first dot of the FQDN. Empty if the FQDN is the same as name."`                      // domain portion (e.g., "example.com")
 }
 
 // Key is the hostname collector. A collector that depends on it reads its

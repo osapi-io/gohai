@@ -12,14 +12,25 @@ sub-plugin for each language. gohai puts them all in one collector.
 
 ## Collected fields
 
-| Field    | Type      | Description                                    | Schema mapping                                                             |
-| -------- | --------- | ---------------------------------------------- | -------------------------------------------------------------------------- |
-| `go`     | `*string` | The Go toolchain version, for example `1.21.0` | No direct OCSF/OTel mapping. This is host inventory, not a process runtime |
-| `python` | `*string` | The Python 3 version, from `python3 --version` | No direct OCSF/OTel mapping                                                |
-| `ruby`   | `*string` | The Ruby version, from `ruby --version`        | No direct OCSF/OTel mapping                                                |
-| `node`   | `*string` | The Node.js version, without the leading `v`   | No direct OCSF/OTel mapping                                                |
-| `java`   | `*string` | The Java version, from `java --version`        | No direct OCSF/OTel mapping                                                |
-| `perl`   | `*string` | The Perl version, from the `(vX.Y.Z)` form     | No direct OCSF/OTel mapping                                                |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field    | Type      | Description                                  |
+| -------- | --------- | -------------------------------------------- |
+| `go`     | `*string` | The Go toolchain version, for example 1.21.0 |
+| `python` | `*string` | The Python 3 version, from python3 --version |
+| `ruby`   | `*string` | The Ruby version, from ruby --version        |
+| `node`   | `*string` | The Node.js version, without the leading v   |
+| `java`   | `*string` | The Java version, from java --version        |
+| `perl`   | `*string` | The Perl version, from the (vX.Y.Z) form     |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `go`: No direct OCSF/OTel mapping. This is host inventory, not a process
+  runtime
 
 If a field is `nil`, it is not in the JSON output. This shows that the runtime
 is missing.

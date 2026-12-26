@@ -20,11 +20,15 @@ status `unsupported`.
 
 ### Top-level `Info`
 
-| Field     | Type     | Description                                               | Schema mapping            |
-| --------- | -------- | --------------------------------------------------------- | ------------------------- |
-| `uri`     | string   | The libvirt connection URI, for example `qemu:///system`. | No direct schema mapping. |
-| `version` | string   | The libvirt daemon version, for example `10.0.0`.         | No direct schema mapping. |
-| `domains` | []Domain | The list of all domains, running and stopped.             | No direct schema mapping. |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field     | Type               | Description                                             |
+| --------- | ------------------ | ------------------------------------------------------- |
+| `uri`     | `string`           | The libvirt connection URI, for example qemu:///system. |
+| `version` | `string`           | The libvirt daemon version, for example 10.0.0.         |
+| `domains` | `[]libvirt.Domain` | The list of all domains, running and stopped.           |
+
+<!-- END fields -->
 
 ### `Domain`
 

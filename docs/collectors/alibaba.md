@@ -14,38 +14,56 @@ is the same as Ohai's `has_ali_dmi?`.
 
 ## Collected fields
 
-| Field                             | Type                          | Description                                                                  | Schema mapping                 |
-| --------------------------------- | ----------------------------- | ---------------------------------------------------------------------------- | ------------------------------ |
-| `id`                              | `string`                      | The ECS instance ID.                                                         | OTel `cloud.resource_id`       |
-| `name`                            | `string`                      | The instance display name.                                                   | OTel `host.name`               |
-| `type`                            | `string`                      | The ECS instance type, for example `ecs.g6.large`.                           | OTel `host.type`               |
-| `hostname`                        | `string`                      | The hostname.                                                                | OCSF `device.hostname`         |
-| `image_id`                        | `string`                      | The source image ID.                                                         | OTel `host.image.id`           |
-| `serial_number`                   | `string`                      | The instance serial.                                                         | No direct schema mapping.      |
-| `network_type`                    | `string`                      | `vpc` or `classic`.                                                          | No direct schema mapping.      |
-| `region`                          | `string`                      | The region, for example `cn-hangzhou`.                                       | OTel `cloud.region`            |
-| `zone`                            | `string`                      | The availability zone, for example `cn-hangzhou-b`.                          | OTel `cloud.availability_zone` |
-| `mac`                             | `string`                      | The MAC of the primary interface.                                            | OCSF `network_interface.mac`   |
-| `private_ipv4`                    | `string`                      | The primary private IPv4.                                                    | No direct schema mapping.      |
-| `public_ipv4`                     | `string`                      | The public IPv4 (`public-ipv4`), else the EIP (`eipv4`).                     | No direct schema mapping.      |
-| `vpc_id`                          | `string`                      | The VPC ID.                                                                  | No direct schema mapping.      |
-| `vpc_cidr_block`                  | `string`                      | The VPC CIDR.                                                                | No direct schema mapping.      |
-| `vswitch_id`                      | `string`                      | The vSwitch ID (VPC subnet).                                                 | No direct schema mapping.      |
-| `vswitch_cidr_block`              | `string`                      | The vSwitch CIDR.                                                            | No direct schema mapping.      |
-| `dns_nameservers`                 | `[]string`                    | The configured DNS resolvers.                                                | No direct schema mapping.      |
-| `ntp_servers`                     | `[]string`                    | The configured NTP servers.                                                  | No direct schema mapping.      |
-| `max_bandwidth_ingress`           | `int64`                       | The maximum ingress bandwidth (bytes/sec).                                   | No direct schema mapping.      |
-| `max_bandwidth_egress`            | `int64`                       | The maximum egress bandwidth (bytes/sec).                                    | No direct schema mapping.      |
-| `ram_role_name`                   | `string`                      | The name of the attached RAM role.                                           | No direct schema mapping.      |
-| `account_uid`                     | `string`                      | The Alibaba Cloud account that owns the instance.                            | No direct schema mapping.      |
-| `source_address`                  | `string`                      | The URL of the package-manager mirror that Alibaba gives for the region.     | No direct schema mapping.      |
-| `virtualization_solution`         | `string`                      | The hypervisor family, for example `ECS Virt`.                               | No direct schema mapping.      |
-| `virtualization_solution_version` | `string`                      | The build version of the hypervisor.                                         | No direct schema mapping.      |
-| `spot_termination_time`           | `string`                      | The ISO-8601 warning time for spot termination. Only spot instances have it. | No direct schema mapping.      |
-| `network_interfaces`              | `map[string]NetworkInterface` | All ENIs, with the MAC as the key. Refer to NetworkInterface.                | OCSF `network_interface`       |
-| `disks`                           | `map[string]Disk`             | The attached disks, with the serial number as the key. Refer to Disk.        | No direct schema mapping.      |
-| `marketplace`                     | `*Marketplace`                | The billing data of a Marketplace image. Only Marketplace images have it.    | No direct schema mapping.      |
-| `tags`                            | `map[string]string`           | The instance tags that the user defined.                                     | No direct schema mapping.      |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field                             | Type                                  | Description                                                                                                                    |
+| --------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `id`                              | `string`                              | The ECS instance ID.                                                                                                           |
+| `name`                            | `string`                              | The instance display name.                                                                                                     |
+| `type`                            | `string`                              | The ECS instance type, for example ecs.g6.large.                                                                               |
+| `hostname`                        | `string`                              | The hostname.                                                                                                                  |
+| `image_id`                        | `string`                              | The source image ID.                                                                                                           |
+| `serial_number`                   | `string`                              | The instance serial.                                                                                                           |
+| `network_type`                    | `string`                              | vpc or classic.                                                                                                                |
+| `account_uid`                     | `string`                              | The Alibaba Cloud account that owns the instance.                                                                              |
+| `source_address`                  | `string`                              | The URL of the package-manager mirror that Alibaba gives for the region.                                                       |
+| `region`                          | `string`                              | The region, for example cn-hangzhou.                                                                                           |
+| `zone`                            | `string`                              | The availability zone, for example cn-hangzhou-b.                                                                              |
+| `virtualization_solution`         | `string`                              | The hypervisor family, for example ECS Virt.                                                                                   |
+| `virtualization_solution_version` | `string`                              | The build version of the hypervisor.                                                                                           |
+| `spot_termination_time`           | `string`                              | The ISO-8601 warning time for spot termination. Only spot instances have it.                                                   |
+| `mac`                             | `string`                              | The MAC of the primary interface.                                                                                              |
+| `private_ipv4`                    | `string`                              | The primary private IPv4.                                                                                                      |
+| `public_ipv4`                     | `string`                              | The public IPv4 (public-ipv4), else the EIP (eipv4).                                                                           |
+| `vpc_id`                          | `string`                              | The VPC ID.                                                                                                                    |
+| `vpc_cidr_block`                  | `string`                              | The VPC CIDR.                                                                                                                  |
+| `vswitch_id`                      | `string`                              | The vSwitch ID (VPC subnet).                                                                                                   |
+| `vswitch_cidr_block`              | `string`                              | The vSwitch CIDR.                                                                                                              |
+| `dns_nameservers`                 | `[]string`                            | The configured DNS resolvers.                                                                                                  |
+| `ntp_servers`                     | `[]string`                            | The configured NTP servers.                                                                                                    |
+| `network_interfaces`              | `map[string]alibaba.NetworkInterface` | Each elastic network interface (ENI), with its MAC as the key: its ID, its IP addresses, its gateway, its VPC and its vSwitch. |
+| `max_bandwidth_ingress`           | `int64`                               | The maximum ingress bandwidth (bytes/sec).                                                                                     |
+| `max_bandwidth_egress`            | `int64`                               | The maximum egress bandwidth (bytes/sec).                                                                                      |
+| `ram_role_name`                   | `string`                              | The name of the attached RAM role.                                                                                             |
+| `disks`                           | `map[string]alibaba.Disk`             | The ID and the name of each attached disk, with its serial number as the key.                                                  |
+| `marketplace`                     | `*alibaba.Marketplace`                | The billing data of a Marketplace image. Only Marketplace images have it.                                                      |
+| `tags`                            | `map[string]string`                   | The instance tags that the user defined.                                                                                       |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `id`: OTel `cloud.resource_id`
+- `name`: OTel `host.name`
+- `type`: OTel `host.type`
+- `hostname`: OCSF `device.hostname`
+- `image_id`: OTel `host.image.id`
+- `region`: OTel `cloud.region`
+- `zone`: OTel `cloud.availability_zone`
+- `mac`: OCSF `network_interface.mac`
+- `network_interfaces`: OCSF `network_interface`
 
 ### NetworkInterface
 

@@ -40,12 +40,22 @@ The collector reports these signals for each key type:
 
 ## Collected fields
 
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field             | Type                             | Description                                                  |
+| ----------------- | -------------------------------- | ------------------------------------------------------------ |
+| `keys`            | `[]ssh.HostKey`                  | Each SSH host key of the host.                               |
+| `authorized_keys` | `map[string][]ssh.AuthorizedKey` | The keys of each user's authorized keys files, by user name. |
+
+<!-- END fields -->
+
+Each row of the next table is a field inside a field of the table above.
+
 | Field                                    | Type     | Description                                                                | Schema mapping                                                                                                                                    |
 | ---------------------------------------- | -------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `keys[].type`                            | `string` | The key algorithm as the .pub file gives it, for example `ssh-rsa`.        | No direct OCSF mapping. OTel has no SSH host key object. gohai convention: the key type field, unchanged, from the public key file.               |
 | `keys[].fingerprint_sha256`              | `string` | The SHA-256 fingerprint in `SHA256:<base64>` format.                       | No direct OCSF or OTel mapping. gohai convention: `fingerprint_sha256`. It is the same as the output format of OpenSSH `-E sha256`.               |
 | `keys[].key_length`                      | `int`    | The effective key length in bits (RSA modulus, ECDSA curve, Ed25519).      | No direct OCSF or OTel mapping. gohai convention: `key_length`. The unit is bits, the same as OpenSSH's `-b` flag and the `ssh-keygen -l` output. |
-| `authorized_keys`                        | `map`    | The keys of each user's authorized keys files, by user name.               | No direct schema mapping.                                                                                                                         |
 | `authorized_keys.*[].type`               | `string` | The key algorithm.                                                         | No direct schema mapping.                                                                                                                         |
 | `authorized_keys.*[].fingerprint_sha256` | `string` | The SHA-256 fingerprint, as for host keys.                                 | No direct schema mapping.                                                                                                                         |
 | `authorized_keys.*[].comment`            | `string` | The comment after the key.                                                 | No direct schema mapping.                                                                                                                         |

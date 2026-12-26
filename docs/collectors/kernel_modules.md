@@ -28,9 +28,13 @@ Consumers use this data to:
 
 ## Collected fields
 
-| Field     | Type            | Description                         | Schema mapping            |
-| --------- | --------------- | ----------------------------------- | ------------------------- |
-| `modules` | map[name]Module | The loaded kernel modules or kexts. | No direct schema mapping. |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field     | Type                              | Description                         |
+| --------- | --------------------------------- | ----------------------------------- |
+| `modules` | `map[string]kernelmodules.Module` | The loaded kernel modules or kexts. |
+
+<!-- END fields -->
 
 ### `Module` entry
 

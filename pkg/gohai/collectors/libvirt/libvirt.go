@@ -48,9 +48,9 @@ type Domain struct {
 
 // Info holds libvirt host and domain data.
 type Info struct {
-	URI     string   `json:"uri,omitempty"`     // connection URI (e.g. "qemu:///system")
-	Version string   `json:"version,omitempty"` // libvirt daemon version
-	Domains []Domain `json:"domains,omitempty"` // list of all domains (running and stopped)
+	URI     string   `json:"uri,omitempty"     doc:"The libvirt connection URI, for example qemu:///system."` // connection URI (e.g. "qemu:///system")
+	Version string   `json:"version,omitempty" doc:"The libvirt daemon version, for example 10.0.0."`         // libvirt daemon version
+	Domains []Domain `json:"domains,omitempty" doc:"The list of all domains, running and stopped."`           // list of all domains (running and stopped)
 }
 
 // Key is the libvirt collector. A collector that depends on it reads its

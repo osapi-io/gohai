@@ -36,7 +36,7 @@ import (
 
 // Info holds the enumerated SCSI devices keyed by address.
 type Info struct {
-	Devices map[string]Device `json:"devices"`
+	Devices map[string]Device `json:"devices" doc:"The SCSI devices, keyed by address."`
 }
 
 // Device is one SCSI device entry parsed from an `lsscsi` row.

@@ -19,9 +19,19 @@ sessions for audit and security tools.
 
 ## Collected fields
 
-| Field       | Type        | Description                            | Schema mapping             |
-| ----------- | ----------- | -------------------------------------- | -------------------------- |
-| `logged_in` | `[]Session` | One entry for each active user session | OCSF `session` (per-entry) |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field       | Type                 | Description                            |
+| ----------- | -------------------- | -------------------------------------- |
+| `logged_in` | `[]sessions.Session` | One entry for each active user session |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `logged_in`: OCSF `session` (per-entry)
 
 ### Session
 

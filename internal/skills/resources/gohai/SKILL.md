@@ -69,8 +69,9 @@ if err != nil {
 ```
 
 `gohai collector get --name <name> --json` gives the constructor of a collector.
-A program that reads one fact on a host of its own, such as a fake host in a
-test, builds that collector with its `NewWith(src)`.
+A program can read one fact on a host of its own, such as a fake host in a test.
+It reads the fact with the key of its collector, for example
+`dns.Key.Collect(ctx, src, nil)`. That call gives a `*dns.Info`.
 
 ## A fact that gohai does not have
 

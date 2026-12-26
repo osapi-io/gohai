@@ -62,17 +62,17 @@ const dmiVendorSignature = "DigitalOcean"
 // it commonly contains cloud-init user scripts with credentials
 // (matches Ohai's explicit drop).
 type Info struct {
-	ID         int64    `json:"id"`
-	Hostname   string   `json:"hostname,omitempty"`
-	Region     string   `json:"region,omitempty"`
-	PublicKeys []string `json:"public_keys,omitempty"`
-	Tags       []string `json:"tags,omitempty"`
-	Features   []string `json:"features,omitempty"`
-	FloatingIP string   `json:"floating_ip,omitempty"`
-	ReservedIP string   `json:"reserved_ip,omitempty"` // DO's newer replacement for floating_ip
-	IPv4NS     []string `json:"ipv4_nameservers,omitempty"`
+	ID         int64    `json:"id"                         doc:"The numeric ID of the DigitalOcean droplet."`
+	Hostname   string   `json:"hostname,omitempty"         doc:"The droplet hostname."`
+	Region     string   `json:"region,omitempty"           doc:"The DigitalOcean region, for example nyc3."`
+	PublicKeys []string `json:"public_keys,omitempty"      doc:"The SSH public keys of the droplet."`
+	Tags       []string `json:"tags,omitempty"             doc:"The tags that the user defined."`
+	Features   []string `json:"features,omitempty"         doc:"The DO feature flags that are enabled on this droplet."`
+	FloatingIP string   `json:"floating_ip,omitempty"      doc:"The floating IPv4 of the droplet, if it has one."`
+	ReservedIP string   `json:"reserved_ip,omitempty"      doc:"The newer DO replacement for floating_ip (IPv4)."` // DO's newer replacement for floating_ip
+	IPv4NS     []string `json:"ipv4_nameservers,omitempty" doc:"The DNS resolvers."`
 
-	Interfaces []Interface `json:"interfaces,omitempty"`
+	Interfaces []Interface `json:"interfaces,omitempty" doc:"The public and private interfaces of the Droplet: the MAC, the type, and the IPv4 and IPv6 addresses of each."`
 }
 
 // Interface is one attached network interface. Scope is "public" or

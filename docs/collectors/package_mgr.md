@@ -20,10 +20,21 @@ Consumers use this data to:
 
 ## Collected fields
 
-| Field  | Type   | Description                                                                                                                                                                     | Schema mapping                                                                                          |
-| ------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `name` | string | The canonical manager name: `apt`, `apt-get`, `dnf`, `yum`, `zypper`, `pacman`, `apk`, `xbps-install`, `emerge`, `brew`, `port`. It is empty if the collector finds no manager. | No direct schema mapping. OCSF has no canonical field for the tool that manages the software inventory. |
-| `path` | string | The absolute path to the manager binary, for example `/usr/bin/apt`. It is empty if the collector finds no manager.                                                             | No direct schema mapping.                                                                               |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field  | Type     | Description                                                                                                                                               |
+| ------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name` | `string` | The canonical manager name: apt, apt-get, dnf, yum, zypper, pacman, apk, xbps-install, emerge, brew, port. It is empty if the collector finds no manager. |
+| `path` | `string` | The absolute path to the manager binary, for example /usr/bin/apt. It is empty if the collector finds no manager.                                         |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `name`: No direct schema mapping. OCSF has no canonical field for the tool
+  that manages the software inventory.
 
 ## Platform support
 

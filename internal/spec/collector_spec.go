@@ -53,6 +53,12 @@ func CollectorSpec() Spec {
 			},
 			{
 				Kind: kindContract,
+				Name: "Info, the fact",
+				Does: "A struct whose exported fields each have a JSON name in a json tag and a doc in a doc tag, such as json:\"name\" doc:\"The short hostname, for example web01.\". gohai collector get lists each field with its doc, and just docs-generate writes the table of fields of the page of the collector from the tags.",
+				When: "Always. gohai collector validate refuses a field with no doc. Write the doc as plain text: the binary has no comments, and the table has no Markdown in a doc.",
+			},
+			{
+				Kind: kindContract,
 				Name: "collector.OptIn()",
 				Does: "Runs the collector only when a caller names it, not with the default set.",
 				When: "For a collector that is slow, needs privilege, or returns a lot, such as the full package list.",

@@ -17,12 +17,24 @@ sources tells why.
 
 ## Collected fields
 
-| Field         | Type   | Description                                                  | Schema mapping                                 |
-| ------------- | ------ | ------------------------------------------------------------ | ---------------------------------------------- |
-| `id`          | string | The distributor ID (`Ubuntu`, `RedHatEnterprise`, `CentOS`). | `os.name` (closest).                           |
-| `release`     | string | The release version (`22.04`, `9.3`).                        | `os.version`.                                  |
-| `codename`    | string | The release codename (`jammy`, `Plow`).                      | No direct schema mapping.                      |
-| `description` | string | A description that people can read (`Ubuntu 22.04.3 LTS`).   | No direct schema mapping (presentation-level). |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field         | Type     | Description                                              |
+| ------------- | -------- | -------------------------------------------------------- |
+| `id`          | `string` | The distributor ID (Ubuntu, RedHatEnterprise, CentOS).   |
+| `release`     | `string` | The release version (22.04, 9.3).                        |
+| `codename`    | `string` | The release codename (jammy, Plow).                      |
+| `description` | `string` | A description that people can read (Ubuntu 22.04.3 LTS). |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `id`: `os.name` (closest).
+- `release`: `os.version`.
+- `description`: No direct schema mapping (presentation-level).
 
 ## Platform support
 

@@ -22,30 +22,49 @@ sources lists the other changes.
 
 ### Top-level
 
-| Field                       | Type                 | Description                                                                                             | Schema mapping                        |
-| --------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| `id`                        | `int64`              | The numeric GCE instance ID.                                                                            | OTel `cloud.resource_id` / `host.id`  |
-| `name`                      | `string`             | The VM instance name.                                                                                   | OTel `host.name`                      |
-| `hostname`                  | `string`             | The fully qualified internal DNS name.                                                                  | OCSF `device.hostname`                |
-| `cpu_platform`              | `string`             | The CPU platform, for example `Intel Broadwell`.                                                        | OTel `host.cpu.model.name`            |
-| `type`                      | `string`             | The short machine type, for example `n1-standard-1`.                                                    | OTel `host.type`                      |
-| `image_id`                  | `string`             | The short image name, for example `debian-12`.                                                          | OTel `host.image.name`                |
-| `description`               | `string`             | The free-form description of the instance.                                                              | No direct schema mapping.             |
-| `tags`                      | `[]string`           | The GCE instance tags. These are firewall-rule targets, not labels.                                     | No direct schema mapping.             |
-| `preemptible`               | `bool`               | `true` when the VM is preemptible or spot.                                                              | No direct schema mapping.             |
-| `automatic_restart`         | `string`             | `"TRUE"` or `"FALSE"`. The restart policy after a failure.                                              | No direct schema mapping.             |
-| `on_host_maintenance`       | `string`             | `MIGRATE` or `TERMINATE`. What the VM does during host maintenance.                                     | No direct schema mapping.             |
-| `maintenance_event`         | `string`             | The current maintenance event, for example `NONE` or `MIGRATE_ON_HOST_MAINTENANCE`.                     | No direct schema mapping.             |
-| `zone`                      | `string`             | The GCE zone, for example `us-central1-a`.                                                              | OTel `cloud.availability_zone`        |
-| `region`                    | `string`             | The GCE region, from the zone, for example `us-central1`.                                               | OTel `cloud.region`                   |
-| `project_uid`               | `string`             | The GCP project ID.                                                                                     | OTel `cloud.account.id`               |
-| `numeric_project_id`        | `int64`              | The numeric GCP project ID.                                                                             | No direct schema mapping.             |
-| `licenses`                  | `[]string`           | The GCP license IDs of the VM, for BYOL and compliance records.                                         | No direct schema mapping.             |
-| `network_interfaces`        | `[]NetworkInterface` | The attached VNICs. Refer to the table below.                                                           | OCSF `network_interface` (per entry). |
-| `disks`                     | `[]Disk`             | The attached disks. Refer to the table below.                                                           | No direct schema mapping.             |
-| `service_accounts`          | `[]ServiceAccount`   | The service accounts of the VM. Refer to the table below.                                               | No direct schema mapping.             |
-| `virtual_clock_drift_token` | `string`             | The opaque drift token from `instance.virtualClock`. Some monitoring tools use it to find VM migration. | No direct schema mapping.             |
-| `remaining_cpu_time`        | `int64`              | The CPU seconds that remain before Spot VM preemption. Zero on standard instances.                      | No direct schema mapping.             |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field                       | Type                     | Description                                                                                                          |
+| --------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `id`                        | `int64`                  | The numeric GCE instance ID.                                                                                         |
+| `name`                      | `string`                 | The VM instance name.                                                                                                |
+| `hostname`                  | `string`                 | The fully qualified internal DNS name.                                                                               |
+| `cpu_platform`              | `string`                 | The CPU platform, for example Intel Broadwell.                                                                       |
+| `type`                      | `string`                 | The short machine type, for example n1-standard-1.                                                                   |
+| `image_id`                  | `string`                 | The short image name, for example debian-12.                                                                         |
+| `description`               | `string`                 | The free-form description of the instance.                                                                           |
+| `tags`                      | `[]string`               | The GCE instance tags. These are firewall-rule targets, not labels.                                                  |
+| `preemptible`               | `bool`                   | true when the VM is preemptible or spot.                                                                             |
+| `automatic_restart`         | `string`                 | 'TRUE' or 'FALSE'. The restart policy after a failure.                                                               |
+| `on_host_maintenance`       | `string`                 | MIGRATE or TERMINATE. What the VM does during host maintenance.                                                      |
+| `maintenance_event`         | `string`                 | The current maintenance event, for example NONE or MIGRATE_ON_HOST_MAINTENANCE.                                      |
+| `zone`                      | `string`                 | The GCE zone, for example us-central1-a.                                                                             |
+| `region`                    | `string`                 | The GCE region, from the zone, for example us-central1.                                                              |
+| `project_uid`               | `string`                 | The GCP project ID.                                                                                                  |
+| `numeric_project_id`        | `int64`                  | The numeric GCP project ID.                                                                                          |
+| `licenses`                  | `[]string`               | The GCP license IDs of the VM, for BYOL and compliance records.                                                      |
+| `network_interfaces`        | `[]gce.NetworkInterface` | Each network interface of the VM: its IP address, its MAC, its network, its gateway and its external access configs. |
+| `disks`                     | `[]gce.Disk`             | Each attached disk: its device name, its type, its mode and its interface.                                           |
+| `service_accounts`          | `[]gce.ServiceAccount`   | Each service account of the VM: its email, its aliases and its scopes.                                               |
+| `virtual_clock_drift_token` | `string`                 | The opaque drift token from instance.virtualClock. Some monitoring tools use it to find VM migration.                |
+| `remaining_cpu_time`        | `int64`                  | The CPU seconds that remain before Spot VM preemption. Zero on standard instances.                                   |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `id`: OTel `cloud.resource_id` / `host.id`
+- `name`: OTel `host.name`
+- `hostname`: OCSF `device.hostname`
+- `cpu_platform`: OTel `host.cpu.model.name`
+- `type`: OTel `host.type`
+- `image_id`: OTel `host.image.name`
+- `zone`: OTel `cloud.availability_zone`
+- `region`: OTel `cloud.region`
+- `project_uid`: OTel `cloud.account.id`
+- `network_interfaces`: OCSF `network_interface` (per entry).
 
 ### NetworkInterface
 

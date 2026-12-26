@@ -22,6 +22,7 @@ package spec
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/osapi-io/gohai/internal/catalog"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
@@ -34,6 +35,7 @@ const (
 	RuleFacts      = "facts"
 	RuleDependency = "dependency"
 	RulePrivilege  = "privilege"
+	RuleDoc        = "doc"
 )
 
 // CollectorChecks are the rules of a collector, which gohai collector
@@ -64,6 +66,11 @@ func CollectorChecks() Checks {
 			Rule:     RulePrivilege,
 			Requires: "Each collector says what it reads that only root can read, and what a run that is not root gives, or that it reads nothing that only root can read.",
 			Fix:      "Give collector.Unprivileged() or collector.Privileged(needs, without, status) to its collector.New. Run the collector as a user that is not root to find what it lacks.",
+		},
+		{
+			Rule:     RuleDoc,
+			Requires: "Each field that gohai collector get lists has a doc tag that says what it holds, as the field of an extension has.",
+			Fix:      "Give the field a doc tag, such as doc:\"The short hostname.\", then run just docs-generate, which writes the table of fields of its page in docs/collectors from the tags.",
 		},
 	}
 }
@@ -115,6 +122,11 @@ func Problems(
 		}
 		if c.Fields == nil {
 			add(c.Name, RuleFacts, "gohai.Facts has no field named "+c.Name+".")
+		}
+		for _, f := range c.Fields {
+			if strings.TrimSpace(f.Doc) == "" {
+				add(c.Name, RuleDoc, "the field "+f.Name+" has no doc tag.")
+			}
 		}
 		for _, d := range c.Dependencies {
 			if d == c.Name || !names[d] {

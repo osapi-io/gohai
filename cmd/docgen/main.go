@@ -28,13 +28,24 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/avfs/avfs/vfs/osfs"
+
 	"github.com/osapi-io/gohai/cmd"
 )
 
 func main() {
 	dir := flag.String("dir", "docs/reference", "The directory of the pages, which docgen writes")
+	collectors := flag.String(
+		"collectors",
+		"docs/collectors",
+		"The directory of the pages of the collectors, whose tables of fields docgen writes",
+	)
 	flag.Parse()
 	if err := cmd.WriteDocs(*dir); err != nil {
+		_, _ = fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	if err := writeFields(osfs.NewWithNoIdm(), *collectors); err != nil {
 		_, _ = fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

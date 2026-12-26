@@ -77,8 +77,8 @@ const linodeSignature = "linode"
 // reports two facts: public_ip and private_ip. No metadata service
 // call: these come from the host's own eth0 / eth0:1 aliases.
 type Info struct {
-	PublicIP  string `json:"public_ip,omitempty"`
-	PrivateIP string `json:"private_ip,omitempty"`
+	PublicIP  string `json:"public_ip,omitempty"  doc:"The first IPv4 address on eth0 that is not link-local."`
+	PrivateIP string `json:"private_ip,omitempty" doc:"The first IPv4 address on eth0:1 that is not link-local."`
 }
 
 // host is the linode collector. It detects Linode hosts from the host's

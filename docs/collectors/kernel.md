@@ -28,15 +28,29 @@ Consumers use this data to:
 
 ## Collected fields
 
-| Field                | Type   | Description                                                         | Schema mapping                                                          |
-| -------------------- | ------ | ------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `name`               | string | `uname -s` (`"Linux"`, `"Darwin"`).                                 | `os.name`.                                                              |
-| `release`            | string | `uname -r`, the kernel release (`"5.15.0-47-generic"`).             | OCSF `os.kernel_release`. The leaf is removed as CONTRIBUTING.md tells. |
-| `version`            | string | `uname -v`, the build string.                                       | No direct schema mapping.                                               |
-| `machine`            | string | `uname -m`, the hardware architecture (`"x86_64"`, `"arm64"`).      | Nearest: `device.hw_info.cpu_bits`. OCSF keeps only the bits.           |
-| `processor`          | string | Made like `uname -p`: the same as `machine` on Linux and Darwin.    | No direct schema mapping.                                               |
-| `os`                 | string | Made like `uname -o`: `"GNU/Linux"` on Linux, `"Darwin"` on Darwin. | `os.type`.                                                              |
-| `rosetta_translated` | bool   | macOS only. True if the process runs under Rosetta 2.               | No direct schema mapping.                                               |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field                | Type     | Description                                                   |
+| -------------------- | -------- | ------------------------------------------------------------- |
+| `name`               | `string` | uname -s ('Linux', 'Darwin').                                 |
+| `release`            | `string` | uname -r, the kernel release ('5.15.0-47-generic').           |
+| `version`            | `string` | uname -v, the build string.                                   |
+| `machine`            | `string` | uname -m, the hardware architecture ('x86_64', 'arm64').      |
+| `processor`          | `string` | Made like uname -p: the same as machine on Linux and Darwin.  |
+| `os`                 | `string` | Made like uname -o: 'GNU/Linux' on Linux, 'Darwin' on Darwin. |
+| `rosetta_translated` | `bool`   | macOS only. True if the process runs under Rosetta 2.         |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `name`: `os.name`.
+- `release`: OCSF `os.kernel_release`. The leaf is removed as CONTRIBUTING.md
+  tells.
+- `machine`: Nearest: `device.hw_info.cpu_bits`. OCSF keeps only the bits.
+- `os`: `os.type`.
 
 The separate [`kernel_modules`](kernel_modules.md) collector reports the loaded
 modules.

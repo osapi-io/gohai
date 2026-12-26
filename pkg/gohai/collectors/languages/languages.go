@@ -41,12 +41,12 @@ const versionFlag = "--version"
 // Info holds the detected runtime versions. A nil pointer for a
 // language means the runtime was not found on PATH.
 type Info struct {
-	Go     *string `json:"go,omitempty"`
-	Python *string `json:"python,omitempty"`
-	Ruby   *string `json:"ruby,omitempty"`
-	Node   *string `json:"node,omitempty"`
-	Java   *string `json:"java,omitempty"`
-	Perl   *string `json:"perl,omitempty"`
+	Go     *string `json:"go,omitempty"     doc:"The Go toolchain version, for example 1.21.0"`
+	Python *string `json:"python,omitempty" doc:"The Python 3 version, from python3 --version"`
+	Ruby   *string `json:"ruby,omitempty"   doc:"The Ruby version, from ruby --version"`
+	Node   *string `json:"node,omitempty"   doc:"The Node.js version, without the leading v"`
+	Java   *string `json:"java,omitempty"   doc:"The Java version, from java --version"`
+	Perl   *string `json:"perl,omitempty"   doc:"The Perl version, from the (vX.Y.Z) form"`
 }
 
 // Key is the languages collector. A collector that depends on it reads its

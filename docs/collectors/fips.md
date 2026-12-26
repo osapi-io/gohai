@@ -41,6 +41,15 @@ revision, it must compare this data with `platform` and `kernel`.
 
 ## Collected fields
 
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field    | Type           | Description                                                                        |
+| -------- | -------------- | ---------------------------------------------------------------------------------- |
+| `kernel` | `fips.Kernel`  | The FIPS mode of the kernel.                                                       |
+| `policy` | `*fips.Policy` | The active crypto policy of the host. It is not there when the host has no policy. |
+
+<!-- END fields -->
+
 | Field                   | Type   | Description                                                                                                         | Schema mapping            |
 | ----------------------- | ------ | ------------------------------------------------------------------------------------------------------------------- | ------------------------- |
 | `kernel.enabled`        | `bool` | `true` if the kernel flag `/proc/sys/crypto/fips_enabled` is `1`.                                                   | No direct schema mapping. |

@@ -14,6 +14,7 @@ The rules:
 - `facts`: Each collector has a field of gohai.Facts whose JSON name is its name, so the schema and the docs have its facts. Fix: Add the field to Facts in pkg/gohai/facts.go, then run just generate, which writes the collector list, Facts.set, Facts.Fact and the schema.
 - `dependency`: Each dependency of a collector is another registered collector. Fix: Name a collector that gohai collector list shows, or remove the dependency.
 - `privilege`: Each collector says what it reads that only root can read, and what a run that is not root gives, or that it reads nothing that only root can read. Fix: Give collector.Unprivileged() or collector.Privileged(needs, without, status) to its collector.New. Run the collector as a user that is not root to find what it lacks.
+- `doc`: Each field that gohai collector get lists has a doc tag that says what it holds, as the field of an extension has. Fix: Give the field a doc tag, such as doc:"The short hostname.", then run just docs-generate, which writes the table of fields of its page in docs/collectors from the tags.
 ```
 
 ## Usage

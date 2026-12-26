@@ -22,9 +22,20 @@ dependencies:
 
 ## Collected fields
 
-| Field  | Type   | Description                                                                                                                   | Schema mapping                                                                                                  |
-| ------ | ------ | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `name` | string | The canonical name of the init system. The list above gives the known values. The collector does not change an unknown value. | No direct schema mapping. The nearest concept is `process.name` of PID 1. No field like `os.pid_1_name` exists. |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field  | Type     | Description                                                                                                                                        |
+| ------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name` | `string` | The canonical name of the init system, such as systemd, upstart, init, openrc, runit or launchd. The collector keeps a name that it does not know. |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `name`: No direct schema mapping. The nearest concept is `process.name` of PID
+  1\. No field like `os.pid_1_name` exists.
 
 ## Platform support
 

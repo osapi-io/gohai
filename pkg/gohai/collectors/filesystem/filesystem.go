@@ -46,9 +46,9 @@ import (
 // (Linux only, when `zfs` is on PATH) every ZFS dataset reported by
 // `zfs get -p -H -t filesystem,volume all`.
 type Info struct {
-	Mounts      []Mount      `json:"mounts"`
-	Unmounted   []Filesystem `json:"unmounted,omitempty"`
-	ZFSDatasets []ZFSDataset `json:"zfs_datasets,omitempty"`
+	Mounts      []Mount      `json:"mounts"                 doc:"Each filesystem in the mount table."`
+	Unmounted   []Filesystem `json:"unmounted,omitempty"    doc:"Each block device that has a filesystem and no mountpoint. Linux only."`
+	ZFSDatasets []ZFSDataset `json:"zfs_datasets,omitempty" doc:"Each ZFS dataset, from zfs get. Linux only, when zfs is on the PATH."`
 }
 
 // ZFSDataset describes one ZFS dataset: a filesystem, volume,

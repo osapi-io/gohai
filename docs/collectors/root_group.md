@@ -24,9 +24,20 @@ Consumers use this data to:
 
 ## Collected fields
 
-| Field  | Type   | Description                                                           | Schema mapping                                                                                                                  |
-| ------ | ------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `name` | string | The name of the primary group of root, for example `root` or `wheel`. | No direct schema mapping. OCSF's `group` object is for access-control events, not host facts. gohai keeps it as a gohai scalar. |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field  | Type     | Description                                                       |
+| ------ | -------- | ----------------------------------------------------------------- |
+| `name` | `string` | The name of the primary group of root, for example root or wheel. |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `name`: No direct schema mapping. OCSF's `group` object is for access-control
+  events, not host facts. gohai keeps it as a gohai scalar.
 
 ## Platform support
 
