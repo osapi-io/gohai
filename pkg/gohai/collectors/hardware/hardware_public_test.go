@@ -217,6 +217,30 @@ func (s *HardwarePublicTestSuite) TestCollect() {
 		validateFunc func(any, error)
 	}{
 		{
+			name:    "darwin: an APFS volume has its drive type and SMART status in physical_drive",
+			variant: "darwin",
+			exec: func(t *testing.T) source.Runner {
+				return hwExec(
+					t,
+					hwModel,
+					[]byte(`{"SPStorageDataType": [{"_name": "Data", "physical_drive": `+
+						`{"medium_type": "ssd", "smart_status": "Verified"}}]}`),
+					[]byte(`{"SPPowerDataType": []}`),
+					nil,
+					nil,
+					nil,
+				)
+			},
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info, ok := got.(*hardware.Info)
+				s.Require().True(ok)
+				s.Require().Len(info.Storage, 1)
+				s.Equal("ssd", info.Storage[0].DriveType)
+				s.Equal("Verified", info.Storage[0].SmartStatus)
+			},
+		},
+		{
 			name:    "darwin: happy path Apple Silicon + APFS + battery + charger",
 			variant: "darwin",
 			exec: func(t *testing.T) source.Runner {
