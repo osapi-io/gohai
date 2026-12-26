@@ -27,7 +27,7 @@ import (
 	"io"
 	"maps"
 	"os"
-	"strings"
+	"slices"
 
 	"github.com/avfs/avfs"
 	"github.com/avfs/avfs/vfs/osfs"
@@ -35,6 +35,8 @@ import (
 
 	"github.com/osapi-io/gohai/internal/cli"
 	"github.com/osapi-io/gohai/internal/spec"
+	"github.com/osapi-io/gohai/pkg/gohai"
+	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/validate"
 )
 
@@ -173,9 +175,12 @@ func writeFactValidation(
 	// that is not an object has no facts.
 	var facts map[string]json.RawMessage
 	_ = json.Unmarshal(input, &facts) //nolint:errcheck // validate.JSON parsed it
+	// A fact is the key of a collector: a built-in or an extension, and not
+	// collect_time or _errors.
+	builtins := gohai.BuiltinNames()
 	n := 0
 	for key := range facts {
-		if !strings.HasPrefix(key, "_") {
+		if slices.Contains(builtins, key) || collector.IsExtensionName(key) {
 			n++
 		}
 	}

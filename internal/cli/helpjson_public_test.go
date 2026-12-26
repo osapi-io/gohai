@@ -215,42 +215,59 @@ func (s *HelpJSONPublicTestSuite) TestErrors() {
 
 func (s *HelpJSONPublicTestSuite) TestExitCode() {
 	tests := []struct {
-		name string
-		err  error
-		want int
+		name         string
+		err          error
+		validateFunc func(code int)
 	}{
-		{name: "no error is 0", err: nil, want: cli.ExitOK},
-		{name: "an error is 1", err: errors.New("broken pipe"), want: cli.ExitError},
-		{name: "a reported error is 1", err: cli.Reported("a rule breaks"), want: cli.ExitError},
 		{
-			name: "a usage error is 2",
-			err:  cli.Usage(errors.New("bad --format")),
-			want: cli.ExitUsage,
+			name:         "no error is 0",
+			err:          nil,
+			validateFunc: func(code int) { s.Equal(cli.ExitOK, code) },
 		},
 		{
-			name: "an unknown flag of cobra is 2",
-			err:  errors.New("unknown flag: --bogus"),
-			want: cli.ExitUsage,
+			name:         "an error is 1",
+			err:          errors.New("broken pipe"),
+			validateFunc: func(code int) { s.Equal(cli.ExitError, code) },
+		},
+		{
+			name:         "a reported error is 1",
+			err:          cli.Reported("a rule breaks"),
+			validateFunc: func(code int) { s.Equal(cli.ExitError, code) },
+		},
+		{
+			name:         "a usage error is 2",
+			err:          cli.Usage(errors.New("bad --format")),
+			validateFunc: func(code int) { s.Equal(cli.ExitUsage, code) },
+		},
+		{
+			name:         "an unknown flag of cobra is 2",
+			err:          errors.New("unknown flag: --bogus"),
+			validateFunc: func(code int) { s.Equal(cli.ExitUsage, code) },
 		},
 	}
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			s.Equal(tt.want, cli.ExitCode(tt.err))
+			tt.validateFunc(cli.ExitCode(tt.err))
 		})
 	}
 }
 
 func (s *HelpJSONPublicTestSuite) TestWantsJSON() {
 	tests := []struct {
-		name string
-		root func() *cobra.Command
-		want bool
+		name         string
+		root         func() *cobra.Command
+		validateFunc func(wants bool)
 	}{
 		{
-			name: "a root with no json flag never wants JSON",
-			root: func() *cobra.Command { return &cobra.Command{Use: "bare"} },
-			want: false,
+			name:         "a root with no json flag never wants JSON",
+			root:         func() *cobra.Command { return &cobra.Command{Use: "bare"} },
+			validateFunc: func(wants bool) { s.False(wants) },
+		},
+		{
+			name:         "a root whose json flag is not set does not want JSON",
+			root:         s.jsonTree,
+			validateFunc: func(wants bool) { s.False(wants) },
 		},
 		{
 			name: "a root whose json flag is set wants JSON",
@@ -260,13 +277,13 @@ func (s *HelpJSONPublicTestSuite) TestWantsJSON() {
 
 				return root
 			},
-			want: true,
+			validateFunc: func(wants bool) { s.True(wants) },
 		},
 	}
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			s.Equal(tt.want, cli.WantsJSON(tt.root()))
+			tt.validateFunc(cli.WantsJSON(tt.root()))
 		})
 	}
 }

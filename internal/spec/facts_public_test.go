@@ -39,9 +39,36 @@ func TestFactsPublicTestSuite(t *testing.T) {
 }
 
 func (s *FactsPublicTestSuite) TestFactChecks() {
-	for _, c := range spec.FactChecks() {
-		s.NotEmpty(c.Requires, c.Rule)
-		s.NotEmpty(c.Fix, c.Rule)
+	tests := []struct {
+		name         string
+		validateFunc func(checks spec.Checks)
+	}{
+		{
+			name: "the rules are the schema, then the schema of an extension",
+			validateFunc: func(checks spec.Checks) {
+				rules := make([]string, 0, len(checks))
+				for _, c := range checks {
+					rules = append(rules, c.Rule)
+				}
+				s.Equal([]string{spec.RuleFactSchema, spec.RuleExtensionSchema}, rules)
+			},
+		},
+		{
+			name: "each rule has what it requires and its fix",
+			validateFunc: func(checks spec.Checks) {
+				s.NotEmpty(checks)
+				for _, c := range checks {
+					s.NotEmpty(c.Requires)
+					s.NotEmpty(c.Fix)
+				}
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			tt.validateFunc(spec.FactChecks())
+		})
 	}
 }
 
@@ -81,8 +108,8 @@ func (s *FactsPublicTestSuite) TestFactProblems() {
 					s.Equal(spec.RuleFactSchema, p.Rule)
 					s.Equal(spec.FactChecks().Fix(spec.RuleFactSchema), p.Fix)
 				}
-				s.True(facts["/cpu"], problems)
-				s.True(facts[""], problems)
+				s.Contains(facts, "/cpu")
+				s.Contains(facts, "")
 			},
 		},
 		{

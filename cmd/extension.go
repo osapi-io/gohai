@@ -23,6 +23,7 @@ package cmd
 import (
 	"bytes"
 	"cmp"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -71,7 +72,9 @@ var goVersion = runtime.Version
 // registers with gohai.Register. path is the command path that the command
 // is mounted at, such as "gohai extension", and its examples and hints name
 // that path. It is exported so that a program that embeds gohai mounts the
-// same commands.
+// same commands. The root that mounts it declares the persistent bool flag
+// json (-j): the commands read it, and declare no json flag of their own,
+// so a command that runs with no such root fails with unknown flag --json.
 func NewExtensionCommand(
 	path string,
 ) *cobra.Command {
@@ -511,8 +514,12 @@ checkout of gohai, or --gohai-version for a release, such as v1.21.0.`,
 				Module:       module,
 				GoVersion:    goDirective(),
 				GohaiVersion: gohaiVersion,
-				GohaiDir:     gohaiPath,
+				GohaiPath:    gohaiPath,
 			})
+			var bad *skeleton.OptionError
+			if errors.As(err, &bad) {
+				return cli.Usage(fmt.Errorf("create: %w", err))
+			}
 			if err != nil {
 				return fmt.Errorf("create: %w", err)
 			}

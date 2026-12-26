@@ -253,6 +253,22 @@ func (s *ExtensionPublicTestSuite) TestList() {
 			},
 		},
 		{
+			name: "the module of the package is the longest that has it, also after a shorter one",
+			args: []string{"extension", "list", "--json"},
+			setup: both(with(raidExt), buildInfo(&debug.BuildInfo{
+				Main: debug.Module{Path: "example.com/program"},
+				Deps: []*debug.Module{
+					{Path: "github.com/osapi-io", Version: "v9.9.9"},
+					{Path: "github.com/osapi-io/gohai", Version: "v1.27.0"},
+				},
+			}, true)),
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				s.Contains(out, `"module": "github.com/osapi-io/gohai"`)
+				s.Contains(out, `"module_version": "v1.27.0"`)
+			},
+		},
+		{
 			name:  "with no build information, the module is none",
 			args:  []string{"extension", "list"},
 			setup: both(with(raidExt), buildInfo(nil, false)),
@@ -645,20 +661,20 @@ func (s *ExtensionPublicTestSuite) TestCreate() {
 			},
 		},
 		{
-			name:  "create from a development build with no version says what to give",
+			name:  "create from a development build with no version says what to give, as a usage error",
 			args:  []string{"extension", "create", "--name", "acme.raid", "--dir", "/ext"},
 			setup: both(host(nil), version("")),
 			validateFunc: func(code int, _, errOut string) {
-				s.Equal(1, code)
+				s.Equal(2, code)
 				s.Contains(errOut, "create: this gohai is a development build")
 			},
 		},
 		{
-			name:  "create of a name that is not <vendor>.<name> is refused",
+			name:  "create of a name that is not <vendor>.<name> is refused, as a usage error",
 			args:  []string{"extension", "create", "--name", "raid", "--dir", "/ext"},
 			setup: both(host(nil), version("v1.21.0")),
 			validateFunc: func(code int, _, errOut string) {
-				s.Equal(1, code)
+				s.Equal(2, code)
 				s.Contains(errOut, `the name "raid" is not <vendor>.<name>`)
 			},
 		},

@@ -134,7 +134,7 @@ func (s *HelpPublicTestSuite) TestApplyHelp() {
 			out:  func(b *bytes.Buffer) io.Writer { return cli.Colored(b, false) },
 			validateFunc: func(out, _ string, err error) {
 				s.NoError(err)
-				s.True(strings.HasPrefix(out, "Do things.\n\n"), out)
+				s.True(strings.HasPrefix(out, "Do things.\n\n"))
 			},
 		},
 		{

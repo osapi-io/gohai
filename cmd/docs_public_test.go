@@ -93,12 +93,12 @@ func (s *DocsPublicTestSuite) TestWriteDocs() {
 				s.Require().NoError(err)
 				read := func(name string) string {
 					b, err := fs.ReadFile("/docs/" + name)
-					s.Require().NoError(err, name)
+					s.Require().NoError(err)
 
 					return string(b)
 				}
 				_, err = fs.Stat("/docs/stale.md")
-				s.True(errors.Is(err, os.ErrNotExist), "a page of no command is removed")
+				s.ErrorIs(err, os.ErrNotExist)
 
 				root := read("gohai.md")
 				s.Contains(root, "# gohai\n")
@@ -164,12 +164,46 @@ func (s *DocsPublicTestSuite) TestWriteDocs() {
 }
 
 func (s *DocsPublicTestSuite) TestWriteFlagTable() {
-	fs := pflag.NewFlagSet("t", pflag.ContinueOnError)
-	fs.String("shown", "a", "A flag")
-	fs.String("secret", "", "A hidden flag")
-	s.Require().NoError(fs.MarkHidden("secret"))
-	var b strings.Builder
-	cmd.WriteFlagTable(&b, "Flags", fs)
-	s.Contains(b.String(), "| `--shown` | string | `a` | A flag |")
-	s.NotContains(b.String(), "secret")
+	tests := []struct {
+		name         string
+		flags        func() *pflag.FlagSet
+		validateFunc func(table string)
+	}{
+		{
+			name: "a flag is a row, with its default, and a hidden flag is not",
+			flags: func() *pflag.FlagSet {
+				fs := pflag.NewFlagSet("t", pflag.ContinueOnError)
+				fs.String("shown", "a", "A flag")
+				fs.String("secret", "", "A hidden flag")
+				s.Require().NoError(fs.MarkHidden("secret"))
+
+				return fs
+			},
+			validateFunc: func(table string) {
+				s.Contains(table, "## Flags\n")
+				s.Contains(table, "| `--shown` | string | `a` | A flag |")
+				s.NotContains(table, "secret")
+			},
+		},
+		{
+			name: "a set of no flag but help writes no table",
+			flags: func() *pflag.FlagSet {
+				fs := pflag.NewFlagSet("t", pflag.ContinueOnError)
+				fs.Bool("help", false, "help for t")
+
+				return fs
+			},
+			validateFunc: func(table string) {
+				s.Empty(table)
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			var b strings.Builder
+			cmd.WriteFlagTable(&b, "Flags", tt.flags())
+			tt.validateFunc(b.String())
+		})
+	}
 }

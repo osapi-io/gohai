@@ -140,6 +140,6 @@ func checkSpec(
 	last := sp.Kinds[len(sp.Kinds)-1]
 	s.Equal("Not supported yet", last.Title)
 	for _, t := range sp.Of(last.Kind) {
-		s.Contains(t.When, "Stop, and tell the person", t.Name)
+		s.Contains(t.When, "Stop, and tell the person")
 	}
 }

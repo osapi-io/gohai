@@ -150,7 +150,7 @@ func (s *ValidatePublicTestSuite) TestRunValidate() {
 			},
 		},
 		{
-			name: "validate --json of a valid file is valid, with the number of facts",
+			name: "validate --json of a valid file is valid, with the number of its facts, not its metadata",
 			args: []string{"validate", "--file", valid, "--json"},
 			validateFunc: func(code int, out, errOut string) {
 				s.Zero(code)
@@ -158,7 +158,7 @@ func (s *ValidatePublicTestSuite) TestRunValidate() {
 				var doc factValidation
 				s.Require().NoError(json.Unmarshal([]byte(out), &doc))
 				s.True(doc.Valid)
-				s.Positive(doc.Facts)
+				s.Equal(1, doc.Facts)
 				s.Empty(doc.Problems)
 			},
 		},

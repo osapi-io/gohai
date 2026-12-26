@@ -49,7 +49,9 @@ var collectorsFn = catalog.Specs
 // mounted at, such as "gohai collector", and its examples and hints name
 // that path. It is exported so that a program that embeds gohai, such as
 // osapi, mounts the same commands (osapi agent collector) and prints the
-// same output.
+// same output. The root that mounts it declares the persistent bool flag
+// json (-j): the commands read it, and declare no json flag of their own,
+// so a command that runs with no such root fails with unknown flag --json.
 func NewCollectorCommand(
 	path string,
 ) *cobra.Command {

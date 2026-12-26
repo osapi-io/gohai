@@ -112,6 +112,9 @@ of the CLI.
     `ExtensionChecks`: the rules of `extensiontest.Rules`, which the public
     `extensiontest` package holds so that the test of an extension checks them
     too, and the rule of a schema file.
+  - `facts.go`. `FactChecks`, the rules of `gohai validate`, and `FactProblems`,
+    which gives a problem for each value of a document of facts that breaks the
+    schema, with its JSON pointer.
 - **`internal/readlog/`.** The empty host that logs each read, which
   `catalog.Specs` runs the collectors on, and `Logged`, which logs each read of
   a host with content, such as a host fixture.
@@ -136,6 +139,12 @@ of the CLI.
     `Success`, `Failure`).
   - `output.go`. `WriteOutput`, `WriteJSON`, `WriteFlat` and
     `WriteCollectorList` for the collect subcommand.
+  - `help.go`. The help of each command, Short then Long, and the errors:
+    `PrintError`, `ExitCode` (0, 1, or 2 for a usage error), `Usage`, `Reported`
+    and `GuardGroups`.
+  - `helpjson.go`. `HelpJSON` for `help --json`, `Contract` (how a command
+    reports an error, and the exit codes), `WantsJSON`, which reads the
+    persistent `json` flag of the root, and the JSON error document.
 - **`pkg/gohai/`.** The public SDK.
   - `gohai.go`. The `Gohai` struct, `New()` and `Collect()`.
   - `facts.go`. The `Facts` struct, with typed collector fields and the JSON and
@@ -870,6 +879,13 @@ All CLI output style and format is in `internal/cli/`:
   each role (`Mute`, `Accent`, `OK`, `Err`, `Info`, `Success`, `Failure`).
 - **`output.go`.** `WriteOutput`, `WriteJSON`, `WriteFlat` and
   `WriteCollectorList` for the collect subcommand, and `Print` and `Printf`.
+- **`help.go`.** The help of each command, and how a command reports an error:
+  exit 1, or 2 for an error in how it ran, and with `--json` one JSON document
+  on stderr. An error of `Reported` writes nothing, because the output of its
+  command already says what failed.
+- **`helpjson.go`.** `help --json`, and `WantsJSON`. A command reads the
+  persistent `json` flag of its root, so a command that a program mounts reads
+  the flag of that program.
 
 `cmd.Execute` decides color for each stream and wraps it with `cli.Colored`. A
 stream takes color when it is a terminal, `NO_COLOR` is not set, and `TERM` is

@@ -202,6 +202,8 @@ func (s *SkeletonPublicTestSuite) TestWrite() {
 			files: map[string]string{"/ext/raid.go": "package mine\n"},
 			validateFunc: func(fs avfs.VFS, files []skeleton.File, err error) {
 				s.ErrorContains(err, "/ext/raid.go is there: create writes a new extension")
+				var bad *skeleton.OptionError
+				s.NotErrorAs(err, &bad)
 				s.Empty(files)
 				s.Equal("package mine\n", read(fs, "/ext/raid.go"))
 				_, statErr := fs.Stat("/ext/go.mod")
@@ -211,9 +213,9 @@ func (s *SkeletonPublicTestSuite) TestWrite() {
 		{
 			name: "a checkout of gohai is a replace, and no Go version is no go directive",
 			opts: skeleton.Options{
-				Name:     "acme.disk-cache",
-				Module:   "example.com/cache",
-				GohaiDir: "/src/gohai",
+				Name:      "acme.disk-cache",
+				Module:    "example.com/cache",
+				GohaiPath: "/src/gohai",
 			},
 			validateFunc: func(fs avfs.VFS, files []skeleton.File, err error) {
 				s.Require().NoError(err)
@@ -231,9 +233,9 @@ func (s *SkeletonPublicTestSuite) TestWrite() {
 		{
 			name: "a checkout with a space in its path is quoted in go.mod",
 			opts: skeleton.Options{
-				Name:     "acme.raid",
-				Module:   "example.com/raid",
-				GohaiDir: "/src/my gohai",
+				Name:      "acme.raid",
+				Module:    "example.com/raid",
+				GohaiPath: "/src/my gohai",
 			},
 			validateFunc: func(fs avfs.VFS, _ []skeleton.File, err error) {
 				s.Require().NoError(err)
@@ -332,6 +334,8 @@ func (s *SkeletonPublicTestSuite) TestWrite() {
 					`the name "acme.init" makes the package init, which Go does not allow as the name of a package`,
 				)
 				s.ErrorContains(err, "give another name, such as acme.init-fact")
+				var bad *skeleton.OptionError
+				s.ErrorAs(err, &bad)
 				_, statErr := fs.Stat("/ext/go.mod")
 				s.Error(statErr)
 			},
@@ -494,9 +498,9 @@ func (s *SkeletonPublicTestSuite) TestWrite() {
 		{
 			name: "a checkout with a line break in its path is refused",
 			opts: skeleton.Options{
-				Name:     "acme.raid",
-				Module:   "example.com/raid",
-				GohaiDir: "/src/gohai\nreplace x => y",
+				Name:      "acme.raid",
+				Module:    "example.com/raid",
+				GohaiPath: "/src/gohai\nreplace x => y",
 			},
 			validateFunc: func(_ avfs.VFS, _ []skeleton.File, err error) {
 				s.ErrorContains(err, "has a line break")
@@ -505,9 +509,9 @@ func (s *SkeletonPublicTestSuite) TestWrite() {
 		{
 			name: "a checkout with no absolute path is an error",
 			opts: skeleton.Options{
-				Name:     "acme.raid",
-				Module:   "example.com/raid",
-				GohaiDir: "gohai",
+				Name:      "acme.raid",
+				Module:    "example.com/raid",
+				GohaiPath: "gohai",
 			},
 			wrap: func(fs avfs.VFS) avfs.VFS { return absFail{VFS: fs} },
 			validateFunc: func(_ avfs.VFS, _ []skeleton.File, err error) {
