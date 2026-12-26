@@ -138,6 +138,35 @@ type installed struct {
 	Check   bool            `json:"check"`
 	Changed int             `json:"changed"`
 	Files   []skills.Result `json:"files"`
+	Next    []step          `json:"next"`
+}
+
+// installNext are the steps after gohai skill install of tools into root:
+// after an install, commit the files and check them in CI; after a check
+// that found a file that is not current, install. A check that found none
+// has no step.
+func installNext(
+	root string,
+	tools []string,
+	check bool,
+	changed int,
+) []step {
+	command := "gohai skill install"
+	if root != "." {
+		command += " --path " + root
+	}
+	command += " --tool " + strings.Join(tools, ",")
+	switch {
+	case check && changed > 0:
+		return []step{{Step: command}}
+	case check:
+		return []step{}
+	default:
+		return []step{
+			{Step: "commit the files that changed"},
+			{Step: command + " --check, in CI after each change of the version of gohai"},
+		}
+	}
 }
 
 func newSkillInstallCommand() *cobra.Command {
@@ -160,7 +189,10 @@ that has gohai as a tool, run it as go tool gohai skill install, so the skills
 agree with the gohai of go.mod.
 
 With --check, it changes no file. It lists each file that is not current, and
-exits 1 when there is one: run it in CI after a change of the version of gohai.`,
+exits 1 when there is one: run it in CI after a change of the version of gohai.
+
+It prints each file and its status, then the steps to run next. --json has
+the same as one object.`,
 		Example: "  gohai skill install\n" +
 			"  gohai skill install --tool claude --tool codex\n" +
 			"  gohai skill install --path ./repo --json\n" +
@@ -202,6 +234,7 @@ exits 1 when there is one: run it in CI after a change of the version of gohai.`
 				Changed: changed(results),
 				Files:   results,
 			}
+			in.Next = installNext(root, tools, check, in.Changed)
 			if err := writeInstalled(c.OutOrStdout(), in, cli.WantsJSON(c)); err != nil {
 				return err
 			}
@@ -265,6 +298,12 @@ func writeInstalled(
 	_, _ = fmt.Fprintln(w, "FILE\tSTATUS")
 	for _, r := range in.Files {
 		_, _ = fmt.Fprintf(w, "%s\t%s\n", r.Path, r.Status)
+	}
+	if len(in.Next) > 0 {
+		_, _ = fmt.Fprintln(w, "\nNext:")
+		for _, st := range in.Next {
+			_, _ = fmt.Fprintf(w, "  %s\n", st.Step)
+		}
 	}
 
 	return w.Flush()

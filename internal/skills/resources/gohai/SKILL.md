@@ -76,3 +76,19 @@ test, builds that collector with its `NewWith(src)`.
 
 A fact that each host has is a new built-in collector in gohai. A fact that only
 one program needs is an extension: use the write-an-extension skill.
+
+## The pages of the commands
+
+Each command has a page, which the binary writes: its flags, its examples and
+its JSON. The page of a spec also has each part and each rule. The pages are of
+the latest gohai. When a page and the binary do not agree, the binary is
+correct.
+
+- [`gohai`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai.md)
+- [`gohai collect`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_collect.md)
+- [`gohai validate`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_validate.md)
+- [`gohai collector list`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_collector_list.md)
+- [`gohai collector get`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_collector_get.md)
+- [`gohai collector spec get`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_collector_spec_get.md)
+- [`gohai extension list`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_extension_list.md)
+- [`gohai version`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_version.md)

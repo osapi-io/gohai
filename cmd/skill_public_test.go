@@ -191,6 +191,8 @@ func (s *SkillPublicTestSuite) TestInstall() {
 				s.Contains(out, ".claude/skills/write-an-extension/SKILL.md")
 				s.Contains(out, "AGENTS.md")
 				s.Contains(out, "CLAUDE.md")
+				s.Contains(out, "Next:\n  commit the files that changed\n"+
+					"  gohai skill install --path /repo --tool claude --check, in CI")
 			},
 		},
 		{
@@ -213,11 +215,20 @@ func (s *SkillPublicTestSuite) TestInstall() {
 					Version string   `json:"version"`
 					Tools   []string `json:"tools"`
 					Changed int      `json:"changed"`
+					Next    []struct {
+						Step string `json:"step"`
+					} `json:"next"`
 				}
 				s.Require().NoError(json.Unmarshal([]byte(out), &got))
 				s.Equal("development build", got.Version)
 				s.Equal([]string{"claude", "codex"}, got.Tools)
 				s.Equal(6, got.Changed)
+				s.Require().Len(got.Next, 2)
+				s.Equal(
+					"gohai skill install --path /repo --tool claude,codex --check, "+
+						"in CI after each change of the version of gohai",
+					got.Next[1].Step,
+				)
 			},
 		},
 		{
@@ -249,6 +260,7 @@ func (s *SkillPublicTestSuite) TestInstall() {
 				s.Equal(1, code)
 				s.Contains(out, "gohai v1.21.0: 4 files not current")
 				s.Contains(out, "AGENTS.md")
+				s.Contains(out, "Next:\n  gohai skill install --path /repo --tool claude\n")
 				s.Contains(
 					errOut,
 					"4 files do not agree with gohai v1.21.0: run gohai skill install",
@@ -267,6 +279,16 @@ func (s *SkillPublicTestSuite) TestInstall() {
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
 				s.Contains(out, "gohai v1.21.0: 0 files not current")
+				s.NotContains(out, "Next:")
+			},
+		},
+		{
+			name:  "install in the current directory names no --path in its steps",
+			args:  []string{"skill", "install", "--json"},
+			setup: host("v1.21.0"),
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				s.Contains(out, `"step": "gohai skill install --tool claude --check, in CI`)
 			},
 		},
 		{

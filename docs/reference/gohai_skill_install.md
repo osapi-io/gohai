@@ -17,6 +17,9 @@ agree with the gohai of go.mod.
 
 With --check, it changes no file. It lists each file that is not current, and
 exits 1 when there is one: run it in CI after a change of the version of gohai.
+
+It prints each file and its status, then the steps to run next. --json has
+the same as one object.
 ```
 
 ## Usage
