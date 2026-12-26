@@ -165,13 +165,15 @@ of the CLI.
     an extension can depend on. `Register` is the one global state of gohai, as
     `sql.Register` is of `database/sql`.
 - **`pkg/gohai/collector/`.** The public contract of a collector.
-  - `collector.go`. The `Collector` interface, `Category`, `Status`, `Result`,
-    `GetDep`, and the errors `ErrUnsupported`, `ErrDependencyFailed` and
-    `PanicError`.
-  - `extension.go`. `New`, which makes an extension `Of[T]` from its name, its
-    category and its read, the options `OptIn`, `DependsOn`, `Unprivileged`,
-    `Privileged`, `ContentReads` and `Network`, `Key`, and the `Extension`
-    interface that only `Of` has. `From` reads the fact of an extension typed.
+  - `collector.go`. The `Collector` interface, `Category`, `Status`, and the
+    errors `ErrUnsupported`, `ErrDependencyFailed` and `PanicError`.
+  - `extension.go`. `New`, which makes a collector `Of[T]` from its name, its
+    category and its read, for a built-in as for an extension, the options
+    `OptIn`, `DependsOn`, `Unprivileged`, `Privileged`, `ContentReads` and
+    `Network`, `Key`, `FactReader`, and the `Extension` interface that only `Of`
+    has. Each built-in package exports its `Of` as `Key`, such as `dmi.Key`.
+    `From` reads a fact typed, from the prior of a collect function or from
+    facts. `Decode` reads the JSON of a fact typed, with no `T`.
   - `privilege.go`. `Privilege`, what a collector reads that only root can read,
     with `NoPrivilege`, `NeedsPrivilege` and `Problem`.
   - `reads.go`. `Reads` and the optional `ContentReader`: what a collector reads
@@ -207,35 +209,42 @@ of the CLI.
 - **`pkg/gohai/collectors/<name>/`.** The public sub-package of each collector.
   Use the osapi pattern of one struct for each OS, with no build tags. The
   canonical reference is `pkg/gohai/collectors/shells/`.
-  - `<name>.go`. The `Info` struct and the `base` struct. The `base` struct
-    holds the shared `Name()`/`DefaultEnabled()`/ `Dependencies()`. The file
-    also has `NewWith(src)`, which selects the variant from the family of `src`
-    and gives the variant the sources of `src` through `wire.Wire`. `New()` is
-    `NewWith(source.Sources{})`. Both return `collector.Collector`, as
-    `sha256.New` returns `hash.Hash`: the variant is unexported, and a package
-    has no `Collector` type of its own. A read that the collector does not give,
-    such as one process, is a function of the package that takes the sources,
-    such as `process.Read(ctx, src, pid)`. The file also has the helpers that
-    all OS variants share, such as shared parsing and shared constants.
-  - `linux.go`. `type linux struct { base; FS avfs.VFS; Exec source.Runner }`,
-    with `newLinux()` and the `(l *linux) Collect(ctx)` method. The variants are
-    unexported: a caller builds the collector with `New` or `NewWith`. A
-    collector that reads the clock also has `Now func() time.Time`. Add a field
-    only when the collector needs it. Each read of the host goes through these
-    fields. **No build tag.**
-  - `darwin.go`. `type darwin struct { base; FS; Exec }` with `newDarwin()` and
-    the `(d *darwin) Collect(ctx)` method. **No build tag.**
+  - `<name>.go`. The `Info` struct, with a `json` and a `doc` tag on each field.
+    `var Key = collector.New(name, category, collect, opts...)` makes the
+    collector and the typed key of its fact. The options give the rest: `OptIn`,
+    `DependsOn`, `Privileged` or `Unprivileged`, `ContentReads` and `Network`.
+    `collect(ctx, src, prior) (*Info, error)` selects the variant from the
+    family of `src` and runs it, such as
+    `wire.Wire(newLinux(), src).Collect(ctx, prior)`: `wire.Wire` gives the
+    variant the sources of `src`. A caller builds the collector with
+    `Key.NewWith(src)`, a `collector.Collector`, as `sha256.New` returns
+    `hash.Hash`. The variant is unexported, and a package has no `Collector`
+    type of its own. A read that the collector does not give, such as one
+    process, is a function of the package that takes the sources, such as
+    `process.Read(ctx, src, pid)`. The file also has the helpers that all OS
+    variants share, such as shared parsing and shared constants.
+  - `linux.go`. `type linux struct { FS avfs.VFS; Exec source.Runner }`, with
+    `newLinux()` and the typed `(l *linux) Collect(ctx, prior) (*Info, error)`
+    method. The variants are unexported: `collect` builds them. A collector that
+    reads the clock also has `Now func() time.Time`. Add a field only when the
+    collector needs it. Each read of the host goes through these fields. **No
+    build tag.**
+  - `darwin.go`. `type darwin struct { FS avfs.VFS; Exec source.Runner }` with
+    `newDarwin()` and its typed `(d *darwin) Collect(ctx, prior)` method. **No
+    build tag.**
   - `debian.go` / `rhel.go`. Add these only when a distribution is really
-    different. They use the same pattern, and the `NewWith` switch selects them.
+    different. They use the same pattern, and the switch of `collect` selects
+    them.
   - `<name>_public_test.go`. The **only** test file of the tests themselves. At
-    the top, it has `TestNew` for the factory selection. It has one table-driven
-    `TestCollect`. Each row has a `variant: "linux" | "darwin" | "host"` column.
-    A `linux` or `darwin` row builds the collector with `NewWith`, with the
-    family of that OS and a fake for each source that it reads. A `host` row
-    gives the real output of a captured host to `NewWith`
-    ([Real-host fixtures](#real-host-fixtures)). It can also have separate test
-    methods for public helpers that are really pure, for example
-    `TestHumanDuration` and `TestBytesToString`. There are no
+    the top, it has a table-driven `TestKey` for the name, the category, the
+    default, the privilege and the dependencies of `Key`. It has one
+    table-driven `TestCollect`. Each row has a
+    `variant: "linux" | "darwin" | "host"` column. A `linux` or `darwin` row
+    builds the collector with `Key.NewWith`, with the family of that OS and a
+    fake for each source that it reads. A `host` row gives the real output of a
+    captured host to `Key.NewWith` ([Real-host fixtures](#real-host-fixtures)).
+    It can also have separate test methods for public helpers that are really
+    pure, for example `TestHumanDuration` and `TestBytesToString`. There are no
     `linux_public_test.go` / `darwin_public_test.go` files.
 - **`pkg/gohai/internal/`.** The private support of the library. A program
   outside gohai cannot import it.
@@ -249,9 +258,9 @@ of the CLI.
   - `factschema/`. The JSON Schema of the fact of an extension, which
     `validate.ExtensionSchema` gives.
   - `wire/`. `Wire` sets the `FS`, `Exec`, `Now`, `Resolver`, `HTTP` and
-    `Family` fields of a built-in variant from the sources. `CheckSources`
-    reports a field with one of those names and another type, and the registry
-    refuses that collector.
+    `Family` fields of a built-in variant from the sources. A field with one of
+    those names and another type gets its zero value, so the variant cannot read
+    the real host through it.
   - `mocks/`. The gomock doubles of the interfaces of `collector` and `source`,
     for gohai's tests. `go generate` writes them.
   - `pattern/`, `dscl/`, `pcidev/`, `cloudmetadata/`. The shared code of the
@@ -574,7 +583,7 @@ These rules are specific to collectors:
   paths and the error paths. Do not split into `TestCollectLinux` /
   `TestCollectDarwin`.
 - **No alias of a variant.** The test of a collector builds each variant with
-  `NewWith` and the family of the OS.
+  `Key.NewWith` and the family of the OS.
 - Use separate test methods only for public helpers that are really pure and
   have their own contract (`TestHumanDuration`, `TestBytesToString`). Do not use
   them for bridge code that `Collect` already tests.
@@ -608,7 +617,7 @@ zip leaves out a directory with a `go.mod`, and the tests still read the files
 from the repository.
 
 `sourcetest.Host(t, dir)` gives these sources to a collector. Give the result to
-the collector's `NewWith`. Then the collector selects its variant from the
+the collector's `Key.NewWith`. Then the collector selects its variant from the
 captured `os-release` or `SystemVersion.plist`, as it does on the host. A line
 that failed gives an error with an `ExitCode` method, as `*exec.ExitError` does.
 A row asserts values that you read from the captured files, not from the
@@ -708,7 +717,6 @@ at build time, such as the schema generator. Do not call `os.ReadFile` or
 
 ```go
 type linux struct {
-    base
     FS avfs.VFS
 }
 
@@ -716,7 +724,10 @@ func newLinux() *linux {
     return &linux{}
 }
 
-func (l *linux) Collect(ctx context.Context) (any, error) {
+func (l *linux) Collect(
+    ctx context.Context,
+    prior collector.FactReader,
+) (*Info, error) {
     b, err := l.FS.ReadFile("/etc/shells")
     // ...
 }
@@ -728,7 +739,7 @@ func (l *linux) Collect(ctx context.Context) (any, error) {
 f := memfs.New()
 s.Require().NoError(f.MkdirAll("/etc", 0o755)) // memfs requires the directory
 s.Require().NoError(f.WriteFile("/etc/shells", canned, 0o644))
-c := shells.NewWith(source.Sources{Family: family.Debian, FS: f})
+c := shells.Key.NewWith(source.Sources{Family: family.Debian, FS: f})
 got, err := c.Collect(ctx, nil)
 ```
 
@@ -748,7 +759,6 @@ field.
 
 ```go
 type darwin struct {
-    base
     Exec source.Runner
 }
 
@@ -757,8 +767,8 @@ func newDarwin() *darwin {
 }
 ```
 
-`NewWith` sets the fields from the sources. A variant is not exported, so a test
-does not make one directly.
+`collect` sets the fields from the sources with `wire.Wire`. A variant is not
+exported, so a test does not make one directly.
 
 **Test shape (gomock):**
 
@@ -769,7 +779,7 @@ mockExec.EXPECT().
     Execute(gomock.Any(), "sw_vers", "-productVersionExtra").
     Return([]byte("(a)\n"), nil)
 
-c := platform.NewWith(source.Sources{
+c := platform.Key.NewWith(source.Sources{
     Family: family.Darwin,
     FS:     memfs.New(),
     Exec:   mockExec,
@@ -798,9 +808,10 @@ patterns exactly.
 ### A program can write a collector
 
 The collector contract is public in `pkg/gohai/collector`. A program uses a
-built-in collector with `pkg.NewWith(src).Collect(ctx, nil)`, or `pkg.New()` for
-the real host. A program that needs a fact that only it uses writes an
-extension: `collector.New` makes it from its name, its category and its read,
+built-in collector with `pkg.Key.NewWith(src).Collect(ctx, nil)`, and a zero
+field of `src` is the real host. It reads a fact typed with `pkg.Key.From`. A
+program that needs a fact that only it uses writes an extension: `collector.New`
+makes it from its name, its category and its read, as it makes each built-in,
 and its package registers it with `gohai.Register` from `init`. `gohai xbuild`
 builds a gohai binary with it. [docs/extensions.md](docs/extensions.md) has the
 steps, and the `write-an-extension` skill teaches them to an agent. A fact that
@@ -822,10 +833,10 @@ Before you mark a collector as complete, each item below must be true:
     table on the collector page. If a schema has a field that we can report but
     do not, add the field or write why not.
 
-03. **The osapi pattern of one struct for each OS**. No build tags. `NewWith`
-    selects the variant from the family of its sources. Each struct for an OS
-    implements Collect, and reads the host only through its `FS`, `Exec` and
-    `Now` fields.
+03. **The osapi pattern of one struct for each OS**. No build tags. The collect
+    function selects the variant from the family of its sources. Each struct for
+    an OS implements Collect, and reads the host only through its `FS`, `Exec`
+    and `Now` fields.
 
 04. **100% test coverage.**
     `go tool cover -func=/tmp/cov.out | grep -v '100.0%'` returns nothing for

@@ -136,9 +136,9 @@ None.
 
 Ohai's `kernel.rb` runs `uname -s`, `uname -r`, `uname -v`, `uname -m` and
 `uname -p` one at a time. gohai reads the same values through `source.Sources`:
-files on Linux, and one `sysctl` on macOS. Thus `kernel.NewWith(src)` on a fake
-host returns the kernel of that host, not of the machine that runs the test.
-gohai adds `processor` and `os`, which are equivalent to `uname -p` and
+files on Linux, and one `sysctl` on macOS. Thus `kernel.Key.NewWith(src)` on a
+fake host returns the kernel of that host, not of the machine that runs the
+test. gohai adds `processor` and `os`, which are equivalent to `uname -p` and
 `uname -o`. On macOS, gohai also adds `rosetta_translated`. This is a gohai
 extension, and Ohai has no equivalent.
 

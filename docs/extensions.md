@@ -123,7 +123,7 @@ func New() *collector.Of[Info] {
 func collect(
 	ctx context.Context,
 	src source.Sources,
-	prior collector.PriorResults,
+	prior collector.FactReader,
 ) (*Info, error) {
 	b, err := src.FS.ReadFile("/proc/mdstat")
 	if collector.Absent(err) {
@@ -152,7 +152,23 @@ change that:
 | Option                       | What it does                                                         |
 | ---------------------------- | -------------------------------------------------------------------- |
 | `collector.OptIn()`          | Runs the extension only when a caller names it, not with the default |
-| `collector.DependsOn("dmi")` | Runs the named collectors first. `collector.GetDep` reads their fact |
+| `collector.DependsOn("dmi")` | Runs the named collectors first                                      |
+
+The collect function reads the fact of a dependency from `prior` with the key of
+its collector. Each built-in collector exports its key as `Key`, a
+`*collector.Of` of its `Info`, so `dmi.Key.From(prior)` gives a `*dmi.Info`, and
+the compiler checks the type. It is `nil` when the dependency gave no fact, such
+as `dmi` on macOS:
+
+```go
+d, err := dmi.Key.From(prior)
+if err != nil {
+	return nil, err
+}
+if d != nil && d.Product != nil {
+	info.Vendor = d.Product.VendorName
+}
+```
 
 An extension also says what it reads that only root can read. Give one of these
 options. `gohai extension validate` refuses an extension that gives neither:
@@ -351,6 +367,21 @@ the extension that collected it, or with one that has the same `T`.
 
 When you decode a second document into the same `Facts`, it has only the
 extension facts of the second document.
+
+A program that has the extensions of `gohai.Extensions`, and not their types,
+such as a program that shows the facts of each extension that a build has, reads
+each fact typed with `Decode`. Each `collector.Extension` has it. It decodes the
+JSON of the fact with the same code as `From`, and gives the `*T` in an `any`:
+
+```go
+for _, e := range gohai.Extensions() {
+	v, err := e.Decode(raw[e.Name()]) // the *T of e, such as *acmeraid.Info
+	if err != nil {
+		return err
+	}
+	// ...
+}
+```
 
 The schema that the `validate` package embeds, and that `gohai validate` uses,
 has no extensions. It accepts each value under a key of the form

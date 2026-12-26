@@ -20,7 +20,7 @@ Makes the extension, a \*collector.Of[T] whose fact is a T. The name is \<vendor
 
 Use: Always, one time, in a package variable that callers read the fact with.
 
-### `collect func(ctx, src source.Sources, prior collector.PriorResults) (*T, error)`
+### `collect func(ctx, src source.Sources, prior collector.FactReader) (*T, error)`
 
 Reads the fact from the host of src: each file through src.FS, each command through src.Exec, each request through src.HTTP, the clock through src.Now. It returns nil for a host that does not have the fact.
 
@@ -56,9 +56,9 @@ Runs the extension only when a caller names it, not with the default set.
 
 Use: For a read that is slow, needs privilege, or returns a lot.
 
-### `collector.DependsOn(names...) and collector.GetDep`
+### `collector.DependsOn(names...) and Key.From(prior)`
 
-Runs the named collectors first. collect reads their facts from prior with collector.GetDep.
+Runs the named collectors first. collect reads the fact of each from prior with the From of its key, typed, such as platform.Key.From(prior), a \*platform.Info. Each built-in collector exports its key as Key.
 
 Use: When the fact builds on the fact of a built-in or of another extension.
 
@@ -81,6 +81,12 @@ Use: In a program that wants the extension in one Gohai, and does not register i
 Gives the fact of the extension as a \*T, from the facts of a run or from their JSON, with no string key. It is nil for no fact, and an error for a fact that does not decode.
 
 Use: In each caller that reads the fact.
+
+### `e.Decode(data)`
+
+Gives the fact of an extension that data holds as JSON, as a \*T in an any, through the same code as From. Each collector.Extension has it, so a program that has only the extensions of gohai.Extensions, and not their types, reads each fact typed.
+
+Use: In a program that reads the facts of the extensions that a build has, such as osapi.
 
 ## Test it
 

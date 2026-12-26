@@ -22,14 +22,14 @@ with the code. The gohai binary has the parts and the rules of an extension.
 Read them from the binary, with `--json`. Do not copy them into a page or a
 skill: a copy is not correct after the next release.
 
-| Command                                            | What it gives                                                  |
-| -------------------------------------------------- | -------------------------------------------------------------- |
-| `go tool gohai extension spec get --json`          | Each part of an extension, what it does and when to use it     |
-| `go tool gohai extension validate --help`          | Each rule of an extension and of its code, with its fix        |
-| `gohai extension create --help`                    | The files that create writes, and who owns each one            |
-| `go tool gohai xbuild --help`                      | How to build a gohai binary with the extension                 |
-| `go tool gohai collector list --json`              | The built-in collectors, which an extension can depend on      |
-| `go tool gohai collector get --name <name> --json` | The fields of a built-in, which an extension reads with GetDep |
+| Command                                            | What it gives                                                   |
+| -------------------------------------------------- | --------------------------------------------------------------- |
+| `go tool gohai extension spec get --json`          | Each part of an extension, what it does and when to use it      |
+| `go tool gohai extension validate --help`          | Each rule of an extension and of its code, with its fix         |
+| `gohai extension create --help`                    | The files that create writes, and who owns each one             |
+| `go tool gohai xbuild --help`                      | How to build a gohai binary with the extension                  |
+| `go tool gohai collector list --json`              | The built-in collectors, which an extension can depend on       |
+| `go tool gohai collector get --name <name> --json` | The fields of a built-in, which an extension reads with its Key |
 
 The last kind of `extension spec get` is what gohai does not support yet, such
 as an extension in osapi. When the task needs one of them, stop, and tell the
@@ -53,7 +53,8 @@ Change the read and the fact type of the module to yours. First read the
 `collector.New`, `collector.DependsOn` and `collector.Unprivileged` parts in
 `go tool gohai extension spec get --json`: they say how a read reads the host,
 what it returns for a host that does not have the fact, how it reads a built-in
-fact, and how it says what it needs privilege for.
+fact typed through the `Key` of its package, such as `platform.Key.From(prior)`,
+and how it says what it needs privilege for.
 
 Give each exported field of the fact a `json` tag and a `doc` tag, such as
 `json:"disks" doc:"The number of disks in the array."`.
@@ -120,7 +121,9 @@ if err != nil {
 ```
 
 `go tool gohai extension spec get --json` tells what `From` gives back after a
-JSON round trip.
+JSON round trip. A program that has only the extensions of `gohai.Extensions`,
+and not their types, reads each fact typed with `Decode`: the `Decode` part of
+the spec tells how.
 
 ## 6. Upgrade gohai
 

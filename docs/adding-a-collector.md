@@ -45,60 +45,82 @@ type Info struct {
     Flags     []string `json:"flags,omitempty"`      // No direct schema
 }
 
-// base holds the identity (Name/DefaultEnabled/Dependencies/Privilege)
-// common to every per-OS variant.
-type base struct{}
+// Key is the cpu collector. A collector that depends on it reads its fact
+// with Key.From(prior).
+var Key = collector.New(
+    "cpu",
+    collector.CategoryHardware,
+    collect,
+    collector.Unprivileged(),
+)
 
-func (base) Name() string                     { return "cpu" }
-func (base) DefaultEnabled() bool             { return true }
-func (base) Dependencies() []string           { return nil }
-func (base) Privilege() collector.Privilege   { return collector.NoPrivilege() }
-
-// New returns the cpu variant for the real host.
-func New() collector.Collector {
-    return NewWith(source.Sources{})
-}
-
-// NewWith returns the cpu variant for the family of src, which reads
-// through the sources of src. A zero field of src is the real host's.
-func NewWith(src source.Sources) collector.Collector {
+// collect reads the fact with the variant for the family of src, which
+// reads the host through src. A zero field of src is the real host's.
+func collect(
+    ctx context.Context,
+    src source.Sources,
+    prior collector.FactReader,
+) (*Info, error) {
     switch collector.Family(src) {
     case family.Darwin:
-        return wire.Wire(newDarwin(), src)
+        return wire.Wire(newDarwin(), src).Collect(ctx, prior)
     case family.Debian: // only if debian diverges; else drop this case
-        return wire.Wire(newDebian(), src)
+        return wire.Wire(newDebian(), src).Collect(ctx, prior)
     case family.RHEL, family.Fedora, family.Amazon: // only if RPM hosts diverge
-        return wire.Wire(newRHEL(), src)
+        return wire.Wire(newRHEL(), src).Collect(ctx, prior)
     default:
-        return wire.Wire(newLinux(), src)
+        return wire.Wire(newLinux(), src).Collect(ctx, prior)
     }
 }
 
 // Cross-OS helpers (shared parsers, shared constants) live here too.
 ```
 
-`Privilege` says what the collector reads that only root can read. Return
-`collector.NoPrivilege()` when it reads nothing that only root can read. Else
-return `collector.NeedsPrivilege(needs, without, status)`: `needs` is what it
-reads, such as `/etc/shadow`, `without` is what the facts of a run that is not
-root lack, and `status` is the status of that run, `collector.StatusOK` when it
+`collector.New` makes the collector from its name, its category and its
+`collect` function, as it makes an extension. Its options say the rest:
+`collector.OptIn()` for a collector that does not run by default,
+`collector.DependsOn(names...)` for the collectors that run first,
+`collector.ContentReads(reads)` for what it reads on a host with content, and
+`collector.Network(what)` for what it reads over the network, such as the
+metadata service of a cloud.
+
+The privilege option says what the collector reads that only root can read. Give
+`collector.Unprivileged()` when it reads nothing that only root can read. Else
+give `collector.Privileged(needs, without, status)`: `needs` is what it reads,
+such as `/etc/shadow`, `without` is what the facts of a run that is not root
+lack, and `status` is the status of that run, `collector.StatusOK` when it
 leaves the fields empty, or `StatusPartial`, `StatusFailed` or `StatusAbsent`.
 To find it, run the collector as root and as a user that is not root, and
 compare the facts. `gohai collector validate` refuses a collector that does not
 say. A program that runs gohai as a user that is not root, such as the agent of
 osapi, reads it to tell which facts that run cannot have.
 
-`New` and `NewWith` return `collector.Collector`, not a type of the package. The
-variant is unexported, and the caller selects it with the family of `src`, as
-`sha256.New` returns `hash.Hash`. Do not add a `Collector` interface to the
-package. A read that the collector does not give, such as one process, is a
-function of the package that takes the sources: `process.Read(ctx, src, pid)`.
+`Key` is the typed key of the fact, a `*collector.Of[Info]`. Each built-in
+exports it with that name. A caller builds the collector with
+`Key.NewWith(src)`, and reads the fact typed with `Key.From`, from the facts of
+a run or from the prior of a collect function. A collector that depends on `dmi`
+reads `dmi.Key.From(prior)`, a `*dmi.Info`, which the compiler checks:
+
+```go
+d, err := dmi.Key.From(prior)
+if err != nil {
+    return nil, err
+}
+if d == nil {
+    // dmi gave no fact, such as on macOS.
+}
+```
+
+The variant is unexported, and `collect` selects it with the family of `src`. Do
+not add a `Collector` interface to the package. A read that the collector does
+not give, such as one process, is a function of the package that takes the
+sources: `process.Read(ctx, src, pid)`.
 
 ## Step 3: per-OS struct implementations (no build tags)
 
 Each file declares an unexported struct for its OS. A caller builds the
-collector only with `New` or `NewWith`, so the variants are not part of the SDK.
-The struct embeds `base` and implements `Collect`. The struct reads the host
+collector only with `Key.NewWith`, so the variants are not part of the SDK. The
+struct has a typed `Collect`, which `collect` calls. The struct reads the host
 only through its source fields: `FS` for files, `Exec` for commands, and `Now`
 for the clock. `wire.Wire` sets these fields from the caller's sources. Thus a
 test, or osapi's fake host, gives the files and the command output, and the
@@ -122,8 +144,6 @@ import (
 )
 
 type linux struct {
-    base
-
     FS   avfs.VFS      // files: /proc, /sys, /etc
     Exec source.Runner // commands: lscpu, ip, df
 }
@@ -134,8 +154,8 @@ func newLinux() *linux {
 
 func (l *linux) Collect(
     ctx context.Context,
-    _ collector.PriorResults,
-) (any, error) {
+    _ collector.FactReader,
+) (*Info, error) {
     b, err := l.FS.ReadFile("/proc/cpuinfo")
     if err != nil {
         return nil, fmt.Errorf("read /proc/cpuinfo: %w", err)
@@ -175,7 +195,8 @@ arithmetic that gives that value.
 ## Step 4: add the `Facts` field, then generate
 
 Add one field to the `Facts` struct in `pkg/gohai/facts.go`, with the type of
-your collector's `*Info` and a JSON name equal to `Name()`:
+your collector's `*Info` and a JSON name equal to the name that `collector.New`
+got:
 
 ```go
 CPU *cpu.Info `json:"cpu,omitempty"`
@@ -184,23 +205,24 @@ CPU *cpu.Info `json:"cpu,omitempty"`
 Then run `go generate ./pkg/gohai/internal/gen/...` or `just generate`. The
 generator in `pkg/gohai/internal/gen/` reads the `Facts` struct and writes
 `pkg/gohai/builtins.gen.go`: the `builtinCollectors` list, which calls
-`NewWith(src)` for each collector, and the `set()` switch that puts each result
-into its field. Do not edit `builtins.gen.go` by hand.
+`Key.NewWith(src)` for each collector, the `set()` switch that puts each result
+into its field, and the `builtin()` switch that `Facts.Fact` reads each field
+with. Do not edit `builtins.gen.go` by hand.
 
 `registerBuiltins` returns an error when a `Register` call fails, such as on a
-duplicate name or a source field of the wrong type, and `gohai.New` returns it.
-`TestBuiltinCollectors` in `pkg/gohai` fails when a collector has no `Facts`
-field of its name, no schema property or no docs page.
+duplicate name, and `gohai.New` returns it. `TestBuiltinCollectors` in
+`pkg/gohai` fails when a collector has no `Facts` field of its name, no schema
+property or no docs page.
 
 ## Step 5: tests (100% coverage, one test file)
 
 **One file only**: `<name>_public_test.go`. Do not split into
 `linux_public_test.go` or `darwin_public_test.go` files. The test builds each
-variant with `NewWith`, as a caller does. The family of `src` selects the
+variant with `Key.NewWith`, as a caller does. The family of `src` selects the
 variant, and a fake gives each source that the variant reads. Do not add an
 alias of a variant in `export_test.go`. Use `export_test.go` only for a helper
-that `NewWith` cannot reach, such as a limit or a timeout that a row must make
-short.
+that `Key.NewWith` cannot reach, such as a limit or a timeout that a row must
+make short.
 
 A source that a row leaves zero is the real host's, so give each one that the
 variant reads: `sourcetest.FS(s.T(), nil)` is a host with no files, and
@@ -209,24 +231,21 @@ always has its sources, so it does not check them for nil.
 
 The file must have these contents, in this order:
 
-1. `TestNew`. It gives `NewWith` a `source.Sources` with a `Family`, and calls
-   `New` one time. It asserts the variant that the factory selects for each OS,
-   by its type name: `s.Equal("*cpu.darwin", fmt.Sprintf("%T", c))`. It also
-   asserts `Name()` / `DefaultEnabled()` / `Dependencies()` / `Privilege()`. It
-   is table-driven.
+1. `TestKey`. It builds the collector with `Key.NewWith`, and asserts `Name()` /
+   `Category()` / `DefaultEnabled()` / `Dependencies()` / `Privilege()`.
 2. `TestCollect`. **One** table-driven method, with a
    `variant: "linux" | "darwin"` column. Each row gives its files and its
    command output. The loop builds the collector for each OS:
    ```go
    switch tt.variant {
    case "linux":
-       c = cpu.NewWith(source.Sources{
+       c = cpu.Key.NewWith(source.Sources{
            Family: family.Debian,
            FS:     sourcetest.FS(s.T(), tt.files),
            Exec:   tt.runner.Runner(s.T()),
        })
    case "darwin":
-       c = cpu.NewWith(source.Sources{
+       c = cpu.Key.NewWith(source.Sources{
            Family: family.Darwin,
            FS:     sourcetest.FS(s.T(), nil),
            Exec:   tt.runner.Runner(s.T()),
@@ -320,7 +339,7 @@ feat(<name>): add <name> collector
 
 Reads <files / commands> through the collector's sources, as Ohai's
 <Y> does. Field names follow OCSF / OpenTelemetry conventions where
-applicable (<list>). Supports Linux and macOS; NewWith selects the
+applicable (<list>). Supports Linux and macOS; collect selects the
 variant from the family of its sources.
 
 Closes #<N>  (if work closes a methodology issue)
