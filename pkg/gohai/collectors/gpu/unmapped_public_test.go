@@ -83,33 +83,33 @@ var linuxDropped = map[string]string{
 // darwinMapped is the field of the fact that maps each key of
 // SPDisplaysDataType.
 var darwinMapped = map[string]string{
-	spDisplays + "_name":             "cards[].model",
-	spDisplays + "spdisplays_vendor": "cards[].vendor",
-	spDisplays + "sppci_bus":         "cards[].bus",
-	spDisplays + "sppci_cores":       "cards[].cores",
-	spDisplays + "sppci_model":       "cards[].model",
+	spDisplays + "_name":                          "cards[].model",
+	spDisplays + "spdisplays_vendor":              "cards[].vendor",
+	spDisplays + "sppci_bus":                      "cards[].bus",
+	spDisplays + "sppci_cores":                    "cards[].cores",
+	spDisplays + "sppci_model":                    "cards[].model",
+	spDisplays + "spdisplays_mtlgpufamilysupport": "cards[].metal_family",
 }
 
 // darwinDropped is each key of SPDisplaysDataType that the fact drops, and
 // why.
 var darwinDropped = map[string]string{
-	spDisplays + "spdisplays_mtlgpufamilysupport": "to map in phase 2: cards[].metal_family",
-	spDisplays + "sppci_device_type":              "the kind of the item, spdisplays_gpu for each card",
-	ndrvs + "_name":                               display,
-	ndrvs + "_spdisplays_display-product-id":      display,
-	ndrvs + "_spdisplays_display-serial-number":   "the serial of a display: private, and not a part of the card",
-	ndrvs + "_spdisplays_display-vendor-id":       display,
-	ndrvs + "_spdisplays_display-week":            display,
-	ndrvs + "_spdisplays_display-year":            display,
-	ndrvs + "_spdisplays_displayID":               display,
-	ndrvs + "_spdisplays_pixels":                  display,
-	ndrvs + "_spdisplays_resolution":              display,
-	ndrvs + "spdisplays_main":                     display,
-	ndrvs + "spdisplays_mirror":                   display,
-	ndrvs + "spdisplays_online":                   display,
-	ndrvs + "spdisplays_pixelresolution":          display,
-	ndrvs + "spdisplays_resolution":               display,
-	ndrvs + "spdisplays_rotation":                 display,
+	spDisplays + "sppci_device_type":            "the kind of the item, spdisplays_gpu for each card",
+	ndrvs + "_name":                             display,
+	ndrvs + "_spdisplays_display-product-id":    display,
+	ndrvs + "_spdisplays_display-serial-number": "the serial of a display: private, and not a part of the card",
+	ndrvs + "_spdisplays_display-vendor-id":     display,
+	ndrvs + "_spdisplays_display-week":          display,
+	ndrvs + "_spdisplays_display-year":          display,
+	ndrvs + "_spdisplays_displayID":             display,
+	ndrvs + "_spdisplays_pixels":                display,
+	ndrvs + "_spdisplays_resolution":            display,
+	ndrvs + "spdisplays_main":                   display,
+	ndrvs + "spdisplays_mirror":                 display,
+	ndrvs + "spdisplays_online":                 display,
+	ndrvs + "spdisplays_pixelresolution":        display,
+	ndrvs + "spdisplays_resolution":             display,
+	ndrvs + "spdisplays_rotation":               display,
 }
 
 type UnmappedPublicTestSuite struct {

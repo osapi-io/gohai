@@ -80,6 +80,7 @@ type darwinDisplay struct {
 	Bus    string `json:"sppci_bus"`
 	Model  string `json:"sppci_model"`
 	Cores  string `json:"sppci_cores"`
+	Metal  string `json:"spdisplays_mtlgpufamilysupport"`
 }
 
 // toCard lifts the darwin display payload onto Card. We strip Apple's
@@ -87,10 +88,11 @@ type darwinDisplay struct {
 // system_profiler's naming convention.
 func (d darwinDisplay) toCard() Card {
 	c := Card{
-		Vendor:  cleanSPValue(d.Vendor),
-		Model:   d.Model,
-		Address: d.Bus,
-		Bus:     cleanSPValue(d.Bus),
+		Vendor:      cleanSPValue(d.Vendor),
+		Model:       d.Model,
+		Address:     d.Bus,
+		Bus:         cleanSPValue(d.Bus),
+		MetalFamily: cleanSPValue(d.Metal),
 	}
 	if c.Model == "" {
 		c.Model = d.Name

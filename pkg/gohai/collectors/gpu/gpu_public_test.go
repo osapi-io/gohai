@@ -95,7 +95,8 @@ const darwinJSON = `{
       "sppci_bus": "spdisplays_builtin",
       "sppci_cores": "16",
       "sppci_device_type": "spdisplays_gpu",
-      "sppci_model": "Apple M1 Pro"
+      "sppci_model": "Apple M1 Pro",
+      "spdisplays_mtlgpufamilysupport": "spdisplays_metal4"
     },
     {
       "_name": "NVIDIA Card",
@@ -211,6 +212,7 @@ func (s *GPUPublicTestSuite) TestCollect() {
 					{
 						Vendor: "Apple", Model: "Apple M1 Pro",
 						Address: "spdisplays_builtin", Bus: "builtin", Cores: 16,
+						MetalFamily: "metal4",
 					},
 					{
 						Vendor: "NVIDIA", Model: "GeForce RTX 4090",

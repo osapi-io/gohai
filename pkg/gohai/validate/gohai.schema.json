@@ -2599,6 +2599,9 @@
         },
         "bus": {
           "type": "string"
+        },
+        "metal_family": {
+          "type": "string"
         }
       },
       "additionalProperties": false,
