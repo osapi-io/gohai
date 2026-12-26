@@ -98,6 +98,16 @@ UUID = re.compile(
     + UUID_SEP
     + r"[0-9A-Fa-f]{12})(?![0-9A-Fa-f])"
 )
+# A JSON field named for a serial number, such as the
+# "_spdisplays_display-serial-number" of a display that system_profiler
+# lists. Its value is the serial of the device.
+SERIAL_FIELD = re.compile(r'("[^"\n]*serial[-_]?number"\s*:\s*")([^"\n]+)(")', re.IGNORECASE)
+# The provisioning UDID of an Apple device, as system_profiler gives it: 8
+# hex digits, "-" and 16 hex digits, the chip ID and the ECID. It is a
+# serial of the device, and it has no UUID's groups.
+UDID = re.compile(r"(?<![0-9A-Fa-f-])([0-9A-Fa-f]{8}-[0-9A-Fa-f]{16})(?![0-9A-Fa-f-])")
+# The placeholder of a UDID. A real one starts with its chip ID, not zeros.
+UDID_PLACEHOLDER = "00000000-"
 # A name of a disk under /dev/disk/by-*: a filesystem or partition UUID or
 # label, or a by-id name with a model and serial (wwn-, ata-, nvme-...).
 # The path form ends at "/", a quote or a space. The escaped unit name form,
@@ -200,6 +210,7 @@ class Scrubber:
             "ipv6": f"2001:db8::{n:x}",
             "mac": f"02:00:00:00:{n >> 8:02x}:{n & 0xFF:02x}",
             "uuid": f"00000000-0000-4000-8000-{n:012x}",
+            "udid": f"{UDID_PLACEHOLDER}{n:016X}",
             "path": f"/home/user{n}",
             "word": f"redacted{n}",
             "bundle": f"com.example.service.{n}",
@@ -256,6 +267,10 @@ class Scrubber:
         text = IPV6.sub(lambda m: self.ipv6(m.group(1)), text)
         text = IPV6_HEX.sub(lambda m: self.ipv6_hex(m.group(1)), text)
         text = UUID.sub(lambda m: self.uuid(m.group(1)), text)
+        text = UDID.sub(lambda m: self.udid(m.group(1)), text)
+        text = SERIAL_FIELD.sub(
+            lambda m: m.group(1) + self.serial(m.group(2)) + m.group(3), text
+        )
         text = DISK_ID.sub(lambda m: m.group(1) + self.disk(m.group(2)), text)
         if self.darwin:
             text = HASH.sub(lambda m: self.hash(m.group(1)), text)
@@ -465,6 +480,18 @@ class Scrubber:
         if canonical.startswith("00000000-0000-4000-8000-"):
             return value
         return self.placeholder(canonical, "uuid").replace("-", sep)
+
+    def udid(self, value):
+        """The placeholder of an Apple provisioning UDID, in its form."""
+        if value.startswith(UDID_PLACEHOLDER):
+            return value
+        return self.placeholder(value.upper(), "udid")
+
+    def serial(self, value):
+        """The placeholder of the serial in a serial-number field."""
+        if re.fullmatch(r"redacted\d+", value):
+            return value
+        return self.placeholder(value, "word")
 
     def hash(self, value):
         """The placeholder of a long hash, with its length and its case."""
@@ -747,6 +774,12 @@ def main(raw, sources, collectors_dir):
                 canonical = re.sub(UUID_SEP, "-", m.group(1))
                 if not canonical.startswith("00000000-0000-4000-8000-"):
                     leaks.append((f, "uuid", len(m.group(1))))
+            for m in UDID.finditer(text):
+                if not m.group(1).startswith(UDID_PLACEHOLDER):
+                    leaks.append((f, "udid", len(m.group(1))))
+            for m in SERIAL_FIELD.finditer(text):
+                if not re.fullmatch(r"redacted\d+", m.group(2)):
+                    leaks.append((f, "serial", len(m.group(2))))
             for m in KEY_BLOB.finditer(text):
                 if m.group(1) not in scrubber.key_blobs:
                     leaks.append((f, "ssh key", len(m.group(1))))

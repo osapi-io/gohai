@@ -274,6 +274,85 @@ class HashTest(unittest.TestCase):
                 self.assertEqual(want, scrub.Scrubber([], darwin=darwin).scrub(text))
 
 
+class UDIDTest(unittest.TestCase):
+    """An Apple provisioning UDID becomes zeros and a counter, and the leak
+    check finds one that is left."""
+
+    def test_scrub(self):
+        tests = [
+            ("system_profiler's provisioning UDID",
+             '"provisioning_UDID" : "00008103-000A1B2C3D4E5F60"',
+             '"provisioning_UDID" : "00000000-0000000000000001"'),
+            ("a placeholder stays", "00000000-0000000000000001", "00000000-0000000000000001"),
+            ("a UUID is not a UDID", "00000000-0000-4000-8000-000000000001",
+             "00000000-0000-4000-8000-000000000001"),
+        ]
+        for name, text, want in tests:
+            with self.subTest(name):
+                self.assertEqual(want, scrub.Scrubber([], darwin=True).scrub(text))
+
+    def test_leak(self):
+        tests = [
+            ("a UDID that no rule scrubbed is a leak", "00008103-000A1B2C3D4E5F60", 1),
+            ("a placeholder is not", "00000000-0000000000000001", 0),
+        ]
+        for name, value, want in tests:
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                tmp = pathlib.Path(tmp)
+                raw = tmp / "raw"
+                (raw / "exec").mkdir(parents=True)
+                (raw / "fs/etc").mkdir(parents=True)
+                (raw / "fs/etc/os-release").write_text('ID=example\nVERSION_ID="1.0"\n')
+                (raw / "fs/etc/example.conf").write_text(value + "\n")
+                (raw / "secrets").write_text("")
+                sources = tmp / "sources.txt"
+                sources.write_text("widget linux file /etc/example.conf\n")
+                with unittest.mock.patch.object(scrub.Scrubber, "udid", lambda _s, v: v), \
+                        contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    code = scrub.main(raw, sources, tmp / "collectors")
+                self.assertEqual(want, code)
+
+
+class SerialFieldTest(unittest.TestCase):
+    """The value of a JSON field named for a serial number becomes a
+    placeholder, and the leak check finds one that is left."""
+
+    def test_scrub(self):
+        tests = [
+            ("a display's serial from system_profiler",
+             '"_spdisplays_display-serial-number" : "0a1b2c3d"',
+             '"_spdisplays_display-serial-number" : "redacted1"'),
+            ("a serial_number field", '"serial_number": "C02EXAMPLE01"', '"serial_number": "redacted1"'),
+            ("a placeholder stays", '"serial_number" : "redacted4"', '"serial_number" : "redacted4"'),
+            ("a field that names no serial number stays", '"_spdisplays_displayID" : "2"',
+             '"_spdisplays_displayID" : "2"'),
+        ]
+        for name, text, want in tests:
+            with self.subTest(name):
+                self.assertEqual(want, scrub.Scrubber([], darwin=True).scrub(text))
+
+    def test_leak(self):
+        tests = [
+            ("a serial that no rule scrubbed is a leak", '{"serial_number": "C02EXAMPLE01"}', 1),
+            ("a placeholder is not", '{"serial_number": "redacted1"}', 0),
+        ]
+        for name, value, want in tests:
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                tmp = pathlib.Path(tmp)
+                raw = tmp / "raw"
+                (raw / "exec").mkdir(parents=True)
+                (raw / "fs/etc").mkdir(parents=True)
+                (raw / "fs/etc/os-release").write_text('ID=example\nVERSION_ID="1.0"\n')
+                (raw / "fs/etc/example.conf").write_text(value + "\n")
+                (raw / "secrets").write_text("")
+                sources = tmp / "sources.txt"
+                sources.write_text("widget linux file /etc/example.conf\n")
+                with unittest.mock.patch.object(scrub.Scrubber, "serial", lambda _s, v: v), \
+                        contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    code = scrub.main(raw, sources, tmp / "collectors")
+                self.assertEqual(want, code)
+
+
 class AddressTest(unittest.TestCase):
     """The address, bridge id, DNS name, label and volume rules."""
 
