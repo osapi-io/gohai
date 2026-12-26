@@ -57,16 +57,29 @@ const instanceResponse = `{
   "region": "phx",
   "canonicalRegionName": "us-phoenix-1",
   "availabilityDomain": "pPrU:PHX-AD-1",
+  "ociAdName": "phx-ad-1",
   "faultDomain": "FAULT-DOMAIN-1",
   "compartmentId": "ocid1.compartment.oc1..zzz",
   "tenantId": "ocid1.tenancy.oc1..www",
   "state": "RUNNING",
   "timeCreated": 1713000000000,
-  "metadata": {"ssh_authorized_keys": "ssh-rsa AAA-secret-key", "user_data": "I2Nsb3VkLWNvbmZpZw=="},
+  "metadata": {
+    "ssh_authorized_keys": "ssh-rsa AAAAexample1 alice@example.com\nssh-ed25519 AAAAexample2 bob@example.com\n",
+    "user_data": "I2Nsb3VkLWNvbmZpZw==",
+    "owner": "sre"
+  },
   "freeformTags": {"env": "prod"},
   "definedTags": {"Operations": {"CostCenter": "42"}, "Oracle-Tags": {"CreatedBy": "ops"}},
   "regionInfo": {"realmKey": "oc1", "regionKey": "PHX", "regionIdentifier": "us-phoenix-1"},
-  "agentConfig": {"managementDisabled": false, "monitoringDisabled": true, "allPluginsDisabled": false},
+  "agentConfig": {
+    "managementDisabled": false,
+    "monitoringDisabled": true,
+    "allPluginsDisabled": false,
+    "pluginsConfig": [
+      {"name": "Compute Instance Monitoring", "desiredState": "ENABLED"},
+      {"name": "Bastion", "desiredState": "DISABLED"}
+    ]
+  },
   "availabilityConfig": {"isLiveMigrationPreferred": true, "recoveryAction": "RESTORE_INSTANCE"},
   "instancePoolId": "ocid1.instancepool.oc1.phx.pool1",
   "dedicatedVmHostId": "ocid1.dedicatedvmhost.oc1.phx.host1",
@@ -88,11 +101,39 @@ const instanceResponse = `{
 }`
 
 const vnicsResponse = `[
-  {"vnicId": "ocid1.vnic.oc1.phx.aaa", "privateIp": "10.0.1.5", "macAddr": "02:00:17:01:02:03", "subnetCidrBlock": "10.0.1.0/24", "nicIndex": 0, "vlanTag": 2000, "virtualRouterIp": "10.0.1.1"}
+  {
+    "vnicId": "ocid1.vnic.oc1.phx.aaa",
+    "privateIp": "10.0.1.5",
+    "secondaryPrivateIps": ["10.0.1.6"],
+    "secondaryPrivateIpCidrs": ["10.0.1.6/32"],
+    "ipv6Addresses": ["2001:db8::5"],
+    "ipv6AddressCidrs": ["2001:db8::5/128"],
+    "macAddr": "02:00:17:01:02:03",
+    "subnetCidrBlock": "10.0.1.0/24",
+    "subnetCidrBlocks": ["10.0.1.0/24"],
+    "ipv6SubnetCidrBlock": "2001:db8::/64",
+    "ipv6SubnetCidrBlocks": ["2001:db8::/64"],
+    "nicIndex": 0,
+    "vlanTag": 2000,
+    "virtualRouterIp": "10.0.1.1",
+    "ipv6VirtualRouterIp": "2001:db8::1"
+  }
 ]`
 
 const volumesResponse = `[
-  {"id": "ocid1.volumeattachment.oc1.phx.bbb", "attachmentType": "paravirtualized", "displayName": "boot", "volumeId": "ocid1.volume.oc1.phx.ccc", "lifecycleState": "ATTACHED", "device": "/dev/oracleoci/oraclevdb"}
+  {"id": "ocid1.volumeattachment.oc1.phx.bbb", "attachmentType": "paravirtualized", "displayName": "boot", "volumeId": "ocid1.volume.oc1.phx.ccc", "lifecycleState": "ATTACHED", "device": "/dev/oracleoci/oraclevdb"},
+  {
+    "id": "ocid1.volumeattachment.oc1.phx.ddd",
+    "attachmentType": "iscsi",
+    "volumeId": "ocid1.volume.oc1.phx.eee",
+    "ipv4": "192.0.2.10",
+    "iqn": "iqn.2015-12.com.example:volume",
+    "port": 3260,
+    "multipathDevices": [
+      {"ipv4": "192.0.2.11", "iqn": "iqn.2015-12.com.example:volume", "port": 3260},
+      {"ipv4": "192.0.2.12", "iqn": "iqn.2015-12.com.example:volume", "port": 3260}
+    ]
+  }
 ]`
 
 type OCIPublicTestSuite struct {
@@ -241,20 +282,43 @@ func (s *OCIPublicTestSuite) TestCollect() {
 				s.Equal("us-phoenix-1", info.CanonicalRegionName)
 				s.Require().NotNil(info.RegionInfo)
 				s.Equal("PHX", info.RegionInfo.RegionKey)
-				s.Require().Len(info.VNICs, 1)
-				s.Equal("10.0.1.5", info.VNICs[0].PrivateIP)
-				s.Equal(new(0), info.VNICs[0].NICIndex)
-				s.Equal(new(2000), info.VNICs[0].VLANTag)
-				s.Require().Len(info.VolumeAttachments, 1)
+				s.Equal("phx-ad-1", info.ADName)
+				s.Equal([]oci.VNIC{{
+					VNICID:                  "ocid1.vnic.oc1.phx.aaa",
+					PrivateIP:               "10.0.1.5",
+					VLANTag:                 new(2000),
+					MACAddr:                 "02:00:17:01:02:03",
+					VirtualRouterIP:         "10.0.1.1",
+					SubnetCIDRBlock:         "10.0.1.0/24",
+					NICIndex:                new(0),
+					SecondaryPrivateIPs:     []string{"10.0.1.6"},
+					SecondaryPrivateIPCIDRs: []string{"10.0.1.6/32"},
+					SubnetCIDRBlocks:        []string{"10.0.1.0/24"},
+					IPv6Addresses:           []string{"2001:db8::5"},
+					IPv6AddressCIDRs:        []string{"2001:db8::5/128"},
+					IPv6SubnetCIDRBlock:     "2001:db8::/64",
+					IPv6SubnetCIDRBlocks:    []string{"2001:db8::/64"},
+					IPv6VirtualRouterIP:     "2001:db8::1",
+				}}, info.VNICs)
+				s.Require().Len(info.VolumeAttachments, 2)
 				va, ok := info.VolumeAttachments["ocid1.volumeattachment.oc1.phx.bbb"]
 				s.Require().True(ok)
 				s.Equal("ATTACHED", va.LifecycleState)
+				s.Empty(va.MultipathDevices)
+				s.Equal([]oci.MultipathDevice{
+					{IPv4: "192.0.2.11", IQN: "iqn.2015-12.com.example:volume", Port: 3260},
+					{IPv4: "192.0.2.12", IQN: "iqn.2015-12.com.example:volume", Port: 3260},
+				}, info.VolumeAttachments["ocid1.volumeattachment.oc1.phx.ddd"].MultipathDevices)
 
 				// New typed fields from Ohai blind compute dump.
 				s.Require().NotNil(info.AgentConfig)
 				s.False(info.AgentConfig.IsManagementDisabled)
 				s.True(info.AgentConfig.IsMonitoringDisabled)
 				s.False(info.AgentConfig.AllPluginsDisabled)
+				s.Equal([]oci.AgentPlugin{
+					{Name: "Compute Instance Monitoring", DesiredState: "ENABLED"},
+					{Name: "Bastion", DesiredState: "DISABLED"},
+				}, info.AgentConfig.Plugins)
 				s.Require().NotNil(info.AvailabilityConfig)
 				s.True(info.AvailabilityConfig.IsLiveMigrationPreferred)
 				s.Equal("RESTORE_INSTANCE", info.AvailabilityConfig.RecoveryAction)
@@ -263,12 +327,17 @@ func (s *OCIPublicTestSuite) TestCollect() {
 				s.Require().NotNil(info.LaunchOptions)
 				s.Equal("PARAVIRTUALIZED", info.LaunchOptions.BootVolumeType)
 				s.Equal("UEFI_64", info.LaunchOptions.Firmware)
-				// The instance metadata holds user_data and
-				// ssh_authorized_keys. The facts leave it out.
+				// Each line of ssh_authorized_keys is a key.
+				s.Equal([]string{
+					"ssh-rsa AAAAexample1 alice@example.com",
+					"ssh-ed25519 AAAAexample2 bob@example.com",
+				}, info.PublicKeys)
+				// The other keys of the instance metadata and user_data are
+				// data for software in the guest. The facts leave them out.
 				facts, err := json.Marshal(info)
 				s.Require().NoError(err)
-				s.NotContains(string(facts), "AAA-secret-key")
 				s.NotContains(string(facts), "I2Nsb3VkLWNvbmZpZw==")
+				s.NotContains(string(facts), `"owner"`)
 				s.True(info.LaunchOptions.IsPVEncryptionInTransitEnabled)
 				s.Require().NotNil(info.SourceDetails)
 				s.Equal("image", info.SourceDetails.SourceType)
