@@ -1380,6 +1380,27 @@
         "created": {
           "type": "string"
         },
+        "started_at": {
+          "type": "string"
+        },
+        "command": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "labels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "privileged": {
+          "type": "boolean"
+        },
+        "restart_policy": {
+          "type": "string"
+        },
         "health": {
           "type": "string"
         },
@@ -1431,6 +1452,12 @@
         },
         "size": {
           "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "digest": {
+          "type": "string"
         }
       },
       "additionalProperties": false,
@@ -1439,7 +1466,9 @@
         "id",
         "repository",
         "tag",
-        "size"
+        "size",
+        "created_at",
+        "digest"
       ]
     },
     "DockerInfo": {
@@ -1470,6 +1499,9 @@
     },
     "DockerMount": {
       "properties": {
+        "name": {
+          "type": "string"
+        },
         "type": {
           "type": "string"
         },

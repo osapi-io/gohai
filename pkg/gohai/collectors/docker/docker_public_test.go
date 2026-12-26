@@ -45,7 +45,7 @@ const (
 	containersOut = `{"ID":"abc123","Names":"/web","Image":"nginx:latest","State":"running","Status":"Up 2 hours"}
 {"ID":"def456","Names":"/db","Image":"postgres:15","State":"exited","Status":"Exited (0)"}
 `
-	imagesOut = `{"ID":"sha256:abc","Repository":"nginx","Tag":"latest","Size":"187MB"}
+	imagesOut = `{"ID":"sha256:abc","Repository":"nginx","Tag":"latest","Size":"187MB","CreatedAt":"2026-11-01 10:00:00 +0000 UTC","Digest":"sha256:0123"}
 {"ID":"sha256:def","Repository":"postgres","Tag":"15","Size":"379MB"}
 `
 )
@@ -104,16 +104,23 @@ func inspect(
 }
 
 // inspectOut is docker inspect of the two containers of containersOut: web
-// publishes a port, mounts a volume, has a health check and holds a secret in
-// its environment; db has no health check and publishes nothing.
+// publishes a port, mounts a volume, has a health check, labels and a restart
+// policy, runs privileged and holds a secret in its environment; db has no
+// command, health check or label and publishes nothing.
 const inspectOut = `[
   {
     "Id": "abc123",
     "Created": "2026-11-22T10:00:00.123456789Z",
-    "State": {"Health": {"Status": "healthy"}},
-    "Config": {"Env": ["PATH=/usr/bin", "DB_PASSWORD=hunter2", "EMPTY"]},
+    "Path": "nginx",
+    "Args": ["-g", "daemon off;"],
+    "State": {"StartedAt": "2026-11-22T10:00:01Z", "Health": {"Status": "healthy"}},
+    "Config": {
+      "Env": ["PATH=/usr/bin", "DB_PASSWORD=hunter2", "EMPTY"],
+      "Labels": {"role": "web"}
+    },
+    "HostConfig": {"Privileged": true, "RestartPolicy": {"Name": "unless-stopped"}},
     "Mounts": [
-      {"Type": "volume", "Source": "/var/lib/docker/volumes/data/_data", "Destination": "/data", "RW": true},
+      {"Name": "data", "Type": "volume", "Source": "/var/lib/docker/volumes/data/_data", "Destination": "/data", "RW": true},
       {"Type": "bind", "Source": "/etc/nginx", "Destination": "/etc/nginx", "RW": false}
     ],
     "NetworkSettings": {
@@ -209,6 +216,11 @@ func (s *DockerPublicTestSuite) TestCollect() {
 				web := cs[0]
 				s.Equal("abc123", web.ID)
 				s.Equal("2026-11-22T10:00:00.123456789Z", web.Created)
+				s.Equal("2026-11-22T10:00:01Z", web.StartedAt)
+				s.Equal([]string{"nginx", "-g", "daemon off;"}, web.Command)
+				s.Equal(map[string]string{"role": "web"}, web.Labels)
+				s.Equal(new(true), web.Privileged)
+				s.Equal("unless-stopped", web.RestartPolicy)
 				s.Equal("healthy", web.Health)
 				s.Equal([]string{"PATH", "DB_PASSWORD", "EMPTY"}, web.EnvNames)
 				for _, n := range web.EnvNames {
@@ -216,6 +228,7 @@ func (s *DockerPublicTestSuite) TestCollect() {
 				}
 				s.Equal([]docker.Mount{
 					{
+						Name:        "data",
 						Type:        "volume",
 						Source:      "/var/lib/docker/volumes/data/_data",
 						Destination: "/data",
@@ -234,6 +247,9 @@ func (s *DockerPublicTestSuite) TestCollect() {
 
 				db := cs[1]
 				s.Equal("2026-11-21T09:00:00Z", db.Created)
+				s.Nil(db.Command)
+				s.Nil(db.Labels)
+				s.Equal(new(false), db.Privileged)
 				s.Empty(db.Health)
 				s.Nil(db.Ports)
 				s.Nil(db.Mounts)
@@ -256,6 +272,7 @@ func (s *DockerPublicTestSuite) TestCollect() {
 				cs := info.Containers
 				s.Require().Len(cs, 2)
 				s.Empty(cs[0].Created)
+				s.Nil(cs[0].Privileged)
 				s.Equal("2026-11-21T09:00:00Z", cs[1].Created)
 			},
 		},
@@ -345,7 +362,14 @@ func (s *DockerPublicTestSuite) TestCollect() {
 						},
 					},
 					Images: []docker.Image{
-						{ID: "sha256:abc", Repository: "nginx", Tag: "latest", Size: "187MB"},
+						{
+							ID:         "sha256:abc",
+							Repository: "nginx",
+							Tag:        "latest",
+							Size:       "187MB",
+							CreatedAt:  "2026-11-01 10:00:00 +0000 UTC",
+							Digest:     "sha256:0123",
+						},
 						{ID: "sha256:def", Repository: "postgres", Tag: "15", Size: "379MB"},
 					},
 				}, info)
@@ -659,7 +683,14 @@ func (s *DockerPublicTestSuite) TestCollect() {
 						},
 					},
 					Images: []docker.Image{
-						{ID: "sha256:abc", Repository: "nginx", Tag: "latest", Size: "187MB"},
+						{
+							ID:         "sha256:abc",
+							Repository: "nginx",
+							Tag:        "latest",
+							Size:       "187MB",
+							CreatedAt:  "2026-11-01 10:00:00 +0000 UTC",
+							Digest:     "sha256:0123",
+						},
 						{ID: "sha256:def", Repository: "postgres", Tag: "15", Size: "379MB"},
 					},
 				}, info)

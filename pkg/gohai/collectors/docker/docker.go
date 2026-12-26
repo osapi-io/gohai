@@ -49,6 +49,21 @@ type Container struct {
 	State   string `json:"state"`
 	Status  string `json:"status"`
 	Created string `json:"created,omitempty"`
+	// StartedAt is when the container last started, such as
+	// 2026-01-02T03:04:06Z, or 0001-01-01T00:00:00Z when it never started.
+	StartedAt string `json:"started_at,omitempty"`
+	// Command is the command that the container runs: its path, then its
+	// arguments.
+	Command []string `json:"command,omitempty"`
+	// Labels are the labels of the container, by name.
+	Labels map[string]string `json:"labels,omitempty"`
+	// Privileged is whether the container has all the devices and
+	// capabilities of the host. It is unset when docker inspect has no
+	// details of the container.
+	Privileged *bool `json:"privileged,omitempty"`
+	// RestartPolicy is the policy that restarts the container, such as
+	// unless-stopped, or no.
+	RestartPolicy string `json:"restart_policy,omitempty"`
 	// Health is the status of the container's health check, such as
 	// healthy, or empty when it has none.
 	Health   string    `json:"health,omitempty"`
@@ -70,6 +85,8 @@ type Port struct {
 
 // Mount is a volume or a bind mount of a container.
 type Mount struct {
+	// Name is the name of a volume, or empty for a bind mount.
+	Name        string `json:"name,omitempty"`
 	Type        string `json:"type"`
 	Source      string `json:"source"`
 	Destination string `json:"destination"`
@@ -89,6 +106,12 @@ type Image struct {
 	Repository string `json:"repository"`
 	Tag        string `json:"tag"`
 	Size       string `json:"size"`
+	// CreatedAt is when the image was made, such as 2026-04-16 23:53:24 +0000
+	// UTC.
+	CreatedAt string `json:"created_at"`
+	// Digest is the content digest of the image, such as sha256:0123..., or
+	// <none> when the image has no digest.
+	Digest string `json:"digest"`
 }
 
 // Info holds Docker server version and resource lists.
@@ -140,17 +163,28 @@ type dockerJSONContainer struct {
 // dockerInspect is the part of one element of `docker inspect` output that
 // the collector reads.
 type dockerInspect struct {
-	ID      string `json:"Id"`
-	Created string `json:"Created"`
+	ID      string   `json:"Id"`
+	Created string   `json:"Created"`
+	Path    string   `json:"Path"`
+	Args    []string `json:"Args"`
 	State   struct {
-		Health *struct {
+		StartedAt string `json:"StartedAt"`
+		Health    *struct {
 			Status string `json:"Status"`
 		} `json:"Health"`
 	} `json:"State"`
 	Config struct {
-		Env []string `json:"Env"`
+		Env    []string          `json:"Env"`
+		Labels map[string]string `json:"Labels"`
 	} `json:"Config"`
+	HostConfig struct {
+		Privileged    bool `json:"Privileged"`
+		RestartPolicy struct {
+			Name string `json:"Name"`
+		} `json:"RestartPolicy"`
+	} `json:"HostConfig"`
 	Mounts []struct {
+		Name        string `json:"Name"`
 		Type        string `json:"Type"`
 		Source      string `json:"Source"`
 		Destination string `json:"Destination"`
@@ -175,6 +209,8 @@ type dockerJSONImage struct {
 	Repository string `json:"Repository"`
 	Tag        string `json:"Tag"`
 	Size       string `json:"Size"`
+	CreatedAt  string `json:"CreatedAt"`
+	Digest     string `json:"Digest"`
 }
 
 // collectDocker queries Docker version, containers, and images. It
@@ -316,6 +352,13 @@ func applyInspect(
 	d dockerInspect,
 ) {
 	c.Created = d.Created
+	c.StartedAt = d.State.StartedAt
+	if d.Path != "" {
+		c.Command = append([]string{d.Path}, d.Args...)
+	}
+	c.Labels = d.Config.Labels
+	c.Privileged = &d.HostConfig.Privileged
+	c.RestartPolicy = d.HostConfig.RestartPolicy.Name
 	if d.State.Health != nil {
 		c.Health = d.State.Health.Status
 	}
@@ -325,7 +368,8 @@ func applyInspect(
 	}
 	for _, m := range d.Mounts {
 		c.Mounts = append(c.Mounts, Mount{
-			Type: m.Type, Source: m.Source, Destination: m.Destination, ReadOnly: !m.RW,
+			Name: m.Name, Type: m.Type, Source: m.Source, Destination: m.Destination,
+			ReadOnly: !m.RW,
 		})
 	}
 	for _, port := range slices.Sorted(maps.Keys(d.NetworkSettings.Ports)) {
