@@ -62,7 +62,7 @@ const instanceResponse = `{
   "metadata": {"ssh_authorized_keys": "ssh-rsa AAA-secret-key", "user_data": "I2Nsb3VkLWNvbmZpZw=="},
   "freeformTags": {"env": "prod"},
   "regionInfo": {"realmKey": "oc1", "regionKey": "PHX", "regionIdentifier": "us-phoenix-1"},
-  "agentConfig": {"isManagementDisabled": false, "isMonitoringDisabled": false, "areAllPluginsDisabled": false},
+  "agentConfig": {"managementDisabled": false, "monitoringDisabled": true, "allPluginsDisabled": false},
   "availabilityConfig": {"isLiveMigrationPreferred": true, "recoveryAction": "RESTORE_INSTANCE"},
   "instancePoolId": "ocid1.instancepool.oc1.phx.pool1",
   "dedicatedVmHostId": "ocid1.dedicatedvmhost.oc1.phx.host1",
@@ -239,6 +239,8 @@ func (s *OCIPublicTestSuite) TestCollect() {
 				// New typed fields from Ohai blind compute dump.
 				s.Require().NotNil(info.AgentConfig)
 				s.False(info.AgentConfig.IsManagementDisabled)
+				s.True(info.AgentConfig.IsMonitoringDisabled)
+				s.False(info.AgentConfig.AllPluginsDisabled)
 				s.Require().NotNil(info.AvailabilityConfig)
 				s.True(info.AvailabilityConfig.IsLiveMigrationPreferred)
 				s.Equal("RESTORE_INSTANCE", info.AvailabilityConfig.RecoveryAction)
