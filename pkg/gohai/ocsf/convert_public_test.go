@@ -807,18 +807,6 @@ func mappingProblems(
 // shrinks: a property that gets its row leaves it, and a new property has
 // its row.
 var mappingGaps = []string{
-	"ApparmorInfo.profiles",
-	"ApparmorInfo.status",
-	"ApparmorProfile.mode",
-	"ApparmorProfile.name",
-	"CacertificatesCertificate.enabled",
-	"CacertificatesCertificate.fingerprint",
-	"CacertificatesCertificate.name",
-	"CacertificatesCertificate.not_after",
-	"CacertificatesCertificate.path",
-	"CacertificatesCertificate.source",
-	"CacertificatesCertificate.subject",
-	"CacertificatesInfo.certificates",
 	"DnsInfo.global",
 	"HostnamectlInfo.transient_hostname",
 	"MdadmArray.failed_disks",
@@ -830,7 +818,6 @@ var mappingGaps = []string{
 	"PackagesPackage.versions",
 	"PciDevice.svendor_id",
 	"ScsiDevice.vendor",
-	"SelinuxInfo.modules",
 	"ServicesService.description",
 	"ServicesService.kind",
 	"ServicesService.loaded",
