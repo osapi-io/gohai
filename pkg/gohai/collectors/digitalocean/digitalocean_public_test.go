@@ -26,6 +26,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -52,7 +53,7 @@ const cannedResponse = `{
   "region": "nyc3",
   "public_keys": ["ssh-rsa AAAA..."],
   "tags": ["prod"],
-  "features": ["dhcp_enabled"],
+  "features": {"dhcp_enabled": true},
   "vendor_data": "#cloud-config\nsecret: dropped",
   "floating_ip": {"ipv4": {"ip_address": "138.1.2.3"}},
   "reserved_ip": {"ipv4": {"ip_address": "162.1.2.3"}},
@@ -153,6 +154,21 @@ func (s *DigitalOceanPublicTestSuite) TestCollect() {
 						IPv4: "10.132.0.2", IPv4Mask: "255.255.0.0", IPv4GW: "10.132.0.1",
 					},
 				}, info.Interfaces)
+			},
+		},
+		{
+			name: "a feature that is off is not listed",
+			handler: func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte(strings.Replace(
+					cannedResponse, `"dhcp_enabled": true`, `"dhcp_enabled": false`, 1,
+				)))
+			},
+			validateFunc: func(out any, _ bool, err error) {
+				s.Require().NoError(err)
+				info, ok := out.(*digitalocean.Info)
+				s.Require().True(ok)
+				s.Empty(info.Features)
+				s.Equal("web-1", info.Hostname)
 			},
 		},
 		{

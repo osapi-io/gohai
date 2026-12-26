@@ -29,6 +29,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
@@ -96,7 +97,9 @@ type raw struct {
 	Region     string   `json:"region"`
 	PublicKeys []string `json:"public_keys"`
 	Tags       []string `json:"tags"`
-	Features   []string `json:"features"`
+	// Features is each feature of the Droplet, such as dhcp_enabled, and
+	// whether it is on. The documented v1.json gives an object.
+	Features   map[string]bool `json:"features"`
 	FloatingIP *struct {
 		IPv4 *struct {
 			IPAddress string `json:"ip_address"`
@@ -238,8 +241,13 @@ func transform(
 		Region:     r.Region,
 		PublicKeys: r.PublicKeys,
 		Tags:       r.Tags,
-		Features:   r.Features,
 	}
+	for name, on := range r.Features {
+		if on {
+			info.Features = append(info.Features, name)
+		}
+	}
+	slices.Sort(info.Features)
 	if r.FloatingIP != nil && r.FloatingIP.IPv4 != nil {
 		info.FloatingIP = r.FloatingIP.IPv4.IPAddress
 	}
