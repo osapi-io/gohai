@@ -89,6 +89,11 @@ const cannedResponse = `{
         "forwardedIps": ["34.102.0.1"],
         "targetInstanceIps": ["34.102.0.2"],
         "mtu": 1460,
+        "ipv6": "2001:db8::5",
+        "ipv6s": ["2001:db8::5"],
+        "gatewayIpv6": "2001:db8::1",
+        "forwardedIpv6s": ["2001:db8::20"],
+        "physicalNicId": "0",
         "accessConfigs": [
           {"externalIp": "34.123.45.67", "type": "ONE_TO_ONE_NAT"},
           {"externalIp": "34.123.45.68", "type": "ONE_TO_ONE_NAT"}
@@ -272,6 +277,11 @@ func (s *GCEPublicTestSuite) TestCollect() {
 						{ExternalIP: "34.123.45.67", Type: "ONE_TO_ONE_NAT"},
 						{ExternalIP: "34.123.45.68", Type: "ONE_TO_ONE_NAT"},
 					},
+					IPv6:           "2001:db8::5",
+					IPv6s:          []string{"2001:db8::5"},
+					GatewayIPv6:    "2001:db8::1",
+					ForwardedIPv6s: []string{"2001:db8::20"},
+					PhysicalNICID:  "0",
 				}}, info.NetworkInterfaces)
 
 				s.Equal([]gce.ServiceAccount{{

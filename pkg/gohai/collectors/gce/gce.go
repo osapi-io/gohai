@@ -98,7 +98,7 @@ type Info struct {
 	Licenses []string `json:"licenses,omitempty" doc:"The GCP license IDs of the VM, for BYOL and compliance records."`
 
 	// Network interfaces.
-	NetworkInterfaces []NetworkInterface `json:"network_interfaces,omitempty" doc:"Each network interface of the VM: its IP address, its MAC, its network, its gateway and its external access configs."`
+	NetworkInterfaces []NetworkInterface `json:"network_interfaces,omitempty" doc:"Each network interface of the VM: its IPv4 and IPv6 addresses, its MAC, its network, its gateways and its external access configs."`
 
 	// Attached disks.
 	Disks []Disk `json:"disks,omitempty" doc:"Each attached disk: its device name, its type, its mode and its interface."`
@@ -130,6 +130,18 @@ type NetworkInterface struct {
 	TargetInstanceIPs []string       `json:"target_instance_ips,omitempty"`
 	MTU               int            `json:"mtu,omitempty"`
 	AccessConfigs     []AccessConfig `json:"access_configs,omitempty"`
+	// IPv6 is the primary internal IPv6 address of the interface, and
+	// IPv6s are all its IPv6 addresses.
+	IPv6  string   `json:"ipv6,omitempty"`
+	IPv6s []string `json:"ipv6s,omitempty"`
+	// GatewayIPv6 is the IPv6 gateway of the interface.
+	GatewayIPv6 string `json:"gateway_ipv6,omitempty"`
+	// ForwardedIPv6s are the IPv6 addresses that GCE forwards to the
+	// interface.
+	ForwardedIPv6s []string `json:"forwarded_ipv6s,omitempty"`
+	// PhysicalNICID is the ID of the physical NIC of the interface, for
+	// example 0.
+	PhysicalNICID string `json:"physical_nic_id,omitempty"`
 }
 
 // AccessConfig is one external-access config on a VNIC: the public
@@ -214,6 +226,11 @@ type rawNetworkInterface struct {
 	TargetInstanceIPs []string          `json:"targetInstanceIps"`
 	MTU               int               `json:"mtu"`
 	AccessConfigs     []rawAccessConfig `json:"accessConfigs"`
+	IPv6              string            `json:"ipv6"`
+	IPv6s             []string          `json:"ipv6s"`
+	GatewayIPv6       string            `json:"gatewayIpv6"`
+	ForwardedIPv6s    []string          `json:"forwardedIpv6s"`
+	PhysicalNICID     string            `json:"physicalNicId"`
 }
 
 type rawAccessConfig struct {
@@ -400,6 +417,11 @@ func transform(
 			ForwardedIPs:      n.ForwardedIPs,
 			TargetInstanceIPs: n.TargetInstanceIPs,
 			MTU:               n.MTU,
+			IPv6:              n.IPv6,
+			IPv6s:             n.IPv6s,
+			GatewayIPv6:       n.GatewayIPv6,
+			ForwardedIPv6s:    n.ForwardedIPv6s,
+			PhysicalNICID:     n.PhysicalNICID,
 		}
 		for _, ac := range n.AccessConfigs {
 			iface.AccessConfigs = append(iface.AccessConfigs, AccessConfig(ac))
