@@ -16,10 +16,11 @@ Ohai's docker plugin reports the total container counts from `docker info`.
 gohai also lists each container and each image with `docker ps -a --no-trunc`
 and `docker images`. Thus consumers can see the state of each container. Then
 one `docker inspect` call, with the ID of each container, gives the time each
-container was made, its health, its ports, its mounts, its networks and the
-names of its environment variables. When `docker inspect` fails, each container
-has only what `docker ps` gives, and the collector returns the error with the
-facts, so the status is `partial`.
+container was made and last started, its command, its labels, whether it is
+privileged, its restart policy, its health, its ports, its mounts, its networks
+and the names of its environment variables. When `docker inspect` fails, each
+container has only what `docker ps` gives, and the collector returns the error
+with the facts, so the status is `partial`.
 
 The collector reads through the `docker` CLI, which `source.Sources` runs. A
 host that runs `dockerd` but has no `docker` CLI on the PATH has no container
@@ -43,23 +44,30 @@ values.
 
 Each row of the next table is a field inside a field of the table above.
 
-| Field                    | Type     | Description                                                                                                                 | Schema mapping              |
-| ------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| `containers[].id`        | `string` | The full container ID, which `docker start`, `stop`, `exec` and `rm` take.                                                  | OCSF `container.uid`        |
-| `containers[].name`      | `string` | The container name, without the leading `/`.                                                                                | OCSF `container.name`       |
-| `containers[].image`     | `string` | The image reference that started the container.                                                                             | OCSF `container.image.name` |
-| `containers[].state`     | `string` | The Docker state, for example `running`, `exited` or `paused`.                                                              | No direct OCSF/OTel mapping |
-| `containers[].status`    | `string` | The status text from `docker ps`.                                                                                           | No direct OCSF/OTel mapping |
-| `containers[].created`   | `string` | When the container was made, RFC 3339, from `docker inspect`.                                                               | No direct OCSF/OTel mapping |
-| `containers[].health`    | `string` | The status of its health check, such as `healthy`. Empty when it has none.                                                  | No direct OCSF/OTel mapping |
-| `containers[].ports`     | `list`   | Each port and protocol (`container_port`, such as `80/tcp`), and the `host_ip` and `host_port` it is published on, by port. | No direct OCSF/OTel mapping |
-| `containers[].mounts`    | `list`   | Each volume and bind mount: `type`, `source`, `destination`, `read_only`.                                                   | No direct OCSF/OTel mapping |
-| `containers[].networks`  | `list`   | Each network, by name, with the container's `ip_address` and the `gateway`.                                                 | No direct OCSF/OTel mapping |
-| `containers[].env_names` | `list`   | The names of its environment variables. The values are left out.                                                            | No direct OCSF/OTel mapping |
-| `images[].id`            | `string` | The image ID, the full SHA256 digest.                                                                                       | No direct OCSF/OTel mapping |
-| `images[].repository`    | `string` | The repository name.                                                                                                        | No direct OCSF/OTel mapping |
-| `images[].tag`           | `string` | The image tag.                                                                                                              | No direct OCSF/OTel mapping |
-| `images[].size`          | `string` | The size as text, from `docker images`.                                                                                     | No direct OCSF/OTel mapping |
+| Field                         | Type     | Description                                                                                                                 | Schema mapping              |
+| ----------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `containers[].id`             | `string` | The full container ID, which `docker start`, `stop`, `exec` and `rm` take.                                                  | OCSF `container.uid`        |
+| `containers[].name`           | `string` | The container name, without the leading `/`.                                                                                | OCSF `container.name`       |
+| `containers[].image`          | `string` | The image reference that started the container.                                                                             | OCSF `container.image.name` |
+| `containers[].state`          | `string` | The Docker state, for example `running`, `exited` or `paused`.                                                              | No direct OCSF/OTel mapping |
+| `containers[].status`         | `string` | The status text from `docker ps`.                                                                                           | No direct OCSF/OTel mapping |
+| `containers[].created`        | `string` | When the container was made, RFC 3339, from `docker inspect`.                                                               | No direct OCSF/OTel mapping |
+| `containers[].started_at`     | `string` | When the container last started, RFC 3339, from `docker inspect`. `0001-01-01T00:00:00Z` when it never started.             | No direct OCSF/OTel mapping |
+| `containers[].command`        | `list`   | The command that the container runs: the `Path`, then the `Args` of `docker inspect`.                                       | No direct OCSF/OTel mapping |
+| `containers[].labels`         | `map`    | The labels of the container, by name.                                                                                       | No direct OCSF/OTel mapping |
+| `containers[].privileged`     | `bool`   | Whether the container has all the devices and capabilities of the host. Unset when `docker inspect` has no details of it.   | No direct OCSF/OTel mapping |
+| `containers[].restart_policy` | `string` | The policy that restarts the container, such as `unless-stopped`, or `no`.                                                  | No direct OCSF/OTel mapping |
+| `containers[].health`         | `string` | The status of its health check, such as `healthy`. Empty when it has none.                                                  | No direct OCSF/OTel mapping |
+| `containers[].ports`          | `list`   | Each port and protocol (`container_port`, such as `80/tcp`), and the `host_ip` and `host_port` it is published on, by port. | No direct OCSF/OTel mapping |
+| `containers[].mounts`         | `list`   | Each volume and bind mount: `name` (of a volume), `type`, `source`, `destination`, `read_only`.                             | No direct OCSF/OTel mapping |
+| `containers[].networks`       | `list`   | Each network, by name, with the container's `ip_address` and the `gateway`.                                                 | No direct OCSF/OTel mapping |
+| `containers[].env_names`      | `list`   | The names of its environment variables. The values are left out.                                                            | No direct OCSF/OTel mapping |
+| `images[].id`                 | `string` | The image ID, the full SHA256 digest.                                                                                       | No direct OCSF/OTel mapping |
+| `images[].repository`         | `string` | The repository name.                                                                                                        | No direct OCSF/OTel mapping |
+| `images[].tag`                | `string` | The image tag.                                                                                                              | No direct OCSF/OTel mapping |
+| `images[].size`               | `string` | The size as text, from `docker images`.                                                                                     | No direct OCSF/OTel mapping |
+| `images[].created_at`         | `string` | When the image was made, as `docker images` gives it, such as `2026-04-16 23:53:24 +0000 UTC`.                              | No direct OCSF/OTel mapping |
+| `images[].digest`             | `string` | The content digest of the image, such as `sha256:...`, or `<none>` when it has none.                                        | No direct OCSF/OTel mapping |
 
 ## Platform support
 
@@ -82,12 +90,18 @@ Each row of the next table is a field inside a field of the table above.
         "state": "running",
         "status": "Up 2 hours",
         "created": "2026-11-22T10:00:00.123456789Z",
+        "started_at": "2026-11-22T10:00:01Z",
+        "command": ["/docker-entrypoint.sh", "nginx", "-g", "daemon off;"],
+        "labels": { "role": "web" },
+        "privileged": false,
+        "restart_policy": "unless-stopped",
         "health": "healthy",
         "ports": [
           { "container_port": "80/tcp", "host_ip": "0.0.0.0", "host_port": "8080" }
         ],
         "mounts": [
           {
+            "name": "data",
             "type": "volume",
             "source": "/var/lib/docker/volumes/data/_data",
             "destination": "/data",
@@ -105,7 +119,9 @@ Each row of the next table is a field inside a field of the table above.
         "id": "sha256:abc123",
         "repository": "nginx",
         "tag": "latest",
-        "size": "187MB"
+        "size": "187MB",
+        "created_at": "2026-11-01 10:00:00 +0000 UTC",
+        "digest": "sha256:0123"
       }
     ]
   }
