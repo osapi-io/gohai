@@ -210,6 +210,9 @@ of the CLI.
   Use the osapi pattern of one struct for each OS, with no build tags. The
   canonical reference is `pkg/gohai/collectors/shells/`.
   - `<name>.go`. The `Info` struct, with a `json` and a `doc` tag on each field.
+    A number or a flag for which 0 or false is a value, and that the source can
+    leave out, is a pointer with `omitempty`, such as `*int`, `*int64` or
+    `*bool`. Thus a real 0 or false stays in the fact.
     `var Key = collector.New(name, category, collect, opts...)` makes the
     collector and the typed key of its fact. The options give the rest: `OptIn`,
     `DependsOn(keys...)`, `Privileged` or `Unprivileged`, `ContentReads` and
@@ -679,10 +682,16 @@ documentation.
 `unmapped_public_test.go` of a collector runs the collector on such a fixture,
 or on a capture, and decides each key of the source. `mapped` names the key of
 the fact that maps it. `dropped` gives the reason that the fact does not keep
-it, such as `secret: ...` or `to map in phase 2: <field>`. `unmapped.Problems`
-fails a key of the source that no list decides. Thus a new key of a source fails
-the test. `go_test_name_skip` in the justfile names each such file, because no
-production file has its name.
+it, such as `secret: ...` or `not a fact of the host: ...`. A key that is a fact
+of the host is mapped. A map that the provider defines as labels of the resource
+is a fact, and the fact keeps it: the tags of EC2, Azure, OCI, Alibaba Cloud and
+DigitalOcean, and the labels of a Docker container. A map that the provider
+passes as data to software in the guest is dropped: user data, vendor data, the
+attributes of GCE, the metadata of OCI, the meta of OpenStack and the values of
+the environment of a container. `unmapped.Problems` fails a key of the source
+that no list decides. Thus a new key of a source fails the test.
+`go_test_name_skip` in the justfile names each such file, because no production
+file has its name.
 
 ## Quick reference
 
