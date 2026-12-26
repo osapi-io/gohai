@@ -64,7 +64,10 @@ var (
 	// mapped is the field of the fact that maps each key of the source.
 	mapped = map[string]string{
 		md + "ami-id":                      "image_id",
+		md + "ami-manifest-path":           "ami_manifest_path",
+		md + "block-device-mapping/ami":    "block_device_mapping.ami",
 		md + "hostname":                    "hostname",
+		md + "instance-action":             "instance_action",
 		md + "instance-id":                 "id",
 		md + "instance-type":               "type",
 		md + "kernel-id":                   "kernel_id",
@@ -79,11 +82,13 @@ var (
 		nova + "availability_zone":         "zone",
 		nova + "devices[].address":         "devices[].address",
 		nova + "devices[].bus":             "devices[].bus",
+		nova + "devices[].mac":             "devices[].mac",
 		nova + "devices[].path":            "devices[].path",
 		nova + "devices[].serial":          "devices[].serial",
 		nova + "devices[].tags[]":          "devices[].tags[]",
 		nova + "devices[].type":            "devices[].type",
 		nova + "hostname":                  "hostname",
+		nova + "keys[].type":               "public_key_types.example-key",
 		nova + "launch_index":              "launch_index",
 		nova + "name":                      "name",
 		nova + "project_id":                "project_uid",
@@ -93,17 +98,12 @@ var (
 	// dropped is each key of the source that the fact drops, and why.
 	dropped = map[string]string{
 		md + "ami-launch-index":          "the same value as launch_index of meta_data.json",
-		md + "ami-manifest-path":         "to map in phase 2: ami_manifest_path, as ec2 has it",
-		md + "block-device-mapping/ami":  "to map in phase 2: block_device_mapping.ami, as ec2 has it",
-		md + "instance-action":           "to map in phase 2: instance_action, as ec2 has it",
 		md + "public-keys/":              "the listing of the keys: the index and the name of each key",
 		md + "public-keys/0/openssh-key": "the same value as public_keys of meta_data.json",
-		"/latest/user-data":              "secret: the user data of the instance, which can hold secrets",
-		nova + "devices[].mac":           "to map in phase 2: devices[].mac",
+		"/latest/user-data":              "data that the provider passes to software in the guest, not a label of the resource",
 		nova + "keys[].data":             "the same value as public_keys of meta_data.json",
 		nova + "keys[].name":             "the same value as the name of the key in public_keys",
-		nova + "keys[].type":             "to map in phase 2: the type of each public key, ssh or x509",
-		nova + "meta.role":               "to map in phase 2: meta.role, a property that the user gives the instance",
+		nova + "meta.role":               "data that the provider passes to software in the guest, not a label of the resource",
 		nova + "random_seed":             "secret: random data that seeds the random number generator of the instance",
 	}
 )

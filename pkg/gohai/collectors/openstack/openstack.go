@@ -94,9 +94,16 @@ type Info struct {
 	SecurityGroups []string `json:"security_groups,omitempty" doc:"The attached security groups."`
 
 	// Image / boot.
-	ImageID   string `json:"image_id,omitempty"   doc:"The AMI ID from the EC2-compatible tree."`
-	KernelID  string `json:"kernel_id,omitempty"  doc:"The boot kernel image."`
-	RamdiskID string `json:"ramdisk_id,omitempty" doc:"The boot ramdisk image."`
+	ImageID         string `json:"image_id,omitempty"          doc:"The AMI ID from the EC2-compatible tree."`
+	AMIManifestPath string `json:"ami_manifest_path,omitempty" doc:"The legacy manifest path."`
+	KernelID        string `json:"kernel_id,omitempty"         doc:"The boot kernel image."`
+	RamdiskID       string `json:"ramdisk_id,omitempty"        doc:"The boot ramdisk image."`
+	// BlockDeviceMapping maps the virtual disk names of the
+	// EC2-compatible tree, such as ami, to their device, as ec2 has it.
+	BlockDeviceMapping map[string]string `json:"block_device_mapping,omitempty" doc:"The virtual disk name to the device, for example ami to vda."`
+
+	// Lifecycle.
+	InstanceAction string `json:"instance_action,omitempty" doc:"The pending instance action, for example none."`
 
 	// Reservation.
 	ReservationID string `json:"reservation_id,omitempty" doc:"The reservation ID from the EC2-compatible tree."`
@@ -107,11 +114,14 @@ type Info struct {
 	UUID        string            `json:"uuid,omitempty"         doc:"The Nova UUID."`
 	LaunchIndex *int              `json:"launch_index,omitempty" doc:"The Nova launch_index. This is the position of the instance in a launch request for many instances."`
 	PublicKeys  map[string]string `json:"public_keys,omitempty"  doc:"A map of the SSH keys, from name to key."`
+	// PublicKeyTypes is the type of each key of keys in meta_data.json,
+	// with the same names as PublicKeys.
+	PublicKeyTypes map[string]string `json:"public_key_types,omitempty" doc:"A map of the type of each public key, from name to type: ssh or x509."`
 
 	// Devices is the attached-block-device list from meta_data.json.
 	// Each entry's shape varies by volume type (ephemeral/cinder
 	// attached/boot); we surface the common fields.
-	Devices []Device `json:"devices,omitempty" doc:"The list of attached block devices, from meta_data.json: type, bus, serial, path, address, tags."`
+	Devices []Device `json:"devices,omitempty" doc:"The list of attached devices, from meta_data.json: type, bus, serial, path, address, mac, tags."`
 
 	// Provider distinguishes "openstack" from the legacy "dreamhost"
 	// (pre-2016 Dreamhost OpenStack images shipped a `dhc-user`
@@ -129,6 +139,7 @@ type Device struct {
 	Serial  string   `json:"serial,omitempty"`  // block-device serial
 	Path    string   `json:"path,omitempty"`    // device node path
 	Address string   `json:"address,omitempty"` // PCI address
+	MAC     string   `json:"mac,omitempty"`     // the MAC address of a NIC
 	Tags    []string `json:"tags,omitempty"`
 }
 
@@ -145,6 +156,12 @@ type openStackMetaDoc struct {
 	AvailabilityZone string            `json:"availability_zone"`
 	LaunchIndex      *int              `json:"launch_index"`
 	Devices          []rawDevice       `json:"devices"`
+	Keys             []rawKey          `json:"keys"`
+}
+
+type rawKey struct {
+	Name string `json:"name"`
+	Type string `json:"type"`
 }
 
 type rawDevice struct {
@@ -153,6 +170,7 @@ type rawDevice struct {
 	Serial  string   `json:"serial"`
 	Path    string   `json:"path"`
 	Address string   `json:"address"`
+	MAC     string   `json:"mac"`
 	Tags    []string `json:"tags"`
 }
 
@@ -261,6 +279,10 @@ func (c *metadata) Collect(
 		info.PublicKeys = doc.PublicKeys
 		for _, d := range doc.Devices {
 			info.Devices = append(info.Devices, Device(d))
+		}
+		info.PublicKeyTypes = make(map[string]string, len(doc.Keys))
+		for _, k := range doc.Keys {
+			info.PublicKeyTypes[k.Name] = k.Type
 		}
 		if info.Zone == "" {
 			info.Zone = doc.AvailabilityZone
@@ -392,6 +414,8 @@ func populateFromTree(
 	tree map[string]any,
 ) {
 	info.ImageID = strVal(tree, "ami_id")
+	info.AMIManifestPath = strVal(tree, "ami_manifest_path")
+	info.InstanceAction = strVal(tree, "instance_action")
 	info.ID = strVal(tree, "instance_id")
 	info.Type = strVal(tree, "instance_type")
 	info.Hostname = strVal(tree, "hostname")
@@ -407,6 +431,12 @@ func populateFromTree(
 	}
 	if sg := strVal(tree, "security_groups"); sg != "" {
 		info.SecurityGroups = strings.Split(sg, "\n")
+	}
+	if bdm, ok := tree["block_device_mapping"].(map[string]any); ok {
+		info.BlockDeviceMapping = make(map[string]string, len(bdm))
+		for name := range bdm {
+			info.BlockDeviceMapping[name] = strVal(bdm, name)
+		}
 	}
 }
 
