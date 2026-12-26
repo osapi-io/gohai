@@ -37,14 +37,14 @@ host has more than one hundred.
 | `certificates[].enabled`     | `bool`   | `false` for a system CA that the host config turns off, such as a `!` line in `/etc/ca-certificates.conf`, or for a CA that the host distrusts. Always `true` on macOS. | No direct schema mapping.                                                    |
 | `certificates[].subject`     | `string` | The subject of the certificate, when the file parses.                                                                                                                   | `certificate.subject`                                                        |
 | `certificates[].fingerprint` | `string` | The SHA-256 of the certificate's DER, in hex.                                                                                                                           | `certificate.fingerprints[].value`, with `algorithm` SHA-256                 |
-| `certificates[].not_after`   | `string` | The time at which the certificate expires, in RFC 3339.                                                                                                                 | `certificate.expiration_time`                                                |
+| `certificates[].not_after`   | `string` | The time at which the certificate expires, in RFC 3339.                                                                                                                 | `certificate.expiration_time_dt`                                             |
 
 These fields have a schema mapping.
 [`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
 each field.
 
 - `certificates[].subject`: OCSF `certificate.subject`
-- `certificates[].not_after`: OCSF `certificate.expiration_time`
+- `certificates[].not_after`: OCSF `certificate.expiration_time_dt`
 
 ## Platform support
 
