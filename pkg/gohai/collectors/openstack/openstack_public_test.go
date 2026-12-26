@@ -52,8 +52,13 @@ func osPrior() collector.FactReader {
 // metadataTree mirrors OpenStack's EC2-compatible meta-data tree.
 // Paths ending with "/" are directory listings; others are leaves.
 var metadataTree = map[string]string{
-	"/latest/meta-data/":                            "ami-id\ninstance-id\ninstance-type\nhostname\nlocal-hostname\nlocal-ipv4\npublic-hostname\npublic-ipv4\nplacement/\nreservation-id\nkernel-id\nramdisk-id\nsecurity-groups",
+	"/latest/meta-data/":                            "ami-id\nami-manifest-path\nblock-device-mapping/\ninstance-action\ninstance-id\ninstance-type\nhostname\nlocal-hostname\nlocal-ipv4\npublic-hostname\npublic-ipv4\nplacement/\nreservation-id\nkernel-id\nramdisk-id\nsecurity-groups",
 	"/latest/meta-data/ami-id":                      "ami-xxx",
+	"/latest/meta-data/ami-manifest-path":           "(unknown)",
+	"/latest/meta-data/block-device-mapping/":       "ami\nroot",
+	"/latest/meta-data/block-device-mapping/ami":    "vda",
+	"/latest/meta-data/block-device-mapping/root":   "/dev/vda",
+	"/latest/meta-data/instance-action":             "none",
 	"/latest/meta-data/instance-id":                 "i-abc",
 	"/latest/meta-data/instance-type":               "m1.small",
 	"/latest/meta-data/hostname":                    "prod-1",
@@ -78,8 +83,10 @@ const novaDoc = `{
   "launch_index": 0,
   "meta": {"owner": "sre", "db_password": "hunter2-secret"},
   "public_keys": {"default": "ssh-rsa AAA..."},
+  "keys": [{"name": "default", "type": "ssh", "data": "ssh-rsa AAA..."}],
   "devices": [
-    {"type": "disk", "bus": "virtio", "serial": "vda-1234", "path": "/dev/vda", "address": "0:0:0:0", "tags": ["boot"]}
+    {"type": "disk", "bus": "virtio", "serial": "vda-1234", "path": "/dev/vda", "address": "0:0:0:0", "tags": ["boot"]},
+    {"type": "nic", "bus": "pci", "address": "0000:00:02.0", "mac": "fa:16:3e:00:00:01"}
   ]
 }`
 
@@ -194,17 +201,26 @@ func (s *OpenStackPublicTestSuite) TestCollect() {
 				s.Equal("uuid-xxx", info.UUID)
 				s.Equal("proj-1", info.ProjectUID)
 				s.Equal(new(0), info.LaunchIndex)
-				// The user-defined meta can hold secrets. The facts
-				// leave it out.
+				// The meta that the user sets is data that Nova passes to
+				// software in the guest. The facts leave it out.
 				facts, err := json.Marshal(info)
 				s.Require().NoError(err)
 				s.NotContains(string(facts), "hunter2-secret")
 				s.Contains(string(facts), `"launch_index":0`)
-				s.Require().Len(info.Devices, 1)
+				s.Require().Len(info.Devices, 2)
 				s.Equal("disk", info.Devices[0].Type)
 				s.Equal("virtio", info.Devices[0].Bus)
 				s.Equal("/dev/vda", info.Devices[0].Path)
 				s.Equal([]string{"boot"}, info.Devices[0].Tags)
+				s.Empty(info.Devices[0].MAC)
+				s.Equal("fa:16:3e:00:00:01", info.Devices[1].MAC)
+				s.Equal(map[string]string{"default": "ssh"}, info.PublicKeyTypes)
+				s.Equal("(unknown)", info.AMIManifestPath)
+				s.Equal("none", info.InstanceAction)
+				s.Equal(
+					map[string]string{"ami": "vda", "root": "/dev/vda"},
+					info.BlockDeviceMapping,
+				)
 			},
 		},
 		{

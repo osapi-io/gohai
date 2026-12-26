@@ -4300,6 +4300,9 @@
         "address": {
           "type": "string"
         },
+        "mac": {
+          "type": "string"
+        },
         "tags": {
           "items": {
             "type": "string"
@@ -4345,10 +4348,22 @@
         "image_id": {
           "type": "string"
         },
+        "ami_manifest_path": {
+          "type": "string"
+        },
         "kernel_id": {
           "type": "string"
         },
         "ramdisk_id": {
+          "type": "string"
+        },
+        "block_device_mapping": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "instance_action": {
           "type": "string"
         },
         "reservation_id": {
@@ -4367,6 +4382,12 @@
           "type": "integer"
         },
         "public_keys": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "public_key_types": {
           "additionalProperties": {
             "type": "string"
           },

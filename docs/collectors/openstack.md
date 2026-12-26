@@ -19,28 +19,32 @@ result.
 
 <!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
 
-| Field             | Type                 | Description                                                                                                                                        |
-| ----------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`              | `string`             | The instance ID from the EC2-compatible tree.                                                                                                      |
-| `type`            | `string`             | The instance flavor, for example m1.small.                                                                                                         |
-| `hostname`        | `string`             | The hostname.                                                                                                                                      |
-| `local_hostname`  | `string`             | The internal DNS name.                                                                                                                             |
-| `public_hostname` | `string`             | The public DNS name.                                                                                                                               |
-| `zone`            | `string`             | The Nova availability zone.                                                                                                                        |
-| `local_ipv4`      | `string`             | The primary private IPv4 address.                                                                                                                  |
-| `public_ipv4`     | `string`             | The primary public IPv4 address.                                                                                                                   |
-| `security_groups` | `[]string`           | The attached security groups.                                                                                                                      |
-| `image_id`        | `string`             | The AMI ID from the EC2-compatible tree.                                                                                                           |
-| `kernel_id`       | `string`             | The boot kernel image.                                                                                                                             |
-| `ramdisk_id`      | `string`             | The boot ramdisk image.                                                                                                                            |
-| `reservation_id`  | `string`             | The reservation ID from the EC2-compatible tree.                                                                                                   |
-| `name`            | `string`             | The Nova name field.                                                                                                                               |
-| `project_uid`     | `string`             | The Nova project ID.                                                                                                                               |
-| `uuid`            | `string`             | The Nova UUID.                                                                                                                                     |
-| `launch_index`    | `*int`               | The Nova launch_index. This is the position of the instance in a launch request for many instances.                                                |
-| `public_keys`     | `map[string]string`  | A map of the SSH keys, from name to key.                                                                                                           |
-| `devices`         | `[]openstack.Device` | The list of attached block devices, from meta_data.json: type, bus, serial, path, address, tags.                                                   |
-| `provider`        | `string`             | 'openstack' or 'dreamhost'. Old Dreamhost OpenStack images had a dhc-user account. The value is the same as the provider of Ohai's openstack fact. |
+| Field                  | Type                 | Description                                                                                                                                        |
+| ---------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                   | `string`             | The instance ID from the EC2-compatible tree.                                                                                                      |
+| `type`                 | `string`             | The instance flavor, for example m1.small.                                                                                                         |
+| `hostname`             | `string`             | The hostname.                                                                                                                                      |
+| `local_hostname`       | `string`             | The internal DNS name.                                                                                                                             |
+| `public_hostname`      | `string`             | The public DNS name.                                                                                                                               |
+| `zone`                 | `string`             | The Nova availability zone.                                                                                                                        |
+| `local_ipv4`           | `string`             | The primary private IPv4 address.                                                                                                                  |
+| `public_ipv4`          | `string`             | The primary public IPv4 address.                                                                                                                   |
+| `security_groups`      | `[]string`           | The attached security groups.                                                                                                                      |
+| `image_id`             | `string`             | The AMI ID from the EC2-compatible tree.                                                                                                           |
+| `ami_manifest_path`    | `string`             | The legacy manifest path.                                                                                                                          |
+| `kernel_id`            | `string`             | The boot kernel image.                                                                                                                             |
+| `ramdisk_id`           | `string`             | The boot ramdisk image.                                                                                                                            |
+| `block_device_mapping` | `map[string]string`  | The virtual disk name to the device, for example ami to vda.                                                                                       |
+| `instance_action`      | `string`             | The pending instance action, for example none.                                                                                                     |
+| `reservation_id`       | `string`             | The reservation ID from the EC2-compatible tree.                                                                                                   |
+| `name`                 | `string`             | The Nova name field.                                                                                                                               |
+| `project_uid`          | `string`             | The Nova project ID.                                                                                                                               |
+| `uuid`                 | `string`             | The Nova UUID.                                                                                                                                     |
+| `launch_index`         | `*int`               | The Nova launch_index. This is the position of the instance in a launch request for many instances.                                                |
+| `public_keys`          | `map[string]string`  | A map of the SSH keys, from name to key.                                                                                                           |
+| `public_key_types`     | `map[string]string`  | A map of the type of each public key, from name to type: ssh or x509.                                                                              |
+| `devices`              | `[]openstack.Device` | The list of attached devices, from meta_data.json: type, bus, serial, path, address, mac, tags.                                                    |
+| `provider`             | `string`             | 'openstack' or 'dreamhost'. Old Dreamhost OpenStack images had a dhc-user account. The value is the same as the provider of Ohai's openstack fact. |
 
 <!-- END fields -->
 
@@ -59,7 +63,7 @@ each field.
 The collector does not read three fields of meta_data.json. `network_info` holds
 Neutron data that is different for each deployment. `random_seed` is sensitive
 and has no inventory value. `meta` holds the key-value pairs that the user sets,
-which can hold secrets.
+which Nova passes as data to software in the guest, not labels of the instance.
 
 ## Platform support
 
@@ -129,16 +133,16 @@ such as a container, is not OpenStack, and the collector does not probe it.
    is the same as Ohai's `fetch_metadata` method for the EC2-compatible tree.
    This tree gives the identity, placement and network fields: `id`, `type`,
    `image_id`, `kernel_id`, `ramdisk_id`, `reservation_id`, `local_ipv4`,
-   `public_ipv4`, `zone`, `security_groups` and others.
+   `public_ipv4`, `zone`, `security_groups`, `block_device_mapping` and others.
 3. **Nova endpoint.** The collector reads
    `GET /openstack/latest/meta_data.json`, the Nova document with more data.
    This document gives `uuid`, `name`, `project_uid`, `hostname`,
-   `launch_index`, `public_keys`, and the `devices[]` list of attached block
-   devices (type, bus, serial, path, address, tags). If the EC2-compatible tree
-   did not give `zone` or `hostname`, this document gives them. The collector
-   does not read `network_info` and `random_seed`, on purpose. `network_info` is
-   Neutron data that is different for each deployment. `random_seed` is
-   sensitive and has no inventory value.
+   `launch_index`, `public_keys`, `public_key_types` from `keys[]`, and the
+   `devices[]` list of attached devices (type, bus, serial, path, address, mac,
+   tags). If the EC2-compatible tree did not give `zone` or `hostname`, this
+   document gives them. The collector does not read `network_info` and
+   `random_seed`, on purpose. `network_info` is Neutron data that is different
+   for each deployment. `random_seed` is sensitive and has no inventory value.
 4. **Provider field.** The collector reads `/etc/passwd` for a `dhc-user` entry.
    If the entry is there, the value is `"dreamhost"`. If not, the value is
    `"openstack"`. This is the same as Ohai's `openstack_provider`.
