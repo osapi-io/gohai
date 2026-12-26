@@ -348,10 +348,12 @@ code that has no other place.
 aliases. Put a function in a file that has the name of what the function does.
 
 A test file has the name of the production file that it tests: `foo.go` has
-`foo_public_test.go` and `foo_test.go`. `export_test.go` is the exception. If a
-test file becomes too large to read, split the production file first. Then each
-test file keeps its production file. `just go-test-name-check` fails a test file
-that has no production file of the same name in its directory.
+`foo_public_test.go` and `foo_test.go`. `export_test.go` is an exception, and so
+is `unmapped_public_test.go` of a collector
+([Real-host fixtures](#real-host-fixtures)). If a test file becomes too large to
+read, split the production file first. Then each test file keeps its production
+file. `just go-test-name-check` fails a test file that has no production file of
+the same name in its directory.
 
 ### Go patterns
 
@@ -565,10 +567,12 @@ package is counted.
 
 These rules are specific to collectors:
 
-- **One `TestCollect` for each collector.** All scenarios are rows in one table
-  with a `variant` column: `linux`, `darwin` or `host`. The rows include Linux,
-  Darwin and each captured host, and the success paths and the error paths. Do
-  not split into `TestCollectLinux` / `TestCollectDarwin`.
+- **One `TestCollect` for each collector.** The one second suite is
+  `unmapped_public_test.go` ([Real-host fixtures](#real-host-fixtures)). All
+  scenarios are rows in one table with a `variant` column: `linux`, `darwin` or
+  `host`. The rows include Linux, Darwin and each captured host, and the success
+  paths and the error paths. Do not split into `TestCollectLinux` /
+  `TestCollectDarwin`.
 - **No alias of a variant.** The test of a collector builds each variant with
   `NewWith` and the family of the OS.
 - Use separate test methods only for public helpers that are really pure and
@@ -630,15 +634,17 @@ machine that reaches the lab:
 ```bash
 just fixtures-capture                 # each lab VM, and this machine
 just fixtures-capture fedora-1        # one host
+just fixtures-capture lab-hub         # the Mac hub of the lab
 ```
 
 `scripts/fixtures/sources.txt` names the sources of each collector. Add the
 sources of a collector there first. The capture replaces each private value,
-such as a hostname, a user, an IPv4 or IPv6 address, a MAC, a UUID, a serial, a
-disk's UUID, label or by-id name, the volume ID of a FAT partition, a file
-system or partition label, a macOS volume name, a DNS domain of the host, such
-as a search domain or a VPN's ts.net name, or an OpenSSH key or certificate with
-its comment and the environment and command options before it, with a
+such as a hostname, a user, an IPv4 or IPv6 address, a MAC, a UUID, a serial,
+the provisioning UDID of a Mac, the value of a JSON field named for a serial
+number, a disk's UUID, label or by-id name, the volume ID of a FAT partition, a
+file system or partition label, a macOS volume name, a DNS domain of the host,
+such as a search domain or a VPN's ts.net name, or an OpenSSH key or certificate
+with its comment and the environment and command options before it, with a
 placeholder. A key's placeholder has the same type and length. It finds them in
 each form that a tool writes, such as the `\x2d` of an escaped systemd unit name
 or the 32 hex digits of `/proc/net/if_inet6`, and also in the file names and the
@@ -649,10 +655,24 @@ such as the boot-object hash of `kern.bootobjectspath`. Thus a capture from a
 person's own Mac does not tell what that person installed. The capture reads
 each file and runs each command as root on Linux, so a file under `/root` and a
 command in `/usr/sbin` count. Then it searches the output and its paths for each
-value, and for any UUID, disk name, volume ID, label, volume name, ts.net name,
-address, hash or key blob, in any line, that is not a placeholder. If it finds
-one, it writes no testdata and fails. Do not change a captured file by hand.
-Capture it again.
+value, and for any UUID, UDID, serial-number field, disk name, volume ID, label,
+volume name, ts.net name, address, hash or key blob, in any line, that is not a
+placeholder. If it finds one, it writes no testdata and fails. Do not change a
+captured file by hand. Capture it again.
+
+When the lab has no host with the source, such as a cloud or a hypervisor, write
+the fixture from the response that the provider or the tool documents, in
+`testdata/documented/`. Give it each key that the documentation lists, with
+example values, and name the page in the test. Do not copy a sample of the
+documentation.
+
+`unmapped_public_test.go` of a collector runs the collector on such a fixture,
+or on a capture, and decides each key of the source. `mapped` names the key of
+the fact that maps it. `dropped` gives the reason that the fact does not keep
+it, such as `secret: ...` or `to map in phase 2: <field>`. `unmapped.Problems`
+fails a key of the source that no list decides. Thus a new key of a source fails
+the test. `go_test_name_skip` in the justfile names each such file, because no
+production file has its name.
 
 ## Quick reference
 
@@ -811,8 +831,10 @@ Before you mark a collector as complete, each item below must be true:
     `go tool cover -func=/tmp/cov.out | grep -v '100.0%'` returns nothing for
     the files of the collector.
 
-05. **One `<name>_public_test.go`, one `TestCollect`.** Linux and Darwin
-    scenarios are in the same table, with a `variant` column. No separate
+05. **One `<name>_public_test.go`, one `TestCollect`.** The one permitted second
+    file is `unmapped_public_test.go`
+    ([Real-host fixtures](#real-host-fixtures)). Linux and Darwin scenarios are
+    in the same table, with a `variant` column. No separate
     `linux_public_test.go` / `darwin_public_test.go` files. No `TestReadX`
     methods that test bridge code that `TestCollect` already tests. The only
     permitted extra test methods are tests of pure public helpers, for example
