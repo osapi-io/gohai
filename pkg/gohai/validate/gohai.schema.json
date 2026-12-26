@@ -2708,6 +2708,12 @@
         "provisioning_udid": {
           "type": "string"
         },
+        "model_number": {
+          "type": "string"
+        },
+        "activation_lock_status": {
+          "type": "string"
+        },
         "cpu_type": {
           "type": "string"
         },
@@ -2752,6 +2758,9 @@
         },
         "charger": {
           "$ref": "#/$defs/HardwareCharger"
+        },
+        "ups_installed": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false,
@@ -2788,6 +2797,18 @@
         },
         "partitions": {
           "type": "integer"
+        },
+        "volume_uuid": {
+          "type": "string"
+        },
+        "device_name": {
+          "type": "string"
+        },
+        "is_internal_disk": {
+          "type": "boolean"
+        },
+        "protocol": {
+          "type": "string"
         }
       },
       "additionalProperties": false,

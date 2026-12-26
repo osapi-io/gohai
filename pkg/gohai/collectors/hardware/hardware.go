@@ -42,11 +42,13 @@ import (
 // with storage + battery + charger as typed sub-objects.
 type Info struct {
 	// Identity.
-	MachineModel     string `json:"machine_model,omitempty"     doc:"The model identifier, for example MacBookPro18,2 or Macmini9,1."`
-	MachineName      string `json:"machine_name,omitempty"      doc:"The marketing name, for example MacBook Pro or Mac mini."`
-	SerialNumber     string `json:"serial_number,omitempty"     doc:"The hardware serial."`
-	PlatformUUID     string `json:"platform_uuid,omitempty"     doc:"The platform UUID, from IOKit."`
-	ProvisioningUDID string `json:"provisioning_udid,omitempty" doc:"The Apple provisioning UDID."`
+	MachineModel         string `json:"machine_model,omitempty"          doc:"The model identifier, for example MacBookPro18,2 or Macmini9,1."`
+	MachineName          string `json:"machine_name,omitempty"           doc:"The marketing name, for example MacBook Pro or Mac mini."`
+	SerialNumber         string `json:"serial_number,omitempty"          doc:"The hardware serial."`
+	PlatformUUID         string `json:"platform_uuid,omitempty"          doc:"The platform UUID, from IOKit."`
+	ProvisioningUDID     string `json:"provisioning_udid,omitempty"      doc:"The Apple provisioning UDID."`
+	ModelNumber          string `json:"model_number,omitempty"           doc:"The Apple part number of the model, for example MU9D3LL/A."`
+	ActivationLockStatus string `json:"activation_lock_status,omitempty" doc:"The state of Activation Lock, for example activation_lock_enabled. The value is as system_profiler gives it."`
 
 	// CPU identity strings from system_profiler. Not a replacement for
 	// the cpu collector. These carry Apple's marketing labels
@@ -75,6 +77,9 @@ type Info struct {
 
 	// AC charger, nil when no charger is connected or reported.
 	Charger *Charger `json:"charger,omitempty" doc:"The AC charger, when one is connected: its wattage, its family and its serial number."`
+
+	// UPS, nil when system_profiler does not give the value.
+	UPSInstalled *bool `json:"ups_installed,omitempty" doc:"Whether an uninterruptible power supply (UPS) is installed. Nil when system_profiler does not give the value."`
 }
 
 // Storage mirrors one entry of `SPStorageDataType`. DriveType,
@@ -91,6 +96,17 @@ type Storage struct {
 	DriveType   string `json:"drive_type,omitempty"`
 	SmartStatus string `json:"smart_status,omitempty"`
 	Partitions  int    `json:"partitions,omitempty"`
+	// VolumeUUID is the UUID of the volume.
+	VolumeUUID string `json:"volume_uuid,omitempty"`
+	// DeviceName is the name of the disk of the volume, for example APPLE
+	// SSD AP0256Z.
+	DeviceName string `json:"device_name,omitempty"`
+	// IsInternalDisk is whether the disk of the volume is inside the Mac. It
+	// is nil when system_profiler does not give the value.
+	IsInternalDisk *bool `json:"is_internal_disk,omitempty"`
+	// Protocol is the bus of the disk, for example Apple Fabric, PCI-Express
+	// or USB.
+	Protocol string `json:"protocol,omitempty"`
 }
 
 // Battery mirrors the `spbattery_information` item of

@@ -46,6 +46,8 @@ const hwJSONAppleSilicon = `{
     "serial_number": "F5K123ABC",
     "platform_UUID": "00000000-1111-2222-3333-444444444444",
     "provisioning_UDID": "12345",
+    "model_number": "MU9D3LL/A",
+    "activation_lock_status": "activation_lock_enabled",
     "chip_type": "Apple M1 Pro",
     "number_processors": "proc 10:8:2",
     "physical_memory": "32 GB",
@@ -80,7 +82,13 @@ const storageJSON = `{
       "free_space_in_bytes": 123456789012,
       "file_system": "APFS",
       "mount_point": "/",
-      "writable": "yes"
+      "writable": "yes",
+      "volume_uuid": "00000000-0000-4000-8000-000000000004",
+      "physical_drive": {
+        "device_name": "APPLE SSD AP0256Z",
+        "is_internal_disk": "yes",
+        "protocol": "Apple Fabric"
+      }
     },
     {
       "_name": "Legacy HD",
@@ -241,21 +249,27 @@ func (s *HardwarePublicTestSuite) TestCollect() {
 				s.Require().True(ok)
 				// The battery has 5000 of 6000, so 83 percent remains.
 				s.Equal(&hardware.Info{
-					MachineModel:     "MacBookPro18,2",
-					MachineName:      "MacBook Pro",
-					SerialNumber:     "F5K123ABC",
-					PlatformUUID:     "00000000-1111-2222-3333-444444444444",
-					ProvisioningUDID: "12345",
-					ChipType:         "Apple M1 Pro",
-					NumberProcessors: "proc 10:8:2",
-					PhysicalMemory:   "32 GB",
-					BootROMVersion:   "10151.101.3",
-					OSLoaderVersion:  "10151.81.1",
+					MachineModel:         "MacBookPro18,2",
+					MachineName:          "MacBook Pro",
+					SerialNumber:         "F5K123ABC",
+					PlatformUUID:         "00000000-1111-2222-3333-444444444444",
+					ProvisioningUDID:     "12345",
+					ModelNumber:          "MU9D3LL/A",
+					ActivationLockStatus: "activation_lock_enabled",
+					ChipType:             "Apple M1 Pro",
+					NumberProcessors:     "proc 10:8:2",
+					PhysicalMemory:       "32 GB",
+					BootROMVersion:       "10151.101.3",
+					OSLoaderVersion:      "10151.81.1",
 					Storage: []hardware.Storage{
 						{
 							Name: "Macintosh HD", BSDName: "disk1s1", Capacity: 249661751296,
 							FileSystem: "APFS", MountPoint: "/", FreeSpace: 123456789012,
-							Writable: true,
+							Writable:       true,
+							VolumeUUID:     "00000000-0000-4000-8000-000000000004",
+							DeviceName:     "APPLE SSD AP0256Z",
+							IsInternalDisk: new(true),
+							Protocol:       "Apple Fabric",
 						},
 						{
 							Name:        "Legacy HD",
@@ -276,6 +290,7 @@ func (s *HardwarePublicTestSuite) TestCollect() {
 						ID: "0x0100", Family: "0x0085", Revision: "0x0000",
 						SerialNumber: "0x00a1dab7", Watts: "85", Connected: true,
 					},
+					UPSInstalled: new(false),
 				}, info)
 			},
 		},
