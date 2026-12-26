@@ -186,6 +186,12 @@ func applyStorage(
 			FileSystem  string `json:"file_system"`
 			MountPoint  string `json:"mount_point"`
 			Writable    string `json:"writable"` // "yes"/"no"
+			// PhysicalDrive is the disk of an APFS volume, which has no
+			// com.apple.corestorage.pv.
+			PhysicalDrive struct {
+				MediumType  string `json:"medium_type"`
+				SmartStatus string `json:"smart_status"`
+			} `json:"physical_drive"`
 			CoreStorage []struct {
 				MediumType  string `json:"medium_type"`
 				SmartStatus string `json:"smart_status"`
@@ -197,13 +203,15 @@ func applyStorage(
 	}
 	for _, item := range payload.Items {
 		entry := Storage{
-			Name:       item.Name,
-			BSDName:    item.BSDName,
-			Capacity:   item.SizeInBytes,
-			FreeSpace:  item.FreeInBytes,
-			FileSystem: item.FileSystem,
-			MountPoint: item.MountPoint,
-			Writable:   strings.EqualFold(item.Writable, "yes"),
+			Name:        item.Name,
+			BSDName:     item.BSDName,
+			Capacity:    item.SizeInBytes,
+			FreeSpace:   item.FreeInBytes,
+			FileSystem:  item.FileSystem,
+			MountPoint:  item.MountPoint,
+			Writable:    strings.EqualFold(item.Writable, "yes"),
+			DriveType:   item.PhysicalDrive.MediumType,
+			SmartStatus: item.PhysicalDrive.SmartStatus,
 		}
 		if len(item.CoreStorage) > 0 {
 			entry.DriveType = item.CoreStorage[0].MediumType

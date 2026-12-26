@@ -47,18 +47,18 @@ platforms, the collector returns an empty `Info`.
 
 ### Storage
 
-| Field          | Type     | Description                                                                |
-| -------------- | -------- | -------------------------------------------------------------------------- |
-| `name`         | `string` | The volume name, for example `Macintosh HD`.                               |
-| `bsd_name`     | `string` | The device node, for example `disk1s1`.                                    |
-| `capacity`     | `int64`  | The size in bytes.                                                         |
-| `file_system`  | `string` | For example `APFS` or `HFS+`.                                              |
-| `mount_point`  | `string` | The mount path.                                                            |
-| `free_space`   | `int64`  | The free space in bytes.                                                   |
-| `writable`     | `bool`   | True if the volume is mounted read-write.                                  |
-| `drive_type`   | `string` | `ssd` or `hdd`. CoreStorage only. Empty on APFS.                           |
-| `smart_status` | `string` | The SMART result, for example `Verified`. CoreStorage only. Empty on APFS. |
-| `partitions`   | `int`    | The number of partitions. CoreStorage only. Empty on APFS.                 |
+| Field          | Type     | Description                                                                                                    |
+| -------------- | -------- | -------------------------------------------------------------------------------------------------------------- |
+| `name`         | `string` | The volume name, for example `Macintosh HD`.                                                                   |
+| `bsd_name`     | `string` | The device node, for example `disk1s1`.                                                                        |
+| `capacity`     | `int64`  | The size in bytes.                                                                                             |
+| `file_system`  | `string` | For example `APFS` or `HFS+`.                                                                                  |
+| `mount_point`  | `string` | The mount path.                                                                                                |
+| `free_space`   | `int64`  | The free space in bytes.                                                                                       |
+| `writable`     | `bool`   | True if the volume is mounted read-write.                                                                      |
+| `drive_type`   | `string` | `ssd` or `hdd`. From CoreStorage when the volume has it, else from `physical_drive`.                           |
+| `smart_status` | `string` | The SMART result, for example `Verified`. From CoreStorage when the volume has it, else from `physical_drive`. |
+| `partitions`   | `int`    | The number of partitions. CoreStorage only. Empty on APFS.                                                     |
 
 ### Battery
 
@@ -179,10 +179,10 @@ On macOS:
      and the firmware versions. The collector merges the fields from `_items[0]`
      into the top-level `Info`.
    - `SPStorageDataType` gives one `Storage` entry for each logical volume. The
-     fields from the CoreStorage era (`drive_type`, `smart_status`,
-     `partitions`) come from the `com.apple.corestorage.pv` array, if it is
-     there. Modern APFS volumes do not have that key, so those fields stay
-     empty.
+     `drive_type` and `smart_status` come from the `com.apple.corestorage.pv`
+     array when the volume has it, and from `physical_drive` of the volume when
+     it does not, as on APFS. `partitions` comes only from
+     `com.apple.corestorage.pv`, so it stays empty on APFS.
    - `SPPowerDataType`. The collector looks at each item for
      `_name == "spbattery_information"`, which sets `battery`, and
      `_name == "sppower_ac_charger_information"`, which sets `charger`. A
