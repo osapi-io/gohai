@@ -84,7 +84,13 @@ with the module has it. These commands read the extensions of the binary, so
 what they print always agrees with the build that you run. create writes
 the skeleton of a new extension module.`,
 	}
-	spec := &cobra.Command{Use: "spec", Short: "Print the parts of an extension"}
+	spec := &cobra.Command{
+		Use:   "spec",
+		Short: "Print the parts of an extension",
+		Long: `The spec is each part of an extension: how to start, write, register,
+test and check it. Read it before you write an extension, then check the
+extension with ` + path + ` validate.`,
+	}
 	spec.AddCommand(newExtensionSpecGetCommand(path))
 	cmd.AddCommand(
 		newExtensionListCommand(path),
@@ -269,6 +275,9 @@ func newExtensionSpecGetCommand(
 	cmd := &cobra.Command{
 		Use:   verbGet,
 		Short: "Print each part of an extension, what it does and when to use it",
+		Long: `Each part, by kind: how it is written, what it does, and when to use it.
+The last kind is what gohai does not support yet: stop there, and tell the
+person. --json has the kinds, each with its terms.`,
 		Example: "  " + path + " spec get" + "\n" +
 			"  " + path + " spec get --json",
 		Args:         cobra.NoArgs,

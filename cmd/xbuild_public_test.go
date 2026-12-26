@@ -78,7 +78,7 @@ func (s *XbuildPublicTestSuite) xbuildHost() func() {
 func (s *XbuildPublicTestSuite) TestXbuild() {
 	tests := []executeCase{
 		{
-			name: "it builds the binary, and says how to see its extensions",
+			name: "it builds the binary, and prints the steps after it",
 			args: []string{
 				"xbuild", "--with", "github.com/acme/gohai-raid=/src/raid",
 				"-o", "/out/gohai", "--dir", "/build",
@@ -87,7 +87,7 @@ func (s *XbuildPublicTestSuite) TestXbuild() {
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
 				s.Contains(out, "built /out/gohai")
-				s.Contains(out, "/out/gohai extension list")
+				s.Contains(out, "Next:\n  /out/gohai extension list\n")
 			},
 		},
 		{
@@ -132,10 +132,14 @@ func (s *XbuildPublicTestSuite) TestXbuild() {
 			setup: s.xbuildHost,
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
-				s.JSONEq(
-					`{"output":"/out/gohai","with":["github.com/acme/gohai-raid=/src/raid"]}`,
-					out,
-				)
+				s.JSONEq(`{
+					"output": "/out/gohai",
+					"with": ["github.com/acme/gohai-raid=/src/raid"],
+					"next": [
+						{"step": "/out/gohai extension list"},
+						{"step": "/out/gohai extension validate"}
+					]
+				}`, out)
 			},
 		},
 	}

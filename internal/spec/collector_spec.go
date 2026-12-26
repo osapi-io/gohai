@@ -36,6 +36,7 @@ func CollectorSpec() Spec {
 			{Kind: kindContract, Title: "The methods of a collector"},
 			{Kind: kindBuild, Title: "How gohai builds and lists a built-in collector"},
 			{Kind: kindExtension, Title: "A collector outside gohai"},
+			{Kind: kindNotYet, Title: titleNotYet},
 		},
 		Terms: []Term{
 			{
@@ -109,6 +110,24 @@ func CollectorSpec() Spec {
 				Name: "extension",
 				Does: "A collector that a module outside gohai owns, with a name such as acme.raid. It has no Facts field and no line in builtinCollectors.",
 				When: "For a fact that only one program needs. gohai extension spec get prints the parts of an extension.",
+			},
+			{
+				Kind: kindNotYet,
+				Name: "A collector that changes the host",
+				Does: "gohai only reads. A collector that writes a file, a setting or a service of the host is not a collector of gohai.",
+				When: stopAndTell + " A change of a host is a behavior of osapi.",
+			},
+			{
+				Kind: kindNotYet,
+				Name: "A collector that watches the host",
+				Does: "Collect reads the host one time and returns. A collector that streams each change of the host, such as the events of a service, has no part here.",
+				When: stopAndTell,
+			},
+			{
+				Kind: kindNotYet,
+				Name: "A collector of Windows",
+				Does: "A collector has variants for Linux and macOS. On another platform, such as Windows, its stub returns the unsupported result, and gohai collector get lists no reads of it.",
+				When: stopAndTell,
 			},
 		},
 	}

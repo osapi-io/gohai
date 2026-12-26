@@ -67,10 +67,13 @@ const usageTemplate = `{{define "usage"}}{{heading "Usage:"}}{{if runnable .}}
 {{mute (printf "Use \"%s [command] --help\" for more information about a command." .CommandPath)}}{{end}}
 {{end}}`
 
-// helpTemplate is cobra's default help template, with the section titles of
-// the description, such as "Examples:", styled as headings, and the usage of
-// usageTemplate.
-const helpTemplate = `{{with (or .Long .Short)}}{{sections (trimTrailingWhitespaces .)}}
+// helpTemplate is cobra's default help template, but it prints Short and
+// then Long, because Long continues Short, as osapi does. The section
+// titles of Long, such as "Output formats:", are styled as headings, and
+// the usage is usageTemplate's.
+const helpTemplate = `{{with .Short}}{{sentence .}}
+
+{{end}}{{with .Long}}{{sections (trimTrailingWhitespaces .)}}
 
 {{end}}{{if or (runnable .) .HasSubCommands}}{{template "usage" .}}{{end}}`
 
@@ -121,6 +124,7 @@ func Help(
 		"sections": func(s string) string { return Sections(w, s) },
 		"usages":   Usages,
 		"runnable": runnable,
+		"sentence": sentence,
 		"rpad": func(s string, n int) string {
 			return fmt.Sprintf("%-*s", n, s)
 		},
@@ -138,6 +142,13 @@ func Help(
 	}
 
 	return nil
+}
+
+// sentence is a Short as one sentence, with one period at its end.
+func sentence(
+	s string,
+) string {
+	return strings.TrimSuffix(s, ".") + "."
 }
 
 // Flags styles the flag usages that pflag writes: each flag name as a name,

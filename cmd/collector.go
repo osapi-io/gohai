@@ -60,7 +60,13 @@ func NewCollectorCommand(
 These commands read the collectors in the binary, so what they print
 always agrees with the build that you run.`,
 	}
-	spec := &cobra.Command{Use: "spec", Short: "Print the parts of a collector"}
+	spec := &cobra.Command{
+		Use:   "spec",
+		Short: "Print the parts of a collector",
+		Long: `The spec is each part of a built-in collector: its methods, and how gohai
+builds and lists it. Read it before you write a collector, then check the
+collector with ` + path + ` validate.`,
+	}
 	spec.AddCommand(newCollectorSpecGetCommand(path))
 	cmd.AddCommand(
 		newCollectorListCommand(path),
@@ -78,6 +84,9 @@ func newCollectorListCommand(
 	cmd := &cobra.Command{
 		Use:   verbList,
 		Short: "List the collectors: category, whether it runs by default, dependencies",
+		Long: `Each collector of the binary: its category, whether it runs with no
+--collector flag, and the collectors that run before it. ` + path + ` get
+--name <name> shows one in full.`,
 		Example: "  " + path + " list" + "\n" +
 			"  " + path + " list --json",
 		Args:         cobra.NoArgs,
@@ -144,6 +153,9 @@ func newCollectorSpecGetCommand(
 	cmd := &cobra.Command{
 		Use:   verbGet,
 		Short: "Print each part of a collector, what it does and when to use it",
+		Long: `Each part, by kind: how it is written, what it does, and when to use it.
+The last kind is what gohai does not support yet: stop there, and tell the
+person. --json has the kinds, each with its terms.`,
 		Example: "  " + path + " spec get" + "\n" +
 			"  " + path + " spec get --json",
 		Args:         cobra.NoArgs,

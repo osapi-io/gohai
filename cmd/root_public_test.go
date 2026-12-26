@@ -33,6 +33,7 @@ import (
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/cmd"
+	"github.com/osapi-io/gohai/internal/cli"
 )
 
 type RootPublicTestSuite struct {
@@ -199,4 +200,40 @@ func (s *RootPublicTestSuite) TestMountedCommandsReadTheJSONOfTheHost() {
 			tt.validateFunc(out.String())
 		})
 	}
+}
+
+// TestHelpOfEachCommand: each command has a Short and a Long, which
+// continues the Short, with no examples in it, and each command that runs
+// has its examples in its Example field.
+func (s *RootPublicTestSuite) TestHelpOfEachCommand() {
+	var walk func(path []string)
+	walk = func(path []string) {
+		var out bytes.Buffer
+		args := append(append([]string{"help"}, path...), "--json")
+		s.Require().
+			Zero(cmd.Execute(context.Background(), args, strings.NewReader(""), &out, io.Discard))
+		var doc cli.HelpDocument
+		s.Require().NoError(json.Unmarshal(out.Bytes(), &doc))
+		c := doc.Command
+		s.NotEmpty(c.Description, c.Path)
+		s.NotEmpty(c.Long, c.Path)
+		s.NotContains(c.Long, "Examples:", c.Path)
+		if len(c.Long) > 0 && len(c.Description) > 0 {
+			s.False(
+				strings.HasPrefix(c.Long, c.Description),
+				"%s: the Long repeats the Short",
+				c.Path,
+			)
+		}
+		if c.Runnable {
+			s.NotEmpty(c.Example, c.Path)
+		}
+		for _, sub := range c.Subcommands {
+			if sub.Name == "help" || sub.Name == "completion" {
+				continue
+			}
+			walk(append(append([]string{}, path...), sub.Name))
+		}
+	}
+	walk(nil)
 }

@@ -42,6 +42,10 @@ number of what it checked, such as `collectors`, then `valid`, `problems` and
 `gohai validate --json` checks a document of facts, and the subject of a problem
 is the JSON pointer of its value, such as `/cpu/cores`.
 
+The last kind of each `spec get` is what gohai does not support yet, such as a
+collector that changes the host. When the task needs one of them, stop, and tell
+the person what is missing. Do not build around it.
+
 ## Collect the facts
 
 ```bash

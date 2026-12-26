@@ -59,14 +59,14 @@ func newCollectCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "collect",
 		Short: "Collect system facts",
-		Long: `Collect system facts and output as JSON.
+		Long: `It prints the facts as JSON: the default set of collectors, or the
+collectors that the flags select. gohai collector list shows each
+collector, and whether it runs by default.
 
 Output formats:
   --format ohai    Collector-centric JSON (default)
-  --format ocsf    OCSF inventory_info event (class_uid 5001)
-
-Examples:
-  gohai collect --pretty
+  --format ocsf    OCSF inventory_info event (class_uid 5001)`,
+		Example: `  gohai collect --pretty
   gohai collect --format ocsf --pretty
   gohai collect --no-defaults --collector.cpu --collector.memory
   gohai collect --pretty | gohai validate`,

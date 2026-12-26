@@ -50,8 +50,11 @@ gohai extension spec get, so what it reads agrees with the gohai that it runs.`,
 
 func newSkillListCommand() *cobra.Command {
 	cmd := &cobra.Command{
-		Use:          verbList,
-		Short:        "List the skills that this binary has",
+		Use:   verbList,
+		Short: "List the skills that this binary has",
+		Long: `Each skill of the binary, and its reference files. gohai skill get
+--name <name> prints one, and gohai skill install writes them into a
+repository.`,
 		Example:      "  gohai skill list\n  gohai skill list --json",
 		Args:         cobra.NoArgs,
 		SilenceUsage: true,

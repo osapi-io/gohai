@@ -24,6 +24,7 @@ import (
 	"bytes"
 	"errors"
 	"io"
+	"strings"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -61,11 +62,11 @@ func (failWriter) Write(
 // newTree returns a root command with one subcommand that has an example, a
 // flag with a default and a description with a section title.
 func newTree() *cobra.Command {
-	root := &cobra.Command{Use: "tool", Short: "Do things"}
+	root := &cobra.Command{Use: "tool", Short: "Do things."}
 	sub := &cobra.Command{
 		Use:     "run",
 		Short:   "Run a thing",
-		Long:    "Run a thing.\n\nModes:\n  fast  quickly",
+		Long:    "It runs the thing.\n\nModes:\n  fast  quickly",
 		Example: "  tool run --mode fast",
 		RunE:    func(*cobra.Command, []string) error { return nil },
 	}
@@ -76,8 +77,11 @@ func newTree() *cobra.Command {
 	return root
 }
 
-// plainHelp is the help of the run command of newTree as cobra writes it.
+// plainHelp is the help of the run command of newTree: the Short as a
+// sentence, then the Long, then the usage as cobra writes it.
 const plainHelp = `Run a thing.
+
+It runs the thing.
 
 Modes:
   fast  quickly
@@ -122,6 +126,15 @@ func (s *HelpPublicTestSuite) TestApplyHelp() {
 				s.Contains(out, heading+"Flags:"+reset)
 				s.Contains(out, "  "+bold+"-p"+reset+", "+bold+"--pretty"+reset)
 				s.Contains(out, faint+`(default "fast")`+reset)
+			},
+		},
+		{
+			name: "a Short that ends in a period has one period",
+			args: []string{"--help"},
+			out:  func(b *bytes.Buffer) io.Writer { return cli.Colored(b, false) },
+			validateFunc: func(out, _ string, err error) {
+				s.NoError(err)
+				s.True(strings.HasPrefix(out, "Do things.\n\n"), out)
 			},
 		},
 		{

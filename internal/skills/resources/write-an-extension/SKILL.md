@@ -31,6 +31,10 @@ skill: a copy is not correct after the next release.
 | `go tool gohai collector list --json`              | The built-in collectors, which an extension can depend on      |
 | `go tool gohai collector get --name <name> --json` | The fields of a built-in, which an extension reads with GetDep |
 
+The last kind of `extension spec get` is what gohai does not support yet, such
+as an extension in osapi. When the task needs one of them, stop, and tell the
+person what is missing. Do not build around it.
+
 ## 1. Start the module
 
 ```bash

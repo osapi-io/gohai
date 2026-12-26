@@ -25,6 +25,15 @@ import (
 	"strings"
 )
 
+// The kind of the last section of each Spec: what gohai does not support
+// yet, and that an agent stops at.
+const (
+	kindNotYet  = "not-yet"
+	titleNotYet = "Not supported yet"
+	// stopAndTell is the When of each term of kindNotYet.
+	stopAndTell = "Stop, and tell the person what is missing. Do not build around it."
+)
+
 // Term is one part of what a group describes: how it is written, what it
 // does, and when to use it.
 type Term struct {

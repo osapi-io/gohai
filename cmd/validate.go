@@ -47,9 +47,8 @@ func newValidateCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   verbValidate,
 		Short: "Validate JSON against the gohai schema",
-		Long: `Validate a gohai JSON document against the embedded JSON Schema.
-
-Reads from --file or stdin. Exits 0 if valid, 1 if invalid. With --json,
+		Long: `It checks a document of facts against the JSON Schema that this gohai
+embeds. It reads from --file or stdin. Exits 0 if valid, 1 if invalid. With --json,
 it prints the number of facts, whether each is valid, each problem with
 the JSON pointer of its value, and the fix of each rule.
 
@@ -63,11 +62,10 @@ validate.WriteExtensionSchema.
 
 The rules:
 
-` + spec.FactChecks().Help() + `
-Examples:
-  gohai collect --pretty | gohai validate
+` + spec.FactChecks().Help(),
+		Example: `  gohai collect --pretty | gohai validate
   gohai validate --file facts.json
-  gohai validate --file facts.json --schema ./schemas/`,
+  gohai validate --file facts.json --schema ./schemas/ --json`,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		RunE: func(
