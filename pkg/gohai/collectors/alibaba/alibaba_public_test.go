@@ -82,8 +82,8 @@ var treeResponses = map[string]string{
 	"/meta-data/dns-conf/nameservers":                       "100.100.2.136 100.100.2.138",
 	"/meta-data/ntp-conf/":                                  "ntp-servers",
 	"/meta-data/ntp-conf/ntp-servers":                       "ntp1.aliyun.com ntp2.aliyun.com",
-	"/meta-data/ram/":                                       "role-name",
-	"/meta-data/ram/role-name":                              "ecs-default",
+	"/meta-data/ram/":                                       "security-credentials/",
+	"/meta-data/ram/security-credentials/":                  "ecs-default",
 	"/meta-data/image/":                                     "market-place/",
 	"/meta-data/image/market-place/":                        "product-code\ncharge-type",
 	"/meta-data/image/market-place/product-code":            "cmjj00001234",
@@ -289,12 +289,11 @@ func (s *AlibabaPublicTestSuite) TestCollect() {
 			},
 		},
 		{
-			name: "the walk never reads the role's security credentials",
+			name: "the role name comes from the listing of security-credentials, and the walk reads no path below it",
 			tree: map[string]string{
 				"/":                                    "meta-data/",
 				"/meta-data/":                          "ram/",
-				"/meta-data/ram/":                      "role-name\nsecurity-credentials/",
-				"/meta-data/ram/role-name":             "ecs-default",
+				"/meta-data/ram/":                      "security-credentials/",
 				"/meta-data/ram/security-credentials/": "ecs-default",
 				"/meta-data/ram/security-credentials/ecs-default": `{"AccessKeySecret":"s"}`,
 			},
@@ -303,8 +302,40 @@ func (s *AlibabaPublicTestSuite) TestCollect() {
 				s.Require().True(ok)
 				s.Equal("ecs-default", info.RAMRoleName)
 				for _, p := range paths {
-					s.NotContains(p, "security-credentials")
+					if strings.Contains(p, "security-credentials") {
+						s.Equal("/meta-data/ram/security-credentials/", p)
+					}
 				}
+			},
+		},
+		{
+			name: "a role listing that is more than MaxBody is an error",
+			handler: func(w http.ResponseWriter, r *http.Request) {
+				switch r.URL.Path {
+				case "/":
+					_, _ = w.Write([]byte("meta-data/"))
+				case "/meta-data/":
+					_, _ = w.Write([]byte("ram/"))
+				case "/meta-data/ram/":
+					_, _ = w.Write([]byte("security-credentials/"))
+				default:
+					_, _ = w.Write([]byte(strings.Repeat("x", cloudmetadata.MaxBody+1)))
+				}
+			},
+			wantErr: "read alibaba metadata /meta-data/ram/security-credentials/: ",
+		},
+		{
+			name: "a role listing with no safe name gives no role name",
+			tree: map[string]string{
+				"/":                                    "meta-data/",
+				"/meta-data/":                          "ram/",
+				"/meta-data/ram/":                      "security-credentials/",
+				"/meta-data/ram/security-credentials/": "../",
+			},
+			validateFunc: func(out any, _ []string) {
+				info, ok := out.(*alibaba.Info)
+				s.Require().True(ok)
+				s.Empty(info.RAMRoleName)
 			},
 		},
 		{
