@@ -301,10 +301,10 @@ from 🚧 to ✅, with the source in parentheses: `✅ (procfs + sysctl)`,
 Run `gohai collector validate`, and read what
 `gohai collector get --name <name>` shows: the constructor, what it needs
 privilege for, the fields, and the files and commands that the collector reads
-on each platform. `gohai collector spec get` lists each part of a collector. A
-program that embeds gohai mounts the same commands with
-`cmd.NewCollectorCommand(path)`, so it prints the same list. osapi mounts them
-as `osapi agent collector`.
+on each platform. `gohai collector spec get` lists each part of a collector, as
+[The parts of a collector](reference/spec-collector.md) does. A program that
+embeds gohai mounts the same commands with `cmd.NewCollectorCommand(path)`, so
+it prints the same list. osapi mounts them as `osapi agent collector`.
 
 ```bash
 go build ./...

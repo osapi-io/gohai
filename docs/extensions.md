@@ -99,8 +99,10 @@ a Go `text/template` that [gosod](https://github.com/leaanthony/gosod) renders
 with the name, the module and the package of the extension.
 
 `go tool gohai extension spec get` prints each part of an extension, what it
-does and when to use it. `go tool gohai skill get --name write-an-extension`
-prints the skill that teaches an agent the steps.
+does and when to use it, as
+[The parts of an extension](reference/spec-extension.md) does.
+`go tool gohai skill get --name write-an-extension` prints the skill that
+teaches an agent the steps.
 
 ## Write the extension
 
@@ -319,16 +321,11 @@ schema, as the next section tells.
 ## Check the extension
 
 A gohai binary that has the extension describes and checks it, as it does the
-built-in collectors. Build the binary with `gohai xbuild`, then run these
-commands with it. Each command takes `--json`:
-
-| Command                                 | What it does                                                                 |
-| --------------------------------------- | ---------------------------------------------------------------------------- |
-| `gohai extension list`                  | Lists the extensions of the binary: kind, module and module version          |
-| `gohai extension get --name acme.raid`  | Shows the fact type, the fields, and what it reads on each platform          |
-| `gohai extension spec get`              | Prints each part of an extension                                             |
-| `gohai extension validate`              | Checks each extension against the rules, prints each fix, and exits 1        |
-| `gohai extension validate --schema dir` | Also checks that each schema file is the schema of the extension of its name |
+built-in collectors. Build the binary with `gohai xbuild`, then run the commands
+of [`gohai extension`](reference/gohai_extension.md) with it: `list`, `get`,
+`spec get` and `validate`. Each command takes `--json`.
+[The parts of an extension](reference/spec-extension.md) has each part and each
+rule that `validate` checks, as the binary prints them.
 
 `gohai version` lists the same extensions, after the build of the binary, and
 `gohai version --json` has them as `extensions`. A module of a directory, such

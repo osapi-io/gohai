@@ -123,7 +123,7 @@ func Help(
 		"flags":    func(s string) string { return Flags(w, s) },
 		"sections": func(s string) string { return Sections(w, s) },
 		"usages":   Usages,
-		"runnable": runnable,
+		"runnable": Runnable,
 		"sentence": sentence,
 		"rpad": func(s string, n int) string {
 			return fmt.Sprintf("%-*s", n, s)
@@ -367,9 +367,9 @@ func Usages(
 // help --json say so.
 const groupAnnotation = "gohai.group"
 
-// runnable is whether c does something of its own, and does not only group
+// Runnable is whether c does something of its own, and does not only group
 // others.
-func runnable(
+func Runnable(
 	c *cobra.Command,
 ) bool {
 	return c.Runnable() && c.Annotations[groupAnnotation] == ""

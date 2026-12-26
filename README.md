@@ -272,6 +272,8 @@ Each example is a standalone Go program that you can read and run.
 - [Package documentation] on pkg.go.dev. The generated API reference. It
   documents each `Option`, `Facts` field and `Info` struct. This is the
   authoritative SDK reference.
+- [Command reference](docs/reference/README.md). A page for each command and
+  each spec, which the binary writes, so it agrees with the build.
 - [Collectors reference](docs/collectors/README.md). One page for each
   collector, with the fields, the schema mappings (OCSF + OpenTelemetry), and
   the comparison with the Ohai sources.

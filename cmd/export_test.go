@@ -161,3 +161,7 @@ func SetSkillsFS(
 
 	return func() { skillsFS = old }
 }
+
+// WriteFlagTable is writeFlagTable, for a flag that no command of gohai has,
+// such as a hidden one.
+var WriteFlagTable = writeFlagTable

@@ -31,10 +31,10 @@ import (
 	"github.com/spf13/pflag"
 )
 
-// rootContract is the part of the CLI that an agent needs before it runs a
+// Contract is the part of the CLI that an agent needs before it runs a
 // command: how a command reports an error, and what the exit codes are. The
 // JSON help of the root has it. It is the contract of osapi, word for word.
-const rootContract = `With --json, a command that fails writes its error to stderr as one JSON
+const Contract = `With --json, a command that fails writes its error to stderr as one JSON
 document:
 
     {"error": "<message>", "reason": "<reason>"}
@@ -127,13 +127,13 @@ func HelpJSON(
 			Long:        c.Long,
 			Usage:       c.UseLine(),
 			Example:     c.Example,
-			Runnable:    runnable(c),
+			Runnable:    Runnable(c),
 			Flags:       []HelpFlag{},
 			Subcommands: []HelpSubcommand{},
 		},
 	}
 	if !c.HasParent() {
-		doc.Command.Long = rootContract
+		doc.Command.Long = Contract
 	}
 
 	required := map[string]bool{}

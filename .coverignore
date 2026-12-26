@@ -3,3 +3,4 @@
 /schemagen/
 ^github.com/osapi-io/gohai/main.go:
 /mocks/
+/docgen/

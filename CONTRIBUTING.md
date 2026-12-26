@@ -69,15 +69,22 @@ of the CLI.
   - `collector.go`. `gohai collector list`, `get`, `spec get` and `validate`,
     from `internal/catalog` and `internal/spec`.
   - `extension.go`. `gohai extension list`, `get`, `spec get`, `validate` and
-    `create`, for the extensions that the binary has. `NewExtensionCommand(path)`
-    is exported, as `NewCollectorCommand` is, so that a program that embeds
-    gohai mounts the same commands.
+    `create`, for the extensions that the binary has.
+    `NewExtensionCommand(path)` is exported, as `NewCollectorCommand` is, so
+    that a program that embeds gohai mounts the same commands.
   - `validate.go`. `gohai validate`. It validates JSON against the schema of
     `pkg/gohai/validate`, from stdin or from `--file`.
   - `skill.go`. `gohai skill list`, `get` and `install`, for the skills of
     `internal/skills`.
   - `version.go`. `gohai version`. The build-time identity, through
     `caarlos0/go-version`.
+  - `docs.go`. `WriteDocs`, which writes the reference pages of the CLI under
+    `docs/reference/`: a page for each command, from the command tree, and a
+    page for each spec and its rules. `docgen/` is the generator that
+    `go generate` runs. `just docs-gen-check` fails when a page is stale, so a
+    change to a command, a flag or a spec runs `just docs-generate` and commits
+    the pages. mdformat does not format them, as gofumpt does not format
+    generated Go.
   - `xbuild.go`. `gohai xbuild`. It builds a gohai binary with extensions
     compiled in, through `pkg/gohai/xbuild`, with the `main.go` of gohai, and
     finds the version of gohai that the binary builds from.
@@ -536,10 +543,11 @@ they test. Tables have `validateFunc` callbacks. The setter form is
 `SetXFn(fn) func()`. It returns a restore func, and the caller defers it.
 
 `.coverignore` leaves out the generated mocks, the generators in
-`pkg/gohai/internal/gen` and `pkg/gohai/internal/schemagen`, the examples, and
-the root `main.go`. `main.go` gives the process's arguments, streams and signals
-to `cmd.Execute`, which the tests of `cmd` run. The `main.go` line is anchored
-to the root, so that a file named `main.go` in a package is counted.
+`pkg/gohai/internal/gen`, `pkg/gohai/internal/schemagen` and `cmd/docgen`, the
+examples, and the root `main.go`. `main.go` gives the process's arguments,
+streams and signals to `cmd.Execute`, which the tests of `cmd` run. The
+`main.go` line is anchored to the root, so that a file named `main.go` in a
+package is counted.
 
 These rules are specific to collectors:
 
