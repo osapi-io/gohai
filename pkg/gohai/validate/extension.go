@@ -41,6 +41,22 @@ const schemaFileSuffix = ".schema.json"
 // no schema, when WithExtensionSchemas is given.
 var ErrNoExtensionSchema = errors.New("no extension schema")
 
+// ExtensionError is the error of the fact of one extension: its name, and
+// why the fact fails, such as ErrNoExtensionSchema or the error of its
+// schema. JSON joins one for each fact that fails.
+type ExtensionError struct {
+	// Name is the name of the extension, such as acme.raid.
+	Name string
+	// Err is why its fact fails.
+	Err error
+}
+
+// Error is the name, then why the fact fails.
+func (e *ExtensionError) Error() string { return e.Name + ": " + e.Err.Error() }
+
+// Unwrap is why the fact fails.
+func (e *ExtensionError) Unwrap() error { return e.Err }
+
 // Option changes how JSON validates.
 type Option func(*options)
 
@@ -200,7 +216,8 @@ func schemaFiles(
 }
 
 // validateExtensions checks the fact of each extension in instance against
-// its schema in schemas. It returns one error for each fact that fails.
+// its schema in schemas. It returns one *ExtensionError for each fact that
+// fails.
 func validateExtensions(
 	instance any,
 	schemas map[string][]byte,
@@ -220,18 +237,18 @@ func validateExtensions(
 	for _, name := range names {
 		schema, ok := schemas[name]
 		if !ok {
-			errs = append(errs, fmt.Errorf("%s: %w", name, ErrNoExtensionSchema))
+			errs = append(errs, &ExtensionError{Name: name, Err: ErrNoExtensionSchema})
 
 			continue
 		}
 		sch, err := compile(SchemaFileName(name), schema)
 		if err != nil {
-			errs = append(errs, fmt.Errorf("%s: %w", name, err))
+			errs = append(errs, &ExtensionError{Name: name, Err: err})
 
 			continue
 		}
 		if err := sch.Validate(facts[name]); err != nil {
-			errs = append(errs, fmt.Errorf("%s: %w", name, err))
+			errs = append(errs, &ExtensionError{Name: name, Err: err})
 		}
 	}
 

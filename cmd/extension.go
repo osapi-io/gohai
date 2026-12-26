@@ -41,6 +41,11 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/validate"
 )
 
+// errExtensionProblems is the error of validate when an extension or a
+// schema file breaks a rule. The output says which, so gohai writes nothing
+// more for it.
+var errExtensionProblems = cli.Reported("an extension breaks a rule")
+
 // extensionsFn is gohai.Extensions, which a test replaces.
 var extensionsFn = gohai.Extensions
 
@@ -224,7 +229,7 @@ func newExtensionValidateCommand(
 				return nil
 			}
 
-			return writeExtensionProblems(c.OutOrStdout(), problems, asJSON)
+			return writeExtensionProblems(c.OutOrStdout(), len(exts), problems, asJSON)
 		},
 	}
 	cmd.Flags().StringArrayVar(
@@ -278,16 +283,31 @@ func schemaProblems(
 	return out
 }
 
+// extensionValidation is what gohai extension validate prints with --json:
+// the number of extensions that it checked, whether each passes, each
+// problem, and the fix of each rule that one breaks.
+type extensionValidation struct {
+	Extensions int                     `json:"extensions"`
+	Valid      bool                    `json:"valid"`
+	Problems   []extensiontest.Problem `json:"problems,omitempty"`
+	Fixes      map[string]string       `json:"fixes,omitempty"`
+}
+
 func writeExtensionProblems(
 	out io.Writer,
+	extensions int,
 	problems []extensiontest.Problem,
 	asJSON bool,
 ) error {
 	if asJSON {
-		if problems == nil {
-			problems = []extensiontest.Problem{}
-		}
-		if err := writeJSON(out, problems); err != nil {
+		if err := writeJSON(out, extensionValidation{
+			Extensions: extensions,
+			Valid:      len(problems) == 0,
+			Problems:   problems,
+			Fixes: fixes(problems, func(p extensiontest.Problem) (string, string) {
+				return p.Rule, p.Fix
+			}),
+		}); err != nil {
 			return err
 		}
 	} else {
@@ -301,7 +321,7 @@ func writeExtensionProblems(
 		}
 	}
 	if len(problems) > 0 {
-		return errProblems
+		return errExtensionProblems
 	}
 
 	return nil

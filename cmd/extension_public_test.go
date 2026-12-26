@@ -165,7 +165,7 @@ func (s *ExtensionPublicTestSuite) TestList() {
 			setup: with(),
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
-				s.JSONEq("[]", out)
+				s.JSONEq(`{"items": []}`, out)
 			},
 		},
 		{
@@ -185,11 +185,13 @@ func (s *ExtensionPublicTestSuite) TestList() {
 			setup: with(raidExt),
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
-				var specs []catalog.Spec
-				s.Require().NoError(json.Unmarshal([]byte(out), &specs))
-				s.Require().Len(specs, 1)
-				s.Equal("acme.raid", specs[0].Name)
-				s.Equal([]catalog.Field{{Name: "disks", Type: "int"}}, specs[0].Fields)
+				var doc struct {
+					Items []catalog.Spec `json:"items"`
+				}
+				s.Require().NoError(json.Unmarshal([]byte(out), &doc))
+				s.Require().Len(doc.Items, 1)
+				s.Equal("acme.raid", doc.Items[0].Name)
+				s.Equal([]catalog.Field{{Name: "disks", Type: "int"}}, doc.Items[0].Fields)
 			},
 		},
 		{
@@ -290,9 +292,11 @@ func (s *ExtensionPublicTestSuite) TestSpecGet() {
 			args: []string{"extension", "spec", "get", "--json"},
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
-				var sections []spec.Section
-				s.Require().NoError(json.Unmarshal([]byte(out), &sections))
-				s.Equal(spec.ExtensionSpec().Sections(), sections)
+				var doc struct {
+					Kinds []spec.Section `json:"kinds"`
+				}
+				s.Require().NoError(json.Unmarshal([]byte(out), &doc))
+				s.Equal(spec.ExtensionSpec().Sections(), doc.Kinds)
 			},
 		},
 	}
@@ -312,12 +316,12 @@ func (s *ExtensionPublicTestSuite) TestValidate() {
 			},
 		},
 		{
-			name:  "a binary with no extension is no problem in JSON",
+			name:  "a binary with no extension is valid in JSON",
 			args:  []string{"extension", "validate", "--json"},
 			setup: with(),
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
-				s.JSONEq("[]", out)
+				s.JSONEq(`{"extensions": 0, "valid": true}`, out)
 			},
 		},
 		{
@@ -347,10 +351,18 @@ func (s *ExtensionPublicTestSuite) TestValidate() {
 			setup: with(badExt),
 			validateFunc: func(code int, out, _ string) {
 				s.Equal(1, code)
-				var problems []extensiontest.Problem
-				s.Require().NoError(json.Unmarshal([]byte(out), &problems))
-				s.Require().Len(problems, 1)
-				s.Equal(extensiontest.RuleName, problems[0].Rule)
+				var doc struct {
+					Extensions int                     `json:"extensions"`
+					Valid      bool                    `json:"valid"`
+					Problems   []extensiontest.Problem `json:"problems"`
+					Fixes      map[string]string       `json:"fixes"`
+				}
+				s.Require().NoError(json.Unmarshal([]byte(out), &doc))
+				s.Equal(1, doc.Extensions)
+				s.False(doc.Valid)
+				s.Require().Len(doc.Problems, 1)
+				s.Equal(extensiontest.RuleName, doc.Problems[0].Rule)
+				s.Equal(doc.Problems[0].Fix, doc.Fixes[extensiontest.RuleName])
 			},
 		},
 		{

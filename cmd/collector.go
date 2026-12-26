@@ -181,11 +181,55 @@ func newCollectorValidateCommand(
 				return fmt.Errorf("validate the collectors: %w", err)
 			}
 
-			return writeProblems(c.OutOrStdout(), spec.Problems(specs), cli.WantsJSON(c))
+			return writeProblems(
+				c.OutOrStdout(),
+				len(specs),
+				spec.Problems(specs),
+				cli.WantsJSON(c),
+			)
 		},
 	}
 
 	return cmd
+}
+
+// list is what a list command prints with --json.
+type list[T any] struct {
+	Items []T `json:"items"`
+}
+
+// kinds is what a spec get command prints with --json: each kind of part,
+// with its parts.
+type kinds struct {
+	Kinds []spec.Section `json:"kinds"`
+}
+
+// collectorValidation is what gohai collector validate prints with --json:
+// the number of collectors that it checked, whether each passes, each
+// problem, and the fix of each rule that one breaks.
+type collectorValidation struct {
+	Collectors int               `json:"collectors"`
+	Valid      bool              `json:"valid"`
+	Problems   []spec.Problem    `json:"problems,omitempty"`
+	Fixes      map[string]string `json:"fixes,omitempty"`
+}
+
+// fixes is the fix of each rule of problems, by the rule, or nil for no
+// problem.
+func fixes[P any](
+	problems []P,
+	ruleFix func(P) (string, string),
+) map[string]string {
+	if len(problems) == 0 {
+		return nil
+	}
+	out := map[string]string{}
+	for _, p := range problems {
+		rule, fix := ruleFix(p)
+		out[rule] = fix
+	}
+
+	return out
 }
 
 // writeJSON writes v as indented JSON.
@@ -205,7 +249,7 @@ func writeCollectorList(
 	asJSON bool,
 ) error {
 	if asJSON {
-		return writeJSON(out, specs)
+		return writeJSON(out, list[catalog.Spec]{Items: specs})
 	}
 	w := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
 	_, _ = fmt.Fprintln(w, "NAME\tCATEGORY\tDEFAULT\tDEPENDS ON")
@@ -261,14 +305,15 @@ func writeCollector(
 }
 
 // writeSpec writes the sections of sp: a title for each kind, then each
-// term, what it does and when to use it. JSON is the sections.
+// term, what it does and when to use it. JSON is the kinds, each with its
+// terms.
 func writeSpec(
 	out io.Writer,
 	sp spec.Spec,
 	asJSON bool,
 ) error {
 	if asJSON {
-		return writeJSON(out, sp.Sections())
+		return writeJSON(out, kinds{Kinds: sp.Sections()})
 	}
 	var b strings.Builder
 	for _, sec := range sp.Sections() {
@@ -284,14 +329,19 @@ func writeSpec(
 
 func writeProblems(
 	out io.Writer,
+	collectors int,
 	problems []spec.Problem,
 	asJSON bool,
 ) error {
 	if asJSON {
-		if problems == nil {
-			problems = []spec.Problem{}
-		}
-		if err := writeJSON(out, problems); err != nil {
+		if err := writeJSON(out, collectorValidation{
+			Collectors: collectors,
+			Valid:      len(problems) == 0,
+			Problems:   problems,
+			Fixes: fixes(problems, func(p spec.Problem) (string, string) {
+				return p.Rule, p.Fix
+			}),
+		}); err != nil {
 			return err
 		}
 	} else {

@@ -256,11 +256,13 @@ func (s *XbuildPublicTestSuite) TestXbuildTheExample() {
 		context.Background(), bin, "extension", "list", "--json",
 	).Output()
 	s.Require().NoError(err)
-	var specs []catalog.Spec
-	s.Require().NoError(json.Unmarshal(list, &specs))
-	s.Require().Len(specs, 1)
-	s.Equal("example.motd", specs[0].Name)
-	s.Equal([]string{"platform"}, specs[0].Dependencies)
+	var doc struct {
+		Items []catalog.Spec `json:"items"`
+	}
+	s.Require().NoError(json.Unmarshal(list, &doc))
+	s.Require().Len(doc.Items, 1)
+	s.Equal("example.motd", doc.Items[0].Name)
+	s.Equal([]string{"platform"}, doc.Items[0].Dependencies)
 
 	check, err := exec.CommandContext(context.Background(), bin, "extension", "validate").Output()
 	s.Require().NoError(err)

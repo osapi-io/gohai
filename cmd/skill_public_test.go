@@ -67,10 +67,12 @@ func (s *SkillPublicTestSuite) TestList() {
 			args: []string{"skill", "list", "--json"},
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
-				var got []skills.Skill
+				var got struct {
+					Items []skills.Skill `json:"items"`
+				}
 				s.Require().NoError(json.Unmarshal([]byte(out), &got))
-				s.Require().Len(got, 2)
-				s.NotEmpty(got[1].Description)
+				s.Require().Len(got.Items, 2)
+				s.NotEmpty(got.Items[1].Description)
 			},
 		},
 		{

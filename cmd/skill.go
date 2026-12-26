@@ -65,7 +65,7 @@ func newSkillListCommand() *cobra.Command {
 			}
 			out := c.OutOrStdout()
 			if cli.WantsJSON(c) {
-				return writeJSON(out, all)
+				return writeJSON(out, list[skills.Skill]{Items: all})
 			}
 			w := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
 			_, _ = fmt.Fprintln(w, "NAME\tREFERENCES")

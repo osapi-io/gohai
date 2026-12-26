@@ -34,6 +34,13 @@ command that fails writes one JSON document to stderr, with `error` and
 `reason`. Match on `reason`. The exit code is 0, 1 for an error, or 2 for an
 error in how the command ran, such as a missing required flag.
 
+The JSON has one shape for each verb. A `list` is `{"items": [...]}`, and a
+`spec get` is `{"kinds": [...]}`, each kind with its terms. A `validate` is the
+number of what it checked, such as `collectors`, then `valid`, `problems` and
+`fixes`. Each problem has its subject, its `rule`, its `message` and its `fix`.
+`gohai validate --json` checks a document of facts, and the subject of a problem
+is the JSON pointer of its value, such as `/cpu/cores`.
+
 ## Collect the facts
 
 ```bash
