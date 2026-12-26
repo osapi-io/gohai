@@ -33,9 +33,9 @@ import (
 // which has macOS instances, does not use it, and always asks.
 //
 // fam is the collector's family, which wire.Wire sets from the
-// collector's sources: the real host's for New, and the fake host's for
-// NewWith. An empty fam, as from a filesystem with no os-release, is not
-// macOS.
+// collector's sources: the real host's in a run of gohai, and the fake
+// host's for Key.NewWith. An empty fam, as from a filesystem with no
+// os-release, is not macOS.
 func ProbeWithoutDMI(
 	fam string,
 ) bool {

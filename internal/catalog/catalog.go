@@ -58,7 +58,7 @@ type Spec struct {
 	// Package is its Go package.
 	Package string `json:"package"`
 	// Constructor builds it on a host of the caller's, such as
-	// services.NewWith(src), with src a source.Sources.
+	// services.Key.NewWith(src), with src a source.Sources.
 	Constructor string `json:"constructor"`
 	// Fields are the fields of its facts.
 	Fields []Field `json:"fields"`
