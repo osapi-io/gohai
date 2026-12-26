@@ -29,6 +29,7 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/extensiontest"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -282,6 +283,89 @@ func (s *RulesPublicTestSuite) TestProblems() {
 			},
 		},
 		{
+			name: "reads of a host with content that a policy can allow keep the reads rule",
+			exts: func() []collector.Extension {
+				return []collector.Extension{newRaid(
+					"acme.raid",
+					none,
+					collector.ContentReads(func(string) collector.Reads {
+						return collector.Reads{
+							Files:    []string{"/sys/block", "~/.config/raid", "/run/raid.sock"},
+							Commands: []string{"mdadm --detail <device>"},
+						}
+					}),
+				)}
+			},
+			validateFunc: func(got []extensiontest.Problem) {
+				s.Nil(got)
+			},
+		},
+		{
+			name: "a file that a policy cannot allow, and a command with no program, break the reads rule",
+			exts: func() []collector.Extension {
+				return []collector.Extension{newRaid(
+					"acme.raid",
+					none,
+					collector.ContentReads(func(platform string) collector.Reads {
+						if platform != family.Darwin {
+							return collector.Reads{}
+						}
+
+						return collector.Reads{
+							Files: []string{
+								"sys/block", "/", "~/", "/sys/block/", "/sys/../etc",
+								"/dev/md*", "/sys/block/<device>", "/Library/Application Support",
+							},
+							Commands: []string{"", " mdadm --detail"},
+						}
+					}),
+				)}
+			},
+			validateFunc: func(got []extensiontest.Problem) {
+				s.Len(got, 10)
+				for _, p := range got {
+					s.Equal(extensiontest.RuleReads, p.Rule)
+				}
+				s.Equal(
+					`the file "sys/block" of darwin is not a clean absolute path below /, `+
+						"or a path that starts with ~/, with no space, pattern or placeholder.",
+					got[0].Message,
+				)
+				s.Equal(
+					`the command " mdadm --detail" of darwin does not start with its program.`,
+					got[9].Message,
+				)
+			},
+		},
+		{
+			name: "a ContentReads that panics breaks the reads rule on each platform",
+			exts: func() []collector.Extension {
+				return []collector.Extension{newRaid(
+					"acme.raid",
+					none,
+					collector.ContentReads(func(string) collector.Reads {
+						var r *collector.Reads
+
+						return *r
+					}),
+				)}
+			},
+			validateFunc: func(got []extensiontest.Problem) {
+				s.Equal(
+					[]string{
+						extensiontest.RuleReads,
+						extensiontest.RuleReads,
+						extensiontest.RuleReads,
+					},
+					rules(got),
+				)
+				s.Contains(
+					got[0].Message,
+					"collector.ContentReads panicked on debian: runtime error",
+				)
+			},
+		},
+		{
 			name: "an unexported field is not part of the fact",
 			exts: func() []collector.Extension {
 				return []collector.Extension{
@@ -396,6 +480,7 @@ func (s *RulesPublicTestSuite) TestRules() {
 		extensiontest.RuleCollect,
 		extensiontest.RuleDependency,
 		extensiontest.RulePrivilege,
+		extensiontest.RuleReads,
 		extensiontest.RulePanic,
 		extensiontest.RuleHost,
 		extensiontest.RuleFact,

@@ -29,9 +29,11 @@ import (
 )
 
 // ExtensionSpecs are the Specs of exts, the extensions that the binary has,
-// such as one that gohai xbuild built: what each returns, and what each
-// reads on an empty host of each platform. The reads come from running each
-// extension, as they do for a built-in.
+// such as one that gohai xbuild built: what each returns, what each reads
+// on an empty host of each platform, with the reads of a host with content
+// that collector.ContentReads gives, and what collector.Network says that
+// it reads over the network. The reads of an empty host come from running
+// each extension, as they do for a built-in.
 func ExtensionSpecs(
 	exts []collector.Extension,
 ) ([]Spec, error) {
