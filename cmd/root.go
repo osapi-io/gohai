@@ -67,6 +67,7 @@ const (
 	verbList     = "list"
 	verbGet      = "get"
 	verbValidate = "validate"
+	verbCreate   = "create"
 )
 
 func newRootCommand() *cobra.Command {

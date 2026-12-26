@@ -118,7 +118,7 @@ func SetExtensionsFn(
 	return func() { extensionsFn = old }
 }
 
-// SetGoVersion replaces the version of Go that init writes in go.mod, and
+// SetGoVersion replaces the version of Go that create writes in go.mod, and
 // returns a func that puts it back.
 func SetGoVersion(
 	fn func() string,
@@ -129,7 +129,7 @@ func SetGoVersion(
 	return func() { goVersion = old }
 }
 
-// SetGohaiVersionFn replaces how xbuild and init find the version of gohai,
+// SetGohaiVersionFn replaces how xbuild and create find the version of gohai,
 // and returns a func that puts it back.
 func SetGohaiVersionFn(
 	fn func() string,

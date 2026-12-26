@@ -26,7 +26,7 @@ skill: a copy is not correct after the next release.
 | -------------------------------------------------- | -------------------------------------------------------------- |
 | `go tool gohai extension spec get --json`          | Each part of an extension, what it does and when to use it     |
 | `go tool gohai extension validate --help`          | Each rule of an extension and of its code, with its fix        |
-| `gohai extension init --help`                      | The files that init writes, and who owns each one              |
+| `gohai extension create --help`                    | The files that create writes, and who owns each one            |
 | `go tool gohai xbuild --help`                      | How to build a gohai binary with the extension                 |
 | `go tool gohai collector list --json`              | The built-in collectors, which an extension can depend on      |
 | `go tool gohai collector get --name <name> --json` | The fields of a built-in, which an extension reads with GetDep |
@@ -34,13 +34,14 @@ skill: a copy is not correct after the next release.
 ## 1. Start the module
 
 ```bash
-gohai extension init <vendor>.<name> --module <module path>
+gohai extension create --name <vendor>.<name> --module <module path>
 cd <vendor>-<name> && go test ./...
 ```
 
 The name is your organization, a dot, and the fact, such as `acme.raid`. The
-test passes with no change. init also works in a repository with no `go.mod`,
-and keeps its `README.md` and `AGENTS.md`.
+test passes with no change. create prints each file that it writes, then the
+steps to run next. With `--json`, the same is one object. create also works in a
+repository with no `go.mod`, and keeps its `README.md` and `AGENTS.md`.
 
 ## 2. Write the read and the fact
 

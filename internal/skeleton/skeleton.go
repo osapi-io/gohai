@@ -19,7 +19,7 @@
 // DEALINGS IN THE SOFTWARE.
 
 // Package skeleton writes the skeleton of an extension module, for gohai
-// extension init. The skeleton is the template directory: files that gosod
+// extension create. The skeleton is the template directory: files that gosod
 // renders with text/template, each .tmpl file with the Data of the
 // extension. It is not part of the SDK.
 package skeleton
@@ -71,7 +71,7 @@ func Template() fs.FS {
 // renderFn is Render, which a test replaces.
 var renderFn = Render
 
-// Owner is who owns a file of the skeleton after init writes it.
+// Owner is who owns a file of the skeleton after create writes it.
 type Owner string
 
 // The owners of a file of the skeleton.
@@ -185,7 +185,7 @@ func Write(
 		p := fs.Join(dir, n)
 		if _, err := fs.Stat(p); err == nil && OwnerOf(n) == Author {
 			return nil, fmt.Errorf(
-				"%s is there: init writes a new extension, so give a new --dir, or remove the file",
+				"%s is there: create writes a new extension, so give a new --dir, or remove the file",
 				p,
 			)
 		}

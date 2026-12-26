@@ -201,7 +201,7 @@ func (s *SkeletonPublicTestSuite) TestWrite() {
 			opts:  raid,
 			files: map[string]string{"/ext/raid.go": "package mine\n"},
 			validateFunc: func(fs avfs.VFS, files []skeleton.File, err error) {
-				s.ErrorContains(err, "/ext/raid.go is there: init writes a new extension")
+				s.ErrorContains(err, "/ext/raid.go is there: create writes a new extension")
 				s.Empty(files)
 				s.Equal("package mine\n", read(fs, "/ext/raid.go"))
 				_, statErr := fs.Stat("/ext/go.mod")
@@ -677,7 +677,7 @@ func (s *SkeletonPublicTestSuite) TestOwnerOf() {
 	}
 }
 
-// TestInitBuildsAndTests runs gohai extension init against this checkout of
+// TestCreateBuildsAndTests runs gohai extension create against this checkout of
 // gohai, as a person does: in a new directory, then in a repository that
 // has its own AGENTS.md. Then it runs what the person runs next in the
 // module, with no change to it: go vet, go test, go tool gohai, and a gohai
@@ -727,7 +727,7 @@ func (s *SkeletonPublicTestSuite) TestTemplatePinsAgree() {
 	s.Equal(want[1], got[1], "the golangci-lint of the template")
 }
 
-func (s *SkeletonPublicTestSuite) TestInitBuildsAndTests() {
+func (s *SkeletonPublicTestSuite) TestCreateBuildsAndTests() {
 	if testing.Short() {
 		s.T().Skip("runs the go command on a new module")
 	}
@@ -760,7 +760,7 @@ func (s *SkeletonPublicTestSuite) TestInitBuildsAndTests() {
 
 	host := osfs.NewWithNoIdm()
 	dir := filepath.Join(s.T().TempDir(), "acme-thing")
-	gohai("extension", "init", "acme.thing", "--dir", dir, "--gohai-path", root)
+	gohai("extension", "create", "--name", "acme.thing", "--dir", dir, "--gohai-path", root)
 	for _, args := range [][]string{{"vet", "./..."}, {"test", "./..."}} {
 		_, err := goIn(dir, args...)
 		s.Require().NoError(err, "go %v", args)
@@ -792,7 +792,7 @@ func (s *SkeletonPublicTestSuite) TestInitBuildsAndTests() {
 	_, err = goIn(dir, check...)
 	s.Require().NoError(err)
 
-	// Each step of the CI workflow of the module passes as init wrote it:
+	// Each step of the CI workflow of the module passes as create wrote it:
 	// its test, its lint with the lint config of the template, and its
 	// check of the managed files.
 	workflow, err := host.ReadFile(filepath.Join(dir, ".github", "workflows", "test.yml"))
@@ -873,7 +873,7 @@ func (s *SkeletonPublicTestSuite) TestInitBuildsAndTests() {
 		NoError(host.WriteFile(filepath.Join(repo, "AGENTS.md"), []byte("# Our rules\n"), 0o644))
 	s.Require().
 		NoError(host.WriteFile(filepath.Join(repo, ".golangci.yml"), []byte("version: \"2\"\n"), 0o644))
-	out = gohai("extension", "init", "acme.raid", "--dir", repo, "--gohai-path", root)
+	out = gohai("extension", "create", "--name", "acme.raid", "--dir", repo, "--gohai-path", root)
 	s.Contains(out, "kept "+filepath.Join(repo, "AGENTS.md")+" (seeded)")
 	agents, err = host.ReadFile(filepath.Join(repo, "AGENTS.md"))
 	s.Require().NoError(err)

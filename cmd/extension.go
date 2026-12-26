@@ -55,9 +55,9 @@ var extensionsFn = gohai.Extensions
 // extensionSpecsFn is catalog.ExtensionSpecs, which a test replaces.
 var extensionSpecsFn = catalog.ExtensionSpecs
 
-// initSteps are the go commands that gohai extension init runs in the new
-// module, after it writes the files.
-var initSteps = [][]string{
+// createSteps are the go commands that gohai extension create runs in the
+// new module, after it writes the files.
+var createSteps = [][]string{
 	{"mod", "tidy"},
 	{"tool", "gohai", "skill", "install", "--tool", "claude", "--tool", "codex"},
 }
@@ -66,7 +66,7 @@ var initSteps = [][]string{
 var goVersion = runtime.Version
 
 // NewExtensionCommand returns the gohai extension command, with its list,
-// get, spec get, validate and init subcommands, which describe, check and
+// get, spec get, validate and create subcommands, which describe, check and
 // start an extension: a collector of a module outside gohai, which its init
 // registers with gohai.Register. path is the command path that the command
 // is mounted at, such as "gohai extension", and its examples and hints name
@@ -81,8 +81,8 @@ func NewExtensionCommand(
 		Long: `An extension is a collector of a module outside gohai, such as acme.raid. Its
 init registers it with gohai.Register, so a binary that gohai xbuild built
 with the module has it. These commands read the extensions of the binary, so
-what they print always agrees with the build that you run. init writes the
-skeleton of a new extension module.`,
+what they print always agrees with the build that you run. create writes
+the skeleton of a new extension module.`,
 	}
 	spec := &cobra.Command{Use: "spec", Short: "Print the parts of an extension"}
 	spec.AddCommand(newExtensionSpecGetCommand(path))
@@ -91,7 +91,7 @@ skeleton of a new extension module.`,
 		newExtensionGetCommand(path),
 		spec,
 		newExtensionValidateCommand(path),
-		newExtensionInitCommand(path),
+		newExtensionCreateCommand(path),
 	)
 
 	return cmd
@@ -429,47 +429,64 @@ func goDirective() string {
 	return v
 }
 
-func newExtensionInitCommand(
+// created is what gohai extension create prints with --json: the name of
+// the extension, the directory of its module, each file that create wrote
+// or kept, and the steps after it.
+type created struct {
+	Name  string          `json:"name"`
+	Dir   string          `json:"dir"`
+	Files []skeleton.File `json:"files"`
+	Next  []step          `json:"next"`
+}
+
+// step is a step after create.
+type step struct {
+	Step string `json:"step"`
+}
+
+func newExtensionCreateCommand(
 	path string,
 ) *cobra.Command {
 	var (
+		name         string
 		dir          string
 		module       string
 		gohaiVersion string
-		gohaiDir     string
+		gohaiPath    string
 	)
 	cmd := &cobra.Command{
-		Use:   "init <vendor>.<name>",
+		Use:   verbCreate,
 		Short: "Write an extension module: the extension, its test, and what an agent needs to work on it",
-		Long: `init writes three kinds of file, and says which each one is:
+		Long: `create writes three kinds of file, and says which each one is:
 
   author   go.mod and the Go files: the extension, which reads a file and
            gives its lines as the fact, and its test. Change them to your
-           fact. init refuses when one of them is there.
+           fact. create refuses when one of them is there.
   seeded   README.md, AGENTS.md, .golangci.yml, .gitignore and a CI workflow.
-           init writes each one that is not there, and keeps one that is.
+           create writes each one that is not there, and keeps one that is.
   managed  the skills, and the gohai section of AGENTS.md and CLAUDE.md.
            go tool gohai skill install writes them; run it again after an
            upgrade of gohai.
 
 gohai is a tool of the module (the tool directive of go.mod), so
-go tool gohai runs the gohai that the module requires. init runs go mod tidy
-and go tool gohai skill install in the module, so the go command must be on
-PATH. Then go test ./... passes with no change.
+go tool gohai runs the gohai that the module requires. create runs go mod
+tidy and go tool gohai skill install in the module, so the go command must
+be on PATH. Then go test ./... passes with no change. It prints each file,
+then the steps to run next.
 
 The module requires the version of this gohai. go get cannot fetch the
 version of a development or snapshot build of gohai: give --gohai-path for a
 checkout of gohai, or --gohai-version for a release, such as v1.21.0.`,
-		Example: "  " + path + " init acme.raid" + "\n" +
-			"  " + path + " init acme.raid --module github.com/acme/gohai-raid --dir ./gohai-raid",
-		Args:          cobra.ExactArgs(1),
+		Example: "  " + path + " create --name acme.raid" + "\n" +
+			"  " + path + " create --name acme.raid --module github.com/acme/gohai-raid --dir ./gohai-raid" + "\n" +
+			"  " + path + " create --name acme.raid --json",
+		Args:          cobra.NoArgs,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		RunE: func(
 			c *cobra.Command,
-			args []string,
+			_ []string,
 		) error {
-			name := args[0]
 			vendor, last, _ := strings.Cut(name, ".")
 			if dir == "" {
 				dir = vendor + "-" + last
@@ -477,7 +494,7 @@ checkout of gohai, or --gohai-version for a release, such as v1.21.0.`,
 			if module == "" {
 				module = "example.com/" + vendor + "/gohai-" + last
 			}
-			if gohaiVersion == "" && gohaiDir == "" {
+			if gohaiVersion == "" && gohaiPath == "" {
 				gohaiVersion = gohaiVersionFn()
 			}
 			files, err := skeleton.Write(hostFS, dir, skeleton.Options{
@@ -485,56 +502,65 @@ checkout of gohai, or --gohai-version for a release, such as v1.21.0.`,
 				Module:       module,
 				GoVersion:    goDirective(),
 				GohaiVersion: gohaiVersion,
-				GohaiDir:     gohaiDir,
+				GohaiDir:     gohaiPath,
 			})
 			if err != nil {
-				return fmt.Errorf("init: %w", err)
+				return fmt.Errorf("create: %w", err)
 			}
+			asJSON := cli.WantsJSON(c)
 			out := c.OutOrStdout()
-			for _, f := range files {
-				line := fmt.Sprintf("%s %s (%s)", f.Status, f.Path, f.Owner)
-				if f.Status == skeleton.Kept {
-					cli.Print(out, line)
-
-					continue
-				}
-				cli.Print(out, cli.Success(out, line))
+			if !asJSON {
+				writeCreatedFiles(out, files)
 			}
 			// gohai is a tool of the module, so the gohai of go.mod writes the
 			// files that it manages: the skills, and its section of AGENTS.md
 			// and CLAUDE.md. go mod tidy first gives go.sum for it.
-			for i, step := range initSteps {
-				args := append([]string{"-C", dir}, step...)
+			for i, st := range createSteps {
+				args := append([]string{"-C", dir}, st...)
 				if _, err := xbuildRunner.Execute(c.Context(), "go", args...); err != nil {
-					rest := make([]string, 0, len(initSteps)-i)
-					for _, r := range initSteps[i:] {
+					rest := make([]string, 0, len(createSteps)-i)
+					for _, r := range createSteps[i:] {
 						rest = append(rest, "go "+strings.Join(r, " "))
 					}
 
 					return fmt.Errorf(
-						"init wrote the files, but go %s failed: in %s, run %s: %w",
-						strings.Join(step, " "),
+						"create wrote the files, but go %s failed: in %s, run %s: %w",
+						strings.Join(st, " "),
 						dir,
 						strings.Join(rest, ", then "),
 						err,
 					)
 				}
-				cli.Print(out, cli.Success(out, "ran go "+strings.Join(step, " ")))
+				if !asJSON {
+					cli.Print(out, cli.Success(out, "ran go "+strings.Join(st, " ")))
+				}
 			}
-			cli.Print(out, "")
-			cli.Print(out, "Next:")
-			cli.Print(out, "  cd "+dir+" && go test ./...")
 			// A module that uses a checkout of gohai needs the same checkout
 			// for xbuild, which cannot fetch a development build.
 			with := ""
-			if gohaiDir != "" {
-				with = "--with github.com/osapi-io/gohai=" + gohaiDir + " "
+			if gohaiPath != "" {
+				with = "--with github.com/osapi-io/gohai=" + gohaiPath + " "
 			}
-			cli.Print(out, "  go tool gohai xbuild "+with+"--with "+module+"=. -o bin/gohai")
+			next := []step{
+				{Step: "cd " + dir + " && go test ./..."},
+				{Step: "go tool gohai xbuild " + with + "--with " + module + "=. -o bin/gohai"},
+			}
+			if asJSON {
+				return writeJSON(out, created{Name: name, Dir: dir, Files: files, Next: next})
+			}
+			cli.Print(out, "")
+			cli.Print(out, "Next:")
+			for _, st := range next {
+				cli.Print(out, "  "+st.Step)
+			}
 
 			return nil
 		},
 	}
+	cmd.Flags().
+		StringVar(&name, "name", "", "The name of the extension, <vendor>.<name>, such as acme.raid")
+	//nolint:errcheck // the flag is declared above
+	_ = cmd.MarkFlagRequired("name")
 	cmd.Flags().
 		StringVar(&dir, "dir", "", "The directory to write, new or a repository with no go.mod (default: <vendor>-<name>)")
 	cmd.Flags().StringVar(
@@ -550,11 +576,28 @@ checkout of gohai, or --gohai-version for a release, such as v1.21.0.`,
 		"The version of gohai that the module requires (default: the version of this gohai)",
 	)
 	cmd.Flags().StringVar(
-		&gohaiDir,
+		&gohaiPath,
 		"gohai-path",
 		"",
 		"A checkout of gohai, which the module uses with a replace directive",
 	)
 
 	return cmd
+}
+
+// writeCreatedFiles writes a line for each file that create wrote or kept,
+// with its owner.
+func writeCreatedFiles(
+	out io.Writer,
+	files []skeleton.File,
+) {
+	for _, f := range files {
+		line := fmt.Sprintf("%s %s (%s)", f.Status, f.Path, f.Owner)
+		if f.Status == skeleton.Kept {
+			cli.Print(out, line)
+
+			continue
+		}
+		cli.Print(out, cli.Success(out, line))
+	}
 }

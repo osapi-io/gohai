@@ -69,7 +69,7 @@ of the CLI.
   - `collector.go`. `gohai collector list`, `get`, `spec get` and `validate`,
     from `internal/catalog` and `internal/spec`.
   - `extension.go`. `gohai extension list`, `get`, `spec get`, `validate` and
-    `init`, for the extensions that the binary has. `NewExtensionCommand(path)`
+    `create`, for the extensions that the binary has. `NewExtensionCommand(path)`
     is exported, as `NewCollectorCommand` is, so that a program that embeds
     gohai mounts the same commands.
   - `validate.go`. `gohai validate`. It validates JSON against the schema of
@@ -117,11 +117,11 @@ of the CLI.
   the agent to the commands of the binary, and does not copy their output.
   `section.md` is formatted by `just test`, so a repository that formats its
   markdown with mdformat does not change the section.
-- **`internal/skeleton/`.** The extension module that `gohai extension init`
+- **`internal/skeleton/`.** The extension module that `gohai extension create`
   writes. `template/` holds its files. gosod renders each `.tmpl` file as a
   `text/template`, and the Go files end in `.tmpl`, so the gohai module does not
   build them. `Write` keeps the seeded files that a repository has, and refuses
-  an author file that is there. `TestInitBuildsAndTests` runs init, then
+  an author file that is there. `TestCreateBuildsAndTests` runs create, then
   `go test` and `go tool gohai` in the new module, with the go command.
 - **`internal/cli/`.** The CLI output helpers. `pkg/gohai/` never imports them.
   - `theme.go`. The Maxheadroom palette (`#b4a7d6` lavender accent), `Banner()`,

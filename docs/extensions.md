@@ -24,11 +24,11 @@ fact, and checks the facts against the schema of the extension.
 
 ## Start an extension
 
-`gohai extension init` writes an extension module, with what an agent needs to
+`gohai extension create` writes an extension module, with what an agent needs to
 work on it:
 
 ```bash
-gohai extension init acme.raid --module github.com/acme/gohai-raid
+gohai extension create --name acme.raid --module github.com/acme/gohai-raid
 cd acme-raid && go test ./...
 ```
 
@@ -41,7 +41,7 @@ compile. Write its cases again for your fact: the files of each fake host, and
 the fact that you expect. `TestRules` needs no change.
 
 The last part of the name is the Go package, such as `raid` for `acme.raid`.
-init refuses a name whose package Go cannot build or import: a keyword such as
+create refuses a name whose package Go cannot build or import: a keyword such as
 `acme.func`, a name that Go declares such as `acme.string`, `acme.main` and
 `acme.init`. It also refuses a name that the code of the skeleton already has,
 such as `acme.context` or `acme.info`. The error gives a name to use in its
@@ -59,18 +59,20 @@ needs, as indirect requires, such as `github.com/leaanthony/gosod` and
 binary that a program builds with the extension does not link them. They are in
 `go.sum`, and Dependabot updates them with gohai.
 
-init writes three kinds of file, and prints which each one is:
+create writes three kinds of file, and prints which each one is. Then it prints
+the steps to run next. With `--json`, it prints the name, the directory, each
+file and the steps as one object.
 
-| Owner   | Files                                                                                       | What init does                                     |
+| Owner   | Files                                                                                       | What create does                                   |
 | ------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------- |
 | author  | `go.mod`, the extension and its test                                                        | Writes them. Refuses when one of them is there.    |
 | seeded  | `README.md`, `AGENTS.md`, `.golangci.yml`, `.gitignore`, a CI workflow, a Dependabot config | Writes each one that is not there. Keeps the rest. |
 | managed | the skills, and the gohai section of `AGENTS.md` and `CLAUDE.md`                            | `go tool gohai skill install` writes them.         |
 
-Thus init also works in a repository that has a `README.md` or an `AGENTS.md`,
-and keeps them. init runs `go mod tidy` and `go tool gohai skill install` in the
-module, so the go command must be on PATH. When one of them fails, init says
-that the files are written, and names each command to run in the module.
+Thus create also works in a repository that has a `README.md` or an `AGENTS.md`,
+and keeps them. create runs `go mod tidy` and `go tool gohai skill install` in
+the module, so the go command must be on PATH. When one of them fails, create
+says that the files are written, and names each command to run in the module.
 
 The module of the extension requires gohai. Thus it needs the Go version of the
 `go` directive of gohai, or a later version. This command prints that version.
@@ -419,5 +421,5 @@ The binary builds from the version of the gohai that runs `xbuild`. `go get`
 cannot fetch the version of a development or snapshot build of gohai, such as a
 `go build` of a checkout, whose version is a commit that may not be pushed. For
 that build, give `--with github.com/osapi-io/gohai=<dir>` for the checkout, or
-`--with github.com/osapi-io/gohai@<version>` for a release. `extension init`
+`--with github.com/osapi-io/gohai@<version>` for a release. `extension create`
 takes `--gohai-path` or `--gohai-version` in the same way.
