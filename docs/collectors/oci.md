@@ -92,11 +92,11 @@ each field.
 | ------------------- | -------- | --------------------------------------------------- |
 | `vnic_id`           | `string` | The VNIC OCID.                                      |
 | `private_ip`        | `string` | The private IPv4 address.                           |
-| `vlan_tag`          | `int`    | The 802.1Q VLAN tag.                                |
+| `vlan_tag`          | `*int`   | The 802.1Q VLAN tag.                                |
 | `mac_addr`          | `string` | The MAC address.                                    |
 | `virtual_router_ip` | `string` | The IP address of the virtual router (the gateway). |
 | `subnet_cidr_block` | `string` | The subnet CIDR.                                    |
-| `nic_index`         | `int`    | The NIC index.                                      |
+| `nic_index`         | `*int`   | The NIC index.                                      |
 
 ### VolumeAttachment
 

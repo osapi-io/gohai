@@ -191,7 +191,7 @@ type Disk struct {
 	CreateOption      string       `json:"create_option,omitempty"`
 	WriteAccelEnabled string       `json:"write_accelerator_enabled,omitempty"`
 	ManagedDisk       *ManagedDisk `json:"managed_disk,omitempty"`
-	LUN               int          `json:"lun,omitempty"` // data disks only
+	LUN               *int         `json:"lun,omitempty"` // data disks only
 }
 
 // ManagedDisk is the storage tier for a managed disk.
@@ -701,17 +701,18 @@ func parseBool(
 }
 
 // parseInt reads the number key of IMDS, which JSON gives as a string. An
-// empty string is a value that does not apply, and is 0.
+// empty string is a value that does not apply, and is nil, so a real 0 is
+// kept.
 func parseInt(
 	key string,
 	s string,
-) (int, error) {
+) (*int, error) {
 	if s == "" {
-		return 0, nil
+		return nil, nil
 	}
 	v, err := strconv.Atoi(s)
 	if err != nil {
-		return 0, fmt.Errorf("read azure metadata %s: %w", key, err)
+		return nil, fmt.Errorf("read azure metadata %s: %w", key, err)
 	}
-	return v, nil
+	return &v, nil
 }

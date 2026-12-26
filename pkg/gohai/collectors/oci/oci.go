@@ -193,11 +193,11 @@ type RegionInfo struct {
 type VNIC struct {
 	VNICID          string `json:"vnic_id"`
 	PrivateIP       string `json:"private_ip,omitempty"`
-	VLANTag         int    `json:"vlan_tag,omitempty"`
+	VLANTag         *int   `json:"vlan_tag,omitempty"`
 	MACAddr         string `json:"mac_addr,omitempty"`
 	VirtualRouterIP string `json:"virtual_router_ip,omitempty"`
 	SubnetCIDRBlock string `json:"subnet_cidr_block,omitempty"`
-	NICIndex        int    `json:"nic_index,omitempty"`
+	NICIndex        *int   `json:"nic_index,omitempty"`
 }
 
 // VolumeAttachment is one attached volume.
@@ -307,11 +307,11 @@ type rawRegionInfo struct {
 type rawVNIC struct {
 	VNICID          string `json:"vnicId"`
 	PrivateIP       string `json:"privateIp"`
-	VLANTag         int    `json:"vlanTag"`
+	VLANTag         *int   `json:"vlanTag"`
 	MACAddr         string `json:"macAddr"`
 	VirtualRouterIP string `json:"virtualRouterIp"`
 	SubnetCIDRBlock string `json:"subnetCidrBlock"`
-	NICIndex        int    `json:"nicIndex"`
+	NICIndex        *int   `json:"nicIndex"`
 }
 
 type rawVolumeAttachment struct {

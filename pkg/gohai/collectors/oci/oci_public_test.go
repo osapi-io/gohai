@@ -243,6 +243,8 @@ func (s *OCIPublicTestSuite) TestCollect() {
 				s.Equal("PHX", info.RegionInfo.RegionKey)
 				s.Require().Len(info.VNICs, 1)
 				s.Equal("10.0.1.5", info.VNICs[0].PrivateIP)
+				s.Equal(new(0), info.VNICs[0].NICIndex)
+				s.Equal(new(2000), info.VNICs[0].VLANTag)
 				s.Require().Len(info.VolumeAttachments, 1)
 				va, ok := info.VolumeAttachments["ocid1.volumeattachment.oc1.phx.bbb"]
 				s.Require().True(ok)
@@ -281,6 +283,29 @@ func (s *OCIPublicTestSuite) TestCollect() {
 					"Operations":  {"CostCenter": "42"},
 					"Oracle-Tags": {"CreatedBy": "ops"},
 				}, info.DefinedTags)
+			},
+		},
+		{
+			name:     "a VNIC keeps a nic index and a VLAN tag of 0, and has none with no key",
+			instance: instanceResponse,
+			vnics: `[
+  {"vnicId": "ocid1.vnic.oc1.phx.zero", "nicIndex": 0, "vlanTag": 0},
+  {"vnicId": "ocid1.vnic.oc1.phx.one", "nicIndex": 1, "vlanTag": 100},
+  {"vnicId": "ocid1.vnic.oc1.phx.none"}
+]`,
+			validateFunc: func(out any, _ bool, _ string, err error) {
+				s.Require().NoError(err)
+				info, ok := out.(*oci.Info)
+				s.Require().True(ok)
+				s.Equal([]oci.VNIC{
+					{VNICID: "ocid1.vnic.oc1.phx.zero", NICIndex: new(0), VLANTag: new(0)},
+					{VNICID: "ocid1.vnic.oc1.phx.one", NICIndex: new(1), VLANTag: new(100)},
+					{VNICID: "ocid1.vnic.oc1.phx.none"},
+				}, info.VNICs)
+				facts, err := json.Marshal(info.VNICs)
+				s.Require().NoError(err)
+				s.Contains(string(facts), `"vlan_tag":0,`)
+				s.Contains(string(facts), `"nic_index":0}`)
 			},
 		},
 		{

@@ -282,7 +282,7 @@ func (s *AzurePublicTestSuite) TestCollect() {
 						},
 						DataDisks: []azure.Disk{{
 							Name: "data0", DiskSizeGB: "100", Caching: "None",
-							CreateOption: "Empty", WriteAccelEnabled: "false", LUN: 2,
+							CreateOption: "Empty", WriteAccelEnabled: "false", LUN: new(2),
 							ManagedDisk: &azure.ManagedDisk{
 								ID: "/disks/data0", StorageAccountType: "Standard_LRS",
 							},
@@ -426,7 +426,43 @@ func (s *AzurePublicTestSuite) TestCollect() {
 				info, ok := out.(*azure.Info)
 				s.Require().True(ok)
 				s.Equal("web-1", info.Name)
-				s.Zero(info.StorageProfile.DataDisks[0].LUN)
+				s.Nil(info.StorageProfile.DataDisks[0].LUN)
+			},
+		},
+		{
+			name:  "a data disk at lun 0 keeps its lun of 0",
+			files: waagent,
+			meta: &metadata{
+				negotiation: answer{status: http.StatusBadRequest, body: negotiationBody},
+				instance: answer{status: http.StatusOK, body: strings.Replace(
+					cannedResponse, `"lun": "2"`, `"lun": "0"`, 1,
+				)},
+			},
+			validateFunc: func(out any, err error, _ *metadata) {
+				s.Require().NoError(err)
+				info, ok := out.(*azure.Info)
+				s.Require().True(ok)
+				s.Equal(new(0), info.StorageProfile.DataDisks[0].LUN)
+				facts, err := json.Marshal(info.StorageProfile.DataDisks[0])
+				s.Require().NoError(err)
+				s.Contains(string(facts), `"lun":0`)
+			},
+		},
+		{
+			name:  "a disk with no lun, or an empty lun, has no lun",
+			files: waagent,
+			meta: &metadata{
+				negotiation: answer{status: http.StatusBadRequest, body: negotiationBody},
+				instance: answer{status: http.StatusOK, body: strings.Replace(
+					cannedResponse, `"lun": "2"`, `"lun": ""`, 1,
+				)},
+			},
+			validateFunc: func(out any, err error, _ *metadata) {
+				s.Require().NoError(err)
+				info, ok := out.(*azure.Info)
+				s.Require().True(ok)
+				s.Nil(info.StorageProfile.OSDisk.LUN)
+				s.Nil(info.StorageProfile.DataDisks[0].LUN)
 			},
 		},
 		{
