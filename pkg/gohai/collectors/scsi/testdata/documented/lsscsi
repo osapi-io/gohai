@@ -1,0 +1,2 @@
+[0:0:0:0]    disk    ATA      EXAMPLE SSD 1TB  0001  /dev/sda
+[2:0:0:0]    cd/dvd  EXAMPLE  DVD-ROM          1.00  /dev/sr0
