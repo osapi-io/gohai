@@ -45,6 +45,14 @@ func newLinux() *linux {
 	return &linux{FS: osfs.NewWithNoIdm()}
 }
 
+// ContentReads are what l reads on a host with content, past what it reads
+// on the empty host: the loaded profiles, when AppArmor is on.
+func (l *linux) ContentReads(
+	string,
+) collector.Reads {
+	return collector.Reads{Files: []string{profilesPath}}
+}
+
 // The files of AppArmor. The module has its enabled switch when AppArmor
 // is built in, "Y" when it is on. securityfs lists each loaded profile on
 // a line, as "name (mode)".

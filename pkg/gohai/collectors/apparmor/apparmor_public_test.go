@@ -168,3 +168,27 @@ func (s *ApparmorPublicTestSuite) TestCollect() {
 		})
 	}
 }
+
+func (s *ApparmorPublicTestSuite) TestContentReads() {
+	tests := []struct {
+		name         string
+		detect       string
+		validateFunc func(collector.Reads)
+	}{
+		{
+			name:   "Linux reads the loaded profiles when AppArmor is on",
+			detect: family.Debian,
+			validateFunc: func(r collector.Reads) {
+				s.Equal([]string{"/sys/kernel/security/apparmor/profiles"}, r.Files)
+				s.Empty(r.Commands)
+			},
+		},
+	}
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			c, ok := apparmor.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			s.Require().True(ok)
+			tt.validateFunc(c.ContentReads(tt.detect))
+		})
+	}
+}
