@@ -38,19 +38,21 @@ import (
 
 // Domain describes a single libvirt domain (virtual machine).
 type Domain struct {
-	Name      string `json:"name"`                 // domain name
-	UUID      string `json:"uuid,omitempty"`       // domain UUID
-	State     string `json:"state,omitempty"`      // running/paused/shut off/etc.
-	VCPUs     int    `json:"vcpus,omitempty"`      // number of virtual CPUs
-	MaxMemory string `json:"max_memory,omitempty"` // maximum memory allocation
-	Autostart bool   `json:"autostart"`            // whether the domain autostarts
+	Name       string `json:"name"`                 // domain name
+	UUID       string `json:"uuid,omitempty"`       // domain UUID
+	State      string `json:"state,omitempty"`      // running/paused/shut off/etc.
+	VCPUs      int    `json:"vcpus,omitempty"`      // number of virtual CPUs
+	MaxMemory  string `json:"max_memory,omitempty"` // maximum memory allocation
+	Autostart  bool   `json:"autostart"`            // whether the domain autostarts
+	Persistent bool   `json:"persistent"`           // whether libvirt keeps the domain's definition after it stops
 }
 
 // Info holds libvirt host and domain data.
 type Info struct {
-	URI     string   `json:"uri,omitempty"     doc:"The libvirt connection URI, for example qemu:///system."` // connection URI (e.g. "qemu:///system")
-	Version string   `json:"version,omitempty" doc:"The libvirt daemon version, for example 10.0.0."`         // libvirt daemon version
-	Domains []Domain `json:"domains,omitempty" doc:"The list of all domains, running and stopped."`           // list of all domains (running and stopped)
+	URI        string   `json:"uri,omitempty"        doc:"The libvirt connection URI, for example qemu:///system."`                        // connection URI (e.g. "qemu:///system")
+	Version    string   `json:"version,omitempty"    doc:"The libvirt daemon version, for example 10.0.0."`                                // libvirt daemon version
+	Hypervisor string   `json:"hypervisor,omitempty" doc:"The hypervisor that the daemon runs, with its version, for example QEMU 8.2.1."` // running hypervisor and its version
+	Domains    []Domain `json:"domains,omitempty"    doc:"The list of all domains, running and stopped."`                                  // list of all domains (running and stopped)
 }
 
 // Key is the libvirt collector. A collector that depends on it reads its
@@ -114,6 +116,20 @@ func parseVirshVersion(
 	return libraryVer
 }
 
+// parseVirshHypervisor extracts the running hypervisor and its version, such
+// as QEMU 8.2.1, from the "Running hypervisor:" line of `virsh version`
+// output.
+func parseVirshHypervisor(
+	output []byte,
+) string {
+	for line := range strings.Lines(string(output)) {
+		if after, ok := strings.CutPrefix(line, "Running hypervisor:"); ok {
+			return strings.TrimSpace(after)
+		}
+	}
+	return ""
+}
+
 // parseVirshURI extracts the connection URI from `virsh uri` output (a single
 // line trimmed of whitespace).
 func parseVirshURI(
@@ -156,7 +172,8 @@ func parseVirshList(
 }
 
 // parseVirshDominfo parses `virsh dominfo <name>` output and updates the
-// provided Domain pointer with UUID, VCPUs, MaxMemory, and Autostart.
+// provided Domain pointer with UUID, VCPUs, MaxMemory, Persistent and
+// Autostart.
 //
 // Output format (key: value pairs):
 //
@@ -194,6 +211,8 @@ func parseVirshDominfo(
 			}
 		case "Max memory":
 			d.MaxMemory = val
+		case "Persistent":
+			d.Persistent = val == "yes"
 		case "Autostart":
 			d.Autostart = val == "enable"
 		}

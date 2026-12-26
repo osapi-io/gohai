@@ -89,7 +89,7 @@ State:          shut off
 CPU(s):         2
 Max memory:     1048576 KiB
 Used memory:    0 KiB
-Persistent:     yes
+Persistent:     no
 Autostart:      disable
 Managed save:   no
 Security model: none
@@ -171,6 +171,7 @@ func (s *LibvirtPublicTestSuite) TestCollect() {
 				i, ok := got.(*libvirt.Info)
 				s.Require().True(ok)
 				s.Equal("10.0.0", i.Version)
+				s.Equal("QEMU 8.2.1", i.Hypervisor)
 				s.Equal("qemu:///system", i.URI)
 				s.Len(i.Domains, 2)
 
@@ -181,6 +182,7 @@ func (s *LibvirtPublicTestSuite) TestCollect() {
 				s.Equal(4, myvm.VCPUs)
 				s.Equal("2097152 KiB", myvm.MaxMemory)
 				s.True(myvm.Autostart)
+				s.True(myvm.Persistent)
 
 				stopped := i.Domains[1]
 				s.Equal("stopped-vm", stopped.Name)
@@ -188,6 +190,7 @@ func (s *LibvirtPublicTestSuite) TestCollect() {
 				s.Equal("11112222-3333-4444-5555-666677778888", stopped.UUID)
 				s.Equal(2, stopped.VCPUs)
 				s.False(stopped.Autostart)
+				s.False(stopped.Persistent)
 			},
 		},
 		{

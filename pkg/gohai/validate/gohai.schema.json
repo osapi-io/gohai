@@ -3127,13 +3127,17 @@
         },
         "autostart": {
           "type": "boolean"
+        },
+        "persistent": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false,
       "type": "object",
       "required": [
         "name",
-        "autostart"
+        "autostart",
+        "persistent"
       ]
     },
     "LibvirtInfo": {
@@ -3142,6 +3146,9 @@
           "type": "string"
         },
         "version": {
+          "type": "string"
+        },
+        "hypervisor": {
           "type": "string"
         },
         "domains": {
