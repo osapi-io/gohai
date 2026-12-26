@@ -1,0 +1,115 @@
+{
+  "/?recursive=true": {
+    "instance": {
+      "attributes": {
+        "enable-osconfig": "TRUE",
+        "physical_host_topology": "example-topology"
+      },
+      "cpuPlatform": "Intel Cascade Lake",
+      "description": "example instance",
+      "disks": [
+        {
+          "deviceName": "persistent-disk-0",
+          "index": 0,
+          "interface": "SCSI",
+          "mode": "READ_WRITE",
+          "type": "PERSISTENT"
+        }
+      ],
+      "gceWorkloadCertificates": {
+        "configStatus": "example-status",
+        "workloadIdentities": "example-secret",
+        "trustAnchors": "example-trust-anchors"
+      },
+      "guestAttributes": {
+        "example-namespace": {
+          "example-key": "example-value"
+        }
+      },
+      "hostname": "instance-1.example.com",
+      "id": 1000000000000000001,
+      "image": "projects/example-project/global/images/example-image",
+      "legacyEndpointAccess": {
+        "0.1": 0,
+        "v1beta1": 0
+      },
+      "licenses": [
+        {
+          "id": "1000000000000000002"
+        }
+      ],
+      "machineType": "projects/100000000001/machineTypes/e2-medium",
+      "maintenanceEvent": "NONE",
+      "name": "instance-1",
+      "networkInterfaces": [
+        {
+          "accessConfigs": [
+            {
+              "externalIp": "192.0.2.10",
+              "type": "ONE_TO_ONE_NAT"
+            }
+          ],
+          "dnsServers": ["198.51.100.53"],
+          "forwardedIps": ["192.0.2.20"],
+          "forwardedIpv6s": ["2001:db8::20"],
+          "gateway": "198.51.100.1",
+          "gatewayIpv6": "2001:db8::1",
+          "ip": "198.51.100.10",
+          "ipAliases": ["198.51.100.128/28"],
+          "ipv6": "2001:db8::10",
+          "ipv6s": ["2001:db8::10"],
+          "mac": "00:00:5e:00:53:01",
+          "mtu": 1460,
+          "network": "projects/100000000001/networks/default",
+          "physicalNicId": "0",
+          "subnetmask": "255.255.255.0",
+          "targetInstanceIps": ["192.0.2.30"]
+        }
+      ],
+      "partnerAttributes": {
+        "example-namespace": {
+          "example-key": "example-value"
+        }
+      },
+      "preempted": "FALSE",
+      "scheduling": {
+        "automaticRestart": "TRUE",
+        "onHostMaintenance": "MIGRATE",
+        "preemptible": "FALSE"
+      },
+      "serviceAccounts": {
+        "default": {
+          "aliases": ["default"],
+          "email": "sa-1@example.com",
+          "identity": "example-secret",
+          "scopes": ["https://www.googleapis.com/auth/cloud-platform"],
+          "token": "example-secret"
+        }
+      },
+      "tags": ["http-server"],
+      "virtualClock": {
+        "driftToken": "0"
+      },
+      "zone": "projects/100000000001/zones/us-central1-a"
+    },
+    "project": {
+      "attributes": {
+        "disable-legacy-endpoints": "TRUE",
+        "enable-guest-attributes": "TRUE",
+        "enable-os-inventory": "TRUE",
+        "enable-osconfig": "TRUE",
+        "enable-oslogin": "TRUE",
+        "enable-windows-ssh": "TRUE",
+        "google-compute-default-data-protection": "example-policy",
+        "google-compute-default-region": "us-central1",
+        "google-compute-default-zone": "us-central1-a",
+        "osconfig-poll-interval": "10",
+        "ssh-keys": "alice:ssh-ed25519 AAAAexample alice@example.com",
+        "sshKeys": "alice:ssh-ed25519 AAAAexample alice@example.com",
+        "vmdnssetting": "ZonalOnly"
+      },
+      "numericProjectId": 100000000001,
+      "projectId": "example-project"
+    }
+  }
+}

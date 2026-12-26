@@ -1,0 +1,180 @@
+{
+  "/metadata/instance?api-version=2023-07-01": {
+    "compute": {
+      "azEnvironment": "AzurePublicCloud",
+      "additionalCapabilities": {
+        "hibernationEnabled": "true"
+      },
+      "hostGroup": {
+        "id": "/subscriptions/00000000-0000-4000-8000-000000000001/resourceGroups/example-rg/providers/Microsoft.Compute/hostGroups/example-host-group"
+      },
+      "host": {
+        "id": "/subscriptions/00000000-0000-4000-8000-000000000001/resourceGroups/example-rg/providers/Microsoft.Compute/hostGroups/example-host-group/hosts/example-host"
+      },
+      "extendedLocation": {
+        "type": "edgeZone",
+        "name": "example-edge-zone"
+      },
+      "evictionPolicy": "Deallocate",
+      "isHostCompatibilityLayerVm": "true",
+      "licenseType": "RHEL_BYOS",
+      "location": "westus",
+      "name": "example-vm",
+      "offer": "example-offer",
+      "osProfile": {
+        "adminUsername": "azureuser",
+        "computerName": "example-vm",
+        "disablePasswordAuthentication": "true"
+      },
+      "osType": "Linux",
+      "physicalZone": "westus-az1",
+      "placementGroupId": "00000000-0000-4000-8000-000000000002",
+      "plan": {
+        "name": "example-plan",
+        "product": "example-product",
+        "publisher": "example-publisher"
+      },
+      "platformFaultDomain": "1",
+      "platformSubFaultDomain": "1",
+      "platformUpdateDomain": "1",
+      "priority": "Spot",
+      "publicKeys": [
+        {
+          "keyData": "ssh-ed25519 AAAAexample alice@example.com",
+          "path": "/home/azureuser/.ssh/authorized_keys"
+        }
+      ],
+      "publisher": "example-publisher",
+      "resourceGroupName": "example-rg",
+      "resourceId": "/subscriptions/00000000-0000-4000-8000-000000000001/resourceGroups/example-rg/providers/Microsoft.Compute/virtualMachines/example-vm",
+      "securityProfile": {
+        "secureBootEnabled": "true",
+        "virtualTpmEnabled": "true",
+        "encryptionAtHost": "true",
+        "securityType": "TrustedLaunch"
+      },
+      "sku": "example-sku",
+      "storageProfile": {
+        "dataDisks": [
+          {
+            "bytesPerSecondThrottle": "100000000",
+            "caching": "None",
+            "createOption": "Empty",
+            "diskCapacityBytes": "137438953472",
+            "diskSizeGB": "128",
+            "image": {
+              "uri": "https://example.com/images/example-data.vhd"
+            },
+            "isSharedDisk": "false",
+            "isUltraDisk": "false",
+            "lun": "1",
+            "managedDisk": {
+              "id": "/subscriptions/00000000-0000-4000-8000-000000000001/resourceGroups/example-rg/providers/Microsoft.Compute/disks/example-data-disk",
+              "storageAccountType": "Premium_LRS"
+            },
+            "name": "example-data-disk",
+            "opsPerSecondThrottle": "5000",
+            "vhd": {
+              "uri": "https://example.com/vhds/example-data.vhd"
+            },
+            "writeAcceleratorEnabled": "false"
+          }
+        ],
+        "imageReference": {
+          "id": "/subscriptions/00000000-0000-4000-8000-000000000001/resourceGroups/example-rg/providers/Microsoft.Compute/images/example-image",
+          "offer": "example-offer",
+          "publisher": "example-publisher",
+          "sku": "example-sku",
+          "version": "1.0.0",
+          "communityGalleryImageId": "/CommunityGalleries/example-gallery/Images/example-image/Versions/1.0.0",
+          "sharedGalleryImageId": "/SharedGalleries/example-gallery/Images/example-image/Versions/1.0.0",
+          "exactVersion": "1.0.0"
+        },
+        "osDisk": {
+          "caching": "ReadWrite",
+          "createOption": "FromImage",
+          "diskSizeGB": "30",
+          "diffDiskSettings": {
+            "option": "Local"
+          },
+          "encryptionSettings": {
+            "enabled": "true",
+            "diskEncryptionKey": {
+              "sourceVault": {
+                "id": "/subscriptions/00000000-0000-4000-8000-000000000001/resourceGroups/example-rg/providers/Microsoft.KeyVault/vaults/example-vault"
+              },
+              "secretUrl": "https://example-vault.example.com/secrets/example-secret"
+            },
+            "keyEncryptionKey": {
+              "sourceVault": {
+                "id": "/subscriptions/00000000-0000-4000-8000-000000000001/resourceGroups/example-rg/providers/Microsoft.KeyVault/vaults/example-vault"
+              },
+              "keyUrl": "https://example-vault.example.com/keys/example-key"
+            }
+          },
+          "image": {
+            "uri": "https://example.com/images/example-os.vhd"
+          },
+          "managedDisk": {
+            "id": "/subscriptions/00000000-0000-4000-8000-000000000001/resourceGroups/example-rg/providers/Microsoft.Compute/disks/example-os-disk",
+            "storageAccountType": "Premium_LRS"
+          },
+          "name": "example-os-disk",
+          "osType": "Linux",
+          "vhd": {
+            "uri": "https://example.com/vhds/example-os.vhd"
+          },
+          "writeAcceleratorEnabled": "false"
+        },
+        "resourceDisk": {
+          "size": "16384"
+        }
+      },
+      "subscriptionId": "00000000-0000-4000-8000-000000000001",
+      "tags": "env:example;role:web",
+      "tagsList": [
+        {
+          "name": "env",
+          "value": "example"
+        }
+      ],
+      "userData": "example-secret",
+      "version": "1.0.0",
+      "virtualMachineScaleSet": {
+        "id": "/subscriptions/00000000-0000-4000-8000-000000000001/resourceGroups/example-rg/providers/Microsoft.Compute/virtualMachineScaleSets/example-vmss"
+      },
+      "vmId": "00000000-0000-4000-8000-000000000003",
+      "vmScaleSetName": "example-vmss",
+      "vmSize": "Standard_D2s_v5",
+      "zone": "1"
+    },
+    "network": {
+      "interface": [
+        {
+          "ipv4": {
+            "ipAddress": [
+              {
+                "privateIpAddress": "198.51.100.10",
+                "publicIpAddress": "192.0.2.10"
+              }
+            ],
+            "subnet": [
+              {
+                "address": "198.51.100.0",
+                "prefix": "24"
+              }
+            ]
+          },
+          "ipv6": {
+            "ipAddress": [
+              {
+                "privateIpAddress": "2001:db8::10"
+              }
+            ]
+          },
+          "macAddress": "00005E005301"
+        }
+      ]
+    }
+  }
+}
