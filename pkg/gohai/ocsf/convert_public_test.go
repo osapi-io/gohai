@@ -651,6 +651,10 @@ func mappingTable(
 	return rows
 }
 
+// ocsfTimeRE is an OCSF attribute that ends in _time, in the Source column
+// of a row.
+var ocsfTimeRE = regexp.MustCompile("OCSF `([a-z_.]+_time)`")
+
 // statedCount is a count that a page states about field-mapping.md: the
 // page, the pattern of the statement, and the tier that it counts, or ""
 // for each row.
@@ -675,6 +679,7 @@ var statedCounts = []statedCount{
 // schemaNode is a property of a $defs entry of the JSON schema: a reference
 // to an entry, an array of its items, or a map of its values.
 type schemaNode struct {
+	Type                 string          `json:"type"`
 	Ref                  string          `json:"$ref"`
 	Items                *schemaNode     `json:"items"`
 	AdditionalProperties json.RawMessage `json:"additionalProperties"`
@@ -724,6 +729,8 @@ func defPaths(
 //     row whose Collector column is a path of the entry (defPaths) and
 //     whose current or chosen JSON name is the property;
 //   - a row with no Tier or no Citation;
+//   - a T1 row that maps a string field to an OCSF attribute that ends in
+//     _time, an integer timestamp, in place of its _dt form;
 //   - a count that a page states and that the rows do not give.
 func mappingProblems(
 	schema []byte,
@@ -762,7 +769,11 @@ func mappingProblems(
 		defs[name] = d.Properties
 	}
 	missing := map[string]bool{}
+	pathDef := map[string]string{}
 	for def, paths := range defPaths(defs) {
+		for _, path := range paths {
+			pathDef[path] = def
+		}
 		for p := range defs[def] {
 			if !slices.ContainsFunc(paths, func(path string) bool { return names[path][p] }) {
 				missing[def+"."+p] = true
@@ -771,6 +782,18 @@ func mappingProblems(
 	}
 	for _, m := range slices.Sorted(maps.Keys(missing)) {
 		problems = append(problems, "the property "+m+" has no row")
+	}
+	// An OCSF attribute that ends in _time is an integer timestamp. A string
+	// time maps to its _dt form, which holds the time as text.
+	for _, r := range rows {
+		if len(r) < 8 || r[3] != "T1" {
+			continue
+		}
+		m := ocsfTimeRE.FindStringSubmatch(r[6])
+		if m != nil && defs[pathDef[r[0]]][strings.Trim(r[2], "`")].Type == "string" {
+			problems = append(problems, "the row "+r[0]+" "+r[1]+" maps a string to OCSF "+m[1]+
+				", an integer timestamp: map it to "+m[1]+"_dt")
+		}
 	}
 	for _, sc := range statedCounts {
 		want := len(rows)
@@ -903,6 +926,26 @@ func (s *ConvertPublicTestSuite) TestFieldMappingRows() {
 					"the property FooItem.a has no row",
 					"the property FooItem.b has no row",
 				}, noRow(got))
+			},
+		},
+		{
+			name: "a T1 row that maps a string to an OCSF _time is a problem, " +
+				"and an integer or a _time_dt is not",
+			schema: []byte(
+				`{"$defs": {"Facts": {"properties": {"foo": {"$ref": "#/$defs/FooInfo"}}},` +
+					`"FooInfo": {"properties": {"a": {"type": "string"}, "b": {"type": "integer"},` +
+					`"c": {"type": "string"}}}}}`,
+			),
+			md: table + "| foo | A | `a` | T1 | `a` | no | OCSF `x.created_time`, a time | cit |\n" +
+				"| foo | B | `b` | T1 | `b` | no | OCSF `x.created_time`, a time | cit |\n" +
+				"| foo | C | `c` | T1 | `c` | no | OCSF `x.created_time_dt`, a time | cit |",
+			validateFunc: func(got []string) {
+				s.Equal([]string{
+					"the row foo A maps a string to OCSF x.created_time, an integer timestamp: " +
+						"map it to x.created_time_dt",
+				}, slices.DeleteFunc(slices.Clone(got), func(p string) bool {
+					return !strings.Contains(p, "maps a string")
+				}))
 			},
 		},
 		{
