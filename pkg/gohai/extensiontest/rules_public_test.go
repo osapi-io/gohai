@@ -109,12 +109,12 @@ type private struct {
 }
 
 // refusedFiles are files that a policy cannot allow: not absolute, the
-// root, a whole home, not clean, a pattern, a placeholder, a space, and
-// the characters that the AppArmor profile of osapi refuses.
+// root, a whole home, not clean, a pattern, a placeholder, white space,
+// and the characters that the AppArmor profile of osapi refuses.
 var refusedFiles = []string{
 	"sys/block", "/", "~/", "/sys/block/", "/sys/../etc",
 	"/dev/md*", "/sys/block/<device>", "/Library/Application Support",
-	"/etc/acme,raid", "/etc/a^b", `/etc/a"b`,
+	"/etc/acme,raid", "/etc/a^b", `/etc/a"b`, "/etc/a!b", `/etc/a\b`, "/etc/a\tb",
 }
 
 // refusedCommands are commands that do not start with the name of a
@@ -344,13 +344,13 @@ func (s *RulesPublicTestSuite) TestProblems() {
 				}
 				s.Equal(
 					`the file "sys/block" of darwin is not a clean absolute path below /, `+
-						"or a path that starts with ~/, with no space and none of the characters "+
-						`"*?[]{}<>^,.`,
+						"or a path that starts with ~/, with no white space and none of the characters "+
+						`"*?[]{}<>^,!\.`,
 					got[0].Message,
 				)
 				s.Equal(
 					`the command "* --any" of darwin does not start with the name of its program, `+
-						`with no / and none of the characters "*?[]{}<>^,.`,
+						`with no / and none of the characters "*?[]{}<>^,!\.`,
 					got[len(got)-3].Message,
 				)
 			},
