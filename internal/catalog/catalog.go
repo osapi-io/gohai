@@ -182,13 +182,9 @@ func buildSpecs(
 			if err != nil {
 				return nil, fmt.Errorf("build the collector list: %w", err)
 			}
-			pc := list(src)[i]
-			if err := readsOf(pc); err != nil {
+			more, err := readsOf(list(src)[i], platform)
+			if err != nil {
 				return nil, fmt.Errorf("build the collector list: %w", err)
-			}
-			var more collector.Reads
-			if cr, ok := pc.(collector.ContentReader); ok {
-				more = cr.ContentReads(platform)
 			}
 			spec.Reads = append(spec.Reads, Reads{
 				Platform: platform,
@@ -230,22 +226,28 @@ func union(
 }
 
 // readsOf runs c on its empty host, so that the log of the host has what c
-// reads. The error of Collect is not a failure: on a host with nothing on
-// it most collectors fail, and the log, not the result, is the output. A
-// panic is a failure, since c then stops at a read that the log does not
-// show. The registry recovers a panic in a run, and this run is not in a
-// registry.
+// reads, and gives the ContentReads of platform of a collector.ContentReader.
+// The error of Collect is not a failure: on a host with nothing on it most
+// collectors fail, and the log, not the result, is the output. A panic is a
+// failure, since c then stops at a read that the log does not show. The
+// registry recovers a panic in a run, and this run is not in a registry. The
+// ContentReads of an extension is the code of its author, so a panic there
+// is a failure too.
 func readsOf(
 	c collector.Collector,
-) (err error) {
+	platform string,
+) (more collector.Reads, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			err = fmt.Errorf("collector %s panicked: %v", c.Name(), r)
 		}
 	}()
 	_, _ = c.Collect(context.Background(), collector.PriorResults{}) //nolint:errcheck
+	if cr, ok := c.(collector.ContentReader); ok {
+		more = cr.ContentReads(platform)
+	}
 
-	return nil
+	return more, nil
 }
 
 // packageOf is the Go package of c's type.

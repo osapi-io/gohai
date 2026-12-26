@@ -445,7 +445,8 @@ func unnamedReads(
 	logged, log := readlog.Logged(src)
 	for _, c := range catalog.Builtins(logged) {
 		if c.Name() == spec.Name {
-			require.NoError(t, catalog.ReadsOf(c))
+			_, err := catalog.ReadsOf(c, src.Family)
+			require.NoError(t, err)
 		}
 	}
 	platform := src.Family

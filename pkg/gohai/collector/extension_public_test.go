@@ -138,6 +138,36 @@ func (s *ExtensionPublicTestSuite) TestNew() {
 			},
 		},
 		{
+			name: "ContentReads gives the reads of a host with content for each platform",
+			of: collector.New(
+				"acme.raid",
+				collector.CategoryHardware,
+				two,
+				collector.ContentReads(func(platform string) collector.Reads {
+					return collector.Reads{
+						Commands: []string{"mdadm --detail <device> " + platform},
+					}
+				}),
+			),
+			validateFunc: func(o *collector.Of[raidInfo]) {
+				c, ok := o.NewWith(source.Sources{Family: family.Debian}).(collector.ContentReader)
+				s.Require().True(ok)
+				s.Equal(
+					collector.Reads{Commands: []string{"mdadm --detail <device> rhel"}},
+					c.ContentReads(family.RHEL),
+				)
+			},
+		},
+		{
+			name: "with no ContentReads, an extension reads nothing more on a host with content",
+			of:   collector.New("acme.raid", collector.CategoryHardware, two),
+			validateFunc: func(o *collector.Of[raidInfo]) {
+				c, ok := o.NewWith(source.Sources{Family: family.Debian}).(collector.ContentReader)
+				s.Require().True(ok)
+				s.Equal(collector.Reads{}, c.ContentReads(family.Debian))
+			},
+		},
+		{
 			name: "the collect function reads the sources of NewWith, with the family",
 			of: collector.New(
 				"acme.raid",
