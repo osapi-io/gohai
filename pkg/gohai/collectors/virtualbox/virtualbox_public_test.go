@@ -38,11 +38,13 @@ import (
 )
 
 // canonical VBoxControl guestproperty enumerate output from a real VirtualBox
-// guest. Mirrors the lines parsed by Ohai's virtualbox.rb guest branch.
+// guest. Mirrors the lines parsed by Ohai's virtualbox.rb guest branch, with
+// GuestAdd/VersionExt after GuestAdd/Version, so a read of VersionExt shows.
 const vboxControlOutput = `Name: /VirtualBox/GuestInfo/OS/Product, value: Linux, timestamp: 0, flags:
 Name: /VirtualBox/HostInfo/VBoxVer, value: 7.0.14, timestamp: 0, flags:
 Name: /VirtualBox/HostInfo/VBoxRev, value: 161095, timestamp: 0, flags:
-Name: /VirtualBox/GuestAdd/VersionExt, value: 7.0.14, timestamp: 0, flags:
+Name: /VirtualBox/GuestAdd/Version, value: 7.0.14, timestamp: 0, flags:
+Name: /VirtualBox/GuestAdd/VersionExt, value: 7.0.14_Ubuntu, timestamp: 0, flags:
 Name: /VirtualBox/GuestAdd/Revision, value: 161095, timestamp: 0, flags:
 Name: /VirtualBox/HostInfo/LanguageID, value: en_US, timestamp: 0, flags:
 `

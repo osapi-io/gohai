@@ -40,7 +40,7 @@ import (
 type Info struct {
 	HostVersion            string `json:"version,omitempty"                  doc:"The VirtualBox host version (7.0.14), from VBoxVer."`      // VBoxVer guest property: the VirtualBox version of the host
 	HostRevision           string `json:"revision,omitempty"                 doc:"The VirtualBox host revision (161095), from VBoxRev."`     // VBoxRev guest property: the VirtualBox revision of the host
-	GuestAdditionsVersion  string `json:"guest_additions_version,omitempty"  doc:"The Guest Additions version, from GuestAdd/VersionExt."`   // GuestAdd/VersionExt: the Guest Additions version
+	GuestAdditionsVersion  string `json:"guest_additions_version,omitempty"  doc:"The Guest Additions version, from GuestAdd/Version."`      // GuestAdd/Version: the Guest Additions version
 	GuestAdditionsRevision string `json:"guest_additions_revision,omitempty" doc:"The Guest Additions revision, from GuestAdd/Revision."`    // GuestAdd/Revision: the Guest Additions revision
 	LanguageID             string `json:"language_id,omitempty"              doc:"The host locale or language ID (en_US), from LanguageID."` // LanguageID guest property: the locale of the host
 }
@@ -78,15 +78,17 @@ var reVBoxVer = pattern.New(`VBoxVer, value: (\S+),`)
 // reVBoxRev extracts the VBoxRev value (host VirtualBox revision).
 var reVBoxRev = pattern.New(`VBoxRev, value: (\S+),`)
 
-// reGuestAddVer extracts the GuestAdd/VersionExt value.
-var reGuestAddVer = pattern.New(`GuestAdd/VersionExt, value: (\S+),`)
+// reGuestAddVer extracts the GuestAdd/Version value, the version that the
+// manual names. GuestAdd/VersionExt, which Ohai reads, is the same version
+// with the prerelease tag and the publisher of the build after it.
+var reGuestAddVer = pattern.New(`GuestAdd/Version, value: (\S+),`)
 
 // reGuestAddRev extracts the GuestAdd/Revision value.
 var reGuestAddRev = pattern.New(`GuestAdd/Revision, value: (\S+),`)
 
 // parseVBoxControlOutput parses `VBoxControl guestproperty enumerate` output
 // into an Info struct. Mirrors Ohai's virtualbox.rb regex set for the guest
-// branch.
+// branch, except that it reads GuestAdd/Version, not GuestAdd/VersionExt.
 func parseVBoxControlOutput(
 	output []byte,
 ) *Info {

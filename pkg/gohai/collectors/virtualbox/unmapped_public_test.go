@@ -62,6 +62,7 @@ var (
 	// mapped is the field of the fact that maps each key of the source.
 	mapped = map[string]string{
 		guestAdd + "Revision":       "guest_additions_revision",
+		guestAdd + "Version":        "guest_additions_version",
 		hostInfo + "GUI/LanguageID": "language_id",
 		hostInfo + "VBoxRev":        "revision",
 		hostInfo + "VBoxVer":        "version",
@@ -69,10 +70,8 @@ var (
 
 	// dropped is each key of the source that the fact drops, and why.
 	dropped = map[string]string{
-		"flags":     "the access flags of a property, not a fact",
-		"timestamp": "changes as a property changes",
-		guestAdd + "Version": "to map in phase 2: guest_additions_version, which reads " +
-			"GuestAdd/VersionExt, a property that the manual does not name",
+		"flags":                                "the access flags of a property, not a fact",
+		"timestamp":                            "changes as a property changes",
 		guestAdd + "InstallDir":                "a path of the Guest Additions in the guest",
 		guestAdd + "CheckHostVersion":          addsSetting,
 		guestAdd + "DRMIpcRestricted":          addsSetting,
