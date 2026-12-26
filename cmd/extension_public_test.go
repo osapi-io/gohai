@@ -235,12 +235,12 @@ func (s *ExtensionPublicTestSuite) TestGet() {
 			},
 		},
 		{
-			name:  "get with no --name says where the names are",
+			name:  "get with no --name is a usage error",
 			args:  []string{"extension", "get"},
 			setup: with(raidExt),
 			validateFunc: func(code int, _, errOut string) {
-				s.Equal(1, code)
-				s.Contains(errOut, "--name is required: gohai extension list shows the extensions")
+				s.Equal(2, code)
+				s.Contains(errOut, `required flag(s) "name" not set`)
 			},
 		},
 		{
@@ -570,11 +570,11 @@ func (s *ExtensionPublicTestSuite) TestInit() {
 			},
 		},
 		{
-			name:  "init needs the name",
+			name:  "init needs the name, as a usage error",
 			args:  []string{"extension", "init"},
 			setup: host(nil),
 			validateFunc: func(code int, _, errOut string) {
-				s.Equal(1, code)
+				s.Equal(2, code)
 				s.Contains(errOut, "accepts 1 arg(s)")
 			},
 		},

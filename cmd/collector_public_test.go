@@ -240,12 +240,12 @@ func (s *CollectorPublicTestSuite) TestWriteCollector() {
 			},
 		},
 		{
-			name: "collector get refuses no --name",
+			name: "collector get refuses no --name, as a usage error",
 			args: []string{"collector", "get"},
 			validateFunc: func(code int, out, errOut string) {
-				s.Equal(1, code)
+				s.Equal(2, code)
 				s.Empty(out)
-				s.Contains(errOut, "--name is required: gohai collector list shows the collectors")
+				s.Contains(errOut, `required flag(s) "name" not set`)
 			},
 		},
 		{

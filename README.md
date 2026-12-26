@@ -122,7 +122,12 @@ gohai collector get --name services             # its constructor, privilege, fi
 gohai collector spec get                        # the parts of a collector, for an author
 gohai collector validate                        # check each collector against the rules
 gohai version                                   # build info
+gohai help collector get --json                 # the flags of a command, as JSON
 ```
+
+Each command takes `-j` or `--json`. With it, an error is one JSON document on
+stderr, with `error` and `reason`. The exit code is 0, 1 for an error, or 2 for
+an error in how the command ran. `gohai help --json` gives this contract.
 
 ### SDK
 

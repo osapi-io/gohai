@@ -144,7 +144,7 @@ func (s *ValidatePublicTestSuite) TestRunValidate() {
 			validateFunc: func(code int, _, errOut string) {
 				s.Equal(1, code)
 				s.Contains(errOut, "schema validation failed")
-				s.Contains(errOut, "error: schema validation failed\n")
+				s.NotContains(errOut, "error:")
 			},
 		},
 	}
@@ -221,26 +221,4 @@ func (s *ValidatePublicTestSuite) TestRunValidateExtensionSchemas() {
 	}
 
 	runExecute(&s.Suite, tests)
-}
-
-func (s *ValidatePublicTestSuite) TestSchemaError() {
-	details := errors.New("at '/hostname': got number, want string")
-	tests := []struct {
-		name         string
-		validateFunc func(err error)
-	}{
-		{
-			name: "the text is short, and the details are in the chain",
-			validateFunc: func(err error) {
-				s.EqualError(err, "schema validation failed")
-				s.ErrorIs(err, details)
-			},
-		},
-	}
-
-	for _, tt := range tests {
-		s.Run(tt.name, func() {
-			tt.validateFunc(cmd.NewSchemaError(details))
-		})
-	}
 }

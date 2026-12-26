@@ -28,6 +28,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/osapi-io/gohai/internal/cli"
 	"github.com/osapi-io/gohai/internal/skills"
 )
 
@@ -48,7 +49,6 @@ gohai extension spec get, so what it reads agrees with the gohai that it runs.`,
 }
 
 func newSkillListCommand() *cobra.Command {
-	var asJSON bool
 	cmd := &cobra.Command{
 		Use:          verbList,
 		Short:        "List the skills that this binary has",
@@ -64,7 +64,7 @@ func newSkillListCommand() *cobra.Command {
 				return err
 			}
 			out := c.OutOrStdout()
-			if asJSON {
+			if cli.WantsJSON(c) {
 				return writeJSON(out, all)
 			}
 			w := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
@@ -76,7 +76,6 @@ func newSkillListCommand() *cobra.Command {
 			return w.Flush()
 		},
 	}
-	cmd.Flags().BoolVar(&asJSON, "json", false, "Print JSON")
 
 	return cmd
 }
@@ -92,7 +91,6 @@ func newSkillGetCommand() *cobra.Command {
 	var (
 		name      string
 		reference string
-		asJSON    bool
 	)
 	cmd := &cobra.Command{
 		Use:   verbGet,
@@ -106,14 +104,11 @@ func newSkillGetCommand() *cobra.Command {
 			c *cobra.Command,
 			_ []string,
 		) error {
-			if name == "" {
-				return fmt.Errorf("--name is required: gohai skill list shows the skills")
-			}
 			data, err := skills.Read(skillsFS(), name, reference)
 			if err != nil {
 				return fmt.Errorf("%w: gohai skill list shows the skills", err)
 			}
-			if asJSON {
+			if cli.WantsJSON(c) {
 				return writeJSON(
 					c.OutOrStdout(),
 					skillFile{Name: name, Reference: reference, Content: string(data)},
@@ -124,10 +119,11 @@ func newSkillGetCommand() *cobra.Command {
 			return err
 		},
 	}
-	cmd.Flags().StringVar(&name, "name", "", "The skill, from gohai skill list (required)")
+	cmd.Flags().StringVar(&name, "name", "", "The skill, from gohai skill list")
+	//nolint:errcheck // the flag is declared above
+	_ = cmd.MarkFlagRequired("name")
 	cmd.Flags().
 		StringVar(&reference, "reference", "", "A reference file of the skill, relative to its directory")
-	cmd.Flags().BoolVar(&asJSON, "json", false, "Print JSON")
 
 	return cmd
 }
@@ -143,10 +139,9 @@ type installed struct {
 
 func newSkillInstallCommand() *cobra.Command {
 	var (
-		root   string
-		tools  []string
-		check  bool
-		asJSON bool
+		root  string
+		tools []string
+		check bool
 	)
 	cmd := &cobra.Command{
 		Use:   "install",
@@ -181,11 +176,11 @@ exits 1 when there is one: run it in CI after a change of the version of gohai.`
 			for _, t := range tools {
 				tool, ok := skills.Tools[t]
 				if !ok {
-					return fmt.Errorf(
+					return cli.Usage(fmt.Errorf(
 						"--tool %q: want one of %s",
 						t,
 						strings.Join(skills.ToolNames(), ", "),
-					)
+					))
 				}
 				chosen = append(chosen, tool)
 			}
@@ -204,7 +199,7 @@ exits 1 when there is one: run it in CI after a change of the version of gohai.`
 				Changed: changed(results),
 				Files:   results,
 			}
-			if err := writeInstalled(c.OutOrStdout(), in, asJSON); err != nil {
+			if err := writeInstalled(c.OutOrStdout(), in, cli.WantsJSON(c)); err != nil {
 				return err
 			}
 			if check && in.Changed > 0 {
@@ -232,7 +227,6 @@ exits 1 when there is one: run it in CI after a change of the version of gohai.`
 		false,
 		"Change no file: list each file that is not current, and exit 1 when there is one",
 	)
-	cmd.Flags().BoolVar(&asJSON, "json", false, "Print JSON")
 
 	return cmd
 }

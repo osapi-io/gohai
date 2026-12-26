@@ -23,11 +23,13 @@ package cmd_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"strings"
 	"testing"
 
+	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/cmd"
@@ -104,6 +106,35 @@ func (s *RootPublicTestSuite) TestExecute() {
 			},
 		},
 		{
+			name: "help --json of the root has no banner, and the contract",
+			args: []string{"--help", "--json"},
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				s.True(json.Valid([]byte(out)), out)
+				s.Contains(out, "usage error")
+			},
+		},
+		{
+			name: "an unknown command is a usage error",
+			args: []string{"collector", "lst"},
+			validateFunc: func(code int, _, errOut string) {
+				s.Equal(2, code)
+				s.Contains(errOut, `unknown command "lst" for "gohai collector"`)
+			},
+		},
+		{
+			name: "with -j, an error is one JSON document on stderr",
+			args: []string{"collector", "get", "--name", "nope", "-j"},
+			validateFunc: func(code int, out, errOut string) {
+				s.Equal(1, code)
+				s.Empty(out)
+				s.JSONEq(
+					`{"error":"no collector named \"nope\": gohai collector list shows them","reason":"error"}`,
+					errOut,
+				)
+			},
+		},
+		{
 			name: "help of a subcommand has no banner",
 			args: []string{"collect", "--help"},
 			validateFunc: func(code int, out, _ string) {
@@ -114,4 +145,58 @@ func (s *RootPublicTestSuite) TestExecute() {
 	}
 
 	runExecute(&s.Suite, tests)
+}
+
+// TestMountedCommandsReadTheJSONOfTheHost: a program that mounts the
+// exported commands, such as osapi, gives them its own persistent -j, and
+// they declare no json flag of their own.
+func (s *RootPublicTestSuite) TestMountedCommandsReadTheJSONOfTheHost() {
+	tests := []struct {
+		name         string
+		mount        func(path string) *cobra.Command
+		args         []string
+		validateFunc func(out string)
+	}{
+		{
+			name:  "collector list reads -j of the host",
+			mount: cmd.NewCollectorCommand,
+			args:  []string{"agent", "collector", "list", "-j"},
+			validateFunc: func(out string) {
+				s.True(json.Valid([]byte(out)), out)
+			},
+		},
+		{
+			name:  "extension spec get reads --json of the host",
+			mount: cmd.NewExtensionCommand,
+			args:  []string{"agent", "extension", "spec", "get", "--json"},
+			validateFunc: func(out string) {
+				s.True(json.Valid([]byte(out)), out)
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			root := &cobra.Command{Use: "osapi", SilenceErrors: true, SilenceUsage: true}
+			root.PersistentFlags().BoolP("json", "j", false, "Enable JSON output")
+			agent := &cobra.Command{Use: "agent"}
+			mounted := tt.mount("osapi agent " + tt.args[1])
+			agent.AddCommand(mounted)
+			root.AddCommand(agent)
+			var walk func(c *cobra.Command)
+			walk = func(c *cobra.Command) {
+				s.Nil(c.LocalNonPersistentFlags().Lookup("json"), c.CommandPath())
+				for _, sub := range c.Commands() {
+					walk(sub)
+				}
+			}
+			walk(mounted)
+
+			var out bytes.Buffer
+			root.SetOut(&out)
+			root.SetArgs(tt.args)
+			s.Require().NoError(root.Execute())
+			tt.validateFunc(out.String())
+		})
+	}
 }

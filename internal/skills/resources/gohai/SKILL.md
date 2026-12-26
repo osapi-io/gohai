@@ -26,6 +26,13 @@ the next release. In a Go module that has gohai as a tool, run each command as
 | `gohai extension list --json`              | Each extension of this binary                                              |
 | `gohai collect --help`                     | How to select collectors and the output format                             |
 | `gohai validate --help`                    | How to check facts against the schema                                      |
+| `gohai help <command> --json`              | The flags of a command, which are required, and its subcommands            |
+| `gohai help --json`                        | How a command reports an error, and the exit codes                         |
+
+`-j` and `--json` are one flag of the root, so each command takes it. With it, a
+command that fails writes one JSON document to stderr, with `error` and
+`reason`. Match on `reason`. The exit code is 0, 1 for an error, or 2 for an
+error in how the command ran, such as a missing required flag.
 
 ## Collect the facts
 

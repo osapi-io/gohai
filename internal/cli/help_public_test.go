@@ -166,7 +166,7 @@ func (s *HelpPublicTestSuite) TestApplyHelp() {
 			root := newTree()
 			root.SilenceErrors = true
 			root.SilenceUsage = true
-			cli.ApplyHelp(root)
+			cli.ApplyHelp(root, "v1.0.0")
 			var out, errOut bytes.Buffer
 			root.SetOut(tc.out(&out))
 			root.SetErr(&errOut)
@@ -174,7 +174,7 @@ func (s *HelpPublicTestSuite) TestApplyHelp() {
 
 			c, err := root.ExecuteC()
 			if err != nil {
-				cli.PrintError(&errOut, c, err)
+				cli.PrintError(&errOut, c, err, false)
 			}
 			tc.validateFunc(out.String(), errOut.String(), err)
 		})
@@ -306,10 +306,48 @@ func (s *HelpPublicTestSuite) TestPrintError() {
 	tests := []struct {
 		name         string
 		on           bool
+		asJSON       bool
 		c            *cobra.Command
 		err          error
 		validateFunc func(string)
 	}{
+		{
+			name:   "with --json, an error is one JSON document with its reason",
+			asJSON: true,
+			c:      sub,
+			err:    errors.New("no collector named \"nope\""),
+			validateFunc: func(got string) {
+				s.JSONEq(`{"error":"no collector named \"nope\"","reason":"error"}`, got)
+			},
+		},
+		{
+			name:   "with --json, an error in how the command ran has the reason usage_error",
+			asJSON: true,
+			c:      sub,
+			err:    errors.New(`required flag(s) "name" not set`),
+			validateFunc: func(got string) {
+				s.JSONEq(
+					`{"error":"required flag(s) \"name\" not set","reason":"usage_error"}`,
+					got,
+				)
+			},
+		},
+		{
+			name: "an error that the output of the command says is not written",
+			c:    sub,
+			err:  cli.Reported("a collector breaks a rule"),
+			validateFunc: func(got string) {
+				s.Empty(got)
+			},
+		},
+		{
+			name: "an error of Usage points to the help",
+			c:    sub,
+			err:  cli.Usage(errors.New(`unknown format "xml"`)),
+			validateFunc: func(got string) {
+				s.Equal("error: unknown format \"xml\"\nRun 'tool run --help' for usage.\n", got)
+			},
+		},
 		{
 			name: "an error that is not about usage is one line",
 			on:   false,
@@ -368,7 +406,7 @@ func (s *HelpPublicTestSuite) TestPrintError() {
 	for _, tc := range tests {
 		s.Run(tc.name, func() {
 			var b bytes.Buffer
-			cli.PrintError(cli.Colored(&b, tc.on), tc.c, tc.err)
+			cli.PrintError(cli.Colored(&b, tc.on), tc.c, tc.err, tc.asJSON)
 			tc.validateFunc(b.String())
 		})
 	}

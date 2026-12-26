@@ -100,7 +100,6 @@ func noExtension(
 func newExtensionListCommand(
 	path string,
 ) *cobra.Command {
-	var asJSON bool
 	cmd := &cobra.Command{
 		Use:   verbList,
 		Short: "List the extensions: category, whether it runs by default, dependencies",
@@ -116,6 +115,7 @@ func newExtensionListCommand(
 			if err != nil {
 				return fmt.Errorf("list the extensions: %w", err)
 			}
+			asJSON := cli.WantsJSON(c)
 			if len(specs) == 0 && !asJSON {
 				cli.Print(c.OutOrStdout(), noExtension(path))
 
@@ -125,7 +125,6 @@ func newExtensionListCommand(
 			return writeCollectorList(c.OutOrStdout(), specs, asJSON)
 		},
 	}
-	cmd.Flags().BoolVar(&asJSON, "json", false, "Print JSON")
 
 	return cmd
 }
@@ -133,10 +132,7 @@ func newExtensionListCommand(
 func newExtensionGetCommand(
 	path string,
 ) *cobra.Command {
-	var (
-		name   string
-		asJSON bool
-	)
+	var name string
 	cmd := &cobra.Command{
 		Use:   verbGet,
 		Short: "Show an extension: its fact type, its fields, and what it reads on each platform",
@@ -151,9 +147,6 @@ host of its test gives each one.`,
 			c *cobra.Command,
 			_ []string,
 		) error {
-			if name == "" {
-				return fmt.Errorf("--name is required: %s list shows the extensions", path)
-			}
 			specs, err := extensionSpecsFn(extensionsFn())
 			if err != nil {
 				return fmt.Errorf("get the extension: %w", err)
@@ -165,11 +158,12 @@ host of its test gives each one.`,
 				return fmt.Errorf("no extension named %q: %s list shows them", name, path)
 			}
 
-			return writeCollector(c.OutOrStdout(), specs[i], asJSON)
+			return writeCollector(c.OutOrStdout(), specs[i], cli.WantsJSON(c))
 		},
 	}
-	cmd.Flags().StringVar(&name, "name", "", "The extension, from "+path+" list (required)")
-	cmd.Flags().BoolVar(&asJSON, "json", false, "Print JSON")
+	cmd.Flags().StringVar(&name, "name", "", "The extension, from "+path+" list")
+	//nolint:errcheck // the flag is declared above
+	_ = cmd.MarkFlagRequired("name")
 
 	return cmd
 }
@@ -177,7 +171,6 @@ host of its test gives each one.`,
 func newExtensionSpecGetCommand(
 	path string,
 ) *cobra.Command {
-	var asJSON bool
 	cmd := &cobra.Command{
 		Use:   verbGet,
 		Short: "Print each part of an extension, what it does and when to use it",
@@ -189,10 +182,9 @@ func newExtensionSpecGetCommand(
 			c *cobra.Command,
 			_ []string,
 		) error {
-			return writeSpec(c.OutOrStdout(), spec.ExtensionSpec(), asJSON)
+			return writeSpec(c.OutOrStdout(), spec.ExtensionSpec(), cli.WantsJSON(c))
 		},
 	}
-	cmd.Flags().BoolVar(&asJSON, "json", false, "Print JSON")
 
 	return cmd
 }
@@ -200,10 +192,7 @@ func newExtensionSpecGetCommand(
 func newExtensionValidateCommand(
 	path string,
 ) *cobra.Command {
-	var (
-		asJSON  bool
-		schemas []string
-	)
+	var schemas []string
 	cmd := &cobra.Command{
 		Use:   verbValidate,
 		Short: "Check every extension, and each schema file, against the rules, and print the fix of each problem",
@@ -219,6 +208,7 @@ func newExtensionValidateCommand(
 			c *cobra.Command,
 			_ []string,
 		) error {
+			asJSON := cli.WantsJSON(c)
 			exts := extensionsFn()
 			problems := extensiontest.Problems(exts...)
 			if len(schemas) > 0 {
@@ -237,7 +227,6 @@ func newExtensionValidateCommand(
 			return writeExtensionProblems(c.OutOrStdout(), problems, asJSON)
 		},
 	}
-	cmd.Flags().BoolVar(&asJSON, "json", false, "Print JSON")
 	cmd.Flags().StringArrayVar(
 		&schemas,
 		"schema",

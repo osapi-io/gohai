@@ -33,10 +33,11 @@ import (
 )
 
 // Execute runs the gohai CLI with args, the words after the binary's name,
-// and returns the exit code: 0, or 1 after it prints the error to errOut.
-// main.go gives it the process's arguments and streams, and a ctx that a
-// signal cancels. A stream takes color when it is a terminal and NO_COLOR is
-// unset.
+// and returns the exit code: 0, 1 after it prints the error to errOut, or 2
+// for an error in how the command was run. With --json, the error is one
+// JSON document. main.go gives it the process's arguments and streams, and a
+// ctx that a signal cancels. A stream takes color when it is a terminal and
+// NO_COLOR is unset.
 func Execute(
 	ctx context.Context,
 	args []string,
@@ -52,13 +53,12 @@ func Execute(
 	cmd.SetIn(in)
 	cmd.SetOut(out)
 	cmd.SetErr(errOut)
-	if c, err := cmd.ExecuteContextC(ctx); err != nil {
-		cli.PrintError(errOut, c, err)
-
-		return 1
+	c, err := cmd.ExecuteContextC(ctx)
+	if err != nil {
+		cli.PrintError(errOut, c, err, cli.WantsJSON(cmd))
 	}
 
-	return 0
+	return cli.ExitCode(err)
 }
 
 // The verbs that the command groups share, so that each group names an
@@ -83,13 +83,14 @@ func newRootCommand() *cobra.Command {
 		},
 	}
 
-	cli.ApplyHelp(cmd)
+	cmd.PersistentFlags().BoolP("json", "j", false, "Print JSON")
+	cli.ApplyHelp(cmd, buildVersion().GitVersion)
 	defaultHelp := cmd.HelpFunc()
 	cmd.SetHelpFunc(func(
 		c *cobra.Command,
 		args []string,
 	) {
-		if c == cmd {
+		if c == cmd && !cli.WantsJSON(c) {
 			out := c.OutOrStdout()
 			_, _ = fmt.Fprintln(out)
 			_, _ = fmt.Fprint(out, cli.Banner(out))
@@ -105,6 +106,7 @@ func newRootCommand() *cobra.Command {
 	cmd.AddCommand(newSkillCommand())
 	cmd.AddCommand(newVersionCommand())
 	cmd.AddCommand(newXbuildCommand())
+	cli.GuardGroups(cmd)
 
 	return cmd
 }

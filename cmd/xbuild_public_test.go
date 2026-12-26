@@ -91,21 +91,51 @@ func (s *XbuildPublicTestSuite) TestXbuild() {
 			},
 		},
 		{
-			name:  "a --with of no form is refused",
+			name:  "a --with of no form is refused, as a usage error",
 			args:  []string{"xbuild", "--with", "github.com/acme/gohai-raid@"},
 			setup: s.xbuildHost,
 			validateFunc: func(code int, _, errOut string) {
-				s.Equal(1, code)
+				s.Equal(2, code)
 				s.Contains(errOut, "want <package>, <package>@<version> or <package>=<dir>")
 			},
 		},
 		{
-			name:  "no --with is refused",
+			name:  "no --with is refused, as a usage error",
 			args:  []string{"xbuild"},
 			setup: s.xbuildHost,
 			validateFunc: func(code int, _, errOut string) {
+				s.Equal(2, code)
+				s.Contains(errOut, `required flag(s) "with" not set`)
+			},
+		},
+		{
+			name: "a build that fails is an error",
+			args: []string{
+				"xbuild",
+				"--with",
+				"github.com/acme/none=/src/none",
+				"--dir",
+				"/build",
+			},
+			setup: s.xbuildHost,
+			validateFunc: func(code int, _, errOut string) {
 				s.Equal(1, code)
-				s.Contains(errOut, "xbuild: no extension")
+				s.Contains(errOut, "xbuild: ")
+			},
+		},
+		{
+			name: "with --json, it prints the binary and each --with",
+			args: []string{
+				"xbuild", "--with", "github.com/acme/gohai-raid=/src/raid",
+				"-o", "/out/gohai", "--dir", "/build", "--json",
+			},
+			setup: s.xbuildHost,
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				s.JSONEq(
+					`{"output":"/out/gohai","with":["github.com/acme/gohai-raid=/src/raid"]}`,
+					out,
+				)
 			},
 		},
 	}

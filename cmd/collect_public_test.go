@@ -94,10 +94,10 @@ func (s *CollectPublicTestSuite) TestRunCollect() {
 			},
 		},
 		{
-			name: "collect refuses an unknown format",
+			name: "collect refuses an unknown format, as a usage error",
 			args: []string{"collect", "--format", "xml"},
 			validateFunc: func(code int, _, errOut string) {
-				s.Equal(1, code)
+				s.Equal(2, code)
 				s.Contains(errOut, `unknown format "xml"`)
 			},
 		},
@@ -112,7 +112,7 @@ func (s *CollectPublicTestSuite) TestRunCollect() {
 				"--flat",
 			},
 			validateFunc: func(code int, out, errOut string) {
-				s.Equal(1, code)
+				s.Equal(2, code)
 				s.Empty(out)
 				s.Contains(errOut, "--flat does not apply to --format ocsf")
 			},
@@ -128,7 +128,7 @@ func (s *CollectPublicTestSuite) TestRunCollect() {
 				"--with-timings",
 			},
 			validateFunc: func(code int, out, errOut string) {
-				s.Equal(1, code)
+				s.Equal(2, code)
 				s.Empty(out)
 				s.Contains(errOut, "--with-timings does not apply to --format ocsf")
 			},
@@ -142,7 +142,7 @@ func (s *CollectPublicTestSuite) TestRunCollect() {
 				"--no-collector.uptime",
 			},
 			validateFunc: func(code int, out, errOut string) {
-				s.Equal(1, code)
+				s.Equal(2, code)
 				s.Empty(out)
 				s.Contains(
 					errOut,

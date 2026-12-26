@@ -209,17 +209,19 @@ func runCollect(
 	switch format {
 	case formatOhai, formatOCSF:
 	default:
-		return fmt.Errorf("unknown format %q: must be ohai or ocsf", format)
+		return cli.Usage(fmt.Errorf("unknown format %q: must be ohai or ocsf", format))
 	}
 	if format == formatOCSF && flat {
-		return errors.New("--flat does not apply to --format ocsf")
+		return cli.Usage(errors.New("--flat does not apply to --format ocsf"))
 	}
 	if format == formatOCSF && withTimings {
-		return errors.New("--with-timings does not apply to --format ocsf")
+		return cli.Usage(errors.New("--with-timings does not apply to --format ocsf"))
 	}
 	for _, n := range enabled.values() {
 		if disabled.set[n] {
-			return fmt.Errorf("--collector.%[1]s and --no-collector.%[1]s cannot both be set", n)
+			return cli.Usage(
+				fmt.Errorf("--collector.%[1]s and --no-collector.%[1]s cannot both be set", n),
+			)
 		}
 	}
 

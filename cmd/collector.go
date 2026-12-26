@@ -22,7 +22,6 @@ package cmd
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"slices"
@@ -32,12 +31,14 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/osapi-io/gohai/internal/catalog"
+	"github.com/osapi-io/gohai/internal/cli"
 	"github.com/osapi-io/gohai/internal/spec"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// errProblems is the error of validate when a collector breaks a rule.
-var errProblems = errors.New("a collector breaks a rule")
+// errProblems is the error of validate when a collector breaks a rule. The
+// output of validate says which, so gohai writes nothing more for it.
+var errProblems = cli.Reported("a collector breaks a rule")
 
 // collectorsFn is catalog.Specs, which a test replaces.
 var collectorsFn = catalog.Specs
@@ -74,7 +75,6 @@ always agrees with the build that you run.`,
 func newCollectorListCommand(
 	path string,
 ) *cobra.Command {
-	var asJSON bool
 	cmd := &cobra.Command{
 		Use:   verbList,
 		Short: "List the collectors: category, whether it runs by default, dependencies",
@@ -91,10 +91,9 @@ func newCollectorListCommand(
 				return fmt.Errorf("list the collectors: %w", err)
 			}
 
-			return writeCollectorList(c.OutOrStdout(), specs, asJSON)
+			return writeCollectorList(c.OutOrStdout(), specs, cli.WantsJSON(c))
 		},
 	}
-	cmd.Flags().BoolVar(&asJSON, "json", false, "Print JSON")
 
 	return cmd
 }
@@ -102,10 +101,7 @@ func newCollectorListCommand(
 func newCollectorGetCommand(
 	path string,
 ) *cobra.Command {
-	var (
-		name   string
-		asJSON bool
-	)
+	var name string
 	cmd := &cobra.Command{
 		Use:   verbGet,
 		Short: "Show a collector: its constructor, its fields, and what it reads on each platform",
@@ -121,9 +117,6 @@ one, and a fact that no collector reads is a change to gohai first.`,
 			c *cobra.Command,
 			_ []string,
 		) error {
-			if name == "" {
-				return fmt.Errorf("--name is required: %s list shows the collectors", path)
-			}
 			specs, err := collectorsFn()
 			if err != nil {
 				return fmt.Errorf("get the collector: %w", err)
@@ -135,11 +128,12 @@ one, and a fact that no collector reads is a change to gohai first.`,
 				return fmt.Errorf("no collector named %q: %s list shows them", name, path)
 			}
 
-			return writeCollector(c.OutOrStdout(), specs[i], asJSON)
+			return writeCollector(c.OutOrStdout(), specs[i], cli.WantsJSON(c))
 		},
 	}
-	cmd.Flags().StringVar(&name, "name", "", "The collector, from "+path+" list (required)")
-	cmd.Flags().BoolVar(&asJSON, "json", false, "Print JSON")
+	cmd.Flags().StringVar(&name, "name", "", "The collector, from "+path+" list")
+	//nolint:errcheck // the flag is declared above
+	_ = cmd.MarkFlagRequired("name")
 
 	return cmd
 }
@@ -147,7 +141,6 @@ one, and a fact that no collector reads is a change to gohai first.`,
 func newCollectorSpecGetCommand(
 	path string,
 ) *cobra.Command {
-	var asJSON bool
 	cmd := &cobra.Command{
 		Use:   verbGet,
 		Short: "Print each part of a collector, what it does and when to use it",
@@ -159,10 +152,9 @@ func newCollectorSpecGetCommand(
 			c *cobra.Command,
 			_ []string,
 		) error {
-			return writeSpec(c.OutOrStdout(), spec.CollectorSpec(), asJSON)
+			return writeSpec(c.OutOrStdout(), spec.CollectorSpec(), cli.WantsJSON(c))
 		},
 	}
-	cmd.Flags().BoolVar(&asJSON, "json", false, "Print JSON")
 
 	return cmd
 }
@@ -170,7 +162,6 @@ func newCollectorSpecGetCommand(
 func newCollectorValidateCommand(
 	path string,
 ) *cobra.Command {
-	var asJSON bool
 	cmd := &cobra.Command{
 		Use:   verbValidate,
 		Short: "Check every collector against the rules, and print the fix of each problem",
@@ -190,10 +181,9 @@ func newCollectorValidateCommand(
 				return fmt.Errorf("validate the collectors: %w", err)
 			}
 
-			return writeProblems(c.OutOrStdout(), spec.Problems(specs), asJSON)
+			return writeProblems(c.OutOrStdout(), spec.Problems(specs), cli.WantsJSON(c))
 		},
 	}
-	cmd.Flags().BoolVar(&asJSON, "json", false, "Print JSON")
 
 	return cmd
 }

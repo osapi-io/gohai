@@ -129,11 +129,11 @@ func (s *SkillPublicTestSuite) TestGet() {
 			},
 		},
 		{
-			name: "get with no --name says where the names are",
+			name: "get with no --name is a usage error",
 			args: []string{"skill", "get"},
 			validateFunc: func(code int, _, errOut string) {
-				s.Equal(1, code)
-				s.Contains(errOut, "--name is required: gohai skill list shows the skills")
+				s.Equal(2, code)
+				s.Contains(errOut, `required flag(s) "name" not set`)
 			},
 		},
 		{
@@ -257,11 +257,11 @@ func (s *SkillPublicTestSuite) TestInstall() {
 			},
 		},
 		{
-			name:  "install of an unknown tool names the tools",
+			name:  "install of an unknown tool names the tools, as a usage error",
 			args:  []string{"skill", "install", "--tool", "vim"},
 			setup: host("v1.21.0"),
 			validateFunc: func(code int, _, errOut string) {
-				s.Equal(1, code)
+				s.Equal(2, code)
 				s.Contains(errOut, `--tool "vim": want one of claude, codex`)
 			},
 		},
