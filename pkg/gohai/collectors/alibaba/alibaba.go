@@ -31,7 +31,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -73,8 +75,7 @@ const dmiVendorSignature = "Alibaba"
 
 // Info is the Alibaba ECS view. Every field the IMDS exposes under
 // /meta-data/ is surfaced as a typed member. Of ram/security-credentials,
-// only the role's name is read, from its listing; user-data and the
-// public-keys are not kept.
+// only the role's name is read, from its listing; user-data is not kept.
 type Info struct {
 	// Identity.
 	ID            string `json:"id"                       doc:"The ECS instance ID."`
@@ -116,6 +117,10 @@ type Info struct {
 	MaxBandwidthIngress int64 `json:"max_bandwidth_ingress,omitempty" doc:"The maximum ingress bandwidth (bytes/sec)."`
 	MaxBandwidthEgress  int64 `json:"max_bandwidth_egress,omitempty"  doc:"The maximum egress bandwidth (bytes/sec)."`
 
+	// Limits of the instance type (meta-data/instance/instance-type-spec/).
+	MaxConnections      int64 `json:"max_connections,omitempty"        doc:"The maximum number of connections that the instance type permits."`
+	MaxPacketsPerSecond int64 `json:"max_packets_per_second,omitempty" doc:"The maximum packet forwarding rate of the instance type, in packets per second."`
+
 	// IAM.
 	RAMRoleName string `json:"ram_role_name,omitempty" doc:"The name of the attached RAM role."`
 
@@ -127,6 +132,9 @@ type Info struct {
 
 	// User-defined instance tags.
 	Tags map[string]string `json:"tags,omitempty" doc:"The instance tags that the user defined."`
+
+	// SSH public keys of the key pairs, one per child of public-keys/.
+	PublicKeys []string `json:"public_keys,omitempty" doc:"The public keys in OpenSSH format of the key pairs of the instance, in the order of the key pair IDs."`
 }
 
 // NetworkInterface is one ENI attached to the instance.
@@ -146,6 +154,9 @@ type NetworkInterface struct {
 	IPv6s                []string `json:"ipv6s,omitempty"`
 	IPv6Prefixes         []string `json:"ipv6_prefixes,omitempty"`
 	IPv6Gateway          string   `json:"ipv6_gateway,omitempty"`
+	// IPv4Associations is the private IPv4 address of each elastic IPv4
+	// address of the ENI, with the elastic address as the key.
+	IPv4Associations map[string]string `json:"ipv4_associations,omitempty"`
 }
 
 // Disk is one attached disk keyed by its serial number.
@@ -423,6 +434,10 @@ func transform(
 		if spot, ok := inst["spot"].(map[string]any); ok {
 			info.SpotTerminationTime = strVal(spot, "termination_time")
 		}
+		if spec, ok := inst["instance_type_spec"].(map[string]any); ok {
+			info.MaxConnections = intVal(spec, "max_connections")
+			info.MaxPacketsPerSecond = intVal(spec, "max_netpps")
+		}
 	}
 	if dns, ok := md["dns_conf"].(map[string]any); ok {
 		info.Nameservers = splitSpace(strVal(dns, "nameservers"))
@@ -446,14 +461,14 @@ func transform(
 	}
 	if tags, ok := md["tags"].(map[string]any); ok {
 		if inst, ok := tags["instance"].(map[string]any); ok {
-			out := make(map[string]string, len(inst))
-			for k, v := range inst {
-				if s, ok := v.(string); ok {
-					out[k] = s
-				}
-			}
-			if len(out) > 0 {
-				info.Tags = out
+			info.Tags = strMap(inst)
+		}
+	}
+	if keys, ok := md["public_keys"].(map[string]any); ok {
+		for _, id := range slices.Sorted(maps.Keys(keys)) {
+			pair, _ := keys[id].(map[string]any)
+			if key := strVal(pair, "openssh_key"); key != "" {
+				info.PublicKeys = append(info.PublicKeys, key)
 			}
 		}
 	}
@@ -482,6 +497,7 @@ func transform(
 					if !ok {
 						continue
 					}
+					assoc, _ := e["ipv4_associations"].(map[string]any)
 					out[mac] = NetworkInterface{
 						NetworkInterfaceID:   strVal(e, "network_interface_id"),
 						PrimaryIPAddress:     strVal(e, "primary_ip_address"),
@@ -498,6 +514,7 @@ func transform(
 						IPv6s:                splitCommaOrSpace(strVal(e, "ipv6s")),
 						IPv6Prefixes:         splitCommaOrSpace(strVal(e, "ipv6_prefixes")),
 						IPv6Gateway:          strVal(e, "ipv6_gateway"),
+						IPv4Associations:     strMap(assoc),
 					}
 				}
 				if len(out) > 0 {
@@ -544,6 +561,23 @@ func strVal(
 		return v
 	}
 	return ""
+}
+
+// strMap returns the text leaves of m. It returns nil when m has none, so
+// Info's `omitempty` suppresses the field.
+func strMap(
+	m map[string]any,
+) map[string]string {
+	out := make(map[string]string, len(m))
+	for k, v := range m {
+		if s, ok := v.(string); ok {
+			out[k] = s
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
 }
 
 // intVal returns the integer value of the leaf at key. A leaf that is

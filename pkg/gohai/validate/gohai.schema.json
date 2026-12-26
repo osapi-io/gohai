@@ -104,6 +104,12 @@
         "max_bandwidth_egress": {
           "type": "integer"
         },
+        "max_connections": {
+          "type": "integer"
+        },
+        "max_packets_per_second": {
+          "type": "integer"
+        },
         "ram_role_name": {
           "type": "string"
         },
@@ -121,6 +127,12 @@
             "type": "string"
           },
           "type": "object"
+        },
+        "public_keys": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         }
       },
       "additionalProperties": false,
@@ -202,6 +214,12 @@
         },
         "ipv6_gateway": {
           "type": "string"
+        },
+        "ipv4_associations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
         }
       },
       "additionalProperties": false,
