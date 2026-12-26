@@ -94,8 +94,8 @@ func Rules() []Rule {
 		},
 		{
 			Rule:     RuleReads,
-			Requires: "Each read that collector.ContentReads gives for debian, rhel and darwin is one that a policy can allow. A file is a clean absolute path below /, or a path in the home of each user that starts with ~/, with no space, no pattern such as *, and no placeholder such as <device>: a policy allows the file and each path below it. A command starts with its program, and an argument can be a placeholder, such as mdadm --detail <device>. A read that gohai extension get shows already can be in the list too.",
-			Fix:      "Give collector.ContentReads a function that returns, for each platform, the directory that holds the files, such as /sys/block, and each command as its program and its arguments, such as mdadm --detail <device>.",
+			Requires: "Each read that collector.ContentReads gives for debian, rhel and darwin is one that a policy can allow. A file is a clean absolute path below /, or a path in the home of each user that starts with ~/. It has no space and none of the characters " + policyRefused + ", thus no pattern such as * and no placeholder such as <device>: a policy allows the file and each path below it. A command starts with the name of its program, such as mdadm, with no / and none of those characters: a policy allows the program by its name. An argument can be a placeholder, such as mdadm --detail <device>. A read that gohai extension get shows already can be in the list too.",
+			Fix:      "Give collector.ContentReads a function that returns, for each platform, the directory that holds the files, such as /sys/block, and each command as the name of its program and its arguments, such as mdadm --detail <device>.",
 		},
 		{
 			Rule:     RulePanic,
@@ -246,8 +246,8 @@ func Problems(
 
 // readProblems are the problems of the reads that c declares for a host
 // with content of each platform: a file that a policy cannot allow, a
-// command that does not start with its program, and a panic of the
-// function of the author.
+// command that does not start with the name of its program, and a panic of
+// the function of the author.
 func readProblems(
 	c collector.ContentReader,
 ) []string {
@@ -265,22 +265,19 @@ func readProblems(
 		for _, f := range r.Files {
 			if !isPolicyPath(f) {
 				out = append(out, fmt.Sprintf(
-					"the file %q of %s is not a clean absolute path below /, or a path that starts with ~/, with no space, pattern or placeholder.",
+					"the file %q of %s is not a clean absolute path below /, or a path that starts with ~/, with no space and none of the characters "+policyRefused+".",
 					f,
 					platform,
 				))
 			}
 		}
 		for _, cmd := range r.Commands {
-			if cmd == "" || strings.TrimSpace(cmd) != cmd {
-				out = append(
-					out,
-					fmt.Sprintf(
-						"the command %q of %s does not start with its program.",
-						cmd,
-						platform,
-					),
-				)
+			if !isProgramCommand(cmd) {
+				out = append(out, fmt.Sprintf(
+					"the command %q of %s does not start with the name of its program, with no / and none of the characters "+policyRefused+".",
+					cmd,
+					platform,
+				))
 			}
 		}
 	}
@@ -303,10 +300,15 @@ func contentReads(
 	return c.ContentReads(platform), nil
 }
 
+// policyRefused are the characters that a read of a policy cannot have: a
+// pattern, a placeholder, and the characters that the AppArmor profile of
+// osapi refuses, which stop the whole profile.
+const policyRefused = `"*?[]{}<>^,`
+
 // isPolicyPath reports whether f is a file that a policy can allow: a clean
 // absolute path below /, or such a path in the home of each user after ~,
-// with no space, no pattern and no placeholder. osapi allows the path and
-// each path below it, and takes the path as it is, not as a pattern.
+// with no space and no character of policyRefused. osapi allows the path
+// and each path below it, and takes the path as it is, not as a pattern.
 func isPolicyPath(
 	f string,
 ) bool {
@@ -315,8 +317,29 @@ func isPolicyPath(
 		p = "/" + rest
 	}
 
-	return p != "/" && path.IsAbs(p) && path.Clean(p) == p &&
-		!strings.ContainsFunc(p, unicode.IsSpace) && !strings.ContainsAny(p, "*?[]{}<>")
+	return p != "/" && path.IsAbs(p) && path.Clean(p) == p && isPolicyWord(p)
+}
+
+// isProgramCommand reports whether cmd starts with the name of a program,
+// with no space before it or at the end: osapi allows its first word as a
+// program that it runs by name, from the directories of the programs of
+// the host. Thus a path, a pattern such as * and a placeholder are not a
+// name. An argument can be a placeholder, such as <device>.
+func isProgramCommand(
+	cmd string,
+) bool {
+	fields := strings.Fields(cmd)
+
+	return len(fields) > 0 && strings.TrimSpace(cmd) == cmd &&
+		!strings.Contains(fields[0], "/") && isPolicyWord(fields[0])
+}
+
+// isPolicyWord reports whether s has no space and no character of
+// policyRefused.
+func isPolicyWord(
+	s string,
+) bool {
+	return !strings.ContainsFunc(s, unicode.IsSpace) && !strings.ContainsAny(s, policyRefused)
 }
 
 // cycleFrom is a path of dependencies from name back to name, through

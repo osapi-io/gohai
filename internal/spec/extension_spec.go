@@ -75,8 +75,8 @@ func ExtensionSpec() Spec {
 			{
 				Kind: kindWrite,
 				Name: "collector.ContentReads(func(platform string) collector.Reads)",
-				Does: "Gives the files and the commands that the extension reads only on a host with content of a platform, debian, rhel or darwin, past what gohai extension get measures on an empty host. An example is mdadm --detail <device> for each array that /proc/mdstat lists. A file is a path or the directory that holds the paths, and a policy allows each path below it. A file that starts with ~/ is in the home of each user, and a socket is a file. gohai extension get adds the reads to those of each platform.",
-				When: "When the extension reads more on a host with content than on an empty host. A program that makes a policy from the reads, such as the agent of osapi, refuses a read that gohai extension get does not show. gohai extension validate refuses a file that is not a clean absolute path, a pattern, a placeholder in a file, and a command that does not start with its program.",
+				Does: "Gives the files and the commands that the extension reads only on a host with content of a platform, debian, rhel or darwin, more than what gohai extension get measures on an empty host. An example is mdadm --detail <device> for each array that /proc/mdstat lists. A file is a path or the directory that holds the paths, and a policy allows each path below it. A file that starts with ~/ is in the home of each user, and a socket is a file. gohai extension get adds the reads to those of each platform.",
+				When: "When the extension reads more on a host with content than on an empty host. A program that makes a policy from the reads, such as the agent of osapi, refuses a read that gohai extension get does not show. gohai extension validate refuses a file that is not a clean absolute path or that has a pattern or a placeholder, and a command that does not start with the name of its program, such as mdadm.",
 			},
 			{
 				Kind: kindWrite,
