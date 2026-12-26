@@ -36,8 +36,8 @@ import (
 
 // extInfo is the fact of the test extensions of the rules.
 type extInfo struct {
-	Disks int     `json:"disks"`
-	Ratio float64 `json:"ratio,omitempty"`
+	Disks int     `json:"disks"           doc:"The number of disks."`
+	Ratio float64 `json:"ratio,omitempty" doc:"The ratio of the disks that work."`
 }
 
 // newRaid is an extension called name whose fact is what read gives.
@@ -72,7 +72,8 @@ func TestRulesPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(RulesPublicTestSuite))
 }
 
-// untagged is a fact with fields that From cannot give back.
+// untagged is a fact with fields that From cannot give back, and no doc
+// tags.
 type untagged struct {
 	Disks  int
 	Secret string  `json:"-"`
@@ -95,17 +96,25 @@ type disk struct {
 // nested is a fact with an embedded struct, a nested struct, a time and a
 // type that holds itself.
 type nested struct {
-	Emb
-	Disks   []disk           `json:"disks"`
-	ByName  map[string]*disk `json:"by_name"`
-	Checked time.Time        `json:"checked"`
-	Next    *nested          `json:"next"`
+	Emb     `doc:"The slot and the bay of the array."`
+	Disks   []disk           `doc:"The disks of the array."            json:"disks"`
+	ByName  map[string]*disk `doc:"The disks by their name."           json:"by_name"`
+	Checked time.Time        `doc:"When the array was checked."        json:"checked"`
+	Next    *nested          `doc:"The next array."                    json:"next"`
 }
 
 // private is a fact with a field that JSON does not hold, as a fact may.
 type private struct {
-	Disks int `json:"disks"`
+	Disks int `json:"disks" doc:"The number of disks."`
 	note  string
+}
+
+// undocumented is a fact with a field that has no doc tag, and a field whose
+// doc tag is only white space.
+type undocumented struct {
+	Disks int    `json:"disks"`
+	Level string `json:"level" doc:" "`
+	Slot  int    `json:"slot"  doc:"The slot of the array."`
 }
 
 // refusedFiles are files that a policy cannot allow: not absolute, the
@@ -419,7 +428,8 @@ func (s *RulesPublicTestSuite) TestProblems() {
 			},
 		},
 		{
-			name: "an exported field with no json tag, or with json:\"-\", breaks the fact rule",
+			name: "an exported field with no json tag, or with json:\"-\", breaks the fact rule, " +
+				"and the doc rule skips only the json:\"-\" field",
 			exts: func() []collector.Extension {
 				return []collector.Extension{
 					collector.New(
@@ -433,7 +443,16 @@ func (s *RulesPublicTestSuite) TestProblems() {
 				}
 			},
 			validateFunc: func(got []extensiontest.Problem) {
-				s.Equal([]string{extensiontest.RuleFact, extensiontest.RuleFact}, rules(got))
+				s.Equal([]string{
+					extensiontest.RuleFact,
+					extensiontest.RuleFact,
+					extensiontest.RuleDoc,
+					extensiontest.RuleDoc,
+				}, rules(got))
+				s.Equal(
+					"the field Ratio of extensiontest_test.untagged has no doc tag.",
+					got[3].Message,
+				)
 				s.Equal(
 					"the field Disks of extensiontest_test.untagged has no json tag, "+
 						"so its JSON name is the Go name Disks.",
@@ -474,6 +493,33 @@ func (s *RulesPublicTestSuite) TestProblems() {
 				)
 			},
 		},
+		{
+			name: "a field of the fact with no doc tag, or with only white space, breaks the doc rule",
+			exts: func() []collector.Extension {
+				return []collector.Extension{
+					collector.New(
+						"acme.raid",
+						collector.CategoryMisc,
+						func(context.Context, source.Sources, collector.PriorResults) (*undocumented, error) {
+							return nil, nil
+						},
+						collector.Unprivileged(),
+					),
+				}
+			},
+			validateFunc: func(got []extensiontest.Problem) {
+				s.Equal([]string{extensiontest.RuleDoc, extensiontest.RuleDoc}, rules(got))
+				s.Equal(
+					"the field Disks of extensiontest_test.undocumented has no doc tag.",
+					got[0].Message,
+				)
+				s.Equal(
+					"the field Level of extensiontest_test.undocumented has no doc tag.",
+					got[1].Message,
+				)
+				s.Contains(got[0].Fix, `doc:"The number of disks in the array."`)
+			},
+		},
 	}
 
 	for _, tt := range tests {
@@ -502,5 +548,6 @@ func (s *RulesPublicTestSuite) TestRules() {
 		extensiontest.RulePanic,
 		extensiontest.RuleHost,
 		extensiontest.RuleFact,
+		extensiontest.RuleDoc,
 	}, names)
 }

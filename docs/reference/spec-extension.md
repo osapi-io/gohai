@@ -28,9 +28,9 @@ Use: Always. Never read the host through os or os/exec, or a test cannot give a 
 
 ### `T, the fact`
 
-A struct whose exported fields each have a JSON name in a json tag. From gives the fact after a JSON round trip.
+A struct whose exported fields each have a JSON name in a json tag and a doc in a doc tag, such as json:"disks" doc:"The number of disks in the array." on a field Disks. From gives the fact after a JSON round trip. gohai extension get gives the name, the Go type and the doc of each field.
 
-Use: Always. No json:"-" field, and no value that JSON does not keep, such as the monotonic reading of a time.Time.
+Use: Always. No json:"-" field, and no value that JSON does not keep, such as the monotonic reading of a time.Time. Write the doc in a tag, not only in a comment: the binary has no comments.
 
 ### `collector.Unprivileged() or collector.Privileged(needs, without, status)`
 
@@ -155,6 +155,7 @@ Use: Stop, and tell the person what is missing. Do not build around it.
 | `panic` | The code of the extension that is not a test calls no panic and no helper that panics, such as regexp.MustCompile. go test checks the code with extensiontest.Check. | Return an error from collect. Handle the error of a Compile or a Parse, or compile a pattern in a test. |
 | `host` | The code of the extension that is not a test reads the host only through src, so that a test can give it a fake host. go test checks the code with extensiontest.Check, which finds these: io/ioutil (ReadDir, ReadFile); net (Dial, DialIP, DialTCP, DialTimeout, DialUDP, DialUnix, InterfaceAddrs, InterfaceByIndex, InterfaceByName, Interfaces, Listen, ListenPacket, LookupAddr, LookupCNAME, LookupHost, LookupIP, LookupMX, LookupNS, LookupPort, LookupSRV, LookupTXT, Dialer.\*, Resolver.\*); net/http (DefaultClient, DefaultTransport, Get, Head, Post, PostForm, Client.\*, Transport.\*); os (DirFS, Lstat, Open, OpenFile, ReadDir, ReadFile, Readlink, Stat); os/exec (all of it); path/filepath (EvalSymlinks, Glob, Walk, WalkDir); time (Now, Since, Until). | Read a file through src.FS, run a command through src.Exec, send a request through src.HTTP, look a name up through src.Resolver, and read the clock through src.Now. |
 | `fact` | The fact is a struct that has a JSON Schema, and each exported field, also in a nested struct, has a json tag that is not json:"-": From gives the fact after a JSON round trip. | Give each exported field of the fact a tag such as json:"disks", and keep a value that JSON cannot hold out of the fact. |
+| `doc` | Each field of the fact that gohai extension get lists, an exported field that is not json:"-", has a doc tag that tells what it holds. gohai extension get gives it as the doc of the field, for a program that shows the fields. The doc is a tag, not a comment, because the binary has no comments. | Give each exported field of the fact a tag such as doc:"The number of disks in the array.", after its json tag. |
 | `schema` | Each --schema file is a JSON Schema, and is the schema of the extension of its name when the binary has it. | Write the file again with validate.WriteExtensionSchema, from go generate in the module of the extension. |
 
 [All the commands](README.md)

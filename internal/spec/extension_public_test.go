@@ -56,6 +56,7 @@ func (s *ExtensionPublicTestSuite) TestExtensionChecks() {
 		"panic",
 		"host",
 		"fact",
+		"doc",
 		spec.RuleSchema,
 	}, rules)
 }
