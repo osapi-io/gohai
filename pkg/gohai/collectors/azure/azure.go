@@ -67,7 +67,7 @@ var supportedAPIVersions = []string{
 	"2019-06-04", "2019-08-01", "2019-08-15", "2019-11-01", "2020-06-01",
 	"2020-07-15", "2020-09-01", "2020-10-01", "2020-12-01", "2021-01-01",
 	"2021-02-01", "2021-03-01", "2021-05-01", "2021-10-01", "2021-11-01",
-	"2021-11-15", "2021-12-13", "2023-07-01",
+	"2021-11-15", "2021-12-13", "2023-07-01", "2023-11-15",
 }
 
 // metadataHeaderKey / metadataHeaderValue is Azure's required
@@ -112,15 +112,18 @@ type Info struct {
 	ResourceID        string `json:"resource_id,omitempty"         doc:"The full ARM resource ID."`
 	ResourceGroupName string `json:"resource_group_name,omitempty" doc:"The resource group name."`
 	VMScaleSetName    string `json:"vm_scale_set_name,omitempty"   doc:"The VMSS name, if the VM is part of a VMSS."`
+	VMScaleSetID      string `json:"vm_scale_set_id,omitempty"     doc:"The ARM resource ID of the VMSS, if the VM is part of a VMSS with flexible orchestration."`
 	Priority          string `json:"priority,omitempty"            doc:"Regular, Low or Spot."`
 	EvictionPolicy    string `json:"eviction_policy,omitempty"     doc:"The spot eviction policy."`
 
 	// Placement.
-	Region               string `json:"region,omitempty"                 doc:"The Azure region, for example eastus."`
-	Zone                 string `json:"zone,omitempty"                   doc:"The availability zone, for example 1."`
-	PlacementGroupID     string `json:"placement_group_id,omitempty"     doc:"The placement group."`
-	PlatformFaultDomain  string `json:"platform_fault_domain,omitempty"  doc:"The fault domain index."`
-	PlatformUpdateDomain string `json:"platform_update_domain,omitempty" doc:"The update domain index."`
+	Region                 string `json:"region,omitempty"                    doc:"The Azure region, for example eastus."`
+	Zone                   string `json:"zone,omitempty"                      doc:"The availability zone, for example 1."`
+	PhysicalZone           string `json:"physical_zone,omitempty"             doc:"The physical zone of the VM, for example useast-AZ01."`
+	PlacementGroupID       string `json:"placement_group_id,omitempty"        doc:"The placement group."`
+	PlatformFaultDomain    string `json:"platform_fault_domain,omitempty"     doc:"The fault domain index."`
+	PlatformSubFaultDomain *int   `json:"platform_sub_fault_domain,omitempty" doc:"The sub fault domain index, if the VM has one."`
+	PlatformUpdateDomain   string `json:"platform_update_domain,omitempty"    doc:"The update domain index."`
 
 	// Account.
 	AccountUID     string `json:"account_uid,omitempty"     doc:"The Azure subscription UUID."`
@@ -135,7 +138,7 @@ type Info struct {
 	OSType         string          `json:"os_type,omitempty"         doc:"Linux or Windows."`
 	Provider       string          `json:"provider,omitempty"        doc:"The Azure RP, usually Microsoft.Compute."`
 	Plan           *Plan           `json:"plan,omitempty"            doc:"The Marketplace plan."`
-	StorageProfile *StorageProfile `json:"storage_profile,omitempty" doc:"The OS disk and the data disks of the VM."`
+	StorageProfile *StorageProfile `json:"storage_profile,omitempty" doc:"The OS disk, the data disks, the image reference and the resource disk of the VM."`
 
 	// Free-form data.
 	Tags                     string `json:"tags,omitempty"                           doc:"A list of key:value tags, with a semicolon between tags."`
@@ -143,7 +146,7 @@ type Info struct {
 	IsHostCompatibilityLayer bool   `json:"is_host_compatibility_layer_vm,omitempty" doc:"Shows if the VM is a compatibility-layer VM."`
 
 	// Security.
-	SecurityProfile *SecurityProfile `json:"security_profile,omitempty" doc:"The secure boot, vTPM and encryption flags."`
+	SecurityProfile *SecurityProfile `json:"security_profile,omitempty" doc:"The security type, and the secure boot, vTPM and encryption flags."`
 	PublicKeys      []PublicKey      `json:"public_keys,omitempty"      doc:"The SSH keys that the profile attaches."`
 
 	// Dedicated host assignment (Azure Dedicated Hosts feature).
@@ -181,6 +184,29 @@ type Plan struct {
 type StorageProfile struct {
 	OSDisk    *Disk  `json:"os_disk,omitempty"`
 	DataDisks []Disk `json:"data_disks,omitempty"`
+	// ImageReference is the image of the VM that offer, publisher, sku
+	// and version do not give: an image ID or a gallery image.
+	ImageReference *ImageReference `json:"image_reference,omitempty"`
+	// ResourceDiskSizeKB is the size of the local temp disk, in kB. It is
+	// 0 when the VM has no temp disk.
+	ResourceDiskSizeKB *int64 `json:"resource_disk_size_kb,omitempty"`
+}
+
+// ImageReference is the image of the VM. Azure gives one source: the
+// platform, the marketplace, a community gallery or a direct shared
+// gallery.
+type ImageReference struct {
+	// ID is the resource ID of the image.
+	ID string `json:"id,omitempty"`
+	// CommunityGalleryImageID is the resource ID of the community gallery
+	// image.
+	CommunityGalleryImageID string `json:"community_gallery_image_id,omitempty"`
+	// SharedGalleryImageID is the resource ID of the direct shared gallery
+	// image.
+	SharedGalleryImageID string `json:"shared_gallery_image_id,omitempty"`
+	// ExactVersion is the version of the community or direct shared
+	// gallery image, for example 1.0.0.
+	ExactVersion string `json:"exact_version,omitempty"`
 }
 
 // Disk is one OS or data disk.
@@ -192,6 +218,31 @@ type Disk struct {
 	WriteAccelEnabled string       `json:"write_accelerator_enabled,omitempty"`
 	ManagedDisk       *ManagedDisk `json:"managed_disk,omitempty"`
 	LUN               *int         `json:"lun,omitempty"` // data disks only
+	// DiffDiskOption is the ephemeral disk option of the OS disk, for
+	// example Local.
+	DiffDiskOption string `json:"diff_disk_option,omitempty"`
+	// EncryptionEnabled is true when the OS disk has Azure Disk
+	// Encryption. It is nil when IMDS does not give it, because false is a
+	// setting.
+	EncryptionEnabled *bool `json:"encryption_enabled,omitempty"`
+	// ImageURI is the URI of the source user image VHD of the disk.
+	ImageURI string `json:"image_uri,omitempty"`
+	// VHDURI is the URI of the VHD of the disk.
+	VHDURI string `json:"vhd_uri,omitempty"`
+	// BytesPerSecondThrottle is the read and write quota of a data disk,
+	// in bytes per second. Azure gives it only for an Ultra Disk.
+	BytesPerSecondThrottle *int64 `json:"bytes_per_second_throttle,omitempty"`
+	// DiskCapacityBytes is the size of a data disk, in bytes. Azure gives
+	// it only for an Ultra Disk.
+	DiskCapacityBytes *int64 `json:"disk_capacity_bytes,omitempty"`
+	// IsSharedDisk is true when resources share the data disk. Azure gives
+	// it only for an Ultra Disk.
+	IsSharedDisk *bool `json:"is_shared_disk,omitempty"`
+	// IsUltraDisk is true when the data disk is an Ultra Disk.
+	IsUltraDisk *bool `json:"is_ultra_disk,omitempty"`
+	// OpsPerSecondThrottle is the read and write quota of a data disk, in
+	// IOPS. Azure gives it only for an Ultra Disk.
+	OpsPerSecondThrottle *int64 `json:"ops_per_second_throttle,omitempty"`
 }
 
 // ManagedDisk is the storage tier for a managed disk.
@@ -211,6 +262,8 @@ type SecurityProfile struct {
 	SecureBootEnabled string `json:"secure_boot_enabled,omitempty"`
 	VirtualTPMEnabled string `json:"virtual_tpm_enabled,omitempty"`
 	EncryptionAtHost  string `json:"encryption_at_host,omitempty"`
+	// SecurityType is TrustedLaunch or ConfidentialVM.
+	SecurityType string `json:"security_type,omitempty"`
 }
 
 // PublicKey is one SSH key attached to the VM via Azure's profile.
@@ -298,9 +351,11 @@ type rawCompute struct {
 	Offer                    string                     `json:"offer"`
 	OSProfile                *rawOSProfile              `json:"osProfile"`
 	OSType                   string                     `json:"osType"`
+	PhysicalZone             string                     `json:"physicalZone"`
 	PlacementGroupID         string                     `json:"placementGroupId"`
 	Plan                     *Plan                      `json:"plan"`
 	PlatformFaultDomain      string                     `json:"platformFaultDomain"`
+	PlatformSubFaultDomain   string                     `json:"platformSubFaultDomain"`
 	PlatformUpdateDomain     string                     `json:"platformUpdateDomain"`
 	Priority                 string                     `json:"priority"`
 	Provider                 string                     `json:"provider"`
@@ -318,11 +373,22 @@ type rawCompute struct {
 	VMID                     string                     `json:"vmId"`
 	VMScaleSetName           string                     `json:"vmScaleSetName"`
 	VMSize                   string                     `json:"vmSize"`
+	VirtualMachineScaleSet   rawResource                `json:"virtualMachineScaleSet"`
 	Zone                     string                     `json:"zone"`
 }
 
 type rawHost struct {
 	ID string `json:"id"`
+}
+
+// rawResource is an object of IMDS that has only the ID of a resource.
+type rawResource struct {
+	ID string `json:"id"`
+}
+
+// rawURI is an object of IMDS that has only a URI.
+type rawURI struct {
+	URI string `json:"uri"`
 }
 
 type rawHostGroup struct {
@@ -348,11 +414,23 @@ type rawSecurityProfile struct {
 	SecureBootEnabled string `json:"secureBootEnabled"`
 	VirtualTPMEnabled string `json:"virtualTpmEnabled"`
 	EncryptionAtHost  string `json:"encryptionAtHost"`
+	SecurityType      string `json:"securityType"`
 }
 
 type rawStorageProfile struct {
-	OSDisk    *rawDisk  `json:"osDisk"`
-	DataDisks []rawDisk `json:"dataDisks"`
+	OSDisk         *rawDisk           `json:"osDisk"`
+	DataDisks      []rawDisk          `json:"dataDisks"`
+	ImageReference *rawImageReference `json:"imageReference"`
+	ResourceDisk   struct {
+		Size string `json:"size"`
+	} `json:"resourceDisk"`
+}
+
+type rawImageReference struct {
+	ID                      string `json:"id"`
+	CommunityGalleryImageID string `json:"communityGalleryImageId"`
+	SharedGalleryImageID    string `json:"sharedGalleryImageId"`
+	ExactVersion            string `json:"exactVersion"`
 }
 
 type rawDisk struct {
@@ -363,6 +441,19 @@ type rawDisk struct {
 	WriteAccelEnabled string          `json:"writeAcceleratorEnabled"`
 	ManagedDisk       *rawManagedDisk `json:"managedDisk"`
 	LUN               string          `json:"lun"`
+	DiffDiskSettings  struct {
+		Option string `json:"option"`
+	} `json:"diffDiskSettings"`
+	EncryptionSettings struct {
+		Enabled string `json:"enabled"`
+	} `json:"encryptionSettings"`
+	Image                  rawURI `json:"image"`
+	VHD                    rawURI `json:"vhd"`
+	BytesPerSecondThrottle string `json:"bytesPerSecondThrottle"`
+	DiskCapacityBytes      string `json:"diskCapacityBytes"`
+	IsSharedDisk           string `json:"isSharedDisk"`
+	IsUltraDisk            string `json:"isUltraDisk"`
+	OpsPerSecondThrottle   string `json:"opsPerSecondThrottle"`
 }
 
 type rawManagedDisk struct {
@@ -552,10 +643,12 @@ func transform(
 		info.ResourceID = r.Compute.ResourceID
 		info.ResourceGroupName = r.Compute.ResourceGroupName
 		info.VMScaleSetName = r.Compute.VMScaleSetName
+		info.VMScaleSetID = r.Compute.VirtualMachineScaleSet.ID
 		info.Priority = r.Compute.Priority
 		info.EvictionPolicy = r.Compute.EvictionPolicy
 		info.Region = r.Compute.Location
 		info.Zone = r.Compute.Zone
+		info.PhysicalZone = r.Compute.PhysicalZone
 		info.PlacementGroupID = r.Compute.PlacementGroupID
 		info.PlatformFaultDomain = r.Compute.PlatformFaultDomain
 		info.PlatformUpdateDomain = r.Compute.PlatformUpdateDomain
@@ -574,6 +667,10 @@ func transform(
 		var err error
 		info.IsHostCompatibilityLayer, err = parseBool(
 			"isHostCompatibilityLayerVm", r.Compute.IsHostCompatibilityLayer,
+		)
+		errs = append(errs, err)
+		info.PlatformSubFaultDomain, err = parse(
+			"platformSubFaultDomain", r.Compute.PlatformSubFaultDomain, strconv.Atoi,
 		)
 		errs = append(errs, err)
 
@@ -606,6 +703,17 @@ func transform(
 		}
 		if r.Compute.StorageProfile != nil {
 			info.StorageProfile = &StorageProfile{}
+			// The imageReference of a Marketplace image has none of these
+			// keys, and the fact has no empty object for it.
+			if ir := r.Compute.StorageProfile.ImageReference; ir != nil &&
+				*ir != (rawImageReference{}) {
+				ref := ImageReference(*ir)
+				info.StorageProfile.ImageReference = &ref
+			}
+			info.StorageProfile.ResourceDiskSizeKB, err = parse(
+				"resourceDisk.size", r.Compute.StorageProfile.ResourceDisk.Size, parseInt64,
+			)
+			errs = append(errs, err)
 			if r.Compute.StorageProfile.OSDisk != nil {
 				d, err := convertDisk(*r.Compute.StorageProfile.OSDisk)
 				errs = append(errs, err)
@@ -664,24 +772,40 @@ func transform(
 	return info, errors.Join(errs...)
 }
 
-// convertDisk is the Disk of r. A lun that does not parse is an error.
+// convertDisk is the Disk of r. A flag or a number that does not parse is
+// an error.
 func convertDisk(
 	r rawDisk,
 ) (Disk, error) {
-	lun, err := parseInt("lun", r.LUN)
 	d := Disk{
 		Name:              r.Name,
 		DiskSizeGB:        r.DiskSizeGB,
 		Caching:           r.Caching,
 		CreateOption:      r.CreateOption,
 		WriteAccelEnabled: r.WriteAccelEnabled,
-		LUN:               lun,
+		DiffDiskOption:    r.DiffDiskSettings.Option,
+		ImageURI:          r.Image.URI,
+		VHDURI:            r.VHD.URI,
 	}
 	if r.ManagedDisk != nil {
 		md := ManagedDisk(*r.ManagedDisk)
 		d.ManagedDisk = &md
 	}
-	return d, err
+	var errs [7]error
+	d.LUN, errs[0] = parse("lun", r.LUN, strconv.Atoi)
+	d.EncryptionEnabled, errs[1] = parse(
+		"encryptionSettings.enabled", r.EncryptionSettings.Enabled, strconv.ParseBool,
+	)
+	d.BytesPerSecondThrottle, errs[2] = parse(
+		"bytesPerSecondThrottle", r.BytesPerSecondThrottle, parseInt64,
+	)
+	d.DiskCapacityBytes, errs[3] = parse("diskCapacityBytes", r.DiskCapacityBytes, parseInt64)
+	d.IsSharedDisk, errs[4] = parse("isSharedDisk", r.IsSharedDisk, strconv.ParseBool)
+	d.IsUltraDisk, errs[5] = parse("isUltraDisk", r.IsUltraDisk, strconv.ParseBool)
+	d.OpsPerSecondThrottle, errs[6] = parse(
+		"opsPerSecondThrottle", r.OpsPerSecondThrottle, parseInt64,
+	)
+	return d, errors.Join(errs[:]...)
 }
 
 // parseBool reads the flag key of IMDS, which JSON gives as a string. An
@@ -700,19 +824,28 @@ func parseBool(
 	return v, nil
 }
 
-// parseInt reads the number key of IMDS, which JSON gives as a string. An
-// empty string is a value that does not apply, and is nil, so a real 0 is
-// kept.
-func parseInt(
+// parse reads the key of IMDS, which JSON gives as a string, with conv. An
+// empty string is a value that does not apply, and is nil, so a real 0 or
+// false is kept.
+func parse[T any](
 	key string,
 	s string,
-) (*int, error) {
+	conv func(string) (T, error),
+) (*T, error) {
 	if s == "" {
 		return nil, nil
 	}
-	v, err := strconv.Atoi(s)
+	v, err := conv(s)
 	if err != nil {
 		return nil, fmt.Errorf("read azure metadata %s: %w", key, err)
 	}
 	return &v, nil
+}
+
+// parseInt64 reads a number that can be larger than an int on a 32-bit
+// platform, such as a size in bytes.
+func parseInt64(
+	s string,
+) (int64, error) {
+	return strconv.ParseInt(s, 10, 64)
 }

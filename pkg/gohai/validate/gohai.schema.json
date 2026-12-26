@@ -290,6 +290,33 @@
         },
         "lun": {
           "type": "integer"
+        },
+        "diff_disk_option": {
+          "type": "string"
+        },
+        "encryption_enabled": {
+          "type": "boolean"
+        },
+        "image_uri": {
+          "type": "string"
+        },
+        "vhd_uri": {
+          "type": "string"
+        },
+        "bytes_per_second_throttle": {
+          "type": "integer"
+        },
+        "disk_capacity_bytes": {
+          "type": "integer"
+        },
+        "is_shared_disk": {
+          "type": "boolean"
+        },
+        "is_ultra_disk": {
+          "type": "boolean"
+        },
+        "ops_per_second_throttle": {
+          "type": "integer"
         }
       },
       "additionalProperties": false,
@@ -361,6 +388,24 @@
       "additionalProperties": false,
       "type": "object"
     },
+    "AzureImageReference": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "community_gallery_image_id": {
+          "type": "string"
+        },
+        "shared_gallery_image_id": {
+          "type": "string"
+        },
+        "exact_version": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
     "AzureInfo": {
       "properties": {
         "id": {
@@ -381,6 +426,9 @@
         "vm_scale_set_name": {
           "type": "string"
         },
+        "vm_scale_set_id": {
+          "type": "string"
+        },
         "priority": {
           "type": "string"
         },
@@ -393,11 +441,17 @@
         "zone": {
           "type": "string"
         },
+        "physical_zone": {
+          "type": "string"
+        },
         "placement_group_id": {
           "type": "string"
         },
         "platform_fault_domain": {
           "type": "string"
+        },
+        "platform_sub_fault_domain": {
+          "type": "integer"
         },
         "platform_update_domain": {
           "type": "string"
@@ -590,6 +644,9 @@
         },
         "encryption_at_host": {
           "type": "string"
+        },
+        "security_type": {
+          "type": "string"
         }
       },
       "additionalProperties": false,
@@ -605,6 +662,12 @@
             "$ref": "#/$defs/AzureDisk"
           },
           "type": "array"
+        },
+        "image_reference": {
+          "$ref": "#/$defs/AzureImageReference"
+        },
+        "resource_disk_size_kb": {
+          "type": "integer"
         }
       },
       "additionalProperties": false,
