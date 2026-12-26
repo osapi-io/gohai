@@ -69,15 +69,22 @@ of the CLI.
   - `collector.go`. `gohai collector list`, `get`, `spec get` and `validate`,
     from `internal/catalog` and `internal/spec`.
   - `extension.go`. `gohai extension list`, `get`, `spec get`, `validate` and
-    `init`, for the extensions that the binary has. `NewExtensionCommand(path)`
-    is exported, as `NewCollectorCommand` is, so that a program that embeds
-    gohai mounts the same commands.
+    `create`, for the extensions that the binary has.
+    `NewExtensionCommand(path)` is exported, as `NewCollectorCommand` is, so
+    that a program that embeds gohai mounts the same commands.
   - `validate.go`. `gohai validate`. It validates JSON against the schema of
     `pkg/gohai/validate`, from stdin or from `--file`.
   - `skill.go`. `gohai skill list`, `get` and `install`, for the skills of
     `internal/skills`.
   - `version.go`. `gohai version`. The build-time identity, through
     `caarlos0/go-version`.
+  - `docs.go`. `WriteDocs`, which writes the reference pages of the CLI under
+    `docs/reference/`: a page for each command, from the command tree, and a
+    page for each spec and its rules. `docgen/` is the generator that
+    `go generate` runs. `just docs-gen-check` fails when a page is stale, so a
+    change to a command, a flag or a spec runs `just docs-generate` and commits
+    the pages. mdformat does not format them, as gofumpt does not format
+    generated Go.
   - `xbuild.go`. `gohai xbuild`. It builds a gohai binary with extensions
     compiled in, through `pkg/gohai/xbuild`, with the `main.go` of gohai, and
     finds the version of gohai that the binary builds from.
@@ -105,6 +112,9 @@ of the CLI.
     `ExtensionChecks`: the rules of `extensiontest.Rules`, which the public
     `extensiontest` package holds so that the test of an extension checks them
     too, and the rule of a schema file.
+  - `facts.go`. `FactChecks`, the rules of `gohai validate`, and `FactProblems`,
+    which gives a problem for each value of a document of facts that breaks the
+    schema, with its JSON pointer.
 - **`internal/readlog/`.** The empty host that logs each read, which
   `catalog.Specs` runs the collectors on, and `Logged`, which logs each read of
   a host with content, such as a host fixture.
@@ -117,11 +127,11 @@ of the CLI.
   the agent to the commands of the binary, and does not copy their output.
   `section.md` is formatted by `just test`, so a repository that formats its
   markdown with mdformat does not change the section.
-- **`internal/skeleton/`.** The extension module that `gohai extension init`
+- **`internal/skeleton/`.** The extension module that `gohai extension create`
   writes. `template/` holds its files. gosod renders each `.tmpl` file as a
   `text/template`, and the Go files end in `.tmpl`, so the gohai module does not
   build them. `Write` keeps the seeded files that a repository has, and refuses
-  an author file that is there. `TestInitBuildsAndTests` runs init, then
+  an author file that is there. `TestCreateBuildsAndTests` runs create, then
   `go test` and `go tool gohai` in the new module, with the go command.
 - **`internal/cli/`.** The CLI output helpers. `pkg/gohai/` never imports them.
   - `theme.go`. The Maxheadroom palette (`#b4a7d6` lavender accent), `Banner()`,
@@ -129,6 +139,12 @@ of the CLI.
     `Success`, `Failure`).
   - `output.go`. `WriteOutput`, `WriteJSON`, `WriteFlat` and
     `WriteCollectorList` for the collect subcommand.
+  - `help.go`. The help of each command, Short then Long, and the errors:
+    `PrintError`, `ExitCode` (0, 1, or 2 for a usage error), `Usage`, `Reported`
+    and `GuardGroups`.
+  - `helpjson.go`. `HelpJSON` for `help --json`, `Contract` (how a command
+    reports an error, and the exit codes), `WantsJSON`, which reads the
+    persistent `json` flag of the root, and the JSON error document.
 - **`pkg/gohai/`.** The public SDK.
   - `gohai.go`. The `Gohai` struct, `New()` and `Collect()`.
   - `facts.go`. The `Facts` struct, with typed collector fields and the JSON and
@@ -536,10 +552,11 @@ they test. Tables have `validateFunc` callbacks. The setter form is
 `SetXFn(fn) func()`. It returns a restore func, and the caller defers it.
 
 `.coverignore` leaves out the generated mocks, the generators in
-`pkg/gohai/internal/gen` and `pkg/gohai/internal/schemagen`, the examples, and
-the root `main.go`. `main.go` gives the process's arguments, streams and signals
-to `cmd.Execute`, which the tests of `cmd` run. The `main.go` line is anchored
-to the root, so that a file named `main.go` in a package is counted.
+`pkg/gohai/internal/gen`, `pkg/gohai/internal/schemagen` and `cmd/docgen`, the
+examples, and the root `main.go`. `main.go` gives the process's arguments,
+streams and signals to `cmd.Execute`, which the tests of `cmd` run. The
+`main.go` line is anchored to the root, so that a file named `main.go` in a
+package is counted.
 
 These rules are specific to collectors:
 
@@ -862,6 +879,13 @@ All CLI output style and format is in `internal/cli/`:
   each role (`Mute`, `Accent`, `OK`, `Err`, `Info`, `Success`, `Failure`).
 - **`output.go`.** `WriteOutput`, `WriteJSON`, `WriteFlat` and
   `WriteCollectorList` for the collect subcommand, and `Print` and `Printf`.
+- **`help.go`.** The help of each command, and how a command reports an error:
+  exit 1, or 2 for an error in how it ran, and with `--json` one JSON document
+  on stderr. An error of `Reported` writes nothing, because the output of its
+  command already says what failed.
+- **`helpjson.go`.** `help --json`, and `WantsJSON`. A command reads the
+  persistent `json` flag of its root, so a command that a program mounts reads
+  the flag of that program.
 
 `cmd.Execute` decides color for each stream and wraps it with `cli.Colored`. A
 stream takes color when it is a terminal, `NO_COLOR` is not set, and `TERM` is

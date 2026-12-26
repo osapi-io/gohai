@@ -22,9 +22,13 @@ package cmd
 
 import (
 	"fmt"
+	"io"
+	"text/tabwriter"
 
 	goversion "github.com/caarlos0/go-version"
 	"github.com/spf13/cobra"
+
+	"github.com/osapi-io/gohai/internal/cli"
 )
 
 var (
@@ -62,21 +66,90 @@ func buildVersion() goversion.Info {
 	)
 }
 
+// versionInfo is what gohai version prints with --json: the build of the
+// binary, with the keys of osapi version, and each extension that it has.
+type versionInfo struct {
+	Version    string          `json:"version"`
+	Commit     string          `json:"commit"`
+	TreeState  string          `json:"tree_state"`
+	BuildDate  string          `json:"build_date"`
+	BuiltBy    string          `json:"built_by"`
+	GoVersion  string          `json:"go_version"`
+	Platform   string          `json:"platform"`
+	Compiler   string          `json:"compiler"`
+	ModuleSum  string          `json:"module_checksum"`
+	Extensions []extensionItem `json:"extensions"`
+}
+
 func newVersionCommand() *cobra.Command {
 	return &cobra.Command{
-		Use:           "version",
-		Short:         "Display the version of gohai",
+		Use:   "version",
+		Short: "Display the version of gohai, and the extensions that it has",
+		Long: `The build of this binary: its version, the commit and the tree that it was
+built from, and the Go that built it. Then each extension that the binary
+has, such as one that gohai xbuild built in: its name, its kind, and the
+module and the version of the module that it comes from.`,
+		Example:       "  gohai version\n  gohai version --json",
+		Args:          cobra.NoArgs,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		RunE: func(
 			c *cobra.Command,
 			_ []string,
 		) error {
-			if err := writeJSON(c.OutOrStdout(), buildVersion()); err != nil {
+			v := buildVersion()
+			info := versionInfo{
+				Version:    v.GitVersion,
+				Commit:     v.GitCommit,
+				TreeState:  v.GitTreeState,
+				BuildDate:  v.BuildDate,
+				BuiltBy:    v.BuiltBy,
+				GoVersion:  v.GoVersion,
+				Platform:   v.Platform,
+				Compiler:   v.Compiler,
+				ModuleSum:  v.ModuleSum,
+				Extensions: extensionItems(extensionsFn()),
+			}
+			if err := writeVersion(c.OutOrStdout(), info, cli.WantsJSON(c)); err != nil {
 				return fmt.Errorf("write version: %w", err)
 			}
 
 			return nil
 		},
 	}
+}
+
+// writeVersion writes info as a table: a row for each part of the build,
+// then a row for each extension.
+func writeVersion(
+	out io.Writer,
+	info versionInfo,
+	asJSON bool,
+) error {
+	if asJSON {
+		return writeJSON(out, info)
+	}
+	w := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
+	for _, row := range [][2]string{
+		{"VERSION", info.Version},
+		{"COMMIT", info.Commit},
+		{"TREE STATE", info.TreeState},
+		{"BUILD DATE", info.BuildDate},
+		{"BUILT BY", info.BuiltBy},
+		{"GO VERSION", info.GoVersion},
+		{"PLATFORM", info.Platform},
+	} {
+		_, _ = fmt.Fprintf(w, "%s\t%s\n", row[0], row[1])
+	}
+	if len(info.Extensions) == 0 {
+		_, _ = fmt.Fprintln(w, "EXTENSIONS\tnone")
+
+		return w.Flush()
+	}
+	if err := w.Flush(); err != nil {
+		return err
+	}
+	_, _ = fmt.Fprintln(out)
+
+	return writeExtensionList(out, info.Extensions)
 }

@@ -5,8 +5,11 @@ import? '.just/remote/go.just'
 import? '.just/remote/md.just'
 import? '.just/remote/just.just'
 
-# No documentation site, so md formats every markdown file in the repository.
+# No documentation site, so md formats every markdown file in the repository,
+# but the reference pages that the binary writes, as gofumpt skips generated
+# Go. just docs-gen-check keeps them as the binary writes them.
 md_site_dir := ""
+md_extra_excludes := "--exclude 'docs/reference/**'"
 
 # --- Fetch ---
 
@@ -44,7 +47,7 @@ fetch:
 # `just test` runs them, and CI reads them (`just go-ci-checks`): a check added
 # here runs on a laptop and in CI, with no change to the workflow. A shared
 # check that the go module adds later runs here too.
-go_extra_slow_checks := "go-generate-check go-fips-check fixtures-test"
+go_extra_slow_checks := "go-generate-check go-fips-check fixtures-test docs-gen-check"
 
 # Fail when a test reaches an algorithm that FIPS 140-3 does not approve
 #
@@ -73,6 +76,32 @@ go-generate-check:
     if [ "$before" != "$(generated)" ]; then
         diff <(echo "$before") <(generated) || true
         echo "generated code is stale: run go generate ./... and commit the result" >&2
+        exit 1
+    fi
+
+# Write the reference pages of the CLI under docs/reference from the binary
+#
+# A page for each command, from the command tree, and a page for each spec,
+# from the declarations that spec get and validate read. go generate runs the
+# same generator, cmd/docgen.
+docs-generate:
+    go generate ./cmd/docgen
+
+# Fail when a reference page of the CLI is not what the binary writes
+#
+# A command without a page, a page without a command, or a flag or a spec
+# that changed fails here, as cli-docs-gen-check does in osapi.
+docs-gen-check:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    pages() {
+        find docs/reference -type f -print | sort | xargs shasum
+    }
+    before=$(pages)
+    just docs-generate
+    if [ "$before" != "$(pages)" ]; then
+        diff <(echo "$before") <(pages) || true
+        echo "reference pages are stale: run just docs-generate and commit the result" >&2
         exit 1
     fi
 

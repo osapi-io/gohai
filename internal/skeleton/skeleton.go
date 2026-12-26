@@ -19,7 +19,7 @@
 // DEALINGS IN THE SOFTWARE.
 
 // Package skeleton writes the skeleton of an extension module, for gohai
-// extension init. The skeleton is the template directory: files that gosod
+// extension create. The skeleton is the template directory: files that gosod
 // renders with text/template, each .tmpl file with the Data of the
 // extension. It is not part of the SDK.
 package skeleton
@@ -71,7 +71,7 @@ func Template() fs.FS {
 // renderFn is Render, which a test replaces.
 var renderFn = Render
 
-// Owner is who owns a file of the skeleton after init writes it.
+// Owner is who owns a file of the skeleton after create writes it.
 type Owner string
 
 // The owners of a file of the skeleton.
@@ -124,10 +124,10 @@ type Options struct {
 	// GohaiVersion is the version of gohai that the module requires, such as
 	// v1.21.0.
 	GohaiVersion string
-	// GohaiDir is a checkout of gohai, which the module uses in place of a
+	// GohaiPath is a checkout of gohai, which the module uses in place of a
 	// version, with a replace directive. It is for a development build of
 	// gohai, which does not know its version.
-	GohaiDir string
+	GohaiPath string
 }
 
 // Data is what the template gets.
@@ -148,17 +148,37 @@ type Data struct {
 	Gohai string
 	// GohaiVersion is the version of gohai that go.mod requires.
 	GohaiVersion string
-	// GohaiDir is the checkout of gohai of a replace directive, quoted for
+	// GohaiPath is the checkout of gohai of a replace directive, quoted for
 	// go.mod when it has to be, or "".
-	GohaiDir string
+	GohaiPath string
 }
 
 // ErrNoVersion is the error of a skeleton with no version of gohai and no
 // checkout of it.
 var ErrNoVersion = errors.New(
 	"this gohai is a development build, so it does not know its version: " +
-		"give --gohai-version <version> or --gohai-dir <dir>",
+		"give --gohai-version <version> or --gohai-path <dir>",
 )
+
+// OptionError is the error of an option of Write that it does not take,
+// such as a name that is not <vendor>.<name>. The command that gave the
+// option reports it as an error in how the command ran.
+type OptionError struct {
+	Err error
+}
+
+// Error is why Write does not take the option.
+func (e *OptionError) Error() string { return e.Err.Error() }
+
+// Unwrap is why Write does not take the option.
+func (e *OptionError) Unwrap() error { return e.Err }
+
+// option is err as an *OptionError.
+func option(
+	err error,
+) error {
+	return &OptionError{Err: err}
+}
 
 // Write renders the template for o and writes it in dir of fs. A seeded
 // file that is there stays, so dir can be a repository that has a README
@@ -178,14 +198,14 @@ func Write(
 		return nil, err
 	}
 	if err := checkNames(data, rendered); err != nil {
-		return nil, err
+		return nil, option(err)
 	}
 	names := slices.Sorted(maps.Keys(rendered))
 	for _, n := range names {
 		p := fs.Join(dir, n)
 		if _, err := fs.Stat(p); err == nil && OwnerOf(n) == Author {
 			return nil, fmt.Errorf(
-				"%s is there: init writes a new extension, so give a new --dir, or remove the file",
+				"%s is there: create writes a new extension, so give a new --dir, or remove the file",
 				p,
 			)
 		}
@@ -218,40 +238,42 @@ func dataOf(
 	o Options,
 ) (Data, error) {
 	if !collector.IsExtensionName(o.Name) {
-		return Data{}, fmt.Errorf(
+		return Data{}, option(fmt.Errorf(
 			"the name %q is not <vendor>.<name> in lower case, such as acme.raid",
 			o.Name,
-		)
+		))
 	}
 	if o.Module == "" {
-		return Data{}, errors.New(
+		return Data{}, option(errors.New(
 			"no module path: give --module, such as github.com/acme/gohai-raid",
-		)
+		))
 	}
 	if err := module.CheckPath(o.Module); err != nil {
-		return Data{}, fmt.Errorf(
+		return Data{}, option(fmt.Errorf(
 			"the module path %q is not a module path, such as github.com/acme/gohai-raid: %w",
 			o.Module,
 			err,
-		)
+		))
 	}
-	if o.GohaiVersion == "" && o.GohaiDir == "" {
-		return Data{}, ErrNoVersion
+	if o.GohaiVersion == "" && o.GohaiPath == "" {
+		return Data{}, option(ErrNoVersion)
 	}
 	if o.GohaiVersion != "" && xbuild.Version(o.GohaiVersion) != o.GohaiVersion {
-		return Data{}, fmt.Errorf(
+		return Data{}, option(fmt.Errorf(
 			"--gohai-version %q is not the version of a gohai release, such as v1.21.0: "+
-				"give --gohai-dir for a checkout of gohai",
+				"give --gohai-path for a checkout of gohai",
 			o.GohaiVersion,
-		)
+		))
 	}
 	if o.GoVersion != "" && !goVersion(o.GoVersion) {
-		return Data{}, fmt.Errorf("the Go version %q is not one, such as 1.27.3", o.GoVersion)
+		return Data{}, option(
+			fmt.Errorf("the Go version %q is not one, such as 1.27.3", o.GoVersion),
+		)
 	}
 	pkg, ident := names(o.Name)
 	vendor, last, _ := strings.Cut(o.Name, ".")
 	if why := packageNameProblem(pkg); why != "" {
-		return Data{}, nameError(o.Name, "makes the package "+pkg+", which "+why)
+		return Data{}, option(nameError(o.Name, "makes the package "+pkg+", which "+why))
 	}
 	d := Data{
 		Name:         o.Name,
@@ -263,16 +285,16 @@ func dataOf(
 		Gohai:        Module,
 		GohaiVersion: o.GohaiVersion,
 	}
-	if o.GohaiDir != "" {
-		abs, err := fs.Abs(o.GohaiDir)
+	if o.GohaiPath != "" {
+		abs, err := fs.Abs(o.GohaiPath)
 		if err != nil {
-			return Data{}, fmt.Errorf("the checkout of gohai %s: %w", o.GohaiDir, err)
+			return Data{}, fmt.Errorf("the checkout of gohai %s: %w", o.GohaiPath, err)
 		}
 		if strings.ContainsAny(abs, "\r\n") {
 			return Data{}, fmt.Errorf("the checkout of gohai %q has a line break", abs)
 		}
 		d.GohaiVersion = "v0.0.0"
-		d.GohaiDir = modfile.AutoQuote(abs)
+		d.GohaiPath = modfile.AutoQuote(abs)
 	}
 
 	return d, nil

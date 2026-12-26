@@ -23,9 +23,28 @@ the next release. In a Go module that has gohai as a tool, run each command as
 | `gohai collector list --json`              | Each collector: its category, whether it runs by default, its dependencies |
 | `gohai collector get --name <name> --json` | Its fields, its constructor, and what it reads on each platform            |
 | `gohai collector spec get --json`          | Each part of a collector                                                   |
-| `gohai extension list --json`              | Each extension of this binary                                              |
+| `gohai extension list --json`              | Each extension of this binary: its kind, module and module version         |
+| `gohai version --json`                     | The build of this binary, and its extensions                               |
 | `gohai collect --help`                     | How to select collectors and the output format                             |
 | `gohai validate --help`                    | How to check facts against the schema                                      |
+| `gohai help <command> --json`              | The flags of a command, which are required, and its subcommands            |
+| `gohai help --json`                        | How a command reports an error, and the exit codes                         |
+
+`-j` and `--json` are one flag of the root, so each command takes it. With it, a
+command that fails writes one JSON document to stderr, with `error` and
+`reason`. Match on `reason`. The exit code is 0, 1 for an error, or 2 for an
+error in how the command ran, such as a missing required flag.
+
+The JSON has one shape for each verb. A `list` is `{"items": [...]}`, and a
+`spec get` is `{"kinds": [...]}`, each kind with its terms. A `validate` is the
+number of what it checked, such as `collectors`, then `valid`, `problems` and
+`fixes`. Each problem has its subject, its `rule`, its `message` and its `fix`.
+`gohai validate --json` checks a document of facts, and the subject of a problem
+is the JSON pointer of its value, such as `/cpu/cores`.
+
+The last kind of each `spec get` is what gohai does not support yet, such as a
+collector that changes the host. When the task needs one of them, stop, and tell
+the person what is missing. Do not build around it.
 
 ## Collect the facts
 
@@ -57,3 +76,19 @@ test, builds that collector with its `NewWith(src)`.
 
 A fact that each host has is a new built-in collector in gohai. A fact that only
 one program needs is an extension: use the write-an-extension skill.
+
+## The pages of the commands
+
+Each command has a page, which the binary writes: its flags, its examples and
+its JSON. The page of a spec also has each part and each rule. The pages are of
+the latest gohai. When a page and the binary do not agree, the binary is
+correct.
+
+- [`gohai`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai.md)
+- [`gohai collect`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_collect.md)
+- [`gohai validate`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_validate.md)
+- [`gohai collector list`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_collector_list.md)
+- [`gohai collector get`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_collector_get.md)
+- [`gohai collector spec get`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_collector_spec_get.md)
+- [`gohai extension list`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_extension_list.md)
+- [`gohai version`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_version.md)

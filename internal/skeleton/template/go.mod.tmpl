@@ -5,9 +5,9 @@ go {{.GoVersion}}
 {{- end}}
 
 require {{.Gohai}} {{.GohaiVersion}}
-{{- if .GohaiDir}}
+{{- if .GohaiPath}}
 
-replace {{.Gohai}} => {{.GohaiDir}}
+replace {{.Gohai}} => {{.GohaiPath}}
 {{- end}}
 
 tool {{.Gohai}}

@@ -59,14 +59,14 @@ func newCollectCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "collect",
 		Short: "Collect system facts",
-		Long: `Collect system facts and output as JSON.
+		Long: `It prints the facts as JSON: the default set of collectors, or the
+collectors that the flags select. gohai collector list shows each
+collector, and whether it runs by default.
 
 Output formats:
   --format ohai    Collector-centric JSON (default)
-  --format ocsf    OCSF inventory_info event (class_uid 5001)
-
-Examples:
-  gohai collect --pretty
+  --format ocsf    OCSF inventory_info event (class_uid 5001)`,
+		Example: `  gohai collect --pretty
   gohai collect --format ocsf --pretty
   gohai collect --no-defaults --collector.cpu --collector.memory
   gohai collect --pretty | gohai validate`,
@@ -209,17 +209,19 @@ func runCollect(
 	switch format {
 	case formatOhai, formatOCSF:
 	default:
-		return fmt.Errorf("unknown format %q: must be ohai or ocsf", format)
+		return cli.Usage(fmt.Errorf("unknown format %q: must be ohai or ocsf", format))
 	}
 	if format == formatOCSF && flat {
-		return errors.New("--flat does not apply to --format ocsf")
+		return cli.Usage(errors.New("--flat does not apply to --format ocsf"))
 	}
 	if format == formatOCSF && withTimings {
-		return errors.New("--with-timings does not apply to --format ocsf")
+		return cli.Usage(errors.New("--with-timings does not apply to --format ocsf"))
 	}
 	for _, n := range enabled.values() {
 		if disabled.set[n] {
-			return fmt.Errorf("--collector.%[1]s and --no-collector.%[1]s cannot both be set", n)
+			return cli.Usage(
+				fmt.Errorf("--collector.%[1]s and --no-collector.%[1]s cannot both be set", n),
+			)
 		}
 	}
 

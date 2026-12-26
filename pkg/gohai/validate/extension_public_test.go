@@ -416,6 +416,9 @@ func (s *ExtensionPublicTestSuite) TestWithExtensionSchemas() {
 			validateFunc: func(err error) {
 				s.ErrorContains(err, "acme.raid: ")
 				s.NotErrorIs(err, validate.ErrNoExtensionSchema)
+				var ee *validate.ExtensionError
+				s.Require().ErrorAs(err, &ee)
+				s.Equal("acme.raid", ee.Name)
 			},
 		},
 		{
@@ -427,6 +430,9 @@ func (s *ExtensionPublicTestSuite) TestWithExtensionSchemas() {
 			validateFunc: func(err error) {
 				s.ErrorIs(err, validate.ErrNoExtensionSchema)
 				s.ErrorContains(err, "acme.disk: no extension schema")
+				var ee *validate.ExtensionError
+				s.Require().ErrorAs(err, &ee)
+				s.Equal("acme.disk", ee.Name)
 			},
 		},
 		{

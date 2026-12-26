@@ -63,14 +63,6 @@ func SetCollectorsFn(
 	return func() { collectorsFn = old }
 }
 
-// NewSchemaError is the error of validate for a document that breaks the
-// schema, with err as its details.
-func NewSchemaError(
-	err error,
-) error {
-	return schemaError{err: err}
-}
-
 // ColorFor is colorFor, whose rules for NO_COLOR and TERM are its own
 // contract.
 var ColorFor = colorFor
@@ -126,7 +118,7 @@ func SetExtensionsFn(
 	return func() { extensionsFn = old }
 }
 
-// SetGoVersion replaces the version of Go that init writes in go.mod, and
+// SetGoVersion replaces the version of Go that create writes in go.mod, and
 // returns a func that puts it back.
 func SetGoVersion(
 	fn func() string,
@@ -137,7 +129,7 @@ func SetGoVersion(
 	return func() { goVersion = old }
 }
 
-// SetGohaiVersionFn replaces how xbuild and init find the version of gohai,
+// SetGohaiVersionFn replaces how xbuild and create find the version of gohai,
 // and returns a func that puts it back.
 func SetGohaiVersionFn(
 	fn func() string,
@@ -169,3 +161,7 @@ func SetSkillsFS(
 
 	return func() { skillsFS = old }
 }
+
+// WriteFlagTable is writeFlagTable, for a flag that no command of gohai has,
+// such as a hidden one.
+var WriteFlagTable = writeFlagTable

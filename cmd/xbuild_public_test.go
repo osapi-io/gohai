@@ -78,7 +78,7 @@ func (s *XbuildPublicTestSuite) xbuildHost() func() {
 func (s *XbuildPublicTestSuite) TestXbuild() {
 	tests := []executeCase{
 		{
-			name: "it builds the binary, and says how to see its extensions",
+			name: "it builds the binary, and prints the steps after it",
 			args: []string{
 				"xbuild", "--with", "github.com/acme/gohai-raid=/src/raid",
 				"-o", "/out/gohai", "--dir", "/build",
@@ -87,25 +87,59 @@ func (s *XbuildPublicTestSuite) TestXbuild() {
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
 				s.Contains(out, "built /out/gohai")
-				s.Contains(out, "/out/gohai extension list")
+				s.Contains(out, "Next:\n  /out/gohai extension list\n")
 			},
 		},
 		{
-			name:  "a --with of no form is refused",
+			name:  "a --with of no form is refused, as a usage error",
 			args:  []string{"xbuild", "--with", "github.com/acme/gohai-raid@"},
 			setup: s.xbuildHost,
 			validateFunc: func(code int, _, errOut string) {
-				s.Equal(1, code)
+				s.Equal(2, code)
 				s.Contains(errOut, "want <package>, <package>@<version> or <package>=<dir>")
 			},
 		},
 		{
-			name:  "no --with is refused",
+			name:  "no --with is refused, as a usage error",
 			args:  []string{"xbuild"},
 			setup: s.xbuildHost,
 			validateFunc: func(code int, _, errOut string) {
+				s.Equal(2, code)
+				s.Contains(errOut, `required flag(s) "with" not set`)
+			},
+		},
+		{
+			name: "a build that fails is an error",
+			args: []string{
+				"xbuild",
+				"--with",
+				"github.com/acme/none=/src/none",
+				"--dir",
+				"/build",
+			},
+			setup: s.xbuildHost,
+			validateFunc: func(code int, _, errOut string) {
 				s.Equal(1, code)
-				s.Contains(errOut, "xbuild: no extension")
+				s.Contains(errOut, "xbuild: ")
+			},
+		},
+		{
+			name: "with --json, it prints the binary and each --with",
+			args: []string{
+				"xbuild", "--with", "github.com/acme/gohai-raid=/src/raid",
+				"-o", "/out/gohai", "--dir", "/build", "--json",
+			},
+			setup: s.xbuildHost,
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				s.JSONEq(`{
+					"output": "/out/gohai",
+					"with": ["github.com/acme/gohai-raid=/src/raid"],
+					"next": [
+						{"step": "/out/gohai extension list"},
+						{"step": "/out/gohai extension validate"}
+					]
+				}`, out)
 			},
 		},
 	}
@@ -226,11 +260,20 @@ func (s *XbuildPublicTestSuite) TestXbuildTheExample() {
 		context.Background(), bin, "extension", "list", "--json",
 	).Output()
 	s.Require().NoError(err)
-	var specs []catalog.Spec
-	s.Require().NoError(json.Unmarshal(list, &specs))
-	s.Require().Len(specs, 1)
-	s.Equal("example.motd", specs[0].Name)
-	s.Equal([]string{"platform"}, specs[0].Dependencies)
+	s.JSONEq(`{"items": [{
+		"name": "example.motd",
+		"kind": "collector",
+		"module": "example.com/extension",
+		"module_version": "(devel)"
+	}]}`, string(list))
+
+	get, err := exec.CommandContext(
+		context.Background(), bin, "extension", "get", "--name", "example.motd", "--json",
+	).Output()
+	s.Require().NoError(err)
+	var spec catalog.Spec
+	s.Require().NoError(json.Unmarshal(get, &spec))
+	s.Equal([]string{"platform"}, spec.Dependencies)
 
 	check, err := exec.CommandContext(context.Background(), bin, "extension", "validate").Output()
 	s.Require().NoError(err)

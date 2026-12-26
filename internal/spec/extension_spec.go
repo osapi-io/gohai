@@ -39,12 +39,13 @@ func ExtensionSpec() Spec {
 			{Kind: kindRegister, Title: "Register it and read its fact"},
 			{Kind: kindTest, Title: "Test it"},
 			{Kind: kindCheck, Title: "Build gohai with it and check it"},
+			{Kind: kindNotYet, Title: titleNotYet},
 		},
 		Terms: []Term{
 			{
 				Kind: "start",
-				Name: "gohai extension init <vendor>.<name>",
-				Does: "Writes an extension module: a go.mod with gohai as a tool, the extension with collector.New and Register, a test on a fake host, and a README, AGENTS.md, lint config and CI workflow when they are not there. Then it runs go mod tidy and go tool gohai skill install, so go test ./... passes with no change.",
+				Name: "gohai extension create --name <vendor>.<name>",
+				Does: "Writes an extension module: a go.mod with gohai as a tool, the extension with collector.New and Register, a test on a fake host, and a README, AGENTS.md, lint config and CI workflow when they are not there. Then it runs go mod tidy and go tool gohai skill install, so go test ./... passes with no change. It prints each file and the steps to run next.",
 				When: "To start an extension, in a new directory or a repository with no go.mod. Then change its read and its fact, and run gohai as go tool gohai in the module.",
 			},
 			{
@@ -116,7 +117,7 @@ func ExtensionSpec() Spec {
 			{
 				Kind: kindCheck,
 				Name: "validate.ExtensionSchema and validate.WriteExtensionSchema",
-				Does: "Give the JSON Schema of T, and write it to <name>.schema.json, for gohai validate --extension-schemas.",
+				Does: "Give the JSON Schema of T, and write it to <name>.schema.json, for gohai validate --schema.",
 				When: "When a binary that does not have the extension compiled in validates its facts.",
 			},
 			{
@@ -127,9 +128,33 @@ func ExtensionSpec() Spec {
 			},
 			{
 				Kind: kindCheck,
+				Name: "gohai extension list and gohai version",
+				Does: "Name each extension of the binary with four fields: name, its <vendor>.<name>; kind, collector for each extension of gohai; module, the Go module of its package; and module_version, the version of that module in the build information of the binary, or (devel) for a module of a directory, such as a --with <package>=<dir>. gohai version --json has them as its extensions.",
+				When: "To see which extensions, at which versions, a binary has, such as before a fleet runs it.",
+			},
+			{
+				Kind: kindCheck,
 				Name: "gohai extension validate",
 				Does: "Checks each extension of the binary against the rules, and each schema file of --schema against the extension of its name. It prints the fix of each problem, and exits 1.",
 				When: "After each change, in a binary that gohai xbuild built with the extension.",
+			},
+			{
+				Kind: kindNotYet,
+				Name: "An extension in osapi",
+				Does: "osapi does not use the extensions of gohai yet: the agent of osapi has only the built-in collectors, and osapi xbuild does not exist. osapi-io/osapi#1930 tracks it.",
+				When: stopAndTell,
+			},
+			{
+				Kind: kindNotYet,
+				Name: "An extension that loads at run time",
+				Does: "Go cannot load a module into a binary that runs, so gohai has no plugin. A program imports the module of the extension, or gohai xbuild compiles it in.",
+				When: stopAndTell + " Build the binary with gohai xbuild.",
+			},
+			{
+				Kind: kindNotYet,
+				Name: "An extension that is not a collector",
+				Does: "An extension of gohai is a collector, and gives one fact. gohai has no other kind of extension, such as an output format or a command.",
+				When: stopAndTell,
 			},
 		},
 	}

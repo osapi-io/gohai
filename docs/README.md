@@ -6,6 +6,7 @@ The reference documentation for gohai. The programs that you can run are in
 
 | Document                                       | Covers                                                                                                 |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| [reference/README.md](reference/README.md)     | Each command of the CLI and each spec, as the binary writes them                                       |
 | [collectors/README.md](collectors/README.md)   | Each collector, its category, its default state and its backing library, one page for each             |
 | [methodology.md](methodology.md)               | The library that each collector wraps, and what the page of a collector must contain                   |
 | [adding-a-collector.md](adding-a-collector.md) | The steps to write a new collector                                                                     |

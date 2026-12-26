@@ -23,6 +23,7 @@ package cmd_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"os"
@@ -34,6 +35,7 @@ import (
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/cmd"
+	"github.com/osapi-io/gohai/internal/spec"
 )
 
 type ValidatePublicTestSuite struct {
@@ -144,12 +146,61 @@ func (s *ValidatePublicTestSuite) TestRunValidate() {
 			validateFunc: func(code int, _, errOut string) {
 				s.Equal(1, code)
 				s.Contains(errOut, "schema validation failed")
-				s.Contains(errOut, "error: schema validation failed\n")
+				s.NotContains(errOut, "error:")
+			},
+		},
+		{
+			name: "validate --json of a valid file is valid, with the number of its facts, not its metadata",
+			args: []string{"validate", "--file", valid, "--json"},
+			validateFunc: func(code int, out, errOut string) {
+				s.Zero(code)
+				s.Empty(errOut)
+				var doc factValidation
+				s.Require().NoError(json.Unmarshal([]byte(out), &doc))
+				s.True(doc.Valid)
+				s.Equal(1, doc.Facts)
+				s.Empty(doc.Problems)
+			},
+		},
+		{
+			name: "validate --json of a document that breaks the schema has each problem, and its fix",
+			args: []string{"validate", "--file", invalid, "-j"},
+			validateFunc: func(code int, out, errOut string) {
+				s.Equal(1, code)
+				s.Empty(errOut)
+				var doc factValidation
+				s.Require().NoError(json.Unmarshal([]byte(out), &doc))
+				s.False(doc.Valid)
+				s.Equal(1, doc.Facts)
+				s.Contains(doc.Problems, spec.FactProblem{
+					Fact:    "/cpu",
+					Rule:    spec.RuleFactSchema,
+					Message: "got number, want object.",
+					Fix:     spec.FactChecks().Fix(spec.RuleFactSchema),
+				})
+				s.Equal(spec.FactChecks().Fix(spec.RuleFactSchema), doc.Fixes[spec.RuleFactSchema])
+			},
+		},
+		{
+			name: "validate --json fails when its output fails",
+			args: []string{"validate", "--file", valid, "--json"},
+			out:  failWriter{},
+			validateFunc: func(code int, _, errOut string) {
+				s.Equal(1, code)
+				s.Contains(errOut, "broken pipe")
 			},
 		},
 	}
 
 	runExecute(&s.Suite, tests)
+}
+
+// factValidation is what gohai validate --json prints.
+type factValidation struct {
+	Facts    int                `json:"facts"`
+	Valid    bool               `json:"valid"`
+	Problems []spec.FactProblem `json:"problems"`
+	Fixes    map[string]string  `json:"fixes"`
 }
 
 func (s *ValidatePublicTestSuite) TestRunValidateExtensionSchemas() {
@@ -166,10 +217,11 @@ func (s *ValidatePublicTestSuite) TestRunValidateExtensionSchemas() {
 		[]byte(`{`+base+`, "acme.raid": {}}`), 0o600))
 	s.Require().NoError(fs.WriteFile("/unknown.json",
 		[]byte(`{`+base+`, "acme.disk": {}}`), 0o600))
+	s.Require().NoError(fs.WriteFile("/notjson.json", []byte(`{`), 0o600))
 
 	tests := []executeCase{
 		{
-			name: "an extension fact passes with no --extension-schemas",
+			name: "an extension fact passes with no --schema",
 			args: []string{"validate", "--file", "/unknown.json"},
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
@@ -178,7 +230,7 @@ func (s *ValidatePublicTestSuite) TestRunValidateExtensionSchemas() {
 		},
 		{
 			name: "an extension fact passes the schema in a directory",
-			args: []string{"validate", "--file", "/good.json", "--extension-schemas", "/schemas"},
+			args: []string{"validate", "--file", "/good.json", "--schema", "/schemas"},
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
 				s.Contains(out, "schema valid")
@@ -188,7 +240,7 @@ func (s *ValidatePublicTestSuite) TestRunValidateExtensionSchemas() {
 			name: "an extension fact that breaks its schema fails",
 			args: []string{
 				"validate", "--file", "/bad.json",
-				"--extension-schemas", "/schemas/acme.raid.schema.json",
+				"--schema", "/schemas/acme.raid.schema.json",
 			},
 			validateFunc: func(code int, _, errOut string) {
 				s.Equal(1, code)
@@ -202,7 +254,7 @@ func (s *ValidatePublicTestSuite) TestRunValidateExtensionSchemas() {
 				"validate",
 				"--file",
 				"/unknown.json",
-				"--extension-schemas",
+				"--schema",
 				"/schemas",
 			},
 			validateFunc: func(code int, _, errOut string) {
@@ -211,8 +263,51 @@ func (s *ValidatePublicTestSuite) TestRunValidateExtensionSchemas() {
 			},
 		},
 		{
+			name: "with --json, an extension fact that breaks its schema is a problem at its key",
+			args: []string{
+				"validate", "--file", "/bad.json", "--json",
+				"--schema", "/schemas/acme.raid.schema.json",
+			},
+			validateFunc: func(code int, out, _ string) {
+				s.Equal(1, code)
+				var doc factValidation
+				s.Require().NoError(json.Unmarshal([]byte(out), &doc))
+				s.Require().Len(doc.Problems, 1)
+				s.Equal("/acme.raid", doc.Problems[0].Fact)
+				s.Equal(spec.RuleFactSchema, doc.Problems[0].Rule)
+				s.Contains(doc.Problems[0].Message, "missing property 'level'")
+			},
+		},
+		{
+			name: "with --json, an extension fact with no schema is a problem of its rule",
+			args: []string{
+				"validate", "--file", "/unknown.json", "--json", "--schema", "/schemas",
+			},
+			validateFunc: func(code int, out, _ string) {
+				s.Equal(1, code)
+				var doc factValidation
+				s.Require().NoError(json.Unmarshal([]byte(out), &doc))
+				s.Equal([]spec.FactProblem{{
+					Fact:    "/acme.disk",
+					Rule:    spec.RuleExtensionSchema,
+					Message: "The extension fact has no schema.",
+					Fix:     spec.FactChecks().Fix(spec.RuleExtensionSchema),
+				}}, doc.Problems)
+			},
+		},
+		{
+			name: "with --json, a document that is not JSON is a JSON error",
+			args: []string{"validate", "--file", "/notjson.json", "--json"},
+			validateFunc: func(code int, out, errOut string) {
+				s.Equal(1, code)
+				s.Empty(out)
+				s.Contains(errOut, `"reason":"error"`)
+				s.Contains(errOut, "parse JSON")
+			},
+		},
+		{
 			name: "a path of schemas that does not exist fails",
-			args: []string{"validate", "--file", "/good.json", "--extension-schemas", "/missing"},
+			args: []string{"validate", "--file", "/good.json", "--schema", "/missing"},
 			validateFunc: func(code int, _, errOut string) {
 				s.Equal(1, code)
 				s.Contains(errOut, "extension schemas")
@@ -221,26 +316,4 @@ func (s *ValidatePublicTestSuite) TestRunValidateExtensionSchemas() {
 	}
 
 	runExecute(&s.Suite, tests)
-}
-
-func (s *ValidatePublicTestSuite) TestSchemaError() {
-	details := errors.New("at '/hostname': got number, want string")
-	tests := []struct {
-		name         string
-		validateFunc func(err error)
-	}{
-		{
-			name: "the text is short, and the details are in the chain",
-			validateFunc: func(err error) {
-				s.EqualError(err, "schema validation failed")
-				s.ErrorIs(err, details)
-			},
-		},
-	}
-
-	for _, tt := range tests {
-		s.Run(tt.name, func() {
-			tt.validateFunc(cmd.NewSchemaError(details))
-		})
-	}
 }

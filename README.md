@@ -121,8 +121,13 @@ gohai collector list                            # each collector, its category a
 gohai collector get --name services             # its constructor, privilege, fields, and what it reads on each platform
 gohai collector spec get                        # the parts of a collector, for an author
 gohai collector validate                        # check each collector against the rules
-gohai version                                   # build info
+gohai version                                   # the build, and each extension of the binary
+gohai help collector get --json                 # the flags of a command, as JSON
 ```
+
+Each command takes `-j` or `--json`. With it, an error is one JSON document on
+stderr, with `error` and `reason`. The exit code is 0, 1 for an error, or 2 for
+an error in how the command ran. `gohai help --json` gives this contract.
 
 ### SDK
 
@@ -267,6 +272,8 @@ Each example is a standalone Go program that you can read and run.
 - [Package documentation] on pkg.go.dev. The generated API reference. It
   documents each `Option`, `Facts` field and `Info` struct. This is the
   authoritative SDK reference.
+- [Command reference](docs/reference/README.md). A page for each command and
+  each spec, which the binary writes, so it agrees with the build.
 - [Collectors reference](docs/collectors/README.md). One page for each
   collector, with the fields, the schema mappings (OCSF + OpenTelemetry), and
   the comparison with the Ohai sources.

@@ -67,10 +67,12 @@ func (s *SkillPublicTestSuite) TestList() {
 			args: []string{"skill", "list", "--json"},
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
-				var got []skills.Skill
+				var got struct {
+					Items []skills.Skill `json:"items"`
+				}
 				s.Require().NoError(json.Unmarshal([]byte(out), &got))
-				s.Require().Len(got, 2)
-				s.NotEmpty(got[1].Description)
+				s.Require().Len(got.Items, 2)
+				s.NotEmpty(got.Items[1].Description)
 			},
 		},
 		{
@@ -129,11 +131,11 @@ func (s *SkillPublicTestSuite) TestGet() {
 			},
 		},
 		{
-			name: "get with no --name says where the names are",
+			name: "get with no --name is a usage error",
 			args: []string{"skill", "get"},
 			validateFunc: func(code int, _, errOut string) {
-				s.Equal(1, code)
-				s.Contains(errOut, "--name is required: gohai skill list shows the skills")
+				s.Equal(2, code)
+				s.Contains(errOut, `required flag(s) "name" not set`)
 			},
 		},
 		{
@@ -189,6 +191,8 @@ func (s *SkillPublicTestSuite) TestInstall() {
 				s.Contains(out, ".claude/skills/write-an-extension/SKILL.md")
 				s.Contains(out, "AGENTS.md")
 				s.Contains(out, "CLAUDE.md")
+				s.Contains(out, "Next:\n  commit the files that changed\n"+
+					"  gohai skill install --path /repo --tool claude --check, in CI")
 			},
 		},
 		{
@@ -211,11 +215,41 @@ func (s *SkillPublicTestSuite) TestInstall() {
 					Version string   `json:"version"`
 					Tools   []string `json:"tools"`
 					Changed int      `json:"changed"`
+					Next    []struct {
+						Step string `json:"step"`
+					} `json:"next"`
 				}
 				s.Require().NoError(json.Unmarshal([]byte(out), &got))
 				s.Equal("development build", got.Version)
 				s.Equal([]string{"claude", "codex"}, got.Tools)
 				s.Equal(6, got.Changed)
+				s.Require().Len(got.Next, 2)
+				s.Equal(
+					"gohai skill install --path /repo --tool claude,codex --check, "+
+						"in CI after each change of the version of gohai",
+					got.Next[1].Step,
+				)
+			},
+		},
+		{
+			name: "--tool claude,codex is the same as two --tool",
+			args: []string{
+				"skill",
+				"install",
+				"--path",
+				"/repo",
+				"--tool",
+				"claude,codex",
+				"--json",
+			},
+			setup: host(""),
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				var got struct {
+					Tools []string `json:"tools"`
+				}
+				s.Require().NoError(json.Unmarshal([]byte(out), &got))
+				s.Equal([]string{"claude", "codex"}, got.Tools)
 			},
 		},
 		{
@@ -226,6 +260,7 @@ func (s *SkillPublicTestSuite) TestInstall() {
 				s.Equal(1, code)
 				s.Contains(out, "gohai v1.21.0: 4 files not current")
 				s.Contains(out, "AGENTS.md")
+				s.Contains(out, "Next:\n  gohai skill install --path /repo --tool claude\n")
 				s.Contains(
 					errOut,
 					"4 files do not agree with gohai v1.21.0: run gohai skill install",
@@ -244,6 +279,16 @@ func (s *SkillPublicTestSuite) TestInstall() {
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
 				s.Contains(out, "gohai v1.21.0: 0 files not current")
+				s.NotContains(out, "Next:")
+			},
+		},
+		{
+			name:  "install in the current directory names no --path in its steps",
+			args:  []string{"skill", "install", "--json"},
+			setup: host("v1.21.0"),
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				s.Contains(out, `"step": "gohai skill install --tool claude --check, in CI`)
 			},
 		},
 		{
@@ -257,11 +302,11 @@ func (s *SkillPublicTestSuite) TestInstall() {
 			},
 		},
 		{
-			name:  "install of an unknown tool names the tools",
+			name:  "install of an unknown tool names the tools, as a usage error",
 			args:  []string{"skill", "install", "--tool", "vim"},
 			setup: host("v1.21.0"),
 			validateFunc: func(code int, _, errOut string) {
-				s.Equal(1, code)
+				s.Equal(2, code)
 				s.Contains(errOut, `--tool "vim": want one of claude, codex`)
 			},
 		},

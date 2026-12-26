@@ -24,6 +24,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"runtime/debug"
 	"testing"
 
 	"github.com/avfs/avfs"
@@ -77,6 +78,30 @@ var badExt = collector.New(
 	},
 	collector.Unprivileged(),
 )
+
+// gohaiAt is build information of a program whose dependency gohai, the
+// module of the package of raidExt, is at version, with replace.
+func gohaiAt(
+	version string,
+	replace *debug.Module,
+) (*debug.BuildInfo, bool) {
+	return &debug.BuildInfo{
+		Main: debug.Module{Path: "example.com/program"},
+		Deps: []*debug.Module{
+			{Path: "github.com/osapi-io/gohai", Version: version, Replace: replace},
+		},
+	}, true
+}
+
+// buildInfo makes the binary have info, and returns the restore.
+func buildInfo(
+	info *debug.BuildInfo,
+	ok bool,
+) func() func() {
+	return func() func() {
+		return cmd.SetReadBuildInfo(func() (*debug.BuildInfo, bool) { return info, ok })
+	}
+}
 
 // with makes the binary have exts, and returns the restore.
 func with(
@@ -165,44 +190,102 @@ func (s *ExtensionPublicTestSuite) TestList() {
 			setup: with(),
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
-				s.JSONEq("[]", out)
+				s.JSONEq(`{"items": []}`, out)
 			},
 		},
 		{
-			name:  "each extension of the binary is a row",
+			name:  "each extension of the binary is a row, with its module and version",
 			args:  []string{"extension", "list"},
-			setup: with(raidExt),
+			setup: both(with(raidExt), buildInfo(gohaiAt("v1.27.0", nil))),
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
-				s.Contains(out, "NAME")
-				s.Contains(out, "acme.raid")
-				s.Contains(out, "hardware")
+				s.Contains(out, "NAME       KIND       MODULE                     MODULE VERSION")
+				s.Contains(out, "acme.raid  collector  github.com/osapi-io/gohai  v1.27.0")
 			},
 		},
 		{
-			name:  "list --json has the spec of each extension",
+			name:  "list --json has the name, kind, module and module version of each",
 			args:  []string{"extension", "list", "--json"},
-			setup: with(raidExt),
+			setup: both(with(raidExt), buildInfo(gohaiAt("v1.27.0", nil))),
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
-				var specs []catalog.Spec
-				s.Require().NoError(json.Unmarshal([]byte(out), &specs))
-				s.Require().Len(specs, 1)
-				s.Equal("acme.raid", specs[0].Name)
-				s.Equal([]catalog.Field{{Name: "disks", Type: "int"}}, specs[0].Fields)
+				s.JSONEq(`{"items": [{
+					"name": "acme.raid",
+					"kind": "collector",
+					"module": "github.com/osapi-io/gohai",
+					"module_version": "v1.27.0"
+				}]}`, out)
 			},
 		},
 		{
-			name: "list fails when the extensions cannot be described",
-			args: []string{"extension", "list"},
-			setup: func() func() {
-				return cmd.SetExtensionSpecsFn(func([]collector.Extension) ([]catalog.Spec, error) {
-					return nil, errors.New("the empty host cannot be made")
-				})
+			name: "a module of a directory has the version (devel)",
+			args: []string{"extension", "list", "--json"},
+			setup: both(with(raidExt), buildInfo(gohaiAt("v0.0.0", &debug.Module{
+				Path: "/src/gohai",
+			}))),
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				s.Contains(out, `"module_version": "(devel)"`)
 			},
-			validateFunc: func(code int, _, errOut string) {
-				s.Equal(1, code)
-				s.Contains(errOut, "list the extensions: the empty host cannot be made")
+		},
+		{
+			name: "a module that a replace gives a version has that version",
+			args: []string{"extension", "list", "--json"},
+			setup: both(with(raidExt), buildInfo(gohaiAt("v1.27.0", &debug.Module{
+				Path: "github.com/fork/gohai", Version: "v1.27.1",
+			}))),
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				s.Contains(out, `"module_version": "v1.27.1"`)
+			},
+		},
+		{
+			name: "the module of the package is the main module when it has the package",
+			args: []string{"extension", "list", "--json"},
+			setup: both(with(raidExt), buildInfo(&debug.BuildInfo{
+				Main: debug.Module{Path: "github.com/osapi-io/gohai", Version: "(devel)"},
+				Deps: []*debug.Module{{Path: "github.com/osapi-io", Version: "v9.9.9"}},
+			}, true)),
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				s.Contains(out, `"module": "github.com/osapi-io/gohai"`)
+				s.Contains(out, `"module_version": "(devel)"`)
+			},
+		},
+		{
+			name: "the module of the package is the longest that has it, also after a shorter one",
+			args: []string{"extension", "list", "--json"},
+			setup: both(with(raidExt), buildInfo(&debug.BuildInfo{
+				Main: debug.Module{Path: "example.com/program"},
+				Deps: []*debug.Module{
+					{Path: "github.com/osapi-io", Version: "v9.9.9"},
+					{Path: "github.com/osapi-io/gohai", Version: "v1.27.0"},
+				},
+			}, true)),
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				s.Contains(out, `"module": "github.com/osapi-io/gohai"`)
+				s.Contains(out, `"module_version": "v1.27.0"`)
+			},
+		},
+		{
+			name:  "with no build information, the module is none",
+			args:  []string{"extension", "list"},
+			setup: both(with(raidExt), buildInfo(nil, false)),
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				s.Contains(out, "acme.raid  collector  none    none")
+			},
+		},
+		{
+			name: "a package that no module has has no module",
+			args: []string{"extension", "list", "--json"},
+			setup: both(with(raidExt), buildInfo(&debug.BuildInfo{
+				Main: debug.Module{Path: "example.com/other"},
+			}, true)),
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				s.Contains(out, `"module": ""`)
 			},
 		},
 	}
@@ -235,12 +318,12 @@ func (s *ExtensionPublicTestSuite) TestGet() {
 			},
 		},
 		{
-			name:  "get with no --name says where the names are",
+			name:  "get with no --name is a usage error",
 			args:  []string{"extension", "get"},
 			setup: with(raidExt),
 			validateFunc: func(code int, _, errOut string) {
-				s.Equal(1, code)
-				s.Contains(errOut, "--name is required: gohai extension list shows the extensions")
+				s.Equal(2, code)
+				s.Contains(errOut, `required flag(s) "name" not set`)
 			},
 		},
 		{
@@ -290,9 +373,11 @@ func (s *ExtensionPublicTestSuite) TestSpecGet() {
 			args: []string{"extension", "spec", "get", "--json"},
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
-				var sections []spec.Section
-				s.Require().NoError(json.Unmarshal([]byte(out), &sections))
-				s.Equal(spec.ExtensionSpec().Sections(), sections)
+				var doc struct {
+					Kinds []spec.Section `json:"kinds"`
+				}
+				s.Require().NoError(json.Unmarshal([]byte(out), &doc))
+				s.Equal(spec.ExtensionSpec().Sections(), doc.Kinds)
 			},
 		},
 	}
@@ -312,12 +397,12 @@ func (s *ExtensionPublicTestSuite) TestValidate() {
 			},
 		},
 		{
-			name:  "a binary with no extension is no problem in JSON",
+			name:  "a binary with no extension is valid in JSON",
 			args:  []string{"extension", "validate", "--json"},
 			setup: with(),
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
-				s.JSONEq("[]", out)
+				s.JSONEq(`{"extensions": 0, "valid": true}`, out)
 			},
 		},
 		{
@@ -347,15 +432,32 @@ func (s *ExtensionPublicTestSuite) TestValidate() {
 			setup: with(badExt),
 			validateFunc: func(code int, out, _ string) {
 				s.Equal(1, code)
-				var problems []extensiontest.Problem
-				s.Require().NoError(json.Unmarshal([]byte(out), &problems))
-				s.Require().Len(problems, 1)
-				s.Equal(extensiontest.RuleName, problems[0].Rule)
+				var doc struct {
+					Extensions int                     `json:"extensions"`
+					Valid      bool                    `json:"valid"`
+					Problems   []extensiontest.Problem `json:"problems"`
+					Fixes      map[string]string       `json:"fixes"`
+				}
+				s.Require().NoError(json.Unmarshal([]byte(out), &doc))
+				s.Equal(1, doc.Extensions)
+				s.False(doc.Valid)
+				s.Require().Len(doc.Problems, 1)
+				s.Equal(extensiontest.RuleName, doc.Problems[0].Rule)
+				s.Equal(doc.Problems[0].Fix, doc.Fixes[extensiontest.RuleName])
 			},
 		},
 		{
 			name:  "the schema file of an extension of the binary passes",
 			args:  []string{"extension", "validate", "--schema", "/schemas", "--schema", "/other"},
+			setup: both(with(raidExt), s.schemaFS),
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				s.Contains(out, "Each extension passes each rule.")
+			},
+		},
+		{
+			name:  "--schema takes a list of paths, as two --schema do",
+			args:  []string{"extension", "validate", "--schema", "/schemas,/other"},
 			setup: both(with(raidExt), s.schemaFS),
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
@@ -407,7 +509,7 @@ func (s *ExtensionPublicTestSuite) TestValidate() {
 	runExecute(&s.Suite, tests)
 }
 
-func (s *ExtensionPublicTestSuite) TestInit() {
+func (s *ExtensionPublicTestSuite) TestCreate() {
 	var fs avfs.VFS
 	host := func(files map[string]string) func() func() {
 		return func() func() {
@@ -425,7 +527,7 @@ func (s *ExtensionPublicTestSuite) TestInit() {
 			return cmd.SetGohaiVersionFn(func() string { return v })
 		}
 	}
-	// goIn is a go command that answers the steps of init in dir, and fails
+	// goIn is a go command that answers the steps of create in dir, and fails
 	// the one of fail.
 	goIn := func(dir string, fail string) func() func() {
 		return func() func() {
@@ -455,8 +557,8 @@ func (s *ExtensionPublicTestSuite) TestInit() {
 	}
 	tests := []executeCase{
 		{
-			name:  "init writes the module, runs tidy and skill install, and says what to run next",
-			args:  []string{"extension", "init", "acme.raid", "--dir", "/ext"},
+			name:  "create writes the module, runs tidy and skill install, and says what to run next",
+			args:  []string{"extension", "create", "--name", "acme.raid", "--dir", "/ext"},
 			setup: both(both(host(nil), version("v1.21.0")), goIn("/ext", "")),
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
@@ -475,8 +577,8 @@ func (s *ExtensionPublicTestSuite) TestInit() {
 			},
 		},
 		{
-			name: "init into a repository keeps its seeded files, and refuses no file of its own",
-			args: []string{"extension", "init", "acme.raid", "--dir", "/repo"},
+			name: "create into a repository keeps its seeded files, and refuses no file of its own",
+			args: []string{"extension", "create", "--name", "acme.raid", "--dir", "/repo"},
 			setup: both(both(host(map[string]string{
 				"/repo/AGENTS.md": "# Our rules\n",
 				"/repo/README.md": "# Our module\n",
@@ -490,8 +592,15 @@ func (s *ExtensionPublicTestSuite) TestInit() {
 			},
 		},
 		{
-			name: "init names the directory and the module from the name, and takes a checkout of gohai",
-			args: []string{"extension", "init", "acme.raid", "--gohai-dir", "/src/gohai"},
+			name: "create names the directory and the module from the name, and takes a checkout of gohai",
+			args: []string{
+				"extension",
+				"create",
+				"--name",
+				"acme.raid",
+				"--gohai-path",
+				"/src/gohai",
+			},
 			setup: both(both(both(host(nil), version("")), func() func() {
 				return cmd.SetGoVersion(func() string { return "devel go1.28-abc" })
 			}), goIn("acme-raid", "")),
@@ -512,9 +621,9 @@ func (s *ExtensionPublicTestSuite) TestInit() {
 			},
 		},
 		{
-			name: "init takes a module and a version of gohai",
+			name: "create takes a module and a version of gohai",
 			args: []string{
-				"extension", "init", "acme.raid", "--dir", "/ext",
+				"extension", "create", "--name", "acme.raid", "--dir", "/ext",
 				"--module", "github.com/acme/gohai-raid", "--gohai-version", "v1.30.0",
 			},
 			setup: both(both(host(nil), version("")), goIn("/ext", "")),
@@ -526,13 +635,13 @@ func (s *ExtensionPublicTestSuite) TestInit() {
 		},
 		{
 			name:  "a go command that fails says that the files are written, and what to run again",
-			args:  []string{"extension", "init", "acme.raid", "--dir", "/ext"},
+			args:  []string{"extension", "create", "--name", "acme.raid", "--dir", "/ext"},
 			setup: both(both(host(nil), version("v1.21.0")), goIn("/ext", "mod tidy")),
 			validateFunc: func(code int, _, errOut string) {
 				s.Equal(1, code)
 				s.Contains(
 					errOut,
-					"init wrote the files, but go mod tidy failed: in /ext, run go mod tidy, "+
+					"create wrote the files, but go mod tidy failed: in /ext, run go mod tidy, "+
 						"then go tool gohai skill install --tool claude --tool codex",
 				)
 				s.Contains(errOut, "no network")
@@ -540,8 +649,8 @@ func (s *ExtensionPublicTestSuite) TestInit() {
 			},
 		},
 		{
-			name: "init into a module that has a go.mod is refused",
-			args: []string{"extension", "init", "acme.raid", "--dir", "/ext"},
+			name: "create into a module that has a go.mod is refused",
+			args: []string{"extension", "create", "--name", "acme.raid", "--dir", "/ext"},
 			setup: both(
 				host(map[string]string{"/ext/go.mod": "module mine\n"}),
 				version("v1.21.0"),
@@ -552,30 +661,78 @@ func (s *ExtensionPublicTestSuite) TestInit() {
 			},
 		},
 		{
-			name:  "init from a development build with no version says what to give",
-			args:  []string{"extension", "init", "acme.raid", "--dir", "/ext"},
+			name:  "create from a development build with no version says what to give, as a usage error",
+			args:  []string{"extension", "create", "--name", "acme.raid", "--dir", "/ext"},
 			setup: both(host(nil), version("")),
 			validateFunc: func(code int, _, errOut string) {
-				s.Equal(1, code)
-				s.Contains(errOut, "init: this gohai is a development build")
+				s.Equal(2, code)
+				s.Contains(errOut, "create: this gohai is a development build")
 			},
 		},
 		{
-			name:  "init of a name that is not <vendor>.<name> is refused",
-			args:  []string{"extension", "init", "raid", "--dir", "/ext"},
+			name:  "create of a name that is not <vendor>.<name> is refused, as a usage error",
+			args:  []string{"extension", "create", "--name", "raid", "--dir", "/ext"},
 			setup: both(host(nil), version("v1.21.0")),
 			validateFunc: func(code int, _, errOut string) {
-				s.Equal(1, code)
+				s.Equal(2, code)
 				s.Contains(errOut, `the name "raid" is not <vendor>.<name>`)
 			},
 		},
 		{
-			name:  "init needs the name",
-			args:  []string{"extension", "init"},
+			name:  "create needs --name, as a usage error",
+			args:  []string{"extension", "create"},
 			setup: host(nil),
 			validateFunc: func(code int, _, errOut string) {
-				s.Equal(1, code)
-				s.Contains(errOut, "accepts 1 arg(s)")
+				s.Equal(2, code)
+				s.Contains(errOut, `required flag(s) "name" not set`)
+			},
+		},
+		{
+			name:  "create takes no name as a word",
+			args:  []string{"extension", "create", "acme.raid"},
+			setup: host(nil),
+			validateFunc: func(code int, _, errOut string) {
+				s.Equal(2, code)
+				s.Contains(errOut, `unknown command "acme.raid"`)
+			},
+		},
+		{
+			name: "create --json prints the name, the directory, each file and the steps after it",
+			args: []string{
+				"extension",
+				"create",
+				"--name",
+				"acme.raid",
+				"--dir",
+				"/ext",
+				"--json",
+			},
+			setup: both(both(host(nil), version("v1.21.0")), goIn("/ext", "")),
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				var doc struct {
+					Name  string `json:"name"`
+					Dir   string `json:"dir"`
+					Files []struct {
+						Path   string `json:"path"`
+						Owner  string `json:"owner"`
+						Status string `json:"status"`
+					} `json:"files"`
+					Next []struct {
+						Step string `json:"step"`
+					} `json:"next"`
+				}
+				s.Require().NoError(json.Unmarshal([]byte(out), &doc))
+				s.Equal("acme.raid", doc.Name)
+				s.Equal("/ext", doc.Dir)
+				s.Contains(doc.Files, struct {
+					Path   string `json:"path"`
+					Owner  string `json:"owner"`
+					Status string `json:"status"`
+				}{Path: "/ext/go.mod", Owner: "author", Status: "created"})
+				s.Require().Len(doc.Next, 2)
+				s.Equal("cd /ext && go test ./...", doc.Next[0].Step)
+				s.NotContains(out, "ran go")
 			},
 		},
 	}

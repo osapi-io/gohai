@@ -134,4 +134,12 @@ func checkSpec(
 		s.NotEmpty(t.Does)
 		s.NotEmpty(t.When)
 	}
+	// The last kind is what gohai does not support yet, and each of its
+	// terms tells an agent to stop and tell the person.
+	s.Require().NotEmpty(sp.Kinds)
+	last := sp.Kinds[len(sp.Kinds)-1]
+	s.Equal("Not supported yet", last.Title)
+	for _, t := range sp.Of(last.Kind) {
+		s.Contains(t.When, "Stop, and tell the person")
+	}
 }

@@ -26,21 +26,26 @@ skill: a copy is not correct after the next release.
 | -------------------------------------------------- | -------------------------------------------------------------- |
 | `go tool gohai extension spec get --json`          | Each part of an extension, what it does and when to use it     |
 | `go tool gohai extension validate --help`          | Each rule of an extension and of its code, with its fix        |
-| `gohai extension init --help`                      | The files that init writes, and who owns each one              |
+| `gohai extension create --help`                    | The files that create writes, and who owns each one            |
 | `go tool gohai xbuild --help`                      | How to build a gohai binary with the extension                 |
 | `go tool gohai collector list --json`              | The built-in collectors, which an extension can depend on      |
 | `go tool gohai collector get --name <name> --json` | The fields of a built-in, which an extension reads with GetDep |
 
+The last kind of `extension spec get` is what gohai does not support yet, such
+as an extension in osapi. When the task needs one of them, stop, and tell the
+person what is missing. Do not build around it.
+
 ## 1. Start the module
 
 ```bash
-gohai extension init <vendor>.<name> --module <module path>
+gohai extension create --name <vendor>.<name> --module <module path>
 cd <vendor>-<name> && go test ./...
 ```
 
 The name is your organization, a dot, and the fact, such as `acme.raid`. The
-test passes with no change. init also works in a repository with no `go.mod`,
-and keeps its `README.md` and `AGENTS.md`.
+test passes with no change. create prints each file that it writes, then the
+steps to run next. With `--json`, the same is one object. create also works in a
+repository with no `go.mod`, and keeps its `README.md` and `AGENTS.md`.
 
 ## 2. Write the read and the fact
 
@@ -98,3 +103,20 @@ go tool gohai skill install --tool claude --tool codex
 
 CI runs `go tool gohai skill install --tool claude --tool codex --check`, which
 fails when they do not agree with the gohai of `go.mod`.
+
+## The pages of the commands
+
+Each command has a page, which the binary writes: its flags, its examples and
+its JSON. The page of a spec also has each part and each rule. The pages are of
+the latest gohai. When a page and the binary do not agree, the binary is
+correct.
+
+- [`gohai extension create`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_extension_create.md)
+- [`gohai extension spec get`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_extension_spec_get.md)
+- [`gohai extension validate`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_extension_validate.md)
+- [`gohai xbuild`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_xbuild.md)
+- [`gohai collect`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_collect.md)
+- [`gohai validate`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_validate.md)
+- [`gohai collector list`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_collector_list.md)
+- [`gohai collector get`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_collector_get.md)
+- [`gohai skill install`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_skill_install.md)

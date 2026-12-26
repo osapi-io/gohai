@@ -29,13 +29,14 @@ import (
 	"unicode"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
 // usageTemplate is cobra's default usage template, with the headings, the
 // names of commands and flags, and the closing hint styled. Without color it
 // prints the same text as cobra's, so a program that reads help keeps
 // working.
-const usageTemplate = `{{define "usage"}}{{heading "Usage:"}}{{if .Runnable}}
+const usageTemplate = `{{define "usage"}}{{heading "Usage:"}}{{if runnable .}}
   {{.UseLine}}{{end}}{{if .HasAvailableSubCommands}}
   {{.CommandPath}} [command]{{end}}{{if gt (len .Aliases) 0}}
 
@@ -55,10 +56,10 @@ const usageTemplate = `{{define "usage"}}{{heading "Usage:"}}{{if .Runnable}}
   {{name (rpad .Name .NamePadding)}} {{.Short}}{{end}}{{end}}{{end}}{{end}}{{end}}{{if .HasAvailableLocalFlags}}
 
 {{heading "Flags:"}}
-{{flags (.LocalFlags.FlagUsages | trimTrailingWhitespaces)}}{{end}}{{if .HasAvailableInheritedFlags}}
+{{flags (usages .LocalFlags | trimTrailingWhitespaces)}}{{end}}{{if .HasAvailableInheritedFlags}}
 
 {{heading "Global Flags:"}}
-{{flags (.InheritedFlags.FlagUsages | trimTrailingWhitespaces)}}{{end}}{{if .HasHelpSubCommands}}
+{{flags (usages .InheritedFlags | trimTrailingWhitespaces)}}{{end}}{{if .HasHelpSubCommands}}
 
 {{heading "Additional help topics:"}}{{range .Commands}}{{if .IsAdditionalHelpTopicCommand}}
   {{name (rpad .CommandPath .CommandPathPadding)}} {{.Short}}{{end}}{{end}}{{end}}{{if .HasAvailableSubCommands}}
@@ -66,26 +67,39 @@ const usageTemplate = `{{define "usage"}}{{heading "Usage:"}}{{if .Runnable}}
 {{mute (printf "Use \"%s [command] --help\" for more information about a command." .CommandPath)}}{{end}}
 {{end}}`
 
-// helpTemplate is cobra's default help template, with the section titles of
-// the description, such as "Examples:", styled as headings, and the usage of
-// usageTemplate.
-const helpTemplate = `{{with (or .Long .Short)}}{{sections (trimTrailingWhitespaces .)}}
+// helpTemplate is cobra's default help template, but it prints Short and
+// then Long, because Long continues Short, as osapi does. The section
+// titles of Long, such as "Output formats:", are styled as headings, and
+// the usage is usageTemplate's.
+const helpTemplate = `{{with .Short}}{{sentence .}}
 
-{{end}}{{if or .Runnable .HasSubCommands}}{{template "usage" .}}{{end}}`
+{{end}}{{with .Long}}{{sections (trimTrailingWhitespaces .)}}
+
+{{end}}{{if or (runnable .) .HasSubCommands}}{{template "usage" .}}{{end}}`
 
 // helpTemplates is the usage and help templates that Help parses.
 var helpTemplates = usageTemplate + helpTemplate
 
 // ApplyHelp styles the help of root and of each command under it, and adds a
 // pointer to the help after an unknown flag. The colors follow the writer of
-// the command, so help that goes to a pipe is plain.
+// the command, so help that goes to a pipe is plain. With --json, help is
+// the command as JSON, for an agent to read, with version in it.
 func ApplyHelp(
 	root *cobra.Command,
+	version string,
 ) {
 	root.SetHelpFunc(func(
 		c *cobra.Command,
 		_ []string,
 	) {
+		if WantsJSON(c) {
+			// The document is structs and strings, so it always marshals.
+			//nolint:errcheck // the document is structs and strings
+			out, _ := HelpJSON(c, version)
+			_, _ = fmt.Fprintln(c.OutOrStdout(), string(out))
+
+			return
+		}
 		if err := Help(c.OutOrStdout(), c); err != nil {
 			c.PrintErrln(err)
 		}
@@ -108,6 +122,9 @@ func Help(
 		"mute":     func(s string) string { return Mute(w, s) },
 		"flags":    func(s string) string { return Flags(w, s) },
 		"sections": func(s string) string { return Sections(w, s) },
+		"usages":   Usages,
+		"runnable": Runnable,
+		"sentence": sentence,
 		"rpad": func(s string, n int) string {
 			return fmt.Sprintf("%-*s", n, s)
 		},
@@ -125,6 +142,13 @@ func Help(
 	}
 
 	return nil
+}
+
+// sentence is a Short as one sentence, with one period at its end.
+func sentence(
+	s string,
+) string {
+	return strings.TrimSuffix(s, ".") + "."
 }
 
 // Flags styles the flag usages that pflag writes: each flag name as a name,
@@ -213,7 +237,8 @@ func sectionTitle(
 }
 
 // usageError is an error in how the command was run, such as an unknown
-// flag. Its message is followed by a pointer to the help.
+// flag. Its message is followed by a pointer to the help, and the process
+// exits 2.
 type usageError struct {
 	err error
 }
@@ -222,14 +247,26 @@ func (e *usageError) Error() string { return e.err.Error() }
 
 func (e *usageError) Unwrap() error { return e.err }
 
-// usagePrefixes start the errors that cobra returns, as plain errors, for an
-// unknown command or the wrong number of arguments.
+// Usage marks err as an error in how the command was run, such as a value
+// of a flag that the command does not take. The process exits 2.
+func Usage(
+	err error,
+) error {
+	return &usageError{err: err}
+}
+
+// usagePrefixes start the errors that cobra returns, as plain errors, for a
+// bad invocation. The prefix is the only way to tell them apart.
 var usagePrefixes = []string{
-	"unknown command ",
+	"unknown command",
+	"unknown flag",
+	"unknown shorthand flag",
+	"required flag",
 	"accepts ",
-	"requires at least ",
-	"requires at most ",
-	"invalid argument ",
+	"requires ",
+	"invalid argument",
+	"flag needs an argument",
+	"if any flags in the group",
 }
 
 // isUsageError is whether err is an error in how the command was run.
@@ -249,16 +286,121 @@ func isUsageError(
 	return false
 }
 
+// ExitCode is the exit code of the process for err: 0 for no error, 2 for an
+// error in how the command was run, and 1 for each other error.
+func ExitCode(
+	err error,
+) int {
+	switch {
+	case err == nil:
+		return ExitOK
+	case isUsageError(err):
+		return ExitUsage
+	default:
+		return ExitError
+	}
+}
+
+// reportedError is the error of a command whose output already says what
+// failed, such as a validate that found a problem.
+type reportedError struct {
+	msg string
+}
+
+func (e reportedError) Error() string { return e.msg }
+
+// Reported is an error that PrintError does not write, because the output of
+// the command already says what failed. The process exits 1. A program that
+// mounts the command, and does not know the error, writes msg.
+func Reported(
+	msg string,
+) error {
+	return reportedError{msg: msg}
+}
+
 // PrintError writes err to w as "error: <message>", with "error:" in the
 // error color. An error in how the command c was run is followed by a
-// pointer to its help, as secondary text.
+// pointer to its help, as secondary text. With asJSON, it writes the JSON
+// error document instead. It writes nothing for an error of Reported.
 func PrintError(
 	w io.Writer,
 	c *cobra.Command,
 	err error,
+	asJSON bool,
 ) {
+	var reported reportedError
+	if errors.As(err, &reported) {
+		return
+	}
+	if asJSON {
+		reason := ReasonError
+		if isUsageError(err) {
+			reason = ReasonUsage
+		}
+		WriteErrorJSON(w, ErrorDocument{Error: err.Error(), Reason: reason})
+
+		return
+	}
 	_, _ = fmt.Fprintf(w, "%s %v\n", Err(w, "error:"), err)
 	if c != nil && isUsageError(err) {
 		_, _ = fmt.Fprintln(w, Mute(w, fmt.Sprintf("Run '%s --help' for usage.", c.CommandPath())))
+	}
+}
+
+// Usages is the help of each flag in fs, with each required flag marked
+// (required). Thus a flag says that it is required in one place, the
+// MarkFlagRequired of its command, and not in its own words.
+func Usages(
+	fs *pflag.FlagSet,
+) string {
+	fs.VisitAll(func(f *pflag.Flag) {
+		if isRequired(f) && !strings.Contains(f.Usage, "(required)") {
+			f.Usage += " (required)"
+		}
+	})
+
+	return fs.FlagUsages()
+}
+
+// groupAnnotation marks a command that GuardGroups gave a run function only
+// to refuse a word that it does not know. It is still a group: help and
+// help --json say so.
+const groupAnnotation = "gohai.group"
+
+// Runnable is whether c does something of its own, and does not only group
+// others.
+func Runnable(
+	c *cobra.Command,
+) bool {
+	return c.Runnable() && c.Annotations[groupAnnotation] == ""
+}
+
+// GuardGroups makes each command that only groups others refuse a word that
+// it does not know. cobra checks for an unknown subcommand only at the root.
+// Below it, a group given one prints its help and exits 0, so a typo such as
+// gohai collector lst looks like success. A group with no word still prints
+// its help. Call it after each command is added.
+func GuardGroups(
+	root *cobra.Command,
+) {
+	for _, c := range root.Commands() {
+		GuardGroups(c)
+	}
+	if root.Runnable() || !root.HasSubCommands() || !root.HasParent() {
+		return
+	}
+	if root.Annotations == nil {
+		root.Annotations = map[string]string{}
+	}
+	root.Annotations[groupAnnotation] = "true"
+	root.Args = cobra.ArbitraryArgs
+	root.RunE = func(c *cobra.Command, args []string) error {
+		if len(args) > 0 {
+			return &usageError{
+				err: fmt.Errorf("unknown command %q for %q", args[0], c.CommandPath()),
+			}
+		}
+
+		return c.Help()
 	}
 }

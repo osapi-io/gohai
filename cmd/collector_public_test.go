@@ -24,7 +24,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/suite"
@@ -59,11 +58,16 @@ func (s *CollectorPublicTestSuite) TestWriteProblems() {
 			},
 		},
 		{
-			name:   "a problem as JSON fails",
+			name:   "a problem as JSON is the validation, with the fix of its rule, and fails",
 			asJSON: true,
 			validateFunc: func(out string, err error) {
 				s.Error(err)
-				s.Contains(out, `"collector": "bad"`)
+				s.JSONEq(`{
+					"collectors": 3,
+					"valid": false,
+					"problems": [{"collector": "bad", "rule": "name", "message": "is not lowercase.", "fix": "rename it."}],
+					"fixes": {"name": "rename it."}
+				}`, out)
 			},
 		},
 	}
@@ -71,7 +75,7 @@ func (s *CollectorPublicTestSuite) TestWriteProblems() {
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			var out bytes.Buffer
-			err := cmd.WriteProblems(&out, problems, tt.asJSON)
+			err := cmd.WriteProblems(&out, 3, problems, tt.asJSON)
 			tt.validateFunc(out.String(), err)
 		})
 	}
@@ -89,12 +93,17 @@ func (s *CollectorPublicTestSuite) TestNewCollectorCommand() {
 			},
 		},
 		{
-			name: "collector validate --json prints no problems",
+			name: "collector validate --json is valid, with the number of collectors",
 			args: []string{"collector", "validate", "--json"},
 			validateFunc: func(code int, out, errOut string) {
 				s.Zero(code)
 				s.Empty(errOut)
-				s.Equal("[]", strings.TrimSpace(out))
+				var doc map[string]any
+				s.Require().NoError(json.Unmarshal([]byte(out), &doc))
+				s.Equal(true, doc["valid"])
+				s.Positive(doc["collectors"])
+				s.NotContains(doc, "problems")
+				s.NotContains(doc, "fixes")
 			},
 		},
 		{
@@ -144,9 +153,11 @@ func (s *CollectorPublicTestSuite) TestWriteCollectorList() {
 			validateFunc: func(code int, out, errOut string) {
 				s.Zero(code)
 				s.Empty(errOut)
-				var specs []catalog.Spec
-				s.Require().NoError(json.Unmarshal([]byte(out), &specs))
-				s.NotEmpty(specs)
+				var doc struct {
+					Items []catalog.Spec `json:"items"`
+				}
+				s.Require().NoError(json.Unmarshal([]byte(out), &doc))
+				s.NotEmpty(doc.Items)
 			},
 		},
 		{
@@ -240,12 +251,12 @@ func (s *CollectorPublicTestSuite) TestWriteCollector() {
 			},
 		},
 		{
-			name: "collector get refuses no --name",
+			name: "collector get refuses no --name, as a usage error",
 			args: []string{"collector", "get"},
 			validateFunc: func(code int, out, errOut string) {
-				s.Equal(1, code)
+				s.Equal(2, code)
 				s.Empty(out)
-				s.Contains(errOut, "--name is required: gohai collector list shows the collectors")
+				s.Contains(errOut, `required flag(s) "name" not set`)
 			},
 		},
 		{
@@ -293,9 +304,11 @@ func (s *CollectorPublicTestSuite) TestWriteTerms() {
 			validateFunc: func(code int, out, errOut string) {
 				s.Zero(code)
 				s.Empty(errOut)
-				var sections []spec.Section
-				s.Require().NoError(json.Unmarshal([]byte(out), &sections))
-				s.Equal(spec.CollectorSpec().Sections(), sections)
+				var doc struct {
+					Kinds []spec.Section `json:"kinds"`
+				}
+				s.Require().NoError(json.Unmarshal([]byte(out), &doc))
+				s.Equal(spec.CollectorSpec().Sections(), doc.Kinds)
 			},
 		},
 		{

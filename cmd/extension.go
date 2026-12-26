@@ -22,12 +22,16 @@ package cmd
 
 import (
 	"bytes"
+	"cmp"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
 	"runtime"
+	"runtime/debug"
 	"slices"
 	"strings"
+	"text/tabwriter"
 
 	"github.com/spf13/cobra"
 
@@ -41,15 +45,20 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/validate"
 )
 
+// errExtensionProblems is the error of validate when an extension or a
+// schema file breaks a rule. The output says which, so gohai writes nothing
+// more for it.
+var errExtensionProblems = cli.Reported("an extension breaks a rule")
+
 // extensionsFn is gohai.Extensions, which a test replaces.
 var extensionsFn = gohai.Extensions
 
 // extensionSpecsFn is catalog.ExtensionSpecs, which a test replaces.
 var extensionSpecsFn = catalog.ExtensionSpecs
 
-// initSteps are the go commands that gohai extension init runs in the new
-// module, after it writes the files.
-var initSteps = [][]string{
+// createSteps are the go commands that gohai extension create runs in the
+// new module, after it writes the files.
+var createSteps = [][]string{
 	{"mod", "tidy"},
 	{"tool", "gohai", "skill", "install", "--tool", "claude", "--tool", "codex"},
 }
@@ -58,12 +67,14 @@ var initSteps = [][]string{
 var goVersion = runtime.Version
 
 // NewExtensionCommand returns the gohai extension command, with its list,
-// get, spec get, validate and init subcommands, which describe, check and
+// get, spec get, validate and create subcommands, which describe, check and
 // start an extension: a collector of a module outside gohai, which its init
 // registers with gohai.Register. path is the command path that the command
 // is mounted at, such as "gohai extension", and its examples and hints name
 // that path. It is exported so that a program that embeds gohai mounts the
-// same commands.
+// same commands. The root that mounts it declares the persistent bool flag
+// json (-j): the commands read it, and declare no json flag of their own,
+// so a command that runs with no such root fails with unknown flag --json.
 func NewExtensionCommand(
 	path string,
 ) *cobra.Command {
@@ -73,17 +84,23 @@ func NewExtensionCommand(
 		Long: `An extension is a collector of a module outside gohai, such as acme.raid. Its
 init registers it with gohai.Register, so a binary that gohai xbuild built
 with the module has it. These commands read the extensions of the binary, so
-what they print always agrees with the build that you run. init writes the
-skeleton of a new extension module.`,
+what they print always agrees with the build that you run. create writes
+the skeleton of a new extension module.`,
 	}
-	spec := &cobra.Command{Use: "spec", Short: "Print the parts of an extension"}
+	spec := &cobra.Command{
+		Use:   "spec",
+		Short: "Print the parts of an extension",
+		Long: `The spec is each part of an extension: how to start, write, register,
+test and check it. Read it before you write an extension, then check the
+extension with ` + path + ` validate.`,
+	}
 	spec.AddCommand(newExtensionSpecGetCommand(path))
 	cmd.AddCommand(
 		newExtensionListCommand(path),
 		newExtensionGetCommand(path),
 		spec,
 		newExtensionValidateCommand(path),
-		newExtensionInitCommand(path),
+		newExtensionCreateCommand(path),
 	)
 
 	return cmd
@@ -100,10 +117,14 @@ func noExtension(
 func newExtensionListCommand(
 	path string,
 ) *cobra.Command {
-	var asJSON bool
 	cmd := &cobra.Command{
 		Use:   verbList,
-		Short: "List the extensions: category, whether it runs by default, dependencies",
+		Short: "List the extensions: kind, module and module version",
+		Long: `Each extension that the binary has, such as one that gohai xbuild built
+in: its name, its kind, and the module and the version of the module that
+it comes from, from the build information of the binary. A module of a
+directory, such as a --with <package>=<dir> of gohai xbuild, has the
+version (devel). gohai version lists the same extensions.`,
 		Example: "  " + path + " list" + "\n" +
 			"  " + path + " list --json",
 		Args:         cobra.NoArgs,
@@ -112,31 +133,110 @@ func newExtensionListCommand(
 			c *cobra.Command,
 			_ []string,
 		) error {
-			specs, err := extensionSpecsFn(extensionsFn())
-			if err != nil {
-				return fmt.Errorf("list the extensions: %w", err)
+			items := extensionItems(extensionsFn())
+			if cli.WantsJSON(c) {
+				return writeJSON(c.OutOrStdout(), list[extensionItem]{Items: items})
 			}
-			if len(specs) == 0 && !asJSON {
+			if len(items) == 0 {
 				cli.Print(c.OutOrStdout(), noExtension(path))
 
 				return nil
 			}
 
-			return writeCollectorList(c.OutOrStdout(), specs, asJSON)
+			return writeExtensionList(c.OutOrStdout(), items)
 		},
 	}
-	cmd.Flags().BoolVar(&asJSON, "json", false, "Print JSON")
 
 	return cmd
+}
+
+// kindCollector is the kind of each extension of gohai: a collector. osapi
+// lists its own kinds, such as a behavior, with the same shape.
+const kindCollector = "collector"
+
+// extensionItem is an item of gohai extension list, and of the extensions
+// of gohai version: an extension of the binary, its kind, and the module
+// and the module version of its package.
+type extensionItem struct {
+	Name          string `json:"name"`
+	Kind          string `json:"kind"`
+	Module        string `json:"module"`
+	ModuleVersion string `json:"module_version"`
+}
+
+// extensionItems are the items of exts, with the module of the package of
+// each, from the build information of the binary.
+func extensionItems(
+	exts []collector.Extension,
+) []extensionItem {
+	info, _ := readBuildInfo()
+	out := make([]extensionItem, 0, len(exts))
+	for _, e := range exts {
+		module, version := moduleOf(info, e.FactType().PkgPath())
+		out = append(out, extensionItem{
+			Name:          e.Name(),
+			Kind:          kindCollector,
+			Module:        module,
+			ModuleVersion: version,
+		})
+	}
+
+	return out
+}
+
+// moduleOf is the module of the build info that has pkg, the one with the
+// longest path, and its version. A module that a replace directive points
+// to a directory has the version (devel), as go version -m prints it. It
+// is "" and "" when no module has pkg, or there is no build info.
+func moduleOf(
+	info *debug.BuildInfo,
+	pkg string,
+) (string, string) {
+	if info == nil {
+		return "", ""
+	}
+	var best *debug.Module
+	for _, m := range append([]*debug.Module{&info.Main}, info.Deps...) {
+		if m.Path == "" || (pkg != m.Path && !strings.HasPrefix(pkg, m.Path+"/")) {
+			continue
+		}
+		if best == nil || len(m.Path) > len(best.Path) {
+			best = m
+		}
+	}
+	if best == nil {
+		return "", ""
+	}
+	version := best.Version
+	if best.Replace != nil {
+		version = best.Replace.Version
+	}
+	if version == "" {
+		version = "(devel)"
+	}
+
+	return best.Path, version
+}
+
+// writeExtensionList writes items as a table, a row for each extension.
+func writeExtensionList(
+	out io.Writer,
+	items []extensionItem,
+) error {
+	w := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
+	_, _ = fmt.Fprintln(w, "NAME\tKIND\tMODULE\tMODULE VERSION")
+	for _, e := range items {
+		_, _ = fmt.Fprintf(w, "%s\t%s\t%s\t%s\n",
+			e.Name, e.Kind, cmp.Or(e.Module, "none"), cmp.Or(e.ModuleVersion, "none"))
+	}
+
+	return w.Flush()
 }
 
 func newExtensionGetCommand(
 	path string,
 ) *cobra.Command {
-	var (
-		name   string
-		asJSON bool
-	)
+	var name string
 	cmd := &cobra.Command{
 		Use:   verbGet,
 		Short: "Show an extension: its fact type, its fields, and what it reads on each platform",
@@ -151,9 +251,6 @@ host of its test gives each one.`,
 			c *cobra.Command,
 			_ []string,
 		) error {
-			if name == "" {
-				return fmt.Errorf("--name is required: %s list shows the extensions", path)
-			}
 			specs, err := extensionSpecsFn(extensionsFn())
 			if err != nil {
 				return fmt.Errorf("get the extension: %w", err)
@@ -165,11 +262,12 @@ host of its test gives each one.`,
 				return fmt.Errorf("no extension named %q: %s list shows them", name, path)
 			}
 
-			return writeCollector(c.OutOrStdout(), specs[i], asJSON)
+			return writeCollector(c.OutOrStdout(), specs[i], cli.WantsJSON(c))
 		},
 	}
-	cmd.Flags().StringVar(&name, "name", "", "The extension, from "+path+" list (required)")
-	cmd.Flags().BoolVar(&asJSON, "json", false, "Print JSON")
+	cmd.Flags().StringVar(&name, "name", "", "The extension, from "+path+" list")
+	//nolint:errcheck // the flag is declared above
+	_ = cmd.MarkFlagRequired("name")
 
 	return cmd
 }
@@ -177,10 +275,12 @@ host of its test gives each one.`,
 func newExtensionSpecGetCommand(
 	path string,
 ) *cobra.Command {
-	var asJSON bool
 	cmd := &cobra.Command{
 		Use:   verbGet,
 		Short: "Print each part of an extension, what it does and when to use it",
+		Long: `Each part, by kind: how it is written, what it does, and when to use it.
+The last kind is what gohai does not support yet: stop there, and tell the
+person. --json has the kinds, each with its terms.`,
 		Example: "  " + path + " spec get" + "\n" +
 			"  " + path + " spec get --json",
 		Args:         cobra.NoArgs,
@@ -189,10 +289,9 @@ func newExtensionSpecGetCommand(
 			c *cobra.Command,
 			_ []string,
 		) error {
-			return writeSpec(c.OutOrStdout(), spec.ExtensionSpec(), asJSON)
+			return writeSpec(c.OutOrStdout(), spec.ExtensionSpec(), cli.WantsJSON(c))
 		},
 	}
-	cmd.Flags().BoolVar(&asJSON, "json", false, "Print JSON")
 
 	return cmd
 }
@@ -200,10 +299,7 @@ func newExtensionSpecGetCommand(
 func newExtensionValidateCommand(
 	path string,
 ) *cobra.Command {
-	var (
-		asJSON  bool
-		schemas []string
-	)
+	var schemas []string
 	cmd := &cobra.Command{
 		Use:   verbValidate,
 		Short: "Check every extension, and each schema file, against the rules, and print the fix of each problem",
@@ -219,6 +315,7 @@ func newExtensionValidateCommand(
 			c *cobra.Command,
 			_ []string,
 		) error {
+			asJSON := cli.WantsJSON(c)
 			exts := extensionsFn()
 			problems := extensiontest.Problems(exts...)
 			if len(schemas) > 0 {
@@ -234,11 +331,10 @@ func newExtensionValidateCommand(
 				return nil
 			}
 
-			return writeExtensionProblems(c.OutOrStdout(), problems, asJSON)
+			return writeExtensionProblems(c.OutOrStdout(), len(exts), problems, asJSON)
 		},
 	}
-	cmd.Flags().BoolVar(&asJSON, "json", false, "Print JSON")
-	cmd.Flags().StringArrayVar(
+	cmd.Flags().StringSliceVar(
 		&schemas,
 		"schema",
 		nil,
@@ -289,16 +385,31 @@ func schemaProblems(
 	return out
 }
 
+// extensionValidation is what gohai extension validate prints with --json:
+// the number of extensions that it checked, whether each passes, each
+// problem, and the fix of each rule that one breaks.
+type extensionValidation struct {
+	Extensions int                     `json:"extensions"`
+	Valid      bool                    `json:"valid"`
+	Problems   []extensiontest.Problem `json:"problems,omitempty"`
+	Fixes      map[string]string       `json:"fixes,omitempty"`
+}
+
 func writeExtensionProblems(
 	out io.Writer,
+	extensions int,
 	problems []extensiontest.Problem,
 	asJSON bool,
 ) error {
 	if asJSON {
-		if problems == nil {
-			problems = []extensiontest.Problem{}
-		}
-		if err := writeJSON(out, problems); err != nil {
+		if err := writeJSON(out, extensionValidation{
+			Extensions: extensions,
+			Valid:      len(problems) == 0,
+			Problems:   problems,
+			Fixes: fixes(problems, func(p extensiontest.Problem) (string, string) {
+				return p.Rule, p.Fix
+			}),
+		}); err != nil {
 			return err
 		}
 	} else {
@@ -312,7 +423,7 @@ func writeExtensionProblems(
 		}
 	}
 	if len(problems) > 0 {
-		return errProblems
+		return errExtensionProblems
 	}
 
 	return nil
@@ -330,47 +441,64 @@ func goDirective() string {
 	return v
 }
 
-func newExtensionInitCommand(
+// created is what gohai extension create prints with --json: the name of
+// the extension, the directory of its module, each file that create wrote
+// or kept, and the steps after it.
+type created struct {
+	Name  string          `json:"name"`
+	Dir   string          `json:"dir"`
+	Files []skeleton.File `json:"files"`
+	Next  []step          `json:"next"`
+}
+
+// step is a step after create.
+type step struct {
+	Step string `json:"step"`
+}
+
+func newExtensionCreateCommand(
 	path string,
 ) *cobra.Command {
 	var (
+		name         string
 		dir          string
 		module       string
 		gohaiVersion string
-		gohaiDir     string
+		gohaiPath    string
 	)
 	cmd := &cobra.Command{
-		Use:   "init <vendor>.<name>",
+		Use:   verbCreate,
 		Short: "Write an extension module: the extension, its test, and what an agent needs to work on it",
-		Long: `init writes three kinds of file, and says which each one is:
+		Long: `create writes three kinds of file, and says which each one is:
 
   author   go.mod and the Go files: the extension, which reads a file and
            gives its lines as the fact, and its test. Change them to your
-           fact. init refuses when one of them is there.
+           fact. create refuses when one of them is there.
   seeded   README.md, AGENTS.md, .golangci.yml, .gitignore and a CI workflow.
-           init writes each one that is not there, and keeps one that is.
+           create writes each one that is not there, and keeps one that is.
   managed  the skills, and the gohai section of AGENTS.md and CLAUDE.md.
            go tool gohai skill install writes them; run it again after an
            upgrade of gohai.
 
 gohai is a tool of the module (the tool directive of go.mod), so
-go tool gohai runs the gohai that the module requires. init runs go mod tidy
-and go tool gohai skill install in the module, so the go command must be on
-PATH. Then go test ./... passes with no change.
+go tool gohai runs the gohai that the module requires. create runs go mod
+tidy and go tool gohai skill install in the module, so the go command must
+be on PATH. Then go test ./... passes with no change. It prints each file,
+then the steps to run next.
 
 The module requires the version of this gohai. go get cannot fetch the
-version of a development or snapshot build of gohai: give --gohai-dir for a
+version of a development or snapshot build of gohai: give --gohai-path for a
 checkout of gohai, or --gohai-version for a release, such as v1.21.0.`,
-		Example: "  " + path + " init acme.raid" + "\n" +
-			"  " + path + " init acme.raid --module github.com/acme/gohai-raid --dir ./gohai-raid",
-		Args:          cobra.ExactArgs(1),
+		Example: "  " + path + " create --name acme.raid" + "\n" +
+			"  " + path + " create --name acme.raid --module github.com/acme/gohai-raid --dir ./gohai-raid" + "\n" +
+			"  " + path + " create --name acme.raid --json",
+		Args:          cobra.NoArgs,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		RunE: func(
 			c *cobra.Command,
-			args []string,
+			_ []string,
 		) error {
-			name := args[0]
 			vendor, last, _ := strings.Cut(name, ".")
 			if dir == "" {
 				dir = vendor + "-" + last
@@ -378,7 +506,7 @@ checkout of gohai, or --gohai-version for a release, such as v1.21.0.`,
 			if module == "" {
 				module = "example.com/" + vendor + "/gohai-" + last
 			}
-			if gohaiVersion == "" && gohaiDir == "" {
+			if gohaiVersion == "" && gohaiPath == "" {
 				gohaiVersion = gohaiVersionFn()
 			}
 			files, err := skeleton.Write(hostFS, dir, skeleton.Options{
@@ -386,56 +514,69 @@ checkout of gohai, or --gohai-version for a release, such as v1.21.0.`,
 				Module:       module,
 				GoVersion:    goDirective(),
 				GohaiVersion: gohaiVersion,
-				GohaiDir:     gohaiDir,
+				GohaiPath:    gohaiPath,
 			})
-			if err != nil {
-				return fmt.Errorf("init: %w", err)
+			var bad *skeleton.OptionError
+			if errors.As(err, &bad) {
+				return cli.Usage(fmt.Errorf("create: %w", err))
 			}
+			if err != nil {
+				return fmt.Errorf("create: %w", err)
+			}
+			asJSON := cli.WantsJSON(c)
 			out := c.OutOrStdout()
-			for _, f := range files {
-				line := fmt.Sprintf("%s %s (%s)", f.Status, f.Path, f.Owner)
-				if f.Status == skeleton.Kept {
-					cli.Print(out, line)
-
-					continue
-				}
-				cli.Print(out, cli.Success(out, line))
+			if !asJSON {
+				writeCreatedFiles(out, files)
 			}
 			// gohai is a tool of the module, so the gohai of go.mod writes the
 			// files that it manages: the skills, and its section of AGENTS.md
 			// and CLAUDE.md. go mod tidy first gives go.sum for it.
-			for i, step := range initSteps {
-				args := append([]string{"-C", dir}, step...)
+			for i, st := range createSteps {
+				args := append([]string{"-C", dir}, st...)
 				if _, err := xbuildRunner.Execute(c.Context(), "go", args...); err != nil {
-					rest := make([]string, 0, len(initSteps)-i)
-					for _, r := range initSteps[i:] {
+					rest := make([]string, 0, len(createSteps)-i)
+					for _, r := range createSteps[i:] {
 						rest = append(rest, "go "+strings.Join(r, " "))
 					}
 
 					return fmt.Errorf(
-						"init wrote the files, but go %s failed: in %s, run %s: %w",
-						strings.Join(step, " "),
+						"create wrote the files, but go %s failed: in %s, run %s: %w",
+						strings.Join(st, " "),
 						dir,
 						strings.Join(rest, ", then "),
 						err,
 					)
 				}
-				cli.Print(out, cli.Success(out, "ran go "+strings.Join(step, " ")))
+				if !asJSON {
+					cli.Print(out, cli.Success(out, "ran go "+strings.Join(st, " ")))
+				}
 			}
-			cli.Print(out, "")
-			cli.Print(out, "Next:")
-			cli.Print(out, "  cd "+dir+" && go test ./...")
 			// A module that uses a checkout of gohai needs the same checkout
 			// for xbuild, which cannot fetch a development build.
 			with := ""
-			if gohaiDir != "" {
-				with = "--with github.com/osapi-io/gohai=" + gohaiDir + " "
+			if gohaiPath != "" {
+				with = "--with github.com/osapi-io/gohai=" + gohaiPath + " "
 			}
-			cli.Print(out, "  go tool gohai xbuild "+with+"--with "+module+"=. -o bin/gohai")
+			next := []step{
+				{Step: "cd " + dir + " && go test ./..."},
+				{Step: "go tool gohai xbuild " + with + "--with " + module + "=. -o bin/gohai"},
+			}
+			if asJSON {
+				return writeJSON(out, created{Name: name, Dir: dir, Files: files, Next: next})
+			}
+			cli.Print(out, "")
+			cli.Print(out, "Next:")
+			for _, st := range next {
+				cli.Print(out, "  "+st.Step)
+			}
 
 			return nil
 		},
 	}
+	cmd.Flags().
+		StringVar(&name, "name", "", "The name of the extension, <vendor>.<name>, such as acme.raid")
+	//nolint:errcheck // the flag is declared above
+	_ = cmd.MarkFlagRequired("name")
 	cmd.Flags().
 		StringVar(&dir, "dir", "", "The directory to write, new or a repository with no go.mod (default: <vendor>-<name>)")
 	cmd.Flags().StringVar(
@@ -451,11 +592,28 @@ checkout of gohai, or --gohai-version for a release, such as v1.21.0.`,
 		"The version of gohai that the module requires (default: the version of this gohai)",
 	)
 	cmd.Flags().StringVar(
-		&gohaiDir,
-		"gohai-dir",
+		&gohaiPath,
+		"gohai-path",
 		"",
 		"A checkout of gohai, which the module uses with a replace directive",
 	)
 
 	return cmd
+}
+
+// writeCreatedFiles writes a line for each file that create wrote or kept,
+// with its owner.
+func writeCreatedFiles(
+	out io.Writer,
+	files []skeleton.File,
+) {
+	for _, f := range files {
+		line := fmt.Sprintf("%s %s (%s)", f.Status, f.Path, f.Owner)
+		if f.Status == skeleton.Kept {
+			cli.Print(out, line)
+
+			continue
+		}
+		cli.Print(out, cli.Success(out, line))
+	}
 }

@@ -46,10 +46,10 @@ To validate gohai output against the schema:
 ```bash
 gohai collect --pretty | gohai validate
 gohai validate --file facts.json
-gohai validate --file facts.json --extension-schemas ./schemas/
+gohai validate --file facts.json --schema ./schemas/
 ```
 
-`--extension-schemas` checks the facts of extensions against their schema files.
+`--schema` checks the facts of extensions against their schema files.
 [Extensions](../docs/extensions.md) tells how a program writes them.
 
 The `validate` package embeds the schema, and `validate.Schema` returns it. Thus

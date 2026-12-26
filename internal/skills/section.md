@@ -4,8 +4,9 @@
 
 Run gohai as `go tool gohai`: it is the gohai of `go.mod`, so its rules and
 skills agree with the code. `go get -tool github.com/osapi-io/gohai` adds it to
-a module. Give `--json` to a command to read its output as data. The rules are
-in the commands and the skills, so do not copy them here.
+a module. Give `-j` or `--json` to a command to read its output, and an error,
+as data. `go tool gohai help <command> --json` gives the flags of a command. The
+rules are in the commands and the skills, so do not copy them here.
 
 - Read the facts of a host: the gohai skill, and
   `go tool gohai collector spec get`.

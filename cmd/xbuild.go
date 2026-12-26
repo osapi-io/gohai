@@ -53,6 +53,14 @@ func main() {
 }
 `
 
+// built is what gohai xbuild --json prints: the binary that it wrote, each
+// --with that it has, and the steps after it.
+type built struct {
+	Output string   `json:"output"`
+	With   []string `json:"with"`
+	Next   []step   `json:"next"`
+}
+
 // xbuildRunner is the runner of the go command for gohai xbuild, which a
 // test replaces.
 var xbuildRunner = xbuild.Toolchain()
@@ -112,7 +120,7 @@ or --with github.com/osapi-io/gohai@<version> for a release.`,
 			for _, s := range withs {
 				w, err := xbuild.ParseWith(s)
 				if err != nil {
-					return err
+					return cli.Usage(err)
 				}
 				opts.With = append(opts.With, w)
 			}
@@ -120,18 +128,31 @@ or --with github.com/osapi-io/gohai@<version> for a release.`,
 				return fmt.Errorf("xbuild: %w", err)
 			}
 			out := c.OutOrStdout()
+			next := []step{
+				{Step: output + " extension list"},
+				{Step: output + " extension validate"},
+			}
+			if cli.WantsJSON(c) {
+				return writeJSON(out, built{Output: output, With: withs, Next: next})
+			}
 			cli.Print(out, cli.Success(out, "built "+output))
-			cli.Print(out, cli.Mute(out, "Run "+output+" extension list to see its extensions."))
+			cli.Print(out, "")
+			cli.Print(out, "Next:")
+			for _, st := range next {
+				cli.Print(out, "  "+st.Step)
+			}
 
 			return nil
 		},
 	}
-	cmd.Flags().StringArrayVar(
+	cmd.Flags().StringSliceVar(
 		&withs,
 		"with",
 		nil,
 		"A package whose init registers an extension: <package>, <package>@<version> or <package>=<dir> (repeatable)",
 	)
+	//nolint:errcheck // the flag is declared above
+	_ = cmd.MarkFlagRequired("with")
 	cmd.Flags().
 		StringVarP(&output, "output", "o", "gohai", "The path of the binary to write, which xbuild replaces when it is there")
 	cmd.Flags().StringVar(

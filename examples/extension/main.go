@@ -68,7 +68,7 @@ func main() {
 	// The schema of the extension as data, for a program that does not
 	// import it, such as the gohai CLI:
 	//
-	//	gohai validate --file facts.json --extension-schemas ./schemas/
+	//	gohai validate --file facts.json --schema ./schemas/
 	//
 	// validate.WriteExtensionSchema writes the same bytes to
 	// ./schemas/example.motd.schema.json.
