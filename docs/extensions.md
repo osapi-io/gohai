@@ -149,16 +149,16 @@ form. The category is one of the `collector.Category` constants.
 An extension runs with the default set and depends on no collector. Two options
 change that:
 
-| Option                       | What it does                                                         |
-| ---------------------------- | -------------------------------------------------------------------- |
-| `collector.OptIn()`          | Runs the extension only when a caller names it, not with the default |
-| `collector.DependsOn("dmi")` | Runs the named collectors first                                      |
+| Option                         | What it does                                                         |
+| ------------------------------ | -------------------------------------------------------------------- |
+| `collector.OptIn()`            | Runs the extension only when a caller names it, not with the default |
+| `collector.DependsOn(dmi.Key)` | Runs the collectors of the keys first                                |
 
-The collect function reads the fact of a dependency from `prior` with the key of
-its collector. Each built-in collector exports its key as `Key`, a
-`*collector.Of` of its `Info`, so `dmi.Key.From(prior)` gives a `*dmi.Info`, and
-the compiler checks the type. It is `nil` when the dependency gave no fact, such
-as `dmi` on macOS:
+A dependency is a key, not a name, so the compiler checks it. The collect
+function reads the fact of a dependency from `prior` with the same key. Each
+built-in collector exports its key as `Key`, a `*collector.Of` of its `Info`, so
+`dmi.Key.From(prior)` gives a `*dmi.Info`, and the compiler checks the type. It
+is `nil` when the dependency gave no fact, such as `dmi` on macOS:
 
 ```go
 d, err := dmi.Key.From(prior)

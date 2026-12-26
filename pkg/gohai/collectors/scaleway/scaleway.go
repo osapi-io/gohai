@@ -206,7 +206,7 @@ var Key = collector.New(
 	collector.OptIn(),
 	// It depends on dmi: a Scaleway instance's DMI sys_vendor is Scaleway. The
 	// kernel cmdline signature of the old bootscript boot is a second signal.
-	collector.DependsOn("dmi"),
+	collector.DependsOn(dmi.Key),
 	collector.Unprivileged(),
 	collector.Network("the metadata service of scaleway, over HTTP"),
 )

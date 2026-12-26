@@ -107,7 +107,7 @@ var Key = collector.New(
 	// It depends on dmi, for the vendor of a Linode VM, and hostname so the
 	// FQDN/Domain check can run against the host's resolved name (matches
 	// Ohai's has_linode_domain? signal which reads node['domain']).
-	collector.DependsOn("dmi", "hostname"),
+	collector.DependsOn(dmi.Key, hostname.Key),
 	collector.Unprivileged(),
 )
 

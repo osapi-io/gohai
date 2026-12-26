@@ -180,7 +180,7 @@ var Key = collector.New(
 	// It depends on dmi, because OpenStack writes "OpenStack Nova" or
 	// "OpenStack Compute" as product_name. Matches Ohai's virtualization-plugin
 	// gate which itself reads DMI.
-	collector.DependsOn("dmi"),
+	collector.DependsOn(dmi.Key),
 	collector.Unprivileged(),
 	collector.Network("the metadata service of openstack, over HTTP"),
 )

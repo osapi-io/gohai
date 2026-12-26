@@ -56,9 +56,9 @@ Runs the extension only when a caller names it, not with the default set.
 
 Use: For a read that is slow, needs privilege, or returns a lot.
 
-### `collector.DependsOn(names...) and Key.From(prior)`
+### `collector.DependsOn(keys...) and Key.From(prior)`
 
-Runs the named collectors first. collect reads the fact of each from prior with the From of its key, typed, such as platform.Key.From(prior), a \*platform.Info. Each built-in collector exports its key as Key.
+Runs the collectors of the keys first, such as collector.DependsOn(platform.Key): a key, not a name, so the compiler checks it. collect reads the fact of each from prior with the From of the same key, typed, such as platform.Key.From(prior), a \*platform.Info. Each built-in collector exports its key as Key, and an extension that depends on another extension uses the variable that its collector.New made.
 
 Use: When the fact builds on the fact of a built-in or of another extension.
 

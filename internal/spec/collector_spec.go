@@ -59,8 +59,8 @@ func CollectorSpec() Spec {
 			},
 			{
 				Kind: kindContract,
-				Name: "collector.DependsOn(names...) and Key.From(prior)",
-				Does: "Runs the named collectors first. collect reads the fact of each from prior with the From of its key, typed, such as dmi.Key.From(prior), a *dmi.Info. From is nil when the dependency gave no fact.",
+				Name: "collector.DependsOn(keys...) and Key.From(prior)",
+				Does: "Runs the collectors of the keys first, such as collector.DependsOn(dmi.Key): a key, not a name, so the compiler checks it. collect reads the fact of each from prior with the From of the same key, typed, such as dmi.Key.From(prior), a *dmi.Info. From is nil when the dependency gave no fact.",
 				When: "When the collector builds on the facts of another, such as a cloud collector on dmi.",
 			},
 			{

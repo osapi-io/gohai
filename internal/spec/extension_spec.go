@@ -92,8 +92,8 @@ func ExtensionSpec() Spec {
 			},
 			{
 				Kind: kindWrite,
-				Name: "collector.DependsOn(names...) and Key.From(prior)",
-				Does: "Runs the named collectors first. collect reads the fact of each from prior with the From of its key, typed, such as platform.Key.From(prior), a *platform.Info. Each built-in collector exports its key as Key.",
+				Name: "collector.DependsOn(keys...) and Key.From(prior)",
+				Does: "Runs the collectors of the keys first, such as collector.DependsOn(platform.Key): a key, not a name, so the compiler checks it. collect reads the fact of each from prior with the From of the same key, typed, such as platform.Key.From(prior), a *platform.Info. Each built-in collector exports its key as Key, and an extension that depends on another extension uses the variable that its collector.New made.",
 				When: "When the fact builds on the fact of a built-in or of another extension.",
 			},
 			{

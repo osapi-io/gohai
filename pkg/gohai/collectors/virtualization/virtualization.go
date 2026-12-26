@@ -30,6 +30,7 @@ import (
 	"context"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collectors/cpu"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
@@ -102,7 +103,7 @@ var Key = collector.New(
 	// result's HypervisorVendor/VirtualizationType as a KVM fallback when
 	// /sys/devices/virtual/misc/kvm isn't exposed (nested VMs). Every other
 	// signal reads /proc or /sys directly.
-	collector.DependsOn("cpu"),
+	collector.DependsOn(cpu.Key),
 	collector.Privileged(
 		"/proc/1/environ, for container variables that only init has",
 		"detection reads only its own environment and the other signals",

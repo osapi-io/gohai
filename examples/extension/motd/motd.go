@@ -48,7 +48,7 @@ var Motd = collector.New(
 	"example.motd",
 	collector.CategoryMisc,
 	collect,
-	collector.DependsOn("platform"),
+	collector.DependsOn(platform.Key),
 	collector.Unprivileged(),
 )
 

@@ -50,6 +50,13 @@ type raidInfo struct {
 	Family string `json:"family,omitempty"`
 }
 
+// named is a key that names the collector called name, for a dependency.
+func named(
+	name string,
+) collector.Extension {
+	return collector.New[raidInfo](name, collector.CategoryMisc, nil)
+}
+
 func (s *ExtensionPublicTestSuite) TestIsExtensionName() {
 	tests := []struct {
 		name         string
@@ -121,13 +128,26 @@ func (s *ExtensionPublicTestSuite) TestNew() {
 			},
 		},
 		{
+			name: "a nil key names no collector, so New refuses it as not registered",
+			of: collector.New(
+				"acme.raid",
+				collector.CategoryHardware,
+				two,
+				collector.DependsOn(nil, (*collector.Of[raidInfo])(nil)),
+			),
+			validateFunc: func(o *collector.Of[raidInfo]) {
+				c := o.NewWith(source.Sources{Family: family.Debian})
+				s.Equal([]string{"", ""}, c.Dependencies())
+			},
+		},
+		{
 			name: "OptIn and DependsOn change the default and the dependencies",
 			of: collector.New(
 				"acme.raid",
 				collector.CategoryHardware,
 				two,
 				collector.OptIn(),
-				collector.DependsOn("dmi"),
+				collector.DependsOn(named("dmi")),
 			),
 			validateFunc: func(o *collector.Of[raidInfo]) {
 				c := o.NewWith(source.Sources{Family: family.Debian})

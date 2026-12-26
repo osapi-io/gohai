@@ -182,7 +182,7 @@ var Key = collector.New(
 	collector.OptIn(),
 	// It depends on dmi, because Alibaba writes "Alibaba Cloud" as sys_vendor.
 	// Matches Ohai's has_ali_dmi? check.
-	collector.DependsOn("dmi"),
+	collector.DependsOn(dmi.Key),
 	collector.Unprivileged(),
 	collector.Network("the metadata service of alibaba, over HTTP"),
 )

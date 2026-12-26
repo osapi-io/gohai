@@ -315,7 +315,7 @@ var Key = collector.New(
 	collector.OptIn(),
 	// It depends on dmi, because EC2 writes "Amazon" as bios_vendor and/or
 	// "amazon" in bios_version. Matches Ohai's DMI-based gates.
-	collector.DependsOn("dmi"),
+	collector.DependsOn(dmi.Key),
 	collector.Unprivileged(),
 	collector.Network("the metadata service of ec2, over HTTP"),
 )

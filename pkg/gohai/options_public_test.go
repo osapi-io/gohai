@@ -110,6 +110,13 @@ func giving(
 	}
 }
 
+// named is a key that names the collector called name, for a dependency.
+func named(
+	name string,
+) collector.Extension {
+	return newRaid(name, giving(nil, nil))
+}
+
 func (s *OptionsPublicTestSuite) collect(
 	opts ...gohai.Option,
 ) (*gohai.Facts, error) {
@@ -183,7 +190,7 @@ func (s *OptionsPublicTestSuite) TestWithExtension() {
 
 						return &raidInfo{Disks: 1}, nil
 					},
-					collector.DependsOn("dmi"),
+					collector.DependsOn(dmi.Key),
 				)),
 				gohai.WithSources(source.Sources{
 					FS: sourcetest.FS(s.T(), map[string]string{
@@ -311,7 +318,7 @@ func (s *OptionsPublicTestSuite) TestWithExtension() {
 			name: "a dependency that is not registered is an error of New",
 			opts: []gohai.Option{
 				gohai.WithExtension(
-					newRaid("acme.raid", giving(nil, nil), collector.DependsOn("acme.nope")),
+					newRaid("acme.raid", giving(nil, nil), collector.DependsOn(named("acme.nope"))),
 				),
 			},
 			validateFunc: func(_ *gohai.Facts, err error) {
@@ -322,7 +329,7 @@ func (s *OptionsPublicTestSuite) TestWithExtension() {
 			name: "an extension that depends on itself is an error of New",
 			opts: []gohai.Option{
 				gohai.WithExtension(
-					newRaid("acme.raid", giving(nil, nil), collector.DependsOn("acme.raid")),
+					newRaid("acme.raid", giving(nil, nil), collector.DependsOn(named("acme.raid"))),
 				),
 			},
 			validateFunc: func(_ *gohai.Facts, err error) {
@@ -333,10 +340,10 @@ func (s *OptionsPublicTestSuite) TestWithExtension() {
 			name: "a dependency cycle among extensions is an error of New",
 			opts: []gohai.Option{
 				gohai.WithExtension(
-					newRaid("acme.raid", giving(nil, nil), collector.DependsOn("acme.disk")),
+					newRaid("acme.raid", giving(nil, nil), collector.DependsOn(named("acme.disk"))),
 				),
 				gohai.WithExtension(
-					newRaid("acme.disk", giving(nil, nil), collector.DependsOn("acme.raid")),
+					newRaid("acme.disk", giving(nil, nil), collector.DependsOn(named("acme.raid"))),
 				),
 			},
 			validateFunc: func(_ *gohai.Facts, err error) {
@@ -353,7 +360,7 @@ func (s *OptionsPublicTestSuite) TestWithExtension() {
 					newRaid(
 						"acme.raid",
 						giving(&raidInfo{Disks: 1}, nil),
-						collector.DependsOn("acme.disk"),
+						collector.DependsOn(named("acme.disk")),
 					),
 				),
 				gohai.WithExtension(newRaid("acme.disk", giving(&raidInfo{Disks: 2}, nil))),

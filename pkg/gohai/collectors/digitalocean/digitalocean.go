@@ -157,7 +157,7 @@ var Key = collector.New(
 	collector.OptIn(),
 	// It depends on dmi for the bios_vendor pre-check. Matches Ohai's
 	// has_do_dmi? gate.
-	collector.DependsOn("dmi"),
+	collector.DependsOn(dmi.Key),
 	collector.Unprivileged(),
 	collector.Network("the metadata service of digital_ocean, over HTTP"),
 )

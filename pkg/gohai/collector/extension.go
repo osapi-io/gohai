@@ -130,15 +130,24 @@ func Privileged(
 	}
 }
 
-// DependsOn runs the named collectors before the collector. Its collect
-// function reads their facts from prior with the From of their keys, such
-// as dmi.Key.From(prior). When one of them fails with no fact, the
-// collector does not run, and its error wraps ErrDependencyFailed.
+// DependsOn runs the collectors of keys before the collector, such as
+// DependsOn(dmi.Key). A key, not a name, so the compiler checks each
+// dependency. The collect function reads their facts from prior with the
+// same keys, such as dmi.Key.From(prior). When one of them fails with no
+// fact, the collector does not run, and its error wraps
+// ErrDependencyFailed. A nil key names no collector: gohai.New refuses it
+// as a dependency that is not registered.
 func DependsOn(
-	names ...string,
+	keys ...Extension,
 ) Option {
 	return func(o *options) {
-		o.deps = append(o.deps, names...)
+		for _, k := range keys {
+			name := ""
+			if k != nil && !reflect.ValueOf(k).IsNil() {
+				name = k.Name()
+			}
+			o.deps = append(o.deps, name)
+		}
 	}
 }
 

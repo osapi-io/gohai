@@ -264,7 +264,7 @@ var Key = collector.New(
 	// It depends on dmi, because the DMI pre-check lets us skip the
 	// metadata-endpoint timeout, metadataTimeout, on non-GCE hosts. Matches
 	// Ohai's has_gce_dmi? gate in lib/ohai/plugins/gce.rb.
-	collector.DependsOn("dmi"),
+	collector.DependsOn(dmi.Key),
 	collector.Unprivileged(),
 	collector.Network("the metadata service of gce, over HTTP"),
 )

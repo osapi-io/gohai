@@ -1018,7 +1018,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 
 						return &disks{N: d.N + 1}, nil
 					},
-					collector.DependsOn("a"),
+					collector.DependsOn(a),
 				)
 				src := source.Sources{Family: family.Debian}
 				s.Require().NoError(reg.Register(a.NewWith(src)))

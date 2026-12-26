@@ -24,9 +24,9 @@ Runs the collector only when a caller names it, not with the default set.
 
 Use: For a collector that is slow, needs privilege, or returns a lot, such as the full package list.
 
-### `collector.DependsOn(names...) and Key.From(prior)`
+### `collector.DependsOn(keys...) and Key.From(prior)`
 
-Runs the named collectors first. collect reads the fact of each from prior with the From of its key, typed, such as dmi.Key.From(prior), a \*dmi.Info. From is nil when the dependency gave no fact.
+Runs the collectors of the keys first, such as collector.DependsOn(dmi.Key): a key, not a name, so the compiler checks it. collect reads the fact of each from prior with the From of the same key, typed, such as dmi.Key.From(prior), a \*dmi.Info. From is nil when the dependency gave no fact.
 
 Use: When the collector builds on the facts of another, such as a cloud collector on dmi.
 

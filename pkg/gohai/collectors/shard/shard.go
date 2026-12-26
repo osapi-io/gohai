@@ -36,6 +36,7 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/hostname"
+	"github.com/osapi-io/gohai/pkg/gohai/collectors/machineid"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
@@ -74,7 +75,7 @@ var Key = collector.New(
 	collect,
 	// It depends on hostname, for the machine name, and machine_id, for the
 	// machine ID of Linux.
-	collector.DependsOn("hostname", "machine_id"),
+	collector.DependsOn(hostname.Key, machineid.Key),
 	// It reads nothing that only root can read: each user can read the
 	// machine ID, the machine name, and the serial and UUID of macOS.
 	collector.Unprivileged(),

@@ -31,6 +31,7 @@ import (
 	"github.com/osapi-io/gohai/internal/catalog"
 	"github.com/osapi-io/gohai/internal/readlog"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collectors/platform"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
@@ -68,7 +69,7 @@ var raid = collector.New(
 
 		return &raidInfo{}, nil
 	},
-	collector.DependsOn("platform"),
+	collector.DependsOn(platform.Key),
 	collector.OptIn(),
 	collector.Network("the API of the RAID controller, over HTTPS"),
 )

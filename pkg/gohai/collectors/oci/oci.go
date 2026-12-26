@@ -307,7 +307,7 @@ var Key = collector.New(
 	collector.OptIn(),
 	// It depends on dmi, because OCI's signature is chassis.asset_tag
 	// containing "OracleCloud.com". Matches Ohai's oci_chassis_asset_tag?.
-	collector.DependsOn("dmi"),
+	collector.DependsOn(dmi.Key),
 	collector.Unprivileged(),
 	collector.Network("the metadata service of oci, over HTTP"),
 )

@@ -212,9 +212,9 @@ of the CLI.
   - `<name>.go`. The `Info` struct, with a `json` and a `doc` tag on each field.
     `var Key = collector.New(name, category, collect, opts...)` makes the
     collector and the typed key of its fact. The options give the rest: `OptIn`,
-    `DependsOn`, `Privileged` or `Unprivileged`, `ContentReads` and `Network`.
-    `collect(ctx, src, prior) (*Info, error)` selects the variant from the
-    family of `src` and runs it, such as
+    `DependsOn(keys...)`, `Privileged` or `Unprivileged`, `ContentReads` and
+    `Network`. `collect(ctx, src, prior) (*Info, error)` selects the variant
+    from the family of `src` and runs it, such as
     `wire.Wire(newLinux(), src).Collect(ctx, prior)`: `wire.Wire` gives the
     variant the sources of `src`. A caller builds the collector with
     `Key.NewWith(src)`, a `collector.Collector`, as `sha256.New` returns

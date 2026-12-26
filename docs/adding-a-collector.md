@@ -79,10 +79,10 @@ func collect(
 `collector.New` makes the collector from its name, its category and its
 `collect` function, as it makes an extension. Its options say the rest:
 `collector.OptIn()` for a collector that does not run by default,
-`collector.DependsOn(names...)` for the collectors that run first,
-`collector.ContentReads(reads)` for what it reads on a host with content, and
-`collector.Network(what)` for what it reads over the network, such as the
-metadata service of a cloud.
+`collector.DependsOn(keys...)` for the collectors that run first, such as
+`collector.DependsOn(dmi.Key)`, `collector.ContentReads(reads)` for what it
+reads on a host with content, and `collector.Network(what)` for what it reads
+over the network, such as the metadata service of a cloud.
 
 The privilege option says what the collector reads that only root can read. Give
 `collector.Unprivileged()` when it reads nothing that only root can read. Else

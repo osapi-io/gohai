@@ -419,7 +419,7 @@ var Key = collector.New(
 	// Cloud collectors are opt-in.
 	collector.OptIn(),
 	// It depends on dmi, for the chassis asset tag that each Azure VM has.
-	collector.DependsOn("dmi"),
+	collector.DependsOn(dmi.Key),
 	collector.Unprivileged(),
 	collector.Network("the metadata service of azure, over HTTP"),
 )

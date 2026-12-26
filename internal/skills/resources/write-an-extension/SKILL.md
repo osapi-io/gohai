@@ -52,9 +52,10 @@ repository with no `go.mod`, and keeps its `README.md` and `AGENTS.md`.
 Change the read and the fact type of the module to yours. First read the
 `collector.New`, `collector.DependsOn` and `collector.Unprivileged` parts in
 `go tool gohai extension spec get --json`: they say how a read reads the host,
-what it returns for a host that does not have the fact, how it reads a built-in
-fact typed through the `Key` of its package, such as `platform.Key.From(prior)`,
-and how it says what it needs privilege for.
+what it returns for a host that does not have the fact, how it depends on a
+built-in and reads its fact typed through the `Key` of its package, such as
+`collector.DependsOn(platform.Key)` and `platform.Key.From(prior)`, and how it
+says what it needs privilege for.
 
 Give each exported field of the fact a `json` tag and a `doc` tag, such as
 `json:"disks" doc:"The number of disks in the array."`.

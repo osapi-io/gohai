@@ -79,13 +79,18 @@ func raid(
 	name string,
 	deps ...string,
 ) collector.Extension {
+	keys := make([]collector.Extension, 0, len(deps))
+	for _, d := range deps {
+		keys = append(keys, named(d))
+	}
+
 	return collector.New(
 		name,
 		collector.CategoryHardware,
 		func(context.Context, source.Sources, collector.FactReader) (*raidInfo, error) {
 			return nil, nil
 		},
-		collector.DependsOn(deps...),
+		collector.DependsOn(keys...),
 		collector.Unprivileged(),
 	)
 }
