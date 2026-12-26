@@ -221,6 +221,27 @@ func (s *SkillPublicTestSuite) TestInstall() {
 			},
 		},
 		{
+			name: "--tool claude,codex is the same as two --tool",
+			args: []string{
+				"skill",
+				"install",
+				"--path",
+				"/repo",
+				"--tool",
+				"claude,codex",
+				"--json",
+			},
+			setup: host(""),
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				var got struct {
+					Tools []string `json:"tools"`
+				}
+				s.Require().NoError(json.Unmarshal([]byte(out), &got))
+				s.Equal([]string{"claude", "codex"}, got.Tools)
+			},
+		},
+		{
 			name:  "install --check of a repository with no skills lists them, and fails",
 			args:  []string{"skill", "install", "--path", "/repo", "--check"},
 			setup: host("v1.21.0"),

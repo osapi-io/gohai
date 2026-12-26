@@ -214,7 +214,7 @@ exits 1 when there is one: run it in CI after a change of the version of gohai.`
 		},
 	}
 	cmd.Flags().StringVar(&root, "path", ".", "The repository to install into")
-	cmd.Flags().StringArrayVar(
+	cmd.Flags().StringSliceVar(
 		&tools,
 		"tool",
 		nil,

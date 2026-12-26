@@ -48,8 +48,8 @@ func FactChecks() Checks {
 		},
 		{
 			Rule:     RuleExtensionSchema,
-			Requires: "When the binary has an extension, or --extension-schemas gives a schema, each extension fact has a schema.",
-			Fix:      "Give the <vendor>.<name>.schema.json of the extension with --extension-schemas, or validate with a gohai that gohai xbuild built with the extension.",
+			Requires: "When the binary has an extension, or --schema gives a schema, each extension fact has a schema.",
+			Fix:      "Give the <vendor>.<name>.schema.json of the extension with --schema, or validate with a gohai that gohai xbuild built with the extension.",
 		},
 	}
 }

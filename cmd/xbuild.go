@@ -136,7 +136,7 @@ or --with github.com/osapi-io/gohai@<version> for a release.`,
 			return nil
 		},
 	}
-	cmd.Flags().StringArrayVar(
+	cmd.Flags().StringSliceVar(
 		&withs,
 		"with",
 		nil,

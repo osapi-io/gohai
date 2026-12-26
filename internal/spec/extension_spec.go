@@ -116,7 +116,7 @@ func ExtensionSpec() Spec {
 			{
 				Kind: kindCheck,
 				Name: "validate.ExtensionSchema and validate.WriteExtensionSchema",
-				Does: "Give the JSON Schema of T, and write it to <name>.schema.json, for gohai validate --extension-schemas.",
+				Does: "Give the JSON Schema of T, and write it to <name>.schema.json, for gohai validate --schema.",
 				When: "When a binary that does not have the extension compiled in validates its facts.",
 			},
 			{

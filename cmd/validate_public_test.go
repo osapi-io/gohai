@@ -221,7 +221,7 @@ func (s *ValidatePublicTestSuite) TestRunValidateExtensionSchemas() {
 
 	tests := []executeCase{
 		{
-			name: "an extension fact passes with no --extension-schemas",
+			name: "an extension fact passes with no --schema",
 			args: []string{"validate", "--file", "/unknown.json"},
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
@@ -230,7 +230,7 @@ func (s *ValidatePublicTestSuite) TestRunValidateExtensionSchemas() {
 		},
 		{
 			name: "an extension fact passes the schema in a directory",
-			args: []string{"validate", "--file", "/good.json", "--extension-schemas", "/schemas"},
+			args: []string{"validate", "--file", "/good.json", "--schema", "/schemas"},
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
 				s.Contains(out, "schema valid")
@@ -240,7 +240,7 @@ func (s *ValidatePublicTestSuite) TestRunValidateExtensionSchemas() {
 			name: "an extension fact that breaks its schema fails",
 			args: []string{
 				"validate", "--file", "/bad.json",
-				"--extension-schemas", "/schemas/acme.raid.schema.json",
+				"--schema", "/schemas/acme.raid.schema.json",
 			},
 			validateFunc: func(code int, _, errOut string) {
 				s.Equal(1, code)
@@ -254,7 +254,7 @@ func (s *ValidatePublicTestSuite) TestRunValidateExtensionSchemas() {
 				"validate",
 				"--file",
 				"/unknown.json",
-				"--extension-schemas",
+				"--schema",
 				"/schemas",
 			},
 			validateFunc: func(code int, _, errOut string) {
@@ -266,7 +266,7 @@ func (s *ValidatePublicTestSuite) TestRunValidateExtensionSchemas() {
 			name: "with --json, an extension fact that breaks its schema is a problem at its key",
 			args: []string{
 				"validate", "--file", "/bad.json", "--json",
-				"--extension-schemas", "/schemas/acme.raid.schema.json",
+				"--schema", "/schemas/acme.raid.schema.json",
 			},
 			validateFunc: func(code int, out, _ string) {
 				s.Equal(1, code)
@@ -281,7 +281,7 @@ func (s *ValidatePublicTestSuite) TestRunValidateExtensionSchemas() {
 		{
 			name: "with --json, an extension fact with no schema is a problem of its rule",
 			args: []string{
-				"validate", "--file", "/unknown.json", "--json", "--extension-schemas", "/schemas",
+				"validate", "--file", "/unknown.json", "--json", "--schema", "/schemas",
 			},
 			validateFunc: func(code int, out, _ string) {
 				s.Equal(1, code)
@@ -307,7 +307,7 @@ func (s *ValidatePublicTestSuite) TestRunValidateExtensionSchemas() {
 		},
 		{
 			name: "a path of schemas that does not exist fails",
-			args: []string{"validate", "--file", "/good.json", "--extension-schemas", "/missing"},
+			args: []string{"validate", "--file", "/good.json", "--schema", "/missing"},
 			validateFunc: func(code int, _, errOut string) {
 				s.Equal(1, code)
 				s.Contains(errOut, "extension schemas")

@@ -375,6 +375,15 @@ func (s *ExtensionPublicTestSuite) TestValidate() {
 			},
 		},
 		{
+			name:  "--schema takes a list of paths, as two --schema do",
+			args:  []string{"extension", "validate", "--schema", "/schemas,/other"},
+			setup: both(with(raidExt), s.schemaFS),
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				s.Contains(out, "Each extension passes each rule.")
+			},
+		},
+		{
 			name:  "a schema file that is not the schema of the extension of the binary is a problem",
 			args:  []string{"extension", "validate", "--schema", "/stale"},
 			setup: both(with(raidExt), s.schemaFS),
@@ -503,7 +512,7 @@ func (s *ExtensionPublicTestSuite) TestInit() {
 		},
 		{
 			name: "init names the directory and the module from the name, and takes a checkout of gohai",
-			args: []string{"extension", "init", "acme.raid", "--gohai-dir", "/src/gohai"},
+			args: []string{"extension", "init", "acme.raid", "--gohai-path", "/src/gohai"},
 			setup: both(both(both(host(nil), version("")), func() func() {
 				return cmd.SetGoVersion(func() string { return "devel go1.28-abc" })
 			}), goIn("acme-raid", "")),

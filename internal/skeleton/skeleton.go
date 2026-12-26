@@ -157,7 +157,7 @@ type Data struct {
 // checkout of it.
 var ErrNoVersion = errors.New(
 	"this gohai is a development build, so it does not know its version: " +
-		"give --gohai-version <version> or --gohai-dir <dir>",
+		"give --gohai-version <version> or --gohai-path <dir>",
 )
 
 // Write renders the template for o and writes it in dir of fs. A seeded
@@ -241,7 +241,7 @@ func dataOf(
 	if o.GohaiVersion != "" && xbuild.Version(o.GohaiVersion) != o.GohaiVersion {
 		return Data{}, fmt.Errorf(
 			"--gohai-version %q is not the version of a gohai release, such as v1.21.0: "+
-				"give --gohai-dir for a checkout of gohai",
+				"give --gohai-path for a checkout of gohai",
 			o.GohaiVersion,
 		)
 	}

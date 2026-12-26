@@ -444,7 +444,7 @@ func (s *SkeletonPublicTestSuite) TestWrite() {
 				GohaiVersion: "v1.20.1-0.20261204051645-21b542fbc5db",
 			},
 			validateFunc: func(_ avfs.VFS, files []skeleton.File, err error) {
-				s.ErrorContains(err, "give --gohai-dir for a checkout of gohai")
+				s.ErrorContains(err, "give --gohai-path for a checkout of gohai")
 				s.Empty(files)
 			},
 		},
@@ -760,7 +760,7 @@ func (s *SkeletonPublicTestSuite) TestInitBuildsAndTests() {
 
 	host := osfs.NewWithNoIdm()
 	dir := filepath.Join(s.T().TempDir(), "acme-thing")
-	gohai("extension", "init", "acme.thing", "--dir", dir, "--gohai-dir", root)
+	gohai("extension", "init", "acme.thing", "--dir", dir, "--gohai-path", root)
 	for _, args := range [][]string{{"vet", "./..."}, {"test", "./..."}} {
 		_, err := goIn(dir, args...)
 		s.Require().NoError(err, "go %v", args)
@@ -873,7 +873,7 @@ func (s *SkeletonPublicTestSuite) TestInitBuildsAndTests() {
 		NoError(host.WriteFile(filepath.Join(repo, "AGENTS.md"), []byte("# Our rules\n"), 0o644))
 	s.Require().
 		NoError(host.WriteFile(filepath.Join(repo, ".golangci.yml"), []byte("version: \"2\"\n"), 0o644))
-	out = gohai("extension", "init", "acme.raid", "--dir", repo, "--gohai-dir", root)
+	out = gohai("extension", "init", "acme.raid", "--dir", repo, "--gohai-path", root)
 	s.Contains(out, "kept "+filepath.Join(repo, "AGENTS.md")+" (seeded)")
 	agents, err = host.ReadFile(filepath.Join(repo, "AGENTS.md"))
 	s.Require().NoError(err)

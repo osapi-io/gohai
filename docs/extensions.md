@@ -337,7 +337,7 @@ the fact after a JSON round trip.
 
 A binary that has the extension also checks its fact with `gohai validate`. It
 validates each extension fact against the schema of the extension of the binary,
-with no `--extension-schemas`.
+with no `--schema`.
 
 `gohai collect` collects the fact of the extension. The binary has a
 `--collector.<name>` flag for each extension, as for each built-in collector.
@@ -364,11 +364,11 @@ only from a schema file. The program writes the file, and the CLI reads it:
 The name of the file is the name of the extension, then `.schema.json`. Generate
 the file with `go generate`, so that it changes when `T` changes.
 
-Give the files to the CLI with `--extension-schemas`. The flag takes a file or a
-directory, and you can give it more than one time:
+Give the files to the CLI with `--schema`. The flag takes a file or a directory,
+and you can give it more than one time:
 
 ```bash
-gohai validate --file facts.json --extension-schemas ./schemas/
+gohai validate --file facts.json --schema ./schemas/
 ```
 
 With the flag, or with `WithExtensionSchemas`, the check is strict:
@@ -416,4 +416,4 @@ cannot fetch the version of a development or snapshot build of gohai, such as a
 `go build` of a checkout, whose version is a commit that may not be pushed. For
 that build, give `--with github.com/osapi-io/gohai=<dir>` for the checkout, or
 `--with github.com/osapi-io/gohai@<version>` for a release. `extension init`
-takes `--gohai-dir` or `--gohai-version` in the same way.
+takes `--gohai-path` or `--gohai-version` in the same way.

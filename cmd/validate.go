@@ -40,8 +40,8 @@ import (
 
 func newValidateCommand() *cobra.Command {
 	var (
-		file             string
-		extensionSchemas []string
+		file        string
+		schemaPaths []string
 	)
 
 	cmd := &cobra.Command{
@@ -55,9 +55,9 @@ the JSON pointer of its value, and the fix of each rule.
 
 The facts of an extension (a key such as acme.raid) pass with any value,
 unless the binary has an extension, such as one that gohai xbuild built, or
---extension-schemas gives the schema of an extension. Then each extension
+--schema gives the schema of an extension. Then each extension
 fact is checked against its schema, and an extension fact with no schema
-fails. A --extension-schemas file replaces the schema of the extension of
+fails. A --schema file replaces the schema of the extension of
 its name in the binary. A program writes the schema of its extension with
 validate.WriteExtensionSchema.
 
@@ -67,7 +67,7 @@ The rules:
 Examples:
   gohai collect --pretty | gohai validate
   gohai validate --file facts.json
-  gohai validate --file facts.json --extension-schemas ./schemas/`,
+  gohai validate --file facts.json --schema ./schemas/`,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		RunE: func(
@@ -79,16 +79,16 @@ Examples:
 				c.OutOrStdout(),
 				c.ErrOrStderr(),
 				file,
-				extensionSchemas,
+				schemaPaths,
 				cli.WantsJSON(c),
 			)
 		},
 	}
 
-	cmd.Flags().StringVarP(&file, "file", "f", "", "Path to JSON file (default: stdin)")
-	cmd.Flags().StringArrayVar(
-		&extensionSchemas,
-		"extension-schemas",
+	cmd.Flags().StringVar(&file, "file", "", "The JSON file to read (default: stdin)")
+	cmd.Flags().StringSliceVar(
+		&schemaPaths,
+		"schema",
 		nil,
 		"A <vendor>.<name>.schema.json file, or a directory of them (repeatable)",
 	)
@@ -108,7 +108,7 @@ func runValidate(
 	out io.Writer,
 	errOut io.Writer,
 	file string,
-	extensionSchemas []string,
+	schemaPaths []string,
 	asJSON bool,
 ) error {
 	input, err := readInput(in, file)
@@ -121,8 +121,8 @@ func runValidate(
 	if err != nil {
 		return err
 	}
-	if len(extensionSchemas) > 0 {
-		files, err := validate.LoadExtensionSchemas(hostFS, extensionSchemas...)
+	if len(schemaPaths) > 0 {
+		files, err := validate.LoadExtensionSchemas(hostFS, schemaPaths...)
 		if err != nil {
 			return err
 		}

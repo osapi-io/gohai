@@ -232,7 +232,7 @@ func newExtensionValidateCommand(
 			return writeExtensionProblems(c.OutOrStdout(), len(exts), problems, asJSON)
 		},
 	}
-	cmd.Flags().StringArrayVar(
+	cmd.Flags().StringSliceVar(
 		&schemas,
 		"schema",
 		nil,
@@ -368,7 +368,7 @@ and go tool gohai skill install in the module, so the go command must be on
 PATH. Then go test ./... passes with no change.
 
 The module requires the version of this gohai. go get cannot fetch the
-version of a development or snapshot build of gohai: give --gohai-dir for a
+version of a development or snapshot build of gohai: give --gohai-path for a
 checkout of gohai, or --gohai-version for a release, such as v1.21.0.`,
 		Example: "  " + path + " init acme.raid" + "\n" +
 			"  " + path + " init acme.raid --module github.com/acme/gohai-raid --dir ./gohai-raid",
@@ -461,7 +461,7 @@ checkout of gohai, or --gohai-version for a release, such as v1.21.0.`,
 	)
 	cmd.Flags().StringVar(
 		&gohaiDir,
-		"gohai-dir",
+		"gohai-path",
 		"",
 		"A checkout of gohai, which the module uses with a replace directive",
 	)
