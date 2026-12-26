@@ -68,9 +68,9 @@ const WalkTimeout = 30 * time.Second
 const dmiVendorSignature = "Alibaba"
 
 // Info is the Alibaba ECS view. Every field the IMDS exposes under
-// /meta-data/ is surfaced as a typed member. Credential-bearing paths
-// (ram/security-credentials, user-data, public-keys) are deliberately
-// skipped.
+// /meta-data/ is surfaced as a typed member. Of ram/security-credentials,
+// only the role's name is read, from its listing; user-data and the
+// public-keys are not kept.
 type Info struct {
 	// Identity.
 	ID            string `json:"id"`
@@ -259,7 +259,8 @@ func onAlibaba(
 }
 
 // securityCredentialsPath is the directory of the instance role's
-// access key, secret and token. The walk never reads it.
+// access key, secret and token. The walk reads only its listing, which
+// names the role, and never a path below it.
 const securityCredentialsPath = "meta-data/ram/security-credentials"
 
 // errWalkLimit is the error of a read after maxWalkRequests.
@@ -289,8 +290,9 @@ type walker struct {
 //
 // The first call uses path "" (the `/2016-01-01/` listing). At that
 // level only, Ohai explicitly excludes `/user-data` from the walk.
-// walk never reads ram/security-credentials: it holds the role's
-// access key, secret and token, and transform drops it.
+// walk reads only the listing of ram/security-credentials, which names the
+// role, as role_name. It never reads a path below it: each holds the
+// role's access key, secret and token.
 func (w *walker) walk(
 	ctx context.Context,
 	path string,
@@ -315,6 +317,14 @@ func (w *walker) walk(
 		}
 		child := fmt.Sprintf("%s%s", path, line)
 		if strings.TrimRight(child, "/") == securityCredentialsPath {
+			names, err := w.get(ctx, "/"+securityCredentialsPath+"/")
+			if err != nil && !errors.Is(err, cloudmetadata.ErrNotAvailable) {
+				return nil, err
+			}
+			role, _, _ := strings.Cut(strings.TrimSpace(string(names)), "\n")
+			if role = strings.TrimRight(role, "/"); cloudmetadata.SafeName(role) {
+				result["role_name"] = role
+			}
 			continue
 		}
 		key := sanitizeKey(line)

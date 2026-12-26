@@ -173,9 +173,10 @@ on Alibaba Cloud, and the collector sends no request.
     `spot/termination-time`), `image/market-place/`, `tags/instance/`,
     `disks/<serial>/` and `network/interfaces/macs/<mac>/`. All reported fields
     are typed. There is no `Raw` field for other data.
-08. **Deliberately excluded:** the walk does not read
-    `meta-data/ram/security-credentials/` (a short-lived AccessKey and
-    SecurityToken), so the credentials are never fetched or held in memory. The
+08. **Deliberately excluded:** of `meta-data/ram/security-credentials/`, the
+    walk reads only the listing, which names the role (`ram_role_name`). It
+    reads no path below it, which holds a short-lived AccessKey and
+    SecurityToken, so the credentials are never fetched or held in memory. The
     typed output also leaves out `public-keys/<keypair>/openssh-key`. Both are
     sensitive for security and have no value for an inventory.
 09. **User-Agent:** `gohai` (the cloudmetadata default). Alibaba's metadata
