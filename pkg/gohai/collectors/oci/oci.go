@@ -74,23 +74,26 @@ const (
 // metadata endpoints (instance, vnics, volume attachments).
 type Info struct {
 	// From /instance.
-	ID                  string            `json:"id"`
-	Name                string            `json:"name,omitempty"`
-	Hostname            string            `json:"hostname,omitempty"`
-	Type                string            `json:"type,omitempty"`
-	ShapeConfig         *ShapeConfig      `json:"shape_config,omitempty"`
-	ImageID             string            `json:"image_id,omitempty"`
-	Region              string            `json:"region,omitempty"`
-	CanonicalRegionName string            `json:"canonical_region_name,omitempty"`
-	Zone                string            `json:"zone,omitempty"`
-	FaultDomain         string            `json:"fault_domain,omitempty"`
-	CompartmentID       string            `json:"compartment_id,omitempty"`
-	AccountUID          string            `json:"account_uid,omitempty"`
-	State               string            `json:"state,omitempty"`
-	TimeCreated         int64             `json:"time_created,omitempty"`
-	DefinedTags         map[string]any    `json:"defined_tags,omitempty"`
-	FreeformTags        map[string]string `json:"freeform_tags,omitempty"`
-	RegionInfo          *RegionInfo       `json:"region_info,omitempty"`
+	ID                  string       `json:"id"`
+	Name                string       `json:"name,omitempty"`
+	Hostname            string       `json:"hostname,omitempty"`
+	Type                string       `json:"type,omitempty"`
+	ShapeConfig         *ShapeConfig `json:"shape_config,omitempty"`
+	ImageID             string       `json:"image_id,omitempty"`
+	Region              string       `json:"region,omitempty"`
+	CanonicalRegionName string       `json:"canonical_region_name,omitempty"`
+	Zone                string       `json:"zone,omitempty"`
+	FaultDomain         string       `json:"fault_domain,omitempty"`
+	CompartmentID       string       `json:"compartment_id,omitempty"`
+	AccountUID          string       `json:"account_uid,omitempty"`
+	State               string       `json:"state,omitempty"`
+	TimeCreated         int64        `json:"time_created,omitempty"`
+	// DefinedTags are the defined tags of the instance, by tag
+	// namespace, then by tag key: {"Operations": {"CostCenter": "42"}}.
+	// Each value is a string.
+	DefinedTags  map[string]map[string]string `json:"defined_tags,omitempty"`
+	FreeformTags map[string]string            `json:"freeform_tags,omitempty"`
+	RegionInfo   *RegionInfo                  `json:"region_info,omitempty"`
 
 	// Agent + availability + lifecycle.
 	AgentConfig        *AgentConfig        `json:"agent_config,omitempty"`
@@ -99,9 +102,9 @@ type Info struct {
 	DedicatedVMHostID  string              `json:"dedicated_vm_host_id,omitempty"`
 
 	// Launch-time configuration (boot volume, firmware, IMDS encryption).
-	LaunchOptions  *LaunchOptions `json:"launch_options,omitempty"`
-	SourceDetails  *SourceDetails `json:"source_details,omitempty"`
-	PlatformConfig map[string]any `json:"platform_config,omitempty"`
+	LaunchOptions  *LaunchOptions  `json:"launch_options,omitempty"`
+	SourceDetails  *SourceDetails  `json:"source_details,omitempty"`
+	PlatformConfig *PlatformConfig `json:"platform_config,omitempty"`
 
 	// From /vnics: virtual NICs.
 	VNICs []VNIC `json:"vnics,omitempty"`
@@ -134,6 +137,30 @@ type LaunchOptions struct {
 	RemoteDataVolumeType            string `json:"remote_data_volume_type,omitempty"`
 	IsConsistentVolumeNamingEnabled bool   `json:"is_consistent_volume_naming_enabled,omitempty"`
 	IsPVEncryptionInTransitEnabled  bool   `json:"is_pv_encryption_in_transit_enabled,omitempty"`
+}
+
+// PlatformConfig is the platform configuration of an instance whose shape
+// has one, from compute.platformConfig. Type is the platform, such as
+// AMD_VM, INTEL_VM, AMD_MILAN_BM or INTEL_ICELAKE_BM, and it decides which
+// other fields OCI gives: a virtual machine has the five fields from
+// IsSecureBootEnabled to IsSymmetricMultiThreadingEnabled, and a bare
+// metal shape has more. The fields are the union of the PlatformConfig
+// types of the OCI Core Services API (core/*_platform_config.go of
+// oci-go-sdk). A bool is a pointer, because OCI leaves out a setting that
+// the platform does not have, and false is a setting.
+type PlatformConfig struct {
+	Type                                     string            `json:"type,omitempty"`
+	IsSecureBootEnabled                      *bool             `json:"is_secure_boot_enabled,omitempty"`
+	IsTrustedPlatformModuleEnabled           *bool             `json:"is_trusted_platform_module_enabled,omitempty"`
+	IsMeasuredBootEnabled                    *bool             `json:"is_measured_boot_enabled,omitempty"`
+	IsMemoryEncryptionEnabled                *bool             `json:"is_memory_encryption_enabled,omitempty"`
+	IsSymmetricMultiThreadingEnabled         *bool             `json:"is_symmetric_multi_threading_enabled,omitempty"`
+	IsAccessControlServiceEnabled            *bool             `json:"is_access_control_service_enabled,omitempty"`
+	AreVirtualInstructionsEnabled            *bool             `json:"are_virtual_instructions_enabled,omitempty"`
+	IsInputOutputMemoryManagementUnitEnabled *bool             `json:"is_input_output_memory_management_unit_enabled,omitempty"`
+	PercentageOfCoresEnabled                 int               `json:"percentage_of_cores_enabled,omitempty"`
+	NUMANodesPerSocket                       string            `json:"numa_nodes_per_socket,omitempty"`
+	ConfigMap                                map[string]string `json:"config_map,omitempty"`
 }
 
 // SourceDetails describes the image the instance booted from.
@@ -190,23 +217,23 @@ type VolumeAttachment struct {
 
 // raw types mirror OCI's response shapes for verbatim unmarshal.
 type rawInstance struct {
-	ID                  string            `json:"id"`
-	DisplayName         string            `json:"displayName"`
-	Hostname            string            `json:"hostname"`
-	Shape               string            `json:"shape"`
-	ShapeConfig         *rawShapeConfig   `json:"shapeConfig"`
-	Image               string            `json:"image"`
-	Region              string            `json:"region"`
-	CanonicalRegionName string            `json:"canonicalRegionName"`
-	AvailabilityDomain  string            `json:"availabilityDomain"`
-	FaultDomain         string            `json:"faultDomain"`
-	CompartmentID       string            `json:"compartmentId"`
-	TenantID            string            `json:"tenantId"`
-	State               string            `json:"state"`
-	TimeCreated         int64             `json:"timeCreated"`
-	DefinedTags         map[string]any    `json:"definedTags"`
-	FreeformTags        map[string]string `json:"freeformTags"`
-	RegionInfo          *rawRegionInfo    `json:"regionInfo"`
+	ID                  string                       `json:"id"`
+	DisplayName         string                       `json:"displayName"`
+	Hostname            string                       `json:"hostname"`
+	Shape               string                       `json:"shape"`
+	ShapeConfig         *rawShapeConfig              `json:"shapeConfig"`
+	Image               string                       `json:"image"`
+	Region              string                       `json:"region"`
+	CanonicalRegionName string                       `json:"canonicalRegionName"`
+	AvailabilityDomain  string                       `json:"availabilityDomain"`
+	FaultDomain         string                       `json:"faultDomain"`
+	CompartmentID       string                       `json:"compartmentId"`
+	TenantID            string                       `json:"tenantId"`
+	State               string                       `json:"state"`
+	TimeCreated         int64                        `json:"timeCreated"`
+	DefinedTags         map[string]map[string]string `json:"definedTags"`
+	FreeformTags        map[string]string            `json:"freeformTags"`
+	RegionInfo          *rawRegionInfo               `json:"regionInfo"`
 
 	AgentConfig        *rawAgentConfig        `json:"agentConfig"`
 	AvailabilityConfig *rawAvailabilityConfig `json:"availabilityConfig"`
@@ -214,7 +241,7 @@ type rawInstance struct {
 	DedicatedVMHostID  string                 `json:"dedicatedVmHostId"`
 	LaunchOptions      *rawLaunchOptions      `json:"launchOptions"`
 	SourceDetails      *rawSourceDetails      `json:"sourceDetails"`
-	PlatformConfig     map[string]any         `json:"platformConfig"`
+	PlatformConfig     *rawPlatformConfig     `json:"platformConfig"`
 }
 
 // rawAgentConfig is the agentConfig of the instance metadata, whose keys
@@ -237,6 +264,21 @@ type rawLaunchOptions struct {
 	RemoteDataVolumeType            string `json:"remoteDataVolumeType"`
 	IsConsistentVolumeNamingEnabled bool   `json:"isConsistentVolumeNamingEnabled"`
 	IsPVEncryptionInTransitEnabled  bool   `json:"isPvEncryptionInTransitEnabled"`
+}
+
+type rawPlatformConfig struct {
+	Type                                     string            `json:"type"`
+	IsSecureBootEnabled                      *bool             `json:"isSecureBootEnabled"`
+	IsTrustedPlatformModuleEnabled           *bool             `json:"isTrustedPlatformModuleEnabled"`
+	IsMeasuredBootEnabled                    *bool             `json:"isMeasuredBootEnabled"`
+	IsMemoryEncryptionEnabled                *bool             `json:"isMemoryEncryptionEnabled"`
+	IsSymmetricMultiThreadingEnabled         *bool             `json:"isSymmetricMultiThreadingEnabled"`
+	IsAccessControlServiceEnabled            *bool             `json:"isAccessControlServiceEnabled"`
+	AreVirtualInstructionsEnabled            *bool             `json:"areVirtualInstructionsEnabled"`
+	IsInputOutputMemoryManagementUnitEnabled *bool             `json:"isInputOutputMemoryManagementUnitEnabled"`
+	PercentageOfCoresEnabled                 int               `json:"percentageOfCoresEnabled"`
+	NUMANodesPerSocket                       string            `json:"numaNodesPerSocket"`
+	ConfigMap                                map[string]string `json:"configMap"`
 }
 
 type rawSourceDetails struct {
@@ -454,7 +496,6 @@ func transformInstance(
 		FreeformTags:        r.FreeformTags,
 		InstancePoolID:      r.InstancePoolID,
 		DedicatedVMHostID:   r.DedicatedVMHostID,
-		PlatformConfig:      r.PlatformConfig,
 	}
 	if r.ShapeConfig != nil {
 		sc := ShapeConfig(*r.ShapeConfig)
@@ -479,6 +520,10 @@ func transformInstance(
 	if r.SourceDetails != nil {
 		sd := SourceDetails(*r.SourceDetails)
 		info.SourceDetails = &sd
+	}
+	if r.PlatformConfig != nil {
+		pc := PlatformConfig(*r.PlatformConfig)
+		info.PlatformConfig = &pc
 	}
 	return info
 }

@@ -3325,6 +3325,22 @@
         "free"
       ]
     },
+    "NetworkAdaptiveCoalesce": {
+      "properties": {
+        "rx": {
+          "type": "string"
+        },
+        "tx": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "rx",
+        "tx"
+      ]
+    },
     "NetworkAddress": {
       "properties": {
         "addr": {
@@ -3414,7 +3430,13 @@
           "type": "object"
         },
         "coalesce_params": {
+          "additionalProperties": {
+            "type": "integer"
+          },
           "type": "object"
+        },
+        "adaptive_coalesce": {
+          "$ref": "#/$defs/NetworkAdaptiveCoalesce"
         },
         "offload_params": {
           "additionalProperties": {
@@ -3775,6 +3797,12 @@
           "type": "integer"
         },
         "defined_tags": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
           "type": "object"
         },
         "freeform_tags": {
@@ -3805,7 +3833,7 @@
           "$ref": "#/$defs/OciSourceDetails"
         },
         "platform_config": {
-          "type": "object"
+          "$ref": "#/$defs/OciPlatformConfig"
         },
         "vnics": {
           "items": {
@@ -3845,6 +3873,51 @@
         },
         "is_pv_encryption_in_transit_enabled": {
           "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "OciPlatformConfig": {
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "is_secure_boot_enabled": {
+          "type": "boolean"
+        },
+        "is_trusted_platform_module_enabled": {
+          "type": "boolean"
+        },
+        "is_measured_boot_enabled": {
+          "type": "boolean"
+        },
+        "is_memory_encryption_enabled": {
+          "type": "boolean"
+        },
+        "is_symmetric_multi_threading_enabled": {
+          "type": "boolean"
+        },
+        "is_access_control_service_enabled": {
+          "type": "boolean"
+        },
+        "are_virtual_instructions_enabled": {
+          "type": "boolean"
+        },
+        "is_input_output_memory_management_unit_enabled": {
+          "type": "boolean"
+        },
+        "percentage_of_cores_enabled": {
+          "type": "integer"
+        },
+        "numa_nodes_per_socket": {
+          "type": "string"
+        },
+        "config_map": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
         }
       },
       "additionalProperties": false,

@@ -64,6 +64,7 @@ const instanceResponse = `{
   "timeCreated": 1713000000000,
   "metadata": {"ssh_authorized_keys": "ssh-rsa AAA-secret-key", "user_data": "I2Nsb3VkLWNvbmZpZw=="},
   "freeformTags": {"env": "prod"},
+  "definedTags": {"Operations": {"CostCenter": "42"}, "Oracle-Tags": {"CreatedBy": "ops"}},
   "regionInfo": {"realmKey": "oc1", "regionKey": "PHX", "regionIdentifier": "us-phoenix-1"},
   "agentConfig": {"managementDisabled": false, "monitoringDisabled": true, "allPluginsDisabled": false},
   "availabilityConfig": {"isLiveMigrationPreferred": true, "recoveryAction": "RESTORE_INSTANCE"},
@@ -83,7 +84,7 @@ const instanceResponse = `{
     "bootVolumeSizeInGBs": 50,
     "kmsKeyId": "ocid1.key.oc1.phx.k1"
   },
-  "platformConfig": {"type": "AMD_VM", "isSecureBootEnabled": true}
+  "platformConfig": {"type": "AMD_VM", "isSecureBootEnabled": true, "isMeasuredBootEnabled": false}
 }`
 
 const vnicsResponse = `[
@@ -270,7 +271,16 @@ func (s *OCIPublicTestSuite) TestCollect() {
 				s.Require().NotNil(info.SourceDetails)
 				s.Equal("image", info.SourceDetails.SourceType)
 				s.Equal(50, info.SourceDetails.BootVolumeSizeInGBs)
-				s.Equal("AMD_VM", info.PlatformConfig["type"])
+				yes, no := true, false
+				s.Equal(&oci.PlatformConfig{
+					Type:                  "AMD_VM",
+					IsSecureBootEnabled:   &yes,
+					IsMeasuredBootEnabled: &no,
+				}, info.PlatformConfig)
+				s.Equal(map[string]map[string]string{
+					"Operations":  {"CostCenter": "42"},
+					"Oracle-Tags": {"CreatedBy": "ops"},
+				}, info.DefinedTags)
 			},
 		},
 		{
