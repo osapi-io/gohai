@@ -98,7 +98,7 @@ var (
 		md + "region-id":                        "region",
 		md + "serial-number":                    "serial_number",
 		md + "source-address":                   "source_address",
-		md + "tags/instance/role":               "tags.role",
+		md + "tags/instance/cost-center":        "tags.cost-center",
 		md + "vpc-cidr-block":                   "vpc_cidr_block",
 		md + "vpc-id":                           "vpc_id",
 		md + "vswitch-cidr-block":               "vswitch_cidr_block",

@@ -187,9 +187,12 @@ on Alibaba Cloud, and the collector sends no request.
     from that text. Ohai parses each leaf as JSON first. That turns a numeric
     leaf, such as `owner-account-id`, into a number, which loses digits above
     2^53 and which a text field cannot keep.
-06. **Key sanitization:** dashes and slashes in path segments become underscores
-    in the map keys. The collector removes underscores at the end of a key. This
-    is the same as Ohai's `sanitize_key`.
+06. **Key sanitization:** dashes and slashes in the names of the documented
+    structure become underscores in the map keys. The collector removes
+    underscores at the end of a key. This is the same as Ohai's `sanitize_key`.
+    The walk keeps each entry of a data directory as it is: a disk serial, a
+    MAC, a key pair ID and a tag key. Thus the tag key `cost-center` stays
+    `cost-center`. Ohai changes it to `cost_center`.
 07. **Transformation:** the collector puts the walked tree into the typed
     `Info`. It flattens the identity, location and network fields from
     `meta-data/`. It also adds the nested sub-objects `instance/` (with
@@ -223,7 +226,7 @@ the same:
 
 - the endpoint
 - the recursive walk
-- the key sanitization
+- the key sanitization of the names of the structure
 - the `/user-data` removal
 - the User-Agent pattern
 - the 6s timeout

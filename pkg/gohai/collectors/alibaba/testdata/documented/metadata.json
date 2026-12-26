@@ -51,7 +51,7 @@
   "/meta-data/region-id": "example-region-1",
   "/meta-data/serial-number": "00000000-0000-4000-8000-000000000001",
   "/meta-data/source-address": "http://mirrors.example.com",
-  "/meta-data/tags/instance/role": "web",
+  "/meta-data/tags/instance/cost-center": "cc-example",
   "/meta-data/vpc-cidr-block": "192.0.2.0/24",
   "/meta-data/vpc-id": "vpc-example0000001",
   "/meta-data/vswitch-cidr-block": "192.0.2.0/25",
