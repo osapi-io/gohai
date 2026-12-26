@@ -339,6 +339,20 @@ func (s *AlibabaPublicTestSuite) TestCollect() {
 			},
 		},
 		{
+			name: "public-ipv4 is the public address, before eipv4",
+			tree: map[string]string{
+				"/":                      "meta-data/",
+				"/meta-data/":            "public-ipv4\neipv4",
+				"/meta-data/public-ipv4": "192.0.2.20",
+				"/meta-data/eipv4":       "192.0.2.21",
+			},
+			validateFunc: func(out any, _ []string) {
+				info, ok := out.(*alibaba.Info)
+				s.Require().True(ok)
+				s.Equal("192.0.2.20", info.PublicIPv4)
+			},
+		},
+		{
 			name: "a directory that lists itself stops at the request limit, as an error",
 			handler: func(w http.ResponseWriter, r *http.Request) {
 				switch {

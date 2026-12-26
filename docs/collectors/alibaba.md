@@ -27,7 +27,7 @@ is the same as Ohai's `has_ali_dmi?`.
 | `zone`                            | `string`                      | The availability zone, for example `cn-hangzhou-b`.                          | OTel `cloud.availability_zone` |
 | `mac`                             | `string`                      | The MAC of the primary interface.                                            | OCSF `network_interface.mac`   |
 | `private_ipv4`                    | `string`                      | The primary private IPv4.                                                    | No direct schema mapping.      |
-| `public_ipv4`                     | `string`                      | The EIP (elastic IP), if attached.                                           | No direct schema mapping.      |
+| `public_ipv4`                     | `string`                      | The public IPv4 (`public-ipv4`), else the EIP (`eipv4`).                     | No direct schema mapping.      |
 | `vpc_id`                          | `string`                      | The VPC ID.                                                                  | No direct schema mapping.      |
 | `vpc_cidr_block`                  | `string`                      | The VPC CIDR.                                                                | No direct schema mapping.      |
 | `vswitch_id`                      | `string`                      | The vSwitch ID (VPC subnet).                                                 | No direct schema mapping.      |

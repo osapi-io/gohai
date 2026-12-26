@@ -405,7 +405,9 @@ func transform(
 	info.SourceAddress = strVal(md, "source_address")
 	info.MAC = strVal(md, "mac")
 	info.PrivateIPv4 = strVal(md, "private_ipv4")
-	info.PublicIPv4 = strVal(md, "eipv4")
+	// public-ipv4 is the public address; an instance with an EIP has it as
+	// eipv4.
+	info.PublicIPv4 = cmp.Or(strVal(md, "public_ipv4"), strVal(md, "eipv4"))
 	info.VPCID = strVal(md, "vpc_id")
 	info.VPCCIDRBlock = strVal(md, "vpc_cidr_block")
 	info.VSwitchID = strVal(md, "vswitch_id")
