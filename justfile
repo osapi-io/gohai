@@ -49,6 +49,29 @@ fetch:
 # check that the go module adds later runs here too.
 go_extra_slow_checks := "go-generate-check go-fips-check fixtures-test docs-gen-check"
 
+# The test files that go-test-name-check skips. unmapped_public_test.go of a
+# collector checks that each key of its source is mapped or dropped, a
+# concern that no production file of the collector owns (#882).
+go_test_name_skip := replace(trim("""
+    pkg/gohai/collectors/alibaba/unmapped_public_test.go
+    pkg/gohai/collectors/apparmor/unmapped_public_test.go
+    pkg/gohai/collectors/azure/unmapped_public_test.go
+    pkg/gohai/collectors/digitalocean/unmapped_public_test.go
+    pkg/gohai/collectors/docker/unmapped_public_test.go
+    pkg/gohai/collectors/ec2/unmapped_public_test.go
+    pkg/gohai/collectors/gce/unmapped_public_test.go
+    pkg/gohai/collectors/gpu/unmapped_public_test.go
+    pkg/gohai/collectors/hardware/unmapped_public_test.go
+    pkg/gohai/collectors/libvirt/unmapped_public_test.go
+    pkg/gohai/collectors/linode/unmapped_public_test.go
+    pkg/gohai/collectors/oci/unmapped_public_test.go
+    pkg/gohai/collectors/openstack/unmapped_public_test.go
+    pkg/gohai/collectors/scsi/unmapped_public_test.go
+    pkg/gohai/collectors/shard/unmapped_public_test.go
+    pkg/gohai/collectors/virtualbox/unmapped_public_test.go
+    pkg/gohai/collectors/zpools/unmapped_public_test.go
+"""), "\n", " ")
+
 # Fail when a test reaches an algorithm that FIPS 140-3 does not approve
 #
 # osapi's agent embeds gohai and works toward FIPS 140-3 mode
