@@ -37,12 +37,15 @@ call.
 | `resource_id`                    | `string`                        | The full ARM resource ID.                                                                                                |
 | `resource_group_name`            | `string`                        | The resource group name.                                                                                                 |
 | `vm_scale_set_name`              | `string`                        | The VMSS name, if the VM is part of a VMSS.                                                                              |
+| `vm_scale_set_id`                | `string`                        | The ARM resource ID of the VMSS, if the VM is part of a VMSS with flexible orchestration.                                |
 | `priority`                       | `string`                        | Regular, Low or Spot.                                                                                                    |
 | `eviction_policy`                | `string`                        | The spot eviction policy.                                                                                                |
 | `region`                         | `string`                        | The Azure region, for example eastus.                                                                                    |
 | `zone`                           | `string`                        | The availability zone, for example 1.                                                                                    |
+| `physical_zone`                  | `string`                        | The physical zone of the VM, for example useast-AZ01.                                                                    |
 | `placement_group_id`             | `string`                        | The placement group.                                                                                                     |
 | `platform_fault_domain`          | `string`                        | The fault domain index.                                                                                                  |
+| `platform_sub_fault_domain`      | `*int`                          | The sub fault domain index, if the VM has one.                                                                           |
 | `platform_update_domain`         | `string`                        | The update domain index.                                                                                                 |
 | `account_uid`                    | `string`                        | The Azure subscription UUID.                                                                                             |
 | `cloud_partition`                | `string`                        | For example AzurePublicCloud or AzureUSGovernment.                                                                       |
@@ -54,11 +57,11 @@ call.
 | `os_type`                        | `string`                        | Linux or Windows.                                                                                                        |
 | `provider`                       | `string`                        | The Azure RP, usually Microsoft.Compute.                                                                                 |
 | `plan`                           | `*azure.Plan`                   | The Marketplace plan.                                                                                                    |
-| `storage_profile`                | `*azure.StorageProfile`         | The OS disk and the data disks of the VM.                                                                                |
+| `storage_profile`                | `*azure.StorageProfile`         | The OS disk, the data disks, the image reference and the resource disk of the VM.                                        |
 | `tags`                           | `string`                        | A list of key:value tags, with a semicolon between tags.                                                                 |
 | `tags_list`                      | `[]azure.Tag`                   | The parsed tags.                                                                                                         |
 | `is_host_compatibility_layer_vm` | `bool`                          | Shows if the VM is a compatibility-layer VM.                                                                             |
-| `security_profile`               | `*azure.SecurityProfile`        | The secure boot, vTPM and encryption flags.                                                                              |
+| `security_profile`               | `*azure.SecurityProfile`        | The security type, and the secure boot, vTPM and encryption flags.                                                       |
 | `public_keys`                    | `[]azure.PublicKey`             | The SSH keys that the profile attaches.                                                                                  |
 | `host`                           | `*azure.Host`                   | The Azure Dedicated Host that the VM is pinned to ({id}). Empty on VMs on pooled hosts.                                  |
 | `host_group`                     | `*azure.HostGroup`              | The Azure Dedicated Host Group that contains the host.                                                                   |
@@ -95,9 +98,9 @@ Each row of the next table is a field inside a field of the table above.
 | `public_ipv6` / `local_ipv6` | `[]string` | Flat lists of the IPv6 addresses of all interfaces. | No direct schema mapping. |
 
 The details of the sub-structs (`Plan`, `StorageProfile`, `Disk`, `ManagedDisk`,
-`Tag`, `SecurityProfile`, `PublicKey`, `Host`, `HostGroup`, `OSProfile`,
-`AdditionalCapabilities`, `ExtendedLocation`, `Interface`, `IPAddrs`,
-`IPAddress`, `Subnet`) are on pkg.go.dev.
+`ImageReference`, `Tag`, `SecurityProfile`, `PublicKey`, `Host`, `HostGroup`,
+`OSProfile`, `AdditionalCapabilities`, `ExtendedLocation`, `Interface`,
+`IPAddrs`, `IPAddress`, `Subnet`) are on pkg.go.dev.
 
 ## Platform support
 

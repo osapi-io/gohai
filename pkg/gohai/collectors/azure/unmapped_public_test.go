@@ -40,20 +40,20 @@ import (
 // The source of azure is the JSON document of /metadata/instance, at the
 // api-version that the collector negotiates. The fixture does not answer
 // the negotiation, so the collector reads the last version that it knows,
-// 2023-07-01. The keys of the fixture come from the documentation of the
-// Instance Metadata Service:
+// 2023-11-15, the first that gives physicalZone. The keys of the fixture
+// come from the documentation of the Instance Metadata Service:
 // https://learn.microsoft.com/en-us/azure/virtual-machines/instance-metadata-service.
 // The page says that each primitive of the document is a string, as
 // isHostCompatibilityLayerVm and lun are in its sample. The page documents
 // tagsList, the tags as a list, with tags. The values are examples.
 const (
 	baseURL   = "http://169.254.169.254"
-	compute   = "/metadata/instance?api-version=2023-07-01.compute."
+	compute   = "/metadata/instance?api-version=2023-11-15.compute."
 	storage   = compute + "storageProfile."
 	osDisk    = storage + "osDisk."
 	dataDisk  = storage + "dataDisks[]."
 	image     = storage + "imageReference."
-	nic       = "/metadata/instance?api-version=2023-07-01.network.interface[]."
+	nic       = "/metadata/instance?api-version=2023-11-15.network.interface[]."
 	iface     = "interfaces.00005E005301."
 	keyVault  = "the location of a key of the disk's encryption in Key Vault, not a fact of the host"
 	sameImage = "the same image as offer, publisher, sku and version of compute"
@@ -78,11 +78,13 @@ var (
 		compute + "osProfile.computerName":                    "os_profile.computer_name",
 		compute + "osProfile.disablePasswordAuthentication":   "os_profile.disable_password_authentication",
 		compute + "osType":                                    "os_type",
+		compute + "physicalZone":                              "physical_zone",
 		compute + "placementGroupId":                          "placement_group_id",
 		compute + "plan.name":                                 "plan.name",
 		compute + "plan.product":                              "plan.product",
 		compute + "plan.publisher":                            "plan.publisher",
 		compute + "platformFaultDomain":                       "platform_fault_domain",
+		compute + "platformSubFaultDomain":                    "platform_sub_fault_domain",
 		compute + "platformUpdateDomain":                      "platform_update_domain",
 		compute + "priority":                                  "priority",
 		compute + "publicKeys[].keyData":                      "public_keys[].key_data",
@@ -92,6 +94,7 @@ var (
 		compute + "resourceId":                                "resource_id",
 		compute + "securityProfile.encryptionAtHost":          "security_profile.encryption_at_host",
 		compute + "securityProfile.secureBootEnabled":         "security_profile.secure_boot_enabled",
+		compute + "securityProfile.securityType":              "security_profile.security_type",
 		compute + "securityProfile.virtualTpmEnabled":         "security_profile.virtual_tpm_enabled",
 		compute + "sku":                                       "sku",
 		compute + "subscriptionId":                            "account_uid",
@@ -99,24 +102,41 @@ var (
 		compute + "tagsList[].name":                           "tags_list[].name",
 		compute + "tagsList[].value":                          "tags_list[].value",
 		compute + "version":                                   "version",
+		compute + "virtualMachineScaleSet.id":                 "vm_scale_set_id",
 		compute + "vmId":                                      "id",
 		compute + "vmScaleSetName":                            "vm_scale_set_name",
 		compute + "vmSize":                                    "type",
 		compute + "zone":                                      "zone",
+		storage + "resourceDisk.size":                         "storage_profile.resource_disk_size_kb",
+		image + "communityGalleryImageId":                     "storage_profile.image_reference.community_gallery_image_id",
+		image + "exactVersion":                                "storage_profile.image_reference.exact_version",
+		image + "id":                                          "storage_profile.image_reference.id",
+		image + "sharedGalleryImageId":                        "storage_profile.image_reference.shared_gallery_image_id",
 		osDisk + "caching":                                    "storage_profile.os_disk.caching",
 		osDisk + "createOption":                               "storage_profile.os_disk.create_option",
+		osDisk + "diffDiskSettings.option":                    "storage_profile.os_disk.diff_disk_option",
 		osDisk + "diskSizeGB":                                 "storage_profile.os_disk.disk_size_gb",
+		osDisk + "encryptionSettings.enabled":                 "storage_profile.os_disk.encryption_enabled",
+		osDisk + "image.uri":                                  "storage_profile.os_disk.image_uri",
 		osDisk + "managedDisk.id":                             "storage_profile.os_disk.managed_disk.id",
 		osDisk + "managedDisk.storageAccountType":             "storage_profile.os_disk.managed_disk.storage_account_type",
 		osDisk + "name":                                       "storage_profile.os_disk.name",
+		osDisk + "vhd.uri":                                    "storage_profile.os_disk.vhd_uri",
 		osDisk + "writeAcceleratorEnabled":                    "storage_profile.os_disk.write_accelerator_enabled",
+		dataDisk + "bytesPerSecondThrottle":                   "storage_profile.data_disks[].bytes_per_second_throttle",
 		dataDisk + "caching":                                  "storage_profile.data_disks[].caching",
 		dataDisk + "createOption":                             "storage_profile.data_disks[].create_option",
+		dataDisk + "diskCapacityBytes":                        "storage_profile.data_disks[].disk_capacity_bytes",
 		dataDisk + "diskSizeGB":                               "storage_profile.data_disks[].disk_size_gb",
+		dataDisk + "image.uri":                                "storage_profile.data_disks[].image_uri",
+		dataDisk + "isSharedDisk":                             "storage_profile.data_disks[].is_shared_disk",
+		dataDisk + "isUltraDisk":                              "storage_profile.data_disks[].is_ultra_disk",
 		dataDisk + "lun":                                      "storage_profile.data_disks[].lun",
 		dataDisk + "managedDisk.id":                           "storage_profile.data_disks[].managed_disk.id",
 		dataDisk + "managedDisk.storageAccountType":           "storage_profile.data_disks[].managed_disk.storage_account_type",
 		dataDisk + "name":                                     "storage_profile.data_disks[].name",
+		dataDisk + "opsPerSecondThrottle":                     "storage_profile.data_disks[].ops_per_second_throttle",
+		dataDisk + "vhd.uri":                                  "storage_profile.data_disks[].vhd_uri",
 		dataDisk + "writeAcceleratorEnabled":                  "storage_profile.data_disks[].write_accelerator_enabled",
 		nic + "ipv4.ipAddress[].privateIpAddress":             iface + "ipv4.ip_addresses[].private_ip",
 		nic + "ipv4.ipAddress[].publicIpAddress":              iface + "ipv4.ip_addresses[].public_ip",
@@ -128,36 +148,16 @@ var (
 
 	// dropped is each key of the source that the fact drops, and why.
 	dropped = map[string]string{
-		compute + "userData":                                           "secret: the user data of the VM, which can hold credentials",
-		compute + "physicalZone":                                       "to map in phase 2: physical_zone",
-		compute + "platformSubFaultDomain":                             "to map in phase 2: platform_sub_fault_domain",
-		compute + "securityProfile.securityType":                       "to map in phase 2: security_profile.security_type",
-		compute + "virtualMachineScaleSet.id":                          "to map in phase 2: vm_scale_set_id",
-		storage + "resourceDisk.size":                                  "to map in phase 2: storage_profile.resource_disk_size",
-		image + "id":                                                   "to map in phase 2: storage_profile.image_reference.id",
-		image + "communityGalleryImageId":                              "to map in phase 2: storage_profile.image_reference.community_gallery_image_id",
-		image + "sharedGalleryImageId":                                 "to map in phase 2: storage_profile.image_reference.shared_gallery_image_id",
-		image + "exactVersion":                                         "to map in phase 2: storage_profile.image_reference.exact_version",
-		image + "offer":                                                sameImage,
-		image + "publisher":                                            sameImage,
-		image + "sku":                                                  sameImage,
-		image + "version":                                              sameImage,
-		osDisk + "diffDiskSettings.option":                             "to map in phase 2: storage_profile.os_disk.diff_disk_option",
-		osDisk + "encryptionSettings.enabled":                          "to map in phase 2: storage_profile.os_disk.encryption_enabled",
+		compute + "userData": "data that the provider passes to software in the guest, not a label of the resource",
+		image + "offer":      sameImage,
+		image + "publisher":  sameImage,
+		image + "sku":        sameImage,
+		image + "version":    sameImage,
 		osDisk + "encryptionSettings.diskEncryptionKey.secretUrl":      keyVault,
 		osDisk + "encryptionSettings.diskEncryptionKey.sourceVault.id": keyVault,
 		osDisk + "encryptionSettings.keyEncryptionKey.keyUrl":          keyVault,
 		osDisk + "encryptionSettings.keyEncryptionKey.sourceVault.id":  keyVault,
-		osDisk + "image.uri":                                           "to map in phase 2: storage_profile.os_disk.image_uri",
-		osDisk + "osType":                                              "the same value as osType of compute",
-		osDisk + "vhd.uri":                                             "to map in phase 2: storage_profile.os_disk.vhd_uri",
-		dataDisk + "bytesPerSecondThrottle":                            "to map in phase 2: storage_profile.data_disks[].bytes_per_second_throttle",
-		dataDisk + "diskCapacityBytes":                                 "to map in phase 2: storage_profile.data_disks[].disk_capacity_bytes",
-		dataDisk + "image.uri":                                         "to map in phase 2: storage_profile.data_disks[].image_uri",
-		dataDisk + "isSharedDisk":                                      "to map in phase 2: storage_profile.data_disks[].shared",
-		dataDisk + "isUltraDisk":                                       "to map in phase 2: storage_profile.data_disks[].ultra",
-		dataDisk + "opsPerSecondThrottle":                              "to map in phase 2: storage_profile.data_disks[].ops_per_second_throttle",
-		dataDisk + "vhd.uri":                                           "to map in phase 2: storage_profile.data_disks[].vhd_uri",
+		osDisk + "osType": "the same value as osType of compute",
 	}
 )
 
