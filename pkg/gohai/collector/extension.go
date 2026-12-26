@@ -225,6 +225,29 @@ func (o *Of[T]) Name() string {
 	return o.key.name
 }
 
+// Collect runs the collector on the host of src, as gohai runs it, and
+// gives its fact as a *T: nil, with no error, when the host does not have
+// it. A zero field of src is the real host's. prior holds the facts of its
+// dependencies, or is nil. A program that reads one collector, with no
+// gohai.New, reads its fact typed with Collect, with no type assertion:
+//
+//	info, err := docker.Key.Collect(ctx, src, nil)
+//
+// A panic of the collect function is not recovered, as it is in a run of
+// gohai.New.
+func (o *Of[T]) Collect(
+	ctx context.Context,
+	src source.Sources,
+	prior FactReader,
+) (*T, error) {
+	if o.collect == nil {
+		return nil, errNoCollect
+	}
+	src.Family = Family(src)
+
+	return o.collect(ctx, src.Defaults(), prior)
+}
+
 // FactType is T, the type of the fact. The validate package builds the
 // schema of an extension from it.
 func (o *Of[T]) FactType() reflect.Type {
@@ -389,10 +412,7 @@ func (c *collectorOf[T]) Collect(
 	ctx context.Context,
 	prior FactReader,
 ) (any, error) {
-	if err := c.Validate(); err != nil {
-		return nil, err
-	}
-	v, err := c.of.collect(ctx, c.src, prior)
+	v, err := c.of.Collect(ctx, c.src, prior)
 	if v == nil {
 		return nil, err
 	}

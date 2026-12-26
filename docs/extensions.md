@@ -237,7 +237,8 @@ extension too. `sourcetest.FS` gives a file system with the files that you give.
 `scripts/fixtures/capture.sh` wrote. Give the fake host to `gohai.WithSources`,
 and run the extension through `gohai.New`, as a caller does. `motd_test.go` in
 the example does this. To test the function alone, give the fake host to
-`NewWith`, and call `Collect` on the result.
+`Collect` of the extension, such as `Raid.Collect(ctx, src, nil)`, which gives
+the `*Info`.
 
 Check the extension against its rules in the same test, with
 `extensiontest.Check`. It fails the test with one error for each rule that the

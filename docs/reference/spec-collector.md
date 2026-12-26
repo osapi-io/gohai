@@ -56,6 +56,12 @@ Builds the collector on a host of the caller's: its files, its commands, its clo
 
 Use: For each collector. A test, or a program such as osapi, gives it a fake host.
 
+### `Key.Collect(ctx, src, prior)`
+
+Runs the collector on a host of the caller's and gives its fact typed, such as a \*docker.Info, with no type assertion. prior holds the facts of its dependencies, or is nil. A zero field of src is the real host's.
+
+Use: In a program that reads one collector with no gohai.New, such as osapi reading the containers of a host.
+
 ### `Facts field`
 
 A field of gohai.Facts in pkg/gohai/facts.go whose JSON name is the collector's name. just generate writes the collector list, Facts.set, Facts.Fact and the JSON Schema from it.

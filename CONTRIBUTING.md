@@ -218,9 +218,10 @@ of the CLI.
     `wire.Wire(newLinux(), src).Collect(ctx, prior)`: `wire.Wire` gives the
     variant the sources of `src`. A caller builds the collector with
     `Key.NewWith(src)`, a `collector.Collector`, as `sha256.New` returns
-    `hash.Hash`. The variant is unexported, and a package has no `Collector`
-    type of its own. A read that the collector does not give, such as one
-    process, is a function of the package that takes the sources, such as
+    `hash.Hash`, or reads its fact typed with `Key.Collect(ctx, src, prior)`.
+    The variant is unexported, and a package has no `Collector` type of its own.
+    A read that the collector does not give, such as one process, is a function
+    of the package that takes the sources, such as
     `process.Read(ctx, src, pid)`. The file also has the helpers that all OS
     variants share, such as shared parsing and shared constants.
   - `linux.go`. `type linux struct { FS avfs.VFS; Exec source.Runner }`, with
@@ -808,14 +809,15 @@ patterns exactly.
 ### A program can write a collector
 
 The collector contract is public in `pkg/gohai/collector`. A program uses a
-built-in collector with `pkg.Key.NewWith(src).Collect(ctx, nil)`, and a zero
-field of `src` is the real host. It reads a fact typed with `pkg.Key.From`. A
-program that needs a fact that only it uses writes an extension: `collector.New`
-makes it from its name, its category and its read, as it makes each built-in,
-and its package registers it with `gohai.Register` from `init`. `gohai xbuild`
-builds a gohai binary with it. [docs/extensions.md](docs/extensions.md) has the
-steps, and the `write-an-extension` skill teaches them to an agent. A fact that
-each host has goes into gohai as a built-in.
+built-in collector with `pkg.Key.Collect(ctx, src, nil)`, which gives its
+`*Info`, and a zero field of `src` is the real host. It reads a fact typed with
+`pkg.Key.From`. A program that needs a fact that only it uses writes an
+extension: `collector.New` makes it from its name, its category and its read, as
+it makes each built-in, and its package registers it with `gohai.Register` from
+`init`. `gohai xbuild` builds a gohai binary with it.
+[docs/extensions.md](docs/extensions.md) has the steps, and the
+`write-an-extension` skill teaches them to an agent. A fact that each host has
+goes into gohai as a built-in.
 
 ### Done-definition (every collector, every time)
 

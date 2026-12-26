@@ -144,12 +144,10 @@ func (s *UnmappedPublicTestSuite) TestCollect() {
 				Return([]string{"host.example.com."}, nil).AnyTimes()
 			src.Resolver = resolver
 			ctx := context.Background()
-			hn, err := hostname.Key.NewWith(src).Collect(ctx, nil)
+			name, err := hostname.Key.Collect(ctx, src, nil)
 			s.Require().NoError(err)
-			name, _ := hn.(*hostname.Info)
-			mid, err := machineid.Key.NewWith(src).Collect(ctx, nil)
+			id, err := machineid.Key.Collect(ctx, src, nil)
 			s.Require().NoError(err)
-			id, _ := mid.(*machineid.Info)
 			prior := &gohai.Facts{Hostname: name, MachineID: id}
 			source := map[string]any{"hostname": name, "machine_id": id}
 			if out, err := os.ReadFile(filepath.Join(tt.host, "exec",

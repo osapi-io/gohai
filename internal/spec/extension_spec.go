@@ -116,6 +116,12 @@ func ExtensionSpec() Spec {
 			},
 			{
 				Kind: kindRegister,
+				Name: "ext.Collect(ctx, src, prior)",
+				Does: "Runs the extension alone on the host of src, with no gohai.New, and gives its fact as a *T. prior holds the facts of its dependencies, or is nil.",
+				When: "In a test of the collect function on a fake host, and in a program that reads one fact.",
+			},
+			{
+				Kind: kindRegister,
 				Name: "e.Decode(data)",
 				Does: "Gives the fact of an extension that data holds as JSON, as a *T in an any, through the same code as From. Each collector.Extension has it, so a program that has only the extensions of gohai.Extensions, and not their types, reads each fact typed.",
 				When: "In a program that reads the facts of the extensions that a build has, such as osapi.",

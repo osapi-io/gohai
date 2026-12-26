@@ -121,9 +121,10 @@ if err != nil {
 ```
 
 `go tool gohai extension spec get --json` tells what `From` gives back after a
-JSON round trip. A program that has only the extensions of `gohai.Extensions`,
-and not their types, reads each fact typed with `Decode`: the `Decode` part of
-the spec tells how.
+JSON round trip. A program that runs the extension alone, with no `gohai.New`,
+reads its fact typed with `raid.Raid.Collect(ctx, src, nil)`. A program that has
+only the extensions of `gohai.Extensions`, and not their types, reads each fact
+typed with `Decode`: the `Decode` part of the spec tells how.
 
 ## 6. Upgrade gohai
 

@@ -96,10 +96,12 @@ say. A program that runs gohai as a user that is not root, such as the agent of
 osapi, reads it to tell which facts that run cannot have.
 
 `Key` is the typed key of the fact, a `*collector.Of[Info]`. Each built-in
-exports it with that name. A caller builds the collector with
-`Key.NewWith(src)`, and reads the fact typed with `Key.From`, from the facts of
-a run or from the prior of a collect function. A collector that depends on `dmi`
-reads `dmi.Key.From(prior)`, a `*dmi.Info`, which the compiler checks:
+exports it with that name. A caller runs the collector alone with
+`Key.Collect(ctx, src, prior)`, which gives the `*Info` with no type assertion,
+or builds it with `Key.NewWith(src)`. It reads the fact typed with `Key.From`,
+from the facts of a run or from the prior of a collect function. A collector
+that depends on `dmi` reads `dmi.Key.From(prior)`, a `*dmi.Info`, which the
+compiler checks:
 
 ```go
 d, err := dmi.Key.From(prior)
