@@ -217,10 +217,12 @@ type rawInstance struct {
 	PlatformConfig     map[string]any         `json:"platformConfig"`
 }
 
+// rawAgentConfig is the agentConfig of the instance metadata, whose keys
+// have no "is" or "are", as the documentation of the metadata gives them.
 type rawAgentConfig struct {
-	IsManagementDisabled bool `json:"isManagementDisabled"`
-	IsMonitoringDisabled bool `json:"isMonitoringDisabled"`
-	AllPluginsDisabled   bool `json:"areAllPluginsDisabled"`
+	IsManagementDisabled bool `json:"managementDisabled"`
+	IsMonitoringDisabled bool `json:"monitoringDisabled"`
+	AllPluginsDisabled   bool `json:"allPluginsDisabled"`
 }
 
 type rawAvailabilityConfig struct {
