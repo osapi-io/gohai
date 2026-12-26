@@ -2474,6 +2474,27 @@
             "$ref": "#/$defs/GceAccessConfig"
           },
           "type": "array"
+        },
+        "ipv6": {
+          "type": "string"
+        },
+        "ipv6s": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "gateway_ipv6": {
+          "type": "string"
+        },
+        "forwarded_ipv6s": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "physical_nic_id": {
+          "type": "string"
         }
       },
       "additionalProperties": false,

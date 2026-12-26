@@ -24,30 +24,30 @@ sources lists the other changes.
 
 <!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
 
-| Field                       | Type                     | Description                                                                                                          |
-| --------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `id`                        | `int64`                  | The numeric GCE instance ID.                                                                                         |
-| `name`                      | `string`                 | The VM instance name.                                                                                                |
-| `hostname`                  | `string`                 | The fully qualified internal DNS name.                                                                               |
-| `cpu_platform`              | `string`                 | The CPU platform, for example Intel Broadwell.                                                                       |
-| `type`                      | `string`                 | The short machine type, for example n1-standard-1.                                                                   |
-| `image_id`                  | `string`                 | The short image name, for example debian-12.                                                                         |
-| `description`               | `string`                 | The free-form description of the instance.                                                                           |
-| `tags`                      | `[]string`               | The GCE instance tags. These are firewall-rule targets, not labels.                                                  |
-| `preemptible`               | `bool`                   | true when the VM is preemptible or spot.                                                                             |
-| `automatic_restart`         | `string`                 | 'TRUE' or 'FALSE'. The restart policy after a failure.                                                               |
-| `on_host_maintenance`       | `string`                 | MIGRATE or TERMINATE. What the VM does during host maintenance.                                                      |
-| `maintenance_event`         | `string`                 | The current maintenance event, for example NONE or MIGRATE_ON_HOST_MAINTENANCE.                                      |
-| `zone`                      | `string`                 | The GCE zone, for example us-central1-a.                                                                             |
-| `region`                    | `string`                 | The GCE region, from the zone, for example us-central1.                                                              |
-| `project_uid`               | `string`                 | The GCP project ID.                                                                                                  |
-| `numeric_project_id`        | `int64`                  | The numeric GCP project ID.                                                                                          |
-| `licenses`                  | `[]string`               | The GCP license IDs of the VM, for BYOL and compliance records.                                                      |
-| `network_interfaces`        | `[]gce.NetworkInterface` | Each network interface of the VM: its IP address, its MAC, its network, its gateway and its external access configs. |
-| `disks`                     | `[]gce.Disk`             | Each attached disk: its device name, its type, its mode and its interface.                                           |
-| `service_accounts`          | `[]gce.ServiceAccount`   | Each service account of the VM: its email, its aliases and its scopes.                                               |
-| `virtual_clock_drift_token` | `string`                 | The opaque drift token from instance.virtualClock. Some monitoring tools use it to find VM migration.                |
-| `remaining_cpu_time`        | `int64`                  | The CPU seconds that remain before Spot VM preemption. Zero on standard instances.                                   |
+| Field                       | Type                     | Description                                                                                                                        |
+| --------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                        | `int64`                  | The numeric GCE instance ID.                                                                                                       |
+| `name`                      | `string`                 | The VM instance name.                                                                                                              |
+| `hostname`                  | `string`                 | The fully qualified internal DNS name.                                                                                             |
+| `cpu_platform`              | `string`                 | The CPU platform, for example Intel Broadwell.                                                                                     |
+| `type`                      | `string`                 | The short machine type, for example n1-standard-1.                                                                                 |
+| `image_id`                  | `string`                 | The short image name, for example debian-12.                                                                                       |
+| `description`               | `string`                 | The free-form description of the instance.                                                                                         |
+| `tags`                      | `[]string`               | The GCE instance tags. These are firewall-rule targets, not labels.                                                                |
+| `preemptible`               | `bool`                   | true when the VM is preemptible or spot.                                                                                           |
+| `automatic_restart`         | `string`                 | 'TRUE' or 'FALSE'. The restart policy after a failure.                                                                             |
+| `on_host_maintenance`       | `string`                 | MIGRATE or TERMINATE. What the VM does during host maintenance.                                                                    |
+| `maintenance_event`         | `string`                 | The current maintenance event, for example NONE or MIGRATE_ON_HOST_MAINTENANCE.                                                    |
+| `zone`                      | `string`                 | The GCE zone, for example us-central1-a.                                                                                           |
+| `region`                    | `string`                 | The GCE region, from the zone, for example us-central1.                                                                            |
+| `project_uid`               | `string`                 | The GCP project ID.                                                                                                                |
+| `numeric_project_id`        | `int64`                  | The numeric GCP project ID.                                                                                                        |
+| `licenses`                  | `[]string`               | The GCP license IDs of the VM, for BYOL and compliance records.                                                                    |
+| `network_interfaces`        | `[]gce.NetworkInterface` | Each network interface of the VM: its IPv4 and IPv6 addresses, its MAC, its network, its gateways and its external access configs. |
+| `disks`                     | `[]gce.Disk`             | Each attached disk: its device name, its type, its mode and its interface.                                                         |
+| `service_accounts`          | `[]gce.ServiceAccount`   | Each service account of the VM: its email, its aliases and its scopes.                                                             |
+| `virtual_clock_drift_token` | `string`                 | The opaque drift token from instance.virtualClock. Some monitoring tools use it to find VM migration.                              |
+| `remaining_cpu_time`        | `int64`                  | The CPU seconds that remain before Spot VM preemption. Zero on standard instances.                                                 |
 
 <!-- END fields -->
 
@@ -81,6 +81,11 @@ each field.
 | `target_instance_ips` | `[]string`       | The target-instance IPs.                                     |
 | `mtu`                 | `int`            | The interface MTU.                                           |
 | `access_configs`      | `[]AccessConfig` | The external access configs (NAT or public IPs).             |
+| `ipv6`                | `string`         | The primary internal IPv6 address.                           |
+| `ipv6s`               | `[]string`       | All the IPv6 addresses of this interface.                    |
+| `gateway_ipv6`        | `string`         | The IPv6 gateway.                                            |
+| `forwarded_ipv6s`     | `[]string`       | The IPv6 addresses that GCE forwards to this interface.      |
+| `physical_nic_id`     | `string`         | The ID of the physical NIC, for example `0`.                 |
 
 ### AccessConfig
 

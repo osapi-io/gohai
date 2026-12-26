@@ -53,7 +53,7 @@ const (
 	nic       = instance + "networkInterfaces[]."
 	disk      = instance + "disks[]."
 	account   = instance + "serviceAccounts.default."
-	attribute = "a metadata attribute that a user sets: the collector keeps no attributes, which can hold secrets"
+	attribute = "data that the provider passes to software in the guest, not a label of the resource"
 )
 
 var (
@@ -85,12 +85,17 @@ var (
 		nic + "accessConfigs[].type":              "network_interfaces[].access_configs[].type",
 		nic + "dnsServers[]":                      "network_interfaces[].dns_servers[]",
 		nic + "forwardedIps[]":                    "network_interfaces[].forwarded_ips[]",
+		nic + "forwardedIpv6s[]":                  "network_interfaces[].forwarded_ipv6s[]",
 		nic + "gateway":                           "network_interfaces[].gateway",
+		nic + "gatewayIpv6":                       "network_interfaces[].gateway_ipv6",
 		nic + "ip":                                "network_interfaces[].ip",
 		nic + "ipAliases[]":                       "network_interfaces[].ip_aliases[]",
+		nic + "ipv6":                              "network_interfaces[].ipv6",
+		nic + "ipv6s[]":                           "network_interfaces[].ipv6s[]",
 		nic + "mac":                               "network_interfaces[].mac",
 		nic + "mtu":                               "network_interfaces[].mtu",
 		nic + "network":                           "network_interfaces[].network",
+		nic + "physicalNicId":                     "network_interfaces[].physical_nic_id",
 		nic + "subnetmask":                        "network_interfaces[].subnetmask",
 		nic + "targetInstanceIps[]":               "network_interfaces[].target_instance_ips[]",
 		account + "aliases[]":                     "service_accounts[].aliases[]",
@@ -125,11 +130,6 @@ var (
 		instance + "preempted":                                        "changes when Compute Engine preempts the instance; preemptible is the fact",
 		account + "identity":                                          "secret: an identity token of the service account",
 		account + "token":                                             "secret: an access token of the service account",
-		nic + "forwardedIpv6s[]":                                      "to map in phase 2: network_interfaces[].forwarded_ipv6s[]",
-		nic + "gatewayIpv6":                                           "to map in phase 2: network_interfaces[].gateway_ipv6",
-		nic + "ipv6":                                                  "to map in phase 2: network_interfaces[].ipv6",
-		nic + "ipv6s[]":                                               "to map in phase 2: network_interfaces[].ipv6s[]",
-		nic + "physicalNicId":                                         "to map in phase 2: network_interfaces[].physical_nic_id",
 	}
 )
 
