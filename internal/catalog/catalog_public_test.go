@@ -90,7 +90,7 @@ func (s *CatalogPublicTestSuite) TestSpecs() {
 				s.Len(specs, len(catalog.NewRegistry().Names()))
 				for _, c := range specs {
 					s.Run(c.Name, func() {
-						s.Len(c.Reads, len(catalog.Platforms()))
+						s.Len(c.Reads, len(family.Listed()))
 					})
 				}
 			},

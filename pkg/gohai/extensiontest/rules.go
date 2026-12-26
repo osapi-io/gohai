@@ -30,7 +30,6 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/osapi-io/gohai/internal/catalog"
 	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
@@ -253,7 +252,7 @@ func readProblems(
 	c collector.ContentReader,
 ) []string {
 	var out []string
-	for _, platform := range catalog.Platforms() {
+	for _, platform := range family.Listed() {
 		r, err := contentReads(c, platform)
 		if err != nil {
 			out = append(

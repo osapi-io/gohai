@@ -98,11 +98,6 @@ type Reads struct {
 	Commands []string `json:"commands"`
 }
 
-// Platforms are the platforms whose reads a Spec lists.
-func Platforms() []string {
-	return []string{family.Debian, family.RHEL, family.Darwin}
-}
-
 // Specs are the built-in collectors, in the order that gohai runs them. The
 // reads come from running each collector on an empty host of each platform,
 // so they are always what the code does. The list is built once, on the
@@ -182,7 +177,7 @@ func buildSpecs(
 		if n, ok := c.(interface{ Network() string }); ok {
 			spec.Network = n.Network()
 		}
-		for _, platform := range Platforms() {
+		for _, platform := range family.Listed() {
 			src, log, err := host(platform)
 			if err != nil {
 				return nil, fmt.Errorf("build the collector list: %w", err)

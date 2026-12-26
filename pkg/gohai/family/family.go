@@ -59,6 +59,12 @@ const (
 	Slackware  = "slackware"
 )
 
+// Listed are the families whose reads gohai collector list and gohai
+// extension get give, in their order: a host of each has its own list.
+func Listed() []string {
+	return []string{Debian, RHEL, Darwin}
+}
+
 // platformRemap is Ohai's platform_id_remap: the os-release IDs whose
 // platform name differs from the ID.
 var platformRemap = map[string]string{

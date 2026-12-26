@@ -136,7 +136,7 @@ func (s *ExtensionPublicTestSuite) TestExtensionSpecs() {
 					[]catalog.Field{{Name: "disks", Type: "int"}, {Name: "level", Type: "string"}},
 					c.Fields,
 				)
-				s.Require().Len(c.Reads, len(catalog.Platforms()))
+				s.Require().Len(c.Reads, len(family.Listed()))
 				s.Contains(c.Reads[0].Files, "/proc/mdstat")
 				s.Equal("the API of the RAID controller, over HTTPS", c.Network)
 			},

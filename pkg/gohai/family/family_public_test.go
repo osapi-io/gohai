@@ -383,6 +383,25 @@ func (s *FamilyPublicTestSuite) TestOf() {
 	}
 }
 
+func (s *FamilyPublicTestSuite) TestListed() {
+	tests := []struct {
+		name         string
+		validateFunc func([]string)
+	}{
+		{
+			name: "the lists of reads are of debian, rhel and darwin, in that order",
+			validateFunc: func(got []string) {
+				s.Equal([]string{family.Debian, family.RHEL, family.Darwin}, got)
+			},
+		},
+	}
+	for _, tc := range tests {
+		s.Run(tc.name, func() {
+			tc.validateFunc(family.Listed())
+		})
+	}
+}
+
 func (s *FamilyPublicTestSuite) TestDetect() {
 	tests := []struct {
 		name         string
