@@ -186,14 +186,19 @@ type EthtoolInfo struct {
 	// `other`, `combined`. Values are integers (queue counts).
 	ChannelParams map[string]int `json:"channel_params,omitempty"`
 
-	// CoalesceParams mirrors `ethtool -c <iface>` output. Most
-	// values are integers (microseconds, frame counts), such as `rx_usecs`,
-	// `tx_max_coalesced_frames`, etc. The exception is the
-	// `Adaptive RX: on  TX: off` line which Ohai parses into two
-	// string entries `adaptive_rx` and `adaptive_tx` carrying
-	// "on"/"off". To preserve that mixed-type Ohai shape we use
-	// `any` here; JSON serializes integers and strings cleanly.
-	CoalesceParams map[string]any `json:"coalesce_params,omitempty"`
+	// CoalesceParams mirrors `ethtool -c <iface>` output: each
+	// parameter with an integer value (microseconds, frame counts),
+	// such as `rx_usecs` and `tx_max_coalesced_frames`. A parameter
+	// that the driver does not support, which ethtool prints as `n/a`,
+	// is not in it. The set of parameters changes with the version of
+	// ethtool, so it is a map.
+	CoalesceParams map[string]int `json:"coalesce_params,omitempty"`
+
+	// AdaptiveCoalesce is the `Adaptive RX: on  TX: off` line of
+	// `ethtool -c <iface>`. Ohai puts its two values in the coalesce
+	// parameters as strings; here they have their own type, so each
+	// parameter of CoalesceParams is an integer.
+	AdaptiveCoalesce *AdaptiveCoalesce `json:"adaptive_coalesce,omitempty"`
 
 	// OffloadParams mirrors `ethtool -k <iface>` output. Values are
 	// strings ("on" / "off"); Ohai strips the trailing
@@ -473,16 +478,25 @@ func parseEthtoolSectionedInts(
 	return out
 }
 
+// AdaptiveCoalesce is whether the driver of an interface moderates the
+// interrupts of each direction itself, from the `Adaptive RX: on  TX:
+// off` line of `ethtool -c <iface>`: "on", "off", or "n/a" for a driver
+// that does not support it.
+type AdaptiveCoalesce struct {
+	RX string `json:"rx"`
+	TX string `json:"tx"`
+}
+
 // parseEthtoolCoalesceParams parses `ethtool -c <iface>` output. The
-// `Adaptive RX: on  TX: off` line splits into two string entries
-// (adaptive_rx / adaptive_tx); every other line is a `key: value`
-// pair where value is parsed as an integer. Mirrors Ohai's
-// ethernet_coalesce_parameters exactly, including the special
-// Adaptive handling.
+// `Adaptive RX: on  TX: off` line gives adaptive; every other line is a
+// `key: value` pair whose value is parsed as an integer, as Ohai's
+// ethernet_coalesce_parameters does. Each is nil when the output has
+// none.
 func parseEthtoolCoalesceParams(
 	raw []byte,
-) map[string]any {
-	out := map[string]any{}
+) (map[string]int, *AdaptiveCoalesce) {
+	out := map[string]int{}
+	var adaptive *AdaptiveCoalesce
 	for _, line := range strings.Split(string(raw), "\n") {
 		if strings.HasPrefix(line, "Coalesce parameters for") {
 			continue
@@ -494,8 +508,7 @@ func parseEthtoolCoalesceParams(
 		if strings.HasPrefix(trimmed, "Adaptive") {
 			rx, tx, ok := parseAdaptiveLine(trimmed)
 			if ok {
-				out["adaptive_rx"] = rx
-				out["adaptive_tx"] = tx
+				adaptive = &AdaptiveCoalesce{RX: rx, TX: tx}
 			}
 			continue
 		}
@@ -514,9 +527,9 @@ func parseEthtoolCoalesceParams(
 		out[ethtoolKey(key)] = n
 	}
 	if len(out) == 0 {
-		return nil
+		return nil, adaptive
 	}
-	return out
+	return out, adaptive
 }
 
 // parseAdaptiveLine pulls the two on/off tokens out of an ethtool

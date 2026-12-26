@@ -335,8 +335,12 @@ func applyEthtoolTuning(
 				}
 			}},
 			{"-c", func(out []byte) {
-				if v := parseEthtoolCoalesceParams(out); v != nil {
-					ensureEthtool().CoalesceParams = v
+				params, adaptive := parseEthtoolCoalesceParams(out)
+				if params != nil {
+					ensureEthtool().CoalesceParams = params
+				}
+				if adaptive != nil {
+					ensureEthtool().AdaptiveCoalesce = adaptive
 				}
 			}},
 			{"-k", func(out []byte) {

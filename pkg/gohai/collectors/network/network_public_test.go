@@ -804,9 +804,8 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 				s.Equal(8, et.ChannelParams["max_combined"])
 				s.Equal(4, et.ChannelParams["current_combined"])
 
-				// coalesce: mixed types
-				s.Equal("on", et.CoalesceParams["adaptive_rx"])
-				s.Equal("off", et.CoalesceParams["adaptive_tx"])
+				// coalesce: the integer parameters, and the adaptive line
+				s.Equal(&network.AdaptiveCoalesce{RX: "on", TX: "off"}, et.AdaptiveCoalesce)
 				s.Equal(50, et.CoalesceParams["rx_usecs"])
 				s.Equal(64, et.CoalesceParams["tx_max_coalesced_frames"])
 
@@ -869,6 +868,7 @@ func (s *NetworkPublicTestSuite) TestCollect() {
 				// channel/coalesce/offload/pause: all empty → nil
 				s.Nil(et.ChannelParams)
 				s.Nil(et.CoalesceParams)
+				s.Nil(et.AdaptiveCoalesce)
 				s.Nil(et.OffloadParams)
 				s.Nil(et.PauseParams)
 			},
