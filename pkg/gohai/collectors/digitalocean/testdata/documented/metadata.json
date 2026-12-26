@@ -1,0 +1,62 @@
+{
+  "/metadata/v1.json": {
+    "droplet_id": 100000001,
+    "hostname": "web-1.example.com",
+    "vendor_data": "example-secret",
+    "public_keys": ["ssh-ed25519 AAAAexample alice@example.com"],
+    "region": "nyc3",
+    "interfaces": {
+      "public": [
+        {
+          "mac": "00:00:5e:00:53:01",
+          "type": "public",
+          "ipv4": {
+            "ip_address": "192.0.2.10",
+            "netmask": "255.255.255.0",
+            "gateway": "192.0.2.1"
+          },
+          "ipv6": {
+            "ip_address": "2001:db8::10",
+            "cidr": 64,
+            "gateway": "2001:db8::1"
+          },
+          "anchor_ipv4": {
+            "ip_address": "198.51.100.10",
+            "netmask": "255.255.0.0",
+            "gateway": "198.51.100.1"
+          }
+        }
+      ],
+      "private": [
+        {
+          "mac": "00:00:5e:00:53:02",
+          "type": "private",
+          "ipv4": {
+            "ip_address": "198.51.100.20",
+            "netmask": "255.255.255.0",
+            "gateway": "198.51.100.1"
+          }
+        }
+      ]
+    },
+    "floating_ip": {
+      "ipv4": {
+        "active": true,
+        "ip_address": "192.0.2.20"
+      }
+    },
+    "reserved_ip": {
+      "ipv4": {
+        "active": true,
+        "ip_address": "192.0.2.30"
+      }
+    },
+    "dns": {
+      "nameservers": ["192.0.2.53", "198.51.100.53"]
+    },
+    "features": {
+      "dhcp_enabled": true
+    },
+    "tags": ["example-tag"]
+  }
+}

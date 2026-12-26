@@ -1,0 +1,89 @@
+{
+  "/instance": {
+    "availabilityDomain": "EXAMPLE:US-ASHBURN-AD-1",
+    "faultDomain": "FAULT-DOMAIN-1",
+    "compartmentId": "ocid1.compartment.oc1..example0001",
+    "displayName": "example-instance",
+    "hostname": "example-instance",
+    "id": "ocid1.instance.oc1.iad.example0001",
+    "image": "ocid1.image.oc1.iad.example0001",
+    "metadata": {
+      "ssh_authorized_keys": "ssh-ed25519 AAAAexample alice@example.com",
+      "user_data": "example-secret",
+      "example-key": "example-value"
+    },
+    "region": "iad",
+    "canonicalRegionName": "us-ashburn-1",
+    "ociAdName": "iad-ad-1",
+    "regionInfo": {
+      "realmKey": "oc1",
+      "realmDomainComponent": "example.com",
+      "regionKey": "IAD",
+      "regionIdentifier": "us-ashburn-1"
+    },
+    "shape": "VM.Standard.E4.Flex",
+    "state": "Running",
+    "timeCreated": 1700000000000,
+    "agentConfig": {
+      "monitoringDisabled": true,
+      "managementDisabled": true,
+      "allPluginsDisabled": true,
+      "pluginsConfig": [
+        {
+          "name": "Compute Instance Monitoring",
+          "desiredState": "ENABLED"
+        }
+      ]
+    },
+    "freeformTags": {
+      "example-tag": "example-value"
+    },
+    "definedTags": {
+      "example-namespace": {
+        "example-tag": "example-value"
+      }
+    },
+    "shapeConfig": {
+      "ocpus": 1.0,
+      "memoryInGBs": 16.0,
+      "networkingBandwidthInGbps": 1.0,
+      "maxVnicAttachments": 2
+    }
+  },
+  "/vnics": [
+    {
+      "vnicId": "ocid1.vnic.oc1.iad.example0001",
+      "privateIp": "198.51.100.10",
+      "secondaryPrivateIps": ["198.51.100.11"],
+      "secondaryPrivateIpCidrs": ["198.51.100.11/32"],
+      "ipv6Addresses": ["2001:db8::10"],
+      "ipv6AddressCidrs": ["2001:db8::10/128"],
+      "vlanTag": 100,
+      "macAddr": "00:00:5e:00:53:01",
+      "virtualRouterIp": "198.51.100.1",
+      "ipv6VirtualRouterIp": "2001:db8::1",
+      "subnetCidrBlock": "198.51.100.0/24",
+      "subnetCidrBlocks": ["198.51.100.0/24"],
+      "ipv6SubnetCidrBlock": "2001:db8::/64",
+      "ipv6SubnetCidrBlocks": ["2001:db8::/64"],
+      "nicIndex": 1
+    }
+  ],
+  "/allVolumeAttachments": [
+    {
+      "id": "ocid1.volumeattachment.oc1.iad.example0001",
+      "instanceId": "ocid1.instance.oc1.iad.example0001",
+      "volumeId": "ocid1.volume.oc1.iad.example0001",
+      "ipv4": "192.0.2.10",
+      "iqn": "iqn.2015-12.com.example:example-volume",
+      "port": 3260,
+      "multipathDevices": [
+        {
+          "ipv4": "192.0.2.11",
+          "iqn": "iqn.2015-12.com.example:example-volume",
+          "port": 3260
+        }
+      ]
+    }
+  ]
+}

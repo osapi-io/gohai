@@ -1,0 +1,60 @@
+{
+  "/latest/meta-data/ami-id": "ami-00000001",
+  "/latest/meta-data/ami-launch-index": "1",
+  "/latest/meta-data/ami-manifest-path": "example-manifest-path",
+  "/latest/meta-data/block-device-mapping/ami": "vda",
+  "/latest/meta-data/hostname": "host-1.example.com",
+  "/latest/meta-data/instance-action": "none",
+  "/latest/meta-data/instance-id": "i-00000001",
+  "/latest/meta-data/instance-type": "m1.small",
+  "/latest/meta-data/kernel-id": "aki-00000001",
+  "/latest/meta-data/local-hostname": "host-1.example.com",
+  "/latest/meta-data/local-ipv4": "192.0.2.10",
+  "/latest/meta-data/placement/availability-zone": "example-zone",
+  "/latest/meta-data/public-hostname": "host-1.example.com",
+  "/latest/meta-data/public-ipv4": "198.51.100.10",
+  "/latest/meta-data/public-keys/": "0=example-key",
+  "/latest/meta-data/public-keys/0/openssh-key": "ssh-ed25519 AAAAexample alice@example.com",
+  "/latest/meta-data/ramdisk-id": "ari-00000001",
+  "/latest/meta-data/reservation-id": "r-0example1",
+  "/latest/meta-data/security-groups": "default\nexample-sg",
+  "/latest/user-data": "example-secret",
+  "/openstack/latest/meta_data.json": {
+    "availability_zone": "example-zone",
+    "devices": [
+      {
+        "address": "0000:00:02.0",
+        "bus": "pci",
+        "mac": "00:00:5e:00:53:01",
+        "tags": ["example-nic-tag"],
+        "type": "nic"
+      },
+      {
+        "address": "0:0",
+        "bus": "ide",
+        "path": "/dev/sda",
+        "serial": "example-disk-serial",
+        "tags": ["example-disk-tag"],
+        "type": "disk"
+      }
+    ],
+    "hostname": "host-1.example.com",
+    "keys": [
+      {
+        "data": "ssh-ed25519 AAAAexample alice@example.com",
+        "name": "example-key",
+        "type": "ssh"
+      }
+    ],
+    "launch_index": 1,
+    "meta": {
+      "role": "example-role"
+    },
+    "name": "host-1",
+    "project_id": "00000000000040008000000000000001",
+    "public_keys": {
+      "example-key": "ssh-ed25519 AAAAexample alice@example.com"
+    },
+    "random_seed": "example-secret"
+  }
+}
