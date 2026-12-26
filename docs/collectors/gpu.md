@@ -31,16 +31,17 @@ shape as the other gohai hardware collectors. On Linux, the collector reads
 
 <!-- END fields -->
 
-| Field       | Type   | Description                                                                  | Schema mapping            |
-| ----------- | ------ | ---------------------------------------------------------------------------- | ------------------------- |
-| `cards[]`   | list   | One entry for each graphics card or GPU adapter.                             | No direct schema mapping. |
-| `vendor`    | string | The vendor name as text (`"Apple"`, `"NVIDIA Corporation"`).                 | No direct schema mapping. |
-| `model`     | string | The marketing or device model (`"Apple M1 Pro"`, `"GeForce RTX 4090"`).      | No direct schema mapping. |
-| `address`   | string | Linux: the PCI address (`"0000:03:00.0"`). Darwin: the sppci_bus descriptor. | No direct schema mapping. |
-| `vendor_id` | string | Linux: the PCI vendor ID in hex (`"10de"`). Empty on macOS.                  | No direct schema mapping. |
-| `device_id` | string | Linux: the PCI device ID in hex (`"1c82"`). Empty on macOS.                  | No direct schema mapping. |
-| `cores`     | int    | Darwin only: the GPU core count from `sppci_cores`. Zero on Linux.           | No direct schema mapping. |
-| `bus`       | string | Darwin: `"builtin"` or `"pcie"`, without the prefix. Empty on Linux.         | No direct schema mapping. |
+| Field          | Type   | Description                                                                                             | Schema mapping            |
+| -------------- | ------ | ------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `cards[]`      | list   | One entry for each graphics card or GPU adapter.                                                        | No direct schema mapping. |
+| `vendor`       | string | The vendor name as text (`"Apple"`, `"NVIDIA Corporation"`).                                            | No direct schema mapping. |
+| `model`        | string | The marketing or device model (`"Apple M1 Pro"`, `"GeForce RTX 4090"`).                                 | No direct schema mapping. |
+| `address`      | string | Linux: the PCI address (`"0000:03:00.0"`). Darwin: the sppci_bus descriptor.                            | No direct schema mapping. |
+| `vendor_id`    | string | Linux: the PCI vendor ID in hex (`"10de"`). Empty on macOS.                                             | No direct schema mapping. |
+| `device_id`    | string | Linux: the PCI device ID in hex (`"1c82"`). Empty on macOS.                                             | No direct schema mapping. |
+| `cores`        | int    | Darwin only: the GPU core count from `sppci_cores`. Zero on Linux.                                      | No direct schema mapping. |
+| `bus`          | string | Darwin: `"builtin"` or `"pcie"`, without the prefix. Empty on Linux.                                    | No direct schema mapping. |
+| `metal_family` | string | Darwin: the Metal family that the GPU supports, such as `"metal4"`, without the prefix. Empty on Linux. | No direct schema mapping. |
 
 OCSF and the OpenTelemetry semantic conventions do not define a GPU object. Thus
 the field names are native to gohai. They use snake_case. The fields hold the
@@ -87,7 +88,8 @@ collector returns an empty `cards` slice and no error.
         "model": "Apple M1 Pro",
         "address": "spdisplays_builtin",
         "cores": 16,
-        "bus": "builtin"
+        "bus": "builtin",
+        "metal_family": "metal4"
       }
     ]
   }
@@ -152,10 +154,10 @@ On macOS:
 1. The collector runs `system_profiler SPDisplaysDataType -json` through the
    shared `source.Runner`. Apple returns one object for each GPU in the
    `SPDisplaysDataType` array.
-2. The `spdisplays_vendor` and `sppci_bus` values have Apple prefixes,
-   `sppci_vendor_` and `spdisplays_`. The collector removes them, so consumers
-   do not have to know the Apple conventions. For example, `sppci_vendor_Apple`
-   becomes `Apple`.
+2. The `spdisplays_vendor`, `sppci_bus` and `spdisplays_mtlgpufamilysupport`
+   values have Apple prefixes, `sppci_vendor_` and `spdisplays_`. The collector
+   removes them, so consumers do not have to know the Apple conventions. For
+   example, `sppci_vendor_Apple` becomes `Apple`.
 3. The collector parses `sppci_cores` as an integer. This value is useful only
    on integrated Apple Silicon GPUs. If the value is not a number, `cores` is
    `0`.

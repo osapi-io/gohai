@@ -54,13 +54,14 @@ type Info struct {
 // Vendor / Cores / Bus from system_profiler. A field left empty
 // simply means that signal isn't available for that backend.
 type Card struct {
-	Vendor   string `json:"vendor,omitempty"`    // "Apple", "NVIDIA Corporation", "Advanced Micro Devices, Inc."
-	Model    string `json:"model,omitempty"`     // "Apple M1 Pro", "GP107 [GeForce GTX 1050 Ti]"
-	Address  string `json:"address,omitempty"`   // linux: PCI address "0000:03:00.0". Darwin: sppci_bus descriptor.
-	VendorID string `json:"vendor_id,omitempty"` // linux PCI vendor hex ("10de"). Darwin: not populated.
-	DeviceID string `json:"device_id,omitempty"` // linux PCI device hex ("1c82"). Darwin: not populated.
-	Cores    int    `json:"cores,omitempty"`     // darwin sppci_cores (integrated Apple GPUs). Linux: 0.
-	Bus      string `json:"bus,omitempty"`       // darwin: "builtin" / "pcie". Linux: not populated.
+	Vendor      string `json:"vendor,omitempty"`       // "Apple", "NVIDIA Corporation", "Advanced Micro Devices, Inc."
+	Model       string `json:"model,omitempty"`        // "Apple M1 Pro", "GP107 [GeForce GTX 1050 Ti]"
+	Address     string `json:"address,omitempty"`      // linux: PCI address "0000:03:00.0". Darwin: sppci_bus descriptor.
+	VendorID    string `json:"vendor_id,omitempty"`    // linux PCI vendor hex ("10de"). Darwin: not populated.
+	DeviceID    string `json:"device_id,omitempty"`    // linux PCI device hex ("1c82"). Darwin: not populated.
+	Cores       int    `json:"cores,omitempty"`        // darwin sppci_cores (integrated Apple GPUs). Linux: 0.
+	Bus         string `json:"bus,omitempty"`          // darwin: "builtin" / "pcie". Linux: not populated.
+	MetalFamily string `json:"metal_family,omitempty"` // darwin: the Metal family it supports ("metal4"). Linux: not populated.
 }
 
 // Key is the gpu collector. A collector that depends on it reads its fact
