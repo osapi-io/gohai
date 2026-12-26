@@ -39,6 +39,13 @@ host has more than one hundred.
 | `certificates[].fingerprint` | `string` | The SHA-256 of the certificate's DER, in hex.                                                                                                                           | `certificate.fingerprints[].value`, with `algorithm` SHA-256                 |
 | `certificates[].not_after`   | `string` | The time at which the certificate expires, in RFC 3339.                                                                                                                 | `certificate.expiration_time`                                                |
 
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `certificates[].subject`: OCSF `certificate.subject`
+- `certificates[].not_after`: OCSF `certificate.expiration_time`
+
 ## Platform support
 
 | Platform                   | Supported | Where it reads                                                                                |
