@@ -112,7 +112,7 @@ function:
 
 ```go
 type Info struct {
-	Disks int `json:"disks"`
+	Disks int `json:"disks" doc:"The number of disks in the array."`
 }
 
 func New() *collector.Of[Info] {
@@ -135,6 +135,11 @@ func collect(
 
 The function returns a `*T`, `nil` when the host does not have the fact, or an
 error. The compiler refuses a function that returns another type.
+
+Each exported field of `T` has its JSON name in a `json` tag and its doc in a
+`doc` tag. `gohai extension get` gives the name, the Go type and the doc of each
+field, for a program that shows the fields. The doc is a tag and not a comment,
+because the binary has no comments.
 
 The name is `<vendor>.<name>` in lower case, such as `acme.raid`. The name has
 one dot. The part before the dot names your organization. Thus no extension name
@@ -367,12 +372,13 @@ rule that `validate` checks, as the binary prints them.
 as a `--with <package>=<dir>`, has the version `(devel)`.
 
 `extensiontest.Problems` does the same checks in Go, and `extensiontest.Rules`
-gives the rules. The rules are the checks of `gohai.New`, and three more. The
+gives the rules. The rules are the checks of `gohai.New`, and four more. The
 extension gives `collector.Unprivileged` or `collector.Privileged`. Each read of
 `collector.ContentReads` is a path or a command that a policy can allow. The
 fact is a struct that has a JSON Schema, and each exported field, also in an
 embedded or a nested struct, has a json tag that is not `json:"-"`, because
-`From` gives the fact after a JSON round trip.
+`From` gives the fact after a JSON round trip. Each field that
+`gohai extension get` lists has a `doc` tag.
 
 A binary that has the extension also checks its fact with `gohai validate`. It
 validates each extension fact against the schema of the extension of the binary,
