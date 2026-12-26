@@ -37,44 +37,55 @@ reads:
 
 <!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
 
-| Field                   | Type                              | Description                                                                                                                           |
-| ----------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                    | `string`                          | The EC2 instance ID.                                                                                                                  |
-| `type`                  | `string`                          | The instance type, for example t3.micro.                                                                                              |
-| `instance_life_cycle`   | `string`                          | on-demand, spot or scheduled.                                                                                                         |
-| `image_id`              | `string`                          | The ID of the boot AMI.                                                                                                               |
-| `ami_launch_index`      | `string`                          | The launch index in the reservation.                                                                                                  |
-| `ami_manifest_path`     | `string`                          | The legacy manifest path.                                                                                                             |
-| `hostname`              | `string`                          | The hostname that EC2 gives.                                                                                                          |
-| `local_hostname`        | `string`                          | The internal DNS name.                                                                                                                |
-| `public_hostname`       | `string`                          | The public DNS name, if there is one.                                                                                                 |
-| `local_ipv4`            | `string`                          | The primary private IPv4 address.                                                                                                     |
-| `local_ipv4s`           | `[]string`                        | All private IPv4 addresses of the primary interface.                                                                                  |
-| `public_ipv4`           | `string`                          | The primary public IPv4 address.                                                                                                      |
-| `mac`                   | `string`                          | The MAC address of the primary interface.                                                                                             |
-| `security_groups`       | `[]string`                        | The security group names.                                                                                                             |
-| `network_interfaces`    | `map[string]ec2.NetworkInterface` | Each elastic network interface (ENI), with its MAC as the key: its ID, its IP addresses, its subnet, its VPC and its security groups. |
-| `region`                | `string`                          | The AWS region, for example us-east-1.                                                                                                |
-| `zone`                  | `string`                          | The availability zone, for example us-east-1a.                                                                                        |
-| `account_uid`           | `string`                          | The AWS account ID, from the identity document.                                                                                       |
-| `availability_zone_id`  | `string`                          | The AZ identifier, for example use1-az1.                                                                                              |
-| `group_name`            | `string`                          | The placement group name.                                                                                                             |
-| `host_id`               | `string`                          | The Dedicated Host ID. It is empty on shared hosts.                                                                                   |
-| `partition_number`      | `string`                          | The partition index, for partition placement.                                                                                         |
-| `kernel_id`             | `string`                          | The legacy paravirtual kernel ID. It is empty on HVM.                                                                                 |
-| `ramdisk_id`            | `string`                          | The legacy paravirtual ramdisk ID.                                                                                                    |
-| `instance_action`       | `string`                          | The pending instance action (none, shutdown, stop, terminate).                                                                        |
-| `spot_instance_action`  | `string`                          | The spot lifecycle signal (stop, terminate, hibernate).                                                                               |
-| `spot_termination_time` | `string`                          | The time of the spot termination warning, in ISO-8601.                                                                                |
-| `services_domain`       | `string`                          | The domain of the AWS service endpoints. GovCloud and China use a domain that is not amazonaws.com.                                   |
-| `cloud_partition`       | `string`                          | The AWS partition (aws, aws-us-gov, aws-cn).                                                                                          |
-| `product_codes`         | `[]string`                        | The Marketplace product codes of the AMI.                                                                                             |
-| `public_keys`           | `[]string`                        | The public keys in OpenSSH format that EC2 adds at launch.                                                                            |
-| `block_device_mapping`  | `map[string]string`               | The virtual disk name to the device path, for example ami to /dev/xvda.                                                               |
-| `reservation_id`        | `string`                          | The reservation ID.                                                                                                                   |
-| `profile`               | `string`                          | The virtualization profile (default-hvm).                                                                                             |
-| `iam_info`              | `*ec2.IAMInstanceInfo`            | The IAM instance profile of the instance: its ARN, its ID and the time of its last update. The collector does not read credentials.   |
-| `api_version`           | `string`                          | The IMDS API version that the collector negotiated.                                                                                   |
+| Field                                | Type                              | Description                                                                                                                           |
+| ------------------------------------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                                 | `string`                          | The EC2 instance ID.                                                                                                                  |
+| `type`                               | `string`                          | The instance type, for example t3.micro.                                                                                              |
+| `instance_life_cycle`                | `string`                          | on-demand, spot or scheduled.                                                                                                         |
+| `image_id`                           | `string`                          | The ID of the boot AMI.                                                                                                               |
+| `ami_launch_index`                   | `string`                          | The launch index in the reservation.                                                                                                  |
+| `ami_manifest_path`                  | `string`                          | The legacy manifest path.                                                                                                             |
+| `ancestor_ami_ids`                   | `[]string`                        | The IDs of the AMIs that EC2 rebundled to make the boot AMI.                                                                          |
+| `architecture`                       | `string`                          | The architecture of the instance, for example x86_64 or arm64.                                                                        |
+| `system`                             | `string`                          | The virtualization system of the instance: nitro or xen.                                                                              |
+| `pending_time`                       | `string`                          | The time that the instance started, in ISO-8601.                                                                                      |
+| `hostname`                           | `string`                          | The hostname that EC2 gives.                                                                                                          |
+| `local_hostname`                     | `string`                          | The internal DNS name.                                                                                                                |
+| `public_hostname`                    | `string`                          | The public DNS name, if there is one.                                                                                                 |
+| `local_ipv4`                         | `string`                          | The primary private IPv4 address.                                                                                                     |
+| `local_ipv4s`                        | `[]string`                        | All private IPv4 addresses of the primary interface.                                                                                  |
+| `public_ipv4`                        | `string`                          | The primary public IPv4 address.                                                                                                      |
+| `ipv6`                               | `string`                          | The IPv6 address of the primary interface.                                                                                            |
+| `mac`                                | `string`                          | The MAC address of the primary interface.                                                                                             |
+| `security_groups`                    | `[]string`                        | The security group names.                                                                                                             |
+| `network_interfaces`                 | `map[string]ec2.NetworkInterface` | Each elastic network interface (ENI), with its MAC as the key: its ID, its IP addresses, its subnet, its VPC and its security groups. |
+| `region`                             | `string`                          | The AWS region, for example us-east-1.                                                                                                |
+| `zone`                               | `string`                          | The availability zone, for example us-east-1a.                                                                                        |
+| `account_uid`                        | `string`                          | The AWS account ID, from the identity document.                                                                                       |
+| `availability_zone_id`               | `string`                          | The AZ identifier, for example use1-az1.                                                                                              |
+| `group_name`                         | `string`                          | The placement group name.                                                                                                             |
+| `host_id`                            | `string`                          | The Dedicated Host ID. It is empty on shared hosts.                                                                                   |
+| `partition_number`                   | `string`                          | The partition index, for partition placement.                                                                                         |
+| `kernel_id`                          | `string`                          | The legacy paravirtual kernel ID. It is empty on HVM.                                                                                 |
+| `ramdisk_id`                         | `string`                          | The legacy paravirtual ramdisk ID.                                                                                                    |
+| `instance_action`                    | `string`                          | The pending instance action (none, shutdown, stop, terminate).                                                                        |
+| `spot_instance_action`               | `string`                          | The spot lifecycle signal (stop, terminate, hibernate).                                                                               |
+| `spot_termination_time`              | `string`                          | The time of the spot termination warning, in ISO-8601.                                                                                |
+| `rebalance_notice_time`              | `string`                          | The time of the Spot rebalance recommendation, in ISO-8601.                                                                           |
+| `autoscaling_target_lifecycle_state` | `string`                          | The lifecycle state that Auto Scaling moves the instance to, for example InService or Terminated.                                     |
+| `services_domain`                    | `string`                          | The domain of the AWS service endpoints. GovCloud and China use a domain that is not amazonaws.com.                                   |
+| `cloud_partition`                    | `string`                          | The AWS partition (aws, aws-us-gov, aws-cn).                                                                                          |
+| `product_codes`                      | `[]string`                        | The Marketplace product codes of the AMI.                                                                                             |
+| `billing_products`                   | `[]string`                        | The billing product codes of the instance, for example of a Windows license.                                                          |
+| `devpay_product_codes`               | `[]string`                        | The DevPay product codes of the instance.                                                                                             |
+| `public_keys`                        | `[]string`                        | The public keys in OpenSSH format that EC2 adds at launch.                                                                            |
+| `block_device_mapping`               | `map[string]string`               | The virtual disk name to the device path, for example ami to /dev/xvda.                                                               |
+| `reservation_id`                     | `string`                          | The reservation ID.                                                                                                                   |
+| `profile`                            | `string`                          | The virtualization profile (default-hvm).                                                                                             |
+| `iam_info`                           | `*ec2.IAMInstanceInfo`            | The IAM instance profile of the instance: its ARN, its ID and the time of its last update. The collector does not read credentials.   |
+| `instance_monitoring`                | `string`                          | The state of CloudWatch detailed monitoring: enabled or disabled.                                                                     |
+| `tags`                               | `map[string]string`               | The instance tags, with the tag key as the key. EC2 gives them only when the instance permits tags in the metadata.                   |
+| `api_version`                        | `string`                          | The IMDS API version that the collector negotiated.                                                                                   |
 
 <!-- END fields -->
 
@@ -91,30 +102,33 @@ each field.
 - `zone`: OTel `cloud.availability_zone`
 - `account_uid`: OTel `cloud.account.id`
 - `network_interfaces`: OCSF `network_interface`
+- `architecture`: OCSF `device_hw_info.cpu_architecture`
 
 ### NetworkInterface
 
-| Field                     | Type       | Description                             |
-| ------------------------- | ---------- | --------------------------------------- |
-| `device_number`           | `string`   | The ENI device-number index.            |
-| `interface_id`            | `string`   | The ENI ID (`eni-xxx`).                 |
-| `local_hostname`          | `string`   | The internal DNS name of this ENI.      |
-| `local_ipv4s`             | `[]string` | All private IPv4 addresses of this ENI. |
-| `mac`                     | `string`   | The MAC address.                        |
-| `network_card_index`      | `string`   | The network card index.                 |
-| `owner_id`                | `string`   | The account that owns the ENI.          |
-| `public_hostname`         | `string`   | The public DNS name of this ENI.        |
-| `public_ipv4s`            | `[]string` | All public IPv4 addresses of this ENI.  |
-| `security_group_ids`      | `[]string` | The security group IDs.                 |
-| `security_groups`         | `[]string` | The security group names.               |
-| `subnet_id`               | `string`   | The subnet ID.                          |
-| `subnet_ipv4_cidr_block`  | `string`   | The subnet IPv4 CIDR.                   |
-| `subnet_ipv6_cidr_blocks` | `[]string` | The subnet IPv6 CIDRs.                  |
-| `vpc_id`                  | `string`   | The VPC ID.                             |
-| `vpc_ipv4_cidr_block`     | `string`   | The VPC IPv4 CIDR.                      |
-| `vpc_ipv4_cidr_blocks`    | `[]string` | The VPC IPv4 CIDRs.                     |
-| `vpc_ipv6_cidr_blocks`    | `[]string` | The VPC IPv6 CIDRs.                     |
-| `ipv6s`                   | `[]string` | All IPv6 addresses of this ENI.         |
+| Field                     | Type                | Description                                                                               |
+| ------------------------- | ------------------- | ----------------------------------------------------------------------------------------- |
+| `device_number`           | `string`            | The ENI device-number index.                                                              |
+| `interface_id`            | `string`            | The ENI ID (`eni-xxx`).                                                                   |
+| `local_hostname`          | `string`            | The internal DNS name of this ENI.                                                        |
+| `local_ipv4s`             | `[]string`          | All private IPv4 addresses of this ENI.                                                   |
+| `mac`                     | `string`            | The MAC address.                                                                          |
+| `network_card_index`      | `string`            | The network card index.                                                                   |
+| `owner_id`                | `string`            | The account that owns the ENI.                                                            |
+| `public_hostname`         | `string`            | The public DNS name of this ENI.                                                          |
+| `public_ipv4s`            | `[]string`          | All public IPv4 addresses of this ENI.                                                    |
+| `security_group_ids`      | `[]string`          | The security group IDs.                                                                   |
+| `security_groups`         | `[]string`          | The security group names.                                                                 |
+| `subnet_id`               | `string`            | The subnet ID.                                                                            |
+| `subnet_ipv4_cidr_block`  | `string`            | The subnet IPv4 CIDR.                                                                     |
+| `subnet_ipv6_cidr_blocks` | `[]string`          | The subnet IPv6 CIDRs.                                                                    |
+| `vpc_id`                  | `string`            | The VPC ID.                                                                               |
+| `vpc_ipv4_cidr_block`     | `string`            | The VPC IPv4 CIDR.                                                                        |
+| `vpc_ipv4_cidr_blocks`    | `[]string`          | The VPC IPv4 CIDRs.                                                                       |
+| `vpc_ipv6_cidr_blocks`    | `[]string`          | The VPC IPv6 CIDRs.                                                                       |
+| `ipv6s`                   | `[]string`          | All IPv6 addresses of this ENI.                                                           |
+| `ipv4_associations`       | `map[string]string` | The private IPv4 address of each public IPv4 address, with the public address as the key. |
+| `ipv6_prefixes`           | `[]string`          | The IPv6 prefixes of this ENI.                                                            |
 
 ### IAMInstanceInfo
 
@@ -229,9 +243,14 @@ request. This is how it finds an EC2 Mac instance.
     - `product-codes`.
     - The `services/{domain,partition}` endpoints. The collector needs them to
       tell GovCloud and China from the commercial partition.
+    - `autoscaling/target-lifecycle-state`, `ipv6` and `system`.
+    - `/<version>/dynamic/fws/instance-monitoring`, which gives `enabled` or
+      `disabled`.
 
-    The collector splits `security-groups` and `local-ipv4s` on newlines into
-    arrays. This is the same as Ohai's `EC2_ARRAY_VALUES`.
+    The collector splits `security-groups`, `local-ipv4s`, `product-codes` and
+    `ancestor-ami-ids` on newlines into arrays. This is the same as Ohai's
+    `EC2_ARRAY_VALUES`. The body of `events/recommendations/rebalance` is JSON.
+    The collector keeps its `noticeTime` as `rebalance_notice_time`.
 
 05. **ENI subtree.** The collector reads
     `/<version>/meta-data/network/interfaces/macs/` to list the ENIs. Then it
@@ -239,7 +258,7 @@ request. This is how it finds an EC2 Mac instance.
     `NetworkInterface` (subnet, VPC, security groups, IP arrays). This is the
     same as Ohai's `fetch_dir_metadata` for `EC2_ARRAY_DIR`.
 
-06. **Directory listings.** The collector reads two listings into typed
+06. **Directory listings.** The collector reads these listings into typed
     collections. It does not store them as raw text:
 
     - `GET /<version>/meta-data/public-keys/` gives lines such as `0=my-key`.
@@ -250,6 +269,12 @@ request. This is how it finds an EC2 Mac instance.
       (`ami`, `root`, `ebs1` and others). The collector reads each leaf and
       stores it in `block_device_mapping[<name>] = <device-path>`. This is the
       same shape that Ohai gives under `block_device_mapping`.
+    - `GET /<version>/meta-data/tags/instance/` lists the tag keys. The
+      collector reads each tag into `tags[<key>]`. EC2 gives the tags only when
+      the instance permits tags in the metadata.
+    - `ipv4-associations/` of each ENI lists its public IPv4 addresses. The
+      collector reads the private address of each one into
+      `ipv4_associations[<public-address>]`.
     - The collector skips a listed name, index or MAC that has a character other
       than a letter, a digit, `_`, `.`, `:` or `-`, and the names `.` and `..`.
       Such a name would change the path or the query of the next request.
@@ -267,6 +292,8 @@ request. This is how it finds an EC2 Mac instance.
     `GET /<version>/dynamic/instance-identity/document`. The response is JSON
     with `accountId`, `region`, `availabilityZone` and `instanceId`. These
     values fill the top-level fields when the meta-data tree does not give them.
+    The document also gives `architecture`, `billingProducts`,
+    `devpayProductCodes` and `pendingTime`, which only the document has.
 
 10. **No user-data.** The collector does not read `/user-data/`. User-data often
     holds cloud-init passwords and bootstrap tokens, and facts that a program

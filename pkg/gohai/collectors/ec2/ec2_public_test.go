@@ -119,6 +119,21 @@ var ec2Responses = map[string]string{
 	"/2021-07-15/meta-data/services/partition":             "aws",
 	"/2021-07-15/meta-data/product-codes":                  "abcdef12345",
 
+	// The AMI history, the Auto Scaling state, the rebalance notice, the IPv6
+	// address, the tags, the monitoring, and the IPv6 prefix and the public
+	// IP associations of an ENI.
+	"/2021-07-15/meta-data/ancestor-ami-ids":                                                     "ami-0example0000000\nami-0example0000001",
+	"/2021-07-15/meta-data/autoscaling/target-lifecycle-state":                                   "InService",
+	"/2021-07-15/meta-data/events/recommendations/rebalance":                                     `{"noticeTime": "2026-05-01T00:00:00Z"}`,
+	"/2021-07-15/meta-data/ipv6":                                                                 "2001:db8::10",
+	"/2021-07-15/meta-data/tags/instance/":                                                       "Name\ncost-center",
+	"/2021-07-15/meta-data/tags/instance/Name":                                                   "web-1",
+	"/2021-07-15/meta-data/tags/instance/cost-center":                                            "cc-1",
+	"/2021-07-15/dynamic/fws/instance-monitoring":                                                "enabled",
+	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/ipv6-prefix":                     "2001:db8:0:1::/80",
+	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/ipv4-associations/":              "198.51.100.10",
+	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/ipv4-associations/198.51.100.10": "192.0.2.10",
+
 	// block-device-mapping tree: directory listing + per-key leaf.
 	"/2021-07-15/meta-data/block-device-mapping":      "ami\nroot\nebs0",
 	"/2021-07-15/meta-data/block-device-mapping/ami":  "/dev/xvda",
@@ -141,7 +156,11 @@ const identityDoc = `{
   "accountId": "123456789012",
   "region": "us-east-1",
   "availabilityZone": "us-east-1a",
-  "instanceId": "i-abc"
+  "instanceId": "i-abc",
+  "architecture": "x86_64",
+  "billingProducts": ["bp-example0000001"],
+  "devpayProductCodes": ["example-devpay-code"],
+  "pendingTime": "2026-04-01T00:00:00Z"
 }`
 
 type EC2PublicTestSuite struct {
@@ -400,6 +419,17 @@ func (s *EC2PublicTestSuite) TestCollect() {
 					CloudPartition:      "aws",
 					ProductCodes:        []string{"abcdef12345"},
 					PublicKeys:          []string{"ssh-rsa AAAA"},
+					AncestorAMIIDs:      []string{"ami-0example0000000", "ami-0example0000001"},
+					Architecture:        "x86_64",
+					PendingTime:         "2026-04-01T00:00:00Z",
+					IPv6:                "2001:db8::10",
+					RebalanceNoticeTime: "2026-05-01T00:00:00Z",
+					BillingProducts:     []string{"bp-example0000001"},
+					DevpayProductCodes:  []string{"example-devpay-code"},
+					InstanceMonitoring:  "enabled",
+					Tags:                map[string]string{"Name": "web-1", "cost-center": "cc-1"},
+
+					AutoscalingTargetLifecycleState: "InService",
 					BlockDeviceMapping: map[string]string{
 						"ami": "/dev/xvda", "root": "/dev/xvda1", "ebs0": "/dev/xvdf",
 					},
@@ -433,6 +463,8 @@ func (s *EC2PublicTestSuite) TestCollect() {
 							VPCIPv4CIDRBlocks:    []string{"10.0.0.0/16", "10.1.0.0/16"},
 							VPCIPv6CIDRBlocks:    []string{"2600:1f18::/56"},
 							IPv6s:                []string{"2600:1f18::5"},
+							IPv4Associations:     map[string]string{"198.51.100.10": "192.0.2.10"},
+							IPv6Prefixes:         []string{"2001:db8:0:1::/80"},
 						},
 						macB: {InterfaceID: "eni-bbb", MAC: macB},
 					},
@@ -472,6 +504,42 @@ func (s *EC2PublicTestSuite) TestCollect() {
 				s.Require().True(ok)
 				s.Require().NotNil(info)
 				s.Equal("latest", info.APIVersion)
+			},
+		},
+		{
+			name: "a tag key with + = , @ is kept, and a key that changes the path is not read",
+			opts: (&serverOpts{responseMap: func() map[string]string {
+				m := maps.Clone(ec2Responses)
+				m["/2021-07-15/meta-data/tags/instance/"] = "Name\nteam@example.com+a=b,c\n../x"
+				m["/2021-07-15/meta-data/tags/instance/team@example.com+a=b,c"] = "platform"
+				return m
+			}()}).withDefaults(),
+			validateFunc: func(out any, _ bool) {
+				info, ok := out.(*ec2.Info)
+				s.Require().True(ok)
+				s.Equal(map[string]string{
+					"Name":                   "web-1",
+					"team@example.com+a=b,c": "platform",
+				}, info.Tags)
+			},
+		},
+		{
+			name: "build 2022-09-24 gives the system of the instance, which 2021-07-15 does not have",
+			opts: (&serverOpts{
+				versionBody: versionListing + "\n2022-09-24",
+				responseMap: func() map[string]string {
+					m := map[string]string{"/2022-09-24/meta-data/system": "nitro"}
+					for k, v := range ec2Responses {
+						m["/2022-09-24"+k[len("/2021-07-15"):]] = v
+					}
+					return m
+				}(),
+			}).withDefaults(),
+			validateFunc: func(out any, _ bool) {
+				info, ok := out.(*ec2.Info)
+				s.Require().True(ok)
+				s.Equal("2022-09-24", info.APIVersion)
+				s.Equal("nitro", info.System)
 			},
 		},
 		{

@@ -102,10 +102,10 @@ var supportedAPIVersions = []string{
 	"2011-05-01", "2012-01-12", "2014-02-25", "2014-11-05", "2015-10-20",
 	"2016-04-19", "2016-06-30", "2016-09-02", "2018-03-28", "2018-08-17",
 	"2018-09-24", "2019-10-01", "2020-10-27", "2021-01-03", "2021-03-23",
-	"2021-07-15",
+	"2021-07-15", "2022-09-24",
 }
 
-// Paths we fetch under the negotiated /<version>/meta-data/ prefix.
+// Paths we fetch under the negotiated /<version>/ prefix.
 // The first path (ami-id) doubles as the reachability check.
 var metadataPaths = []string{
 	"/meta-data/ami-id",
@@ -135,6 +135,10 @@ var metadataPaths = []string{
 	"/meta-data/services/partition",
 	"/meta-data/spot/instance-action",
 	"/meta-data/spot/termination-time",
+	"/meta-data/autoscaling/target-lifecycle-state",
+	"/meta-data/ipv6",
+	"/meta-data/system",
+	"/dynamic/fws/instance-monitoring",
 }
 
 // blockDeviceMappingPath is the directory whose children (ami, root,
@@ -143,6 +147,17 @@ const blockDeviceMappingPath = "/meta-data/block-device-mapping"
 
 // productCodesPath is a newline-delimited list of marketplace product codes.
 const productCodesPath = "/meta-data/product-codes"
+
+// ancestorAMIIDsPath is a newline-delimited list of the AMIs that EC2
+// rebundled to make the boot AMI.
+const ancestorAMIIDsPath = "/meta-data/ancestor-ami-ids"
+
+// tagsPath is the directory of the instance tags, one child for each tag
+// key. EC2 gives it only when the instance permits tags in the metadata.
+const tagsPath = "/meta-data/tags/instance/"
+
+// rebalancePath is the JSON document of a Spot rebalance recommendation.
+const rebalancePath = "/meta-data/events/recommendations/rebalance"
 
 // publicKeysPath is the directory whose children (0, 1, 2, ...) each
 // hold an OpenSSH-format public key under `<N>/openssh-key`.
@@ -172,12 +187,16 @@ const scrubKey = "identity_credentials_ec2_security_credentials_ec2_instance"
 // the richer dynamic identity document, IAM info, and per-ENI data.
 type Info struct {
 	// Identity.
-	ID                string `json:"id"                            doc:"The EC2 instance ID."`
-	Type              string `json:"type,omitempty"                doc:"The instance type, for example t3.micro."`
-	InstanceLifecycle string `json:"instance_life_cycle,omitempty" doc:"on-demand, spot or scheduled."`
-	ImageID           string `json:"image_id,omitempty"            doc:"The ID of the boot AMI."`
-	AMILaunchIndex    string `json:"ami_launch_index,omitempty"    doc:"The launch index in the reservation."`
-	AMIManifestPath   string `json:"ami_manifest_path,omitempty"   doc:"The legacy manifest path."`
+	ID                string   `json:"id"                            doc:"The EC2 instance ID."`
+	Type              string   `json:"type,omitempty"                doc:"The instance type, for example t3.micro."`
+	InstanceLifecycle string   `json:"instance_life_cycle,omitempty" doc:"on-demand, spot or scheduled."`
+	ImageID           string   `json:"image_id,omitempty"            doc:"The ID of the boot AMI."`
+	AMILaunchIndex    string   `json:"ami_launch_index,omitempty"    doc:"The launch index in the reservation."`
+	AMIManifestPath   string   `json:"ami_manifest_path,omitempty"   doc:"The legacy manifest path."`
+	AncestorAMIIDs    []string `json:"ancestor_ami_ids,omitempty"    doc:"The IDs of the AMIs that EC2 rebundled to make the boot AMI."`
+	Architecture      string   `json:"architecture,omitempty"        doc:"The architecture of the instance, for example x86_64 or arm64."`
+	System            string   `json:"system,omitempty"              doc:"The virtualization system of the instance: nitro or xen."`
+	PendingTime       string   `json:"pending_time,omitempty"        doc:"The time that the instance started, in ISO-8601."`
 
 	// Naming.
 	Hostname       string `json:"hostname,omitempty"        doc:"The hostname that EC2 gives."`
@@ -188,6 +207,7 @@ type Info struct {
 	LocalIPv4      string   `json:"local_ipv4,omitempty"      doc:"The primary private IPv4 address."`
 	LocalIPv4s     []string `json:"local_ipv4s,omitempty"     doc:"All private IPv4 addresses of the primary interface."`
 	PublicIPv4     string   `json:"public_ipv4,omitempty"     doc:"The primary public IPv4 address."`
+	IPv6           string   `json:"ipv6,omitempty"            doc:"The IPv6 address of the primary interface."`
 	MAC            string   `json:"mac,omitempty"             doc:"The MAC address of the primary interface."`
 	SecurityGroups []string `json:"security_groups,omitempty" doc:"The security group names."`
 
@@ -217,6 +237,10 @@ type Info struct {
 	InstanceAction      string `json:"instance_action,omitempty"       doc:"The pending instance action (none, shutdown, stop, terminate)."`
 	SpotInstanceAction  string `json:"spot_instance_action,omitempty"  doc:"The spot lifecycle signal (stop, terminate, hibernate)."`
 	SpotTerminationTime string `json:"spot_termination_time,omitempty" doc:"The time of the spot termination warning, in ISO-8601."`
+	RebalanceNoticeTime string `json:"rebalance_notice_time,omitempty" doc:"The time of the Spot rebalance recommendation, in ISO-8601."`
+
+	// Auto Scaling.
+	AutoscalingTargetLifecycleState string `json:"autoscaling_target_lifecycle_state,omitempty" doc:"The lifecycle state that Auto Scaling moves the instance to, for example InService or Terminated."`
 
 	// Services endpoint, useful on GovCloud / China regions.
 	ServicesDomain string `json:"services_domain,omitempty" doc:"The domain of the AWS service endpoints. GovCloud and China use a domain that is not amazonaws.com."`
@@ -224,6 +248,10 @@ type Info struct {
 
 	// Marketplace product codes (empty on non-marketplace AMIs).
 	ProductCodes []string `json:"product_codes,omitempty" doc:"The Marketplace product codes of the AMI."`
+
+	// Billing codes, from the identity document.
+	BillingProducts    []string `json:"billing_products,omitempty"     doc:"The billing product codes of the instance, for example of a Windows license."`
+	DevpayProductCodes []string `json:"devpay_product_codes,omitempty" doc:"The DevPay product codes of the instance."`
 
 	// SSH public keys attached at launch (OpenSSH format, one per
 	// indexed child under public-keys/).
@@ -239,6 +267,10 @@ type Info struct {
 	ReservationID string           `json:"reservation_id,omitempty" doc:"The reservation ID."`
 	Profile       string           `json:"profile,omitempty"        doc:"The virtualization profile (default-hvm)."`
 	IAMInfo       *IAMInstanceInfo `json:"iam_info,omitempty"       doc:"The IAM instance profile of the instance: its ARN, its ID and the time of its last update. The collector does not read credentials."`
+
+	// Monitoring and tags.
+	InstanceMonitoring string            `json:"instance_monitoring,omitempty" doc:"The state of CloudWatch detailed monitoring: enabled or disabled."`
+	Tags               map[string]string `json:"tags,omitempty"                doc:"The instance tags, with the tag key as the key. EC2 gives them only when the instance permits tags in the metadata."`
 
 	// APIVersion is the version the collector negotiated with EC2's
 	// IMDS. Useful for debugging and for consumers who want to know
@@ -269,6 +301,12 @@ type NetworkInterface struct {
 	VPCIPv4CIDRBlocks    []string `json:"vpc_ipv4_cidr_blocks,omitempty"`
 	VPCIPv6CIDRBlocks    []string `json:"vpc_ipv6_cidr_blocks,omitempty"`
 	IPv6s                []string `json:"ipv6s,omitempty"`
+	// IPv4Associations is the private IPv4 address of each public IPv4
+	// address of the ENI, with the public address as the key.
+	IPv4Associations map[string]string `json:"ipv4_associations,omitempty"`
+	// IPv6Prefixes is the IPv6 prefixes of the ENI, for example
+	// 2001:db8:0:1::/80.
+	IPv6Prefixes []string `json:"ipv6_prefixes,omitempty"`
 }
 
 // IAMInstanceInfo is the iam/info sub-document. Excludes
@@ -282,10 +320,14 @@ type IAMInstanceInfo struct {
 
 // identityDoc is the JSON shape of the dynamic identity document.
 type identityDoc struct {
-	AccountID        string `json:"accountId"`
-	Region           string `json:"region"`
-	AvailabilityZone string `json:"availabilityZone"`
-	InstanceID       string `json:"instanceId"`
+	AccountID          string   `json:"accountId"`
+	Region             string   `json:"region"`
+	AvailabilityZone   string   `json:"availabilityZone"`
+	InstanceID         string   `json:"instanceId"`
+	Architecture       string   `json:"architecture"`
+	BillingProducts    []string `json:"billingProducts"`
+	DevpayProductCodes []string `json:"devpayProductCodes"`
+	PendingTime        string   `json:"pendingTime"`
 }
 
 // rawIAMInfo mirrors iam/info's JSON shape.
@@ -411,9 +453,21 @@ func (c *metadata) Collect(
 	if body, err := versionedGet(productCodesPath); err == nil {
 		info.ProductCodes = splitLines(string(body))
 	}
+	if body, err := versionedGet(ancestorAMIIDsPath); err == nil {
+		info.AncestorAMIIDs = splitLines(string(body))
+	}
+	if body, err := versionedGet(rebalancePath); err == nil {
+		var rebalance struct {
+			NoticeTime string `json:"noticeTime"`
+		}
+		if json.Unmarshal(body, &rebalance) == nil {
+			info.RebalanceNoticeTime = rebalance.NoticeTime
+		}
+	}
 
 	// Variable-keyed subtrees: fetch the listing, then each entry.
-	info.BlockDeviceMapping = fetchBlockDeviceMapping(versionedGet)
+	info.BlockDeviceMapping = fetchMap(versionedGet, blockDeviceMappingPath, cloudmetadata.SafeName)
+	info.Tags = fetchMap(versionedGet, tagsPath, cloudmetadata.SafeTagName)
 	info.PublicKeys = fetchPublicKeys(versionedGet)
 
 	// Per-ENI subtree. Tolerate missing on single-interface instances
@@ -451,6 +505,10 @@ func (c *metadata) Collect(
 			if info.ID == "" {
 				info.ID = doc.InstanceID
 			}
+			info.Architecture = doc.Architecture
+			info.BillingProducts = doc.BillingProducts
+			info.DevpayProductCodes = doc.DevpayProductCodes
+			info.PendingTime = doc.PendingTime
 		}
 	}
 	if walkErr != nil && parent.Err() != nil {
@@ -460,22 +518,26 @@ func (c *metadata) Collect(
 	return info, walkErr
 }
 
-// fetchBlockDeviceMapping walks /meta-data/block-device-mapping/.
-// The directory listing is newline-separated child names (ami, root,
-// ebs0, ephemeral0, ...); each child resolves to a device path.
-func fetchBlockDeviceMapping(
+// fetchMap walks the directory dir, such as block-device-mapping or
+// tags/instance/. The listing is newline-separated child names (ami,
+// root, ebs0, ...); each child resolves to a leaf value.
+// safe tells which child names are safe to read: SafeTagName for the keys of
+// tags, which EC2 lets hold + = , @, and SafeName for the others.
+func fetchMap(
 	get func(string) ([]byte, error),
+	dir string,
+	safe func(string) bool,
 ) map[string]string {
-	listing, err := get(blockDeviceMappingPath)
+	listing, err := get(dir)
 	if err != nil {
 		return nil
 	}
 	out := map[string]string{}
 	for _, name := range splitLines(string(listing)) {
-		if !cloudmetadata.SafeName(name) {
+		if !safe(name) {
 			continue
 		}
-		body, err := get(blockDeviceMappingPath + "/" + name)
+		body, err := get(strings.TrimSuffix(dir, "/") + "/" + name)
 		if err != nil {
 			continue
 		}
@@ -638,6 +700,11 @@ func transformMetadata(
 		SpotTerminationTime: v["/meta-data/spot/termination-time"],
 		ServicesDomain:      v["/meta-data/services/domain"],
 		CloudPartition:      v["/meta-data/services/partition"],
+		IPv6:                v["/meta-data/ipv6"],
+		System:              v["/meta-data/system"],
+		InstanceMonitoring:  v["/dynamic/fws/instance-monitoring"],
+
+		AutoscalingTargetLifecycleState: v["/meta-data/autoscaling/target-lifecycle-state"],
 	}
 	return info
 }
@@ -734,5 +801,7 @@ func fetchENI(
 	iface.VPCIPv4CIDRBlocks = fetchList("vpc-ipv4-cidr-blocks")
 	iface.VPCIPv6CIDRBlocks = fetchList("vpc-ipv6-cidr-blocks")
 	iface.IPv6s = fetchList("ipv6s")
+	iface.IPv4Associations = fetchMap(get, prefix+"ipv4-associations/", cloudmetadata.SafeName)
+	iface.IPv6Prefixes = fetchList("ipv6-prefix")
 	return iface
 }
