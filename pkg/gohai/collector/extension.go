@@ -140,13 +140,13 @@ func DependsOn(
 }
 
 // ContentReads declares what the extension reads on a host with content,
-// past what it reads on the empty host where gohai extension get measures
-// its reads, as the ContentReads method of a built-in does. reads gives
-// them for a platform, as family.Detect names it: debian, rhel or darwin.
-// An example is mdadm --detail <device> for each array that /proc/mdstat
-// lists. A socket is a file. The collector of the extension is then a
-// ContentReader, and gohai extension get adds the reads to those of each
-// platform.
+// more than what it reads on the empty host where gohai extension get
+// measures its reads, as the ContentReads method of a built-in does. reads
+// gives them for a platform, as family.Detect names it: debian, rhel or
+// darwin. An example is mdadm --detail <device> for each array that
+// /proc/mdstat lists. A socket is a file. The collector of the extension is
+// then a ContentReader, and gohai extension get adds the reads to those of
+// each platform.
 func ContentReads(
 	reads func(platform string) Reads,
 ) Option {

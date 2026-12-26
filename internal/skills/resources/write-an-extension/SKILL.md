@@ -55,12 +55,12 @@ Change the read and the fact type of the module to yours. First read the
 what it returns for a host that does not have the fact, how it reads a built-in
 fact, and how it says what it needs privilege for.
 
-Then say what the extension reads past an empty host. `gohai extension get`
-lists the reads of a run on an empty host. A program that makes a policy from
-that list, such as the agent of osapi, refuses each other read. Give the reads
-that the extension makes only on a host with content with
-`collector.ContentReads`, for each platform. For example, an extension that runs
-`mdadm --detail` for each array that `/proc/mdstat` lists gives:
+Then say what the extension reads on a host with content, more than on an empty
+host. `gohai extension get` lists the reads of a run on an empty host. A program
+that makes a policy from that list, such as the agent of osapi, refuses each
+other read. Give the reads that the extension makes only on a host with content
+with `collector.ContentReads`, for each platform. For example, an extension that
+runs `mdadm --detail` for each array that `/proc/mdstat` lists gives:
 
 ```go
 collector.ContentReads(func(platform string) collector.Reads {
