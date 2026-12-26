@@ -1,0 +1,44 @@
+{
+  "SPStorageDataType" : [
+    {
+      "_name" : "Data",
+      "bsd_name" : "disk3s5",
+      "file_system" : "APFS",
+      "free_space_in_bytes" : 133628112896,
+      "ignore_ownership" : "no",
+      "mount_point" : "/System/Volumes/Data",
+      "physical_drive" : {
+        "device_name" : "APPLE SSD AP0256Z",
+        "is_internal_disk" : "yes",
+        "media_name" : "AppleAPFSMedia",
+        "medium_type" : "ssd",
+        "partition_map_type" : "unknown_partition_map_type",
+        "protocol" : "Apple Fabric",
+        "smart_status" : "Verified"
+      },
+      "size_in_bytes" : 245107195904,
+      "volume_uuid" : "00000000-0000-4000-8000-000000000003",
+      "writable" : "yes"
+    },
+    {
+      "_name" : "Macintosh HD",
+      "bsd_name" : "disk3s1s1",
+      "file_system" : "APFS",
+      "free_space_in_bytes" : 133628112896,
+      "ignore_ownership" : "no",
+      "mount_point" : "/",
+      "physical_drive" : {
+        "device_name" : "APPLE SSD AP0256Z",
+        "is_internal_disk" : "yes",
+        "media_name" : "AppleAPFSMedia",
+        "medium_type" : "ssd",
+        "partition_map_type" : "unknown_partition_map_type",
+        "protocol" : "Apple Fabric",
+        "smart_status" : "Verified"
+      },
+      "size_in_bytes" : 245107195904,
+      "volume_uuid" : "00000000-0000-4000-8000-000000000004",
+      "writable" : "no"
+    }
+  ]
+}

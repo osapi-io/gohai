@@ -1,0 +1,26 @@
+{
+  "SPPowerDataType" : [
+    {
+      "_name" : "sppower_information",
+      "AC Power" : {
+        "Automatic Restart On Power Loss" : "Yes",
+        "Current Power Source" : "TRUE",
+        "Disk Sleep Timer" : 10,
+        "Display Sleep Timer" : 10,
+        "LowPowerMode" : "No",
+        "PrioritizeNetworkReachabilityOverSleep" : "No",
+        "Sleep On Power Button" : "Yes",
+        "System Sleep Timer" : 0,
+        "Wake On LAN" : "Yes"
+      }
+    },
+    {
+      "_name" : "sppower_hwconfig_information",
+      "sppower_ups_installed" : "FALSE"
+    },
+    {
+      "_name" : "sppower_ac_charger_information",
+      "sppower_ac_charger_family" : "0x0000"
+    }
+  ]
+}
