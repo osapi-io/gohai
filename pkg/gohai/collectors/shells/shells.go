@@ -38,7 +38,7 @@ const etcShellsPath = "/etc/shells"
 
 // Info holds the list of valid login shells.
 type Info struct {
-	Paths []string `json:"paths"`
+	Paths []string `json:"paths" doc:"The absolute paths of the valid login shells, in file order."`
 }
 
 // Key is the shells collector. A collector that depends on it reads its fact

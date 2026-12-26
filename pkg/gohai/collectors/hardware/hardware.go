@@ -42,39 +42,39 @@ import (
 // with storage + battery + charger as typed sub-objects.
 type Info struct {
 	// Identity.
-	MachineModel     string `json:"machine_model,omitempty"`
-	MachineName      string `json:"machine_name,omitempty"`
-	SerialNumber     string `json:"serial_number,omitempty"`
-	PlatformUUID     string `json:"platform_uuid,omitempty"`
-	ProvisioningUDID string `json:"provisioning_udid,omitempty"`
+	MachineModel     string `json:"machine_model,omitempty"     doc:"The model identifier, for example MacBookPro18,2 or Macmini9,1."`
+	MachineName      string `json:"machine_name,omitempty"      doc:"The marketing name, for example MacBook Pro or Mac mini."`
+	SerialNumber     string `json:"serial_number,omitempty"     doc:"The hardware serial."`
+	PlatformUUID     string `json:"platform_uuid,omitempty"     doc:"The platform UUID, from IOKit."`
+	ProvisioningUDID string `json:"provisioning_udid,omitempty" doc:"The Apple provisioning UDID."`
 
 	// CPU identity strings from system_profiler. Not a replacement for
 	// the cpu collector. These carry Apple's marketing labels
 	// ("Intel Core i7", "Apple M1 Pro") that sysctl doesn't give.
-	CPUType               string `json:"cpu_type,omitempty"`                // Intel Macs
-	ChipType              string `json:"chip_type,omitempty"`               // Apple Silicon
-	CurrentProcessorSpeed string `json:"current_processor_speed,omitempty"` // Intel only
-	NumberProcessors      string `json:"number_processors,omitempty"`
-	Packages              int    `json:"packages,omitempty"`
-	L2CacheCore           string `json:"l2_cache_core,omitempty"`
-	L3Cache               string `json:"l3_cache,omitempty"`
+	CPUType               string `json:"cpu_type,omitempty"                doc:"The CPU label on Intel Macs, for example Intel Core i7."`                                                             // Intel Macs
+	ChipType              string `json:"chip_type,omitempty"               doc:"The CPU label on Apple Silicon, for example Apple M1 Pro. Empty on Intel Macs. On Apple Silicon, cpu_type is empty."` // Apple Silicon
+	CurrentProcessorSpeed string `json:"current_processor_speed,omitempty" doc:"The clock speed, as a string. Intel only. Apple Silicon does not have it."`                                           // Intel only
+	NumberProcessors      string `json:"number_processors,omitempty"       doc:"Intel: '2'. Apple Silicon: the string that system_profiler gives, for example 'proc 10:8:2:0' on macOS 26.5. The collector does not parse it."`
+	Packages              int    `json:"packages,omitempty"                doc:"The number of physical CPU sockets. Intel only."`
+	L2CacheCore           string `json:"l2_cache_core,omitempty"           doc:"The L2 cache of each core. Intel only. A string with the unit."`
+	L3Cache               string `json:"l3_cache,omitempty"                doc:"The shared L3 cache. Intel only. A string with the unit."`
 
 	// Memory (verbatim string from system_profiler, e.g. "16 GB").
-	PhysicalMemory string `json:"physical_memory,omitempty"`
+	PhysicalMemory string `json:"physical_memory,omitempty" doc:"The RAM size as a string, for example '16 GB'. The value is as system_profiler gives it."`
 
 	// Firmware.
-	BootROMVersion   string `json:"boot_rom_version,omitempty"`
-	OSLoaderVersion  string `json:"os_loader_version,omitempty"`
-	SMCVersionSystem string `json:"smc_version_system,omitempty"`
+	BootROMVersion   string `json:"boot_rom_version,omitempty"   doc:"The Boot ROM or UEFI version."`
+	OSLoaderVersion  string `json:"os_loader_version,omitempty"  doc:"The OS loader version on Apple Silicon. Not there on Intel."`
+	SMCVersionSystem string `json:"smc_version_system,omitempty" doc:"The SMC firmware version. Intel only, because Apple Silicon has no SMC."`
 
 	// Attached storage, one entry per logical volume.
-	Storage []Storage `json:"storage,omitempty"`
+	Storage []Storage `json:"storage,omitempty" doc:"Each logical volume: its name, its size, its free space, its filesystem and its mount point."`
 
 	// Battery details, nil on desktop Macs without a battery.
-	Battery *Battery `json:"battery,omitempty"`
+	Battery *Battery `json:"battery,omitempty" doc:"The battery: its capacity, its charge, its cycle count and its health. Nil on a desktop Mac that has no battery."`
 
 	// AC charger, nil when no charger is connected or reported.
-	Charger *Charger `json:"charger,omitempty"`
+	Charger *Charger `json:"charger,omitempty" doc:"The AC charger, when one is connected: its wattage, its family and its serial number."`
 }
 
 // Storage mirrors one entry of `SPStorageDataType`. DriveType,

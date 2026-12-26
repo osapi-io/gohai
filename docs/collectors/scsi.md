@@ -18,9 +18,13 @@ a given drive bay of a server.
 
 ## Collected fields
 
-| Field     | Type                | Description                         | Schema mapping            |
-| --------- | ------------------- | ----------------------------------- | ------------------------- |
-| `devices` | `map[string]Device` | The SCSI devices, keyed by address. | No direct schema mapping. |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field     | Type                     | Description                         |
+| --------- | ------------------------ | ----------------------------------- |
+| `devices` | `map[string]scsi.Device` | The SCSI devices, keyed by address. |
+
+<!-- END fields -->
 
 ### Device
 

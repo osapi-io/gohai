@@ -39,7 +39,7 @@ func TestCollectorPublicTestSuite(t *testing.T) {
 }
 
 func (s *CollectorPublicTestSuite) TestProblems() {
-	fields := []catalog.Field{{Name: "x", Type: "string"}}
+	fields := []catalog.Field{{Name: "x", Type: "string", Doc: "The x of the host."}}
 	none := collector.NoPrivilege()
 	builtins, err := catalog.Specs()
 	s.Require().NoError(err)
@@ -53,6 +53,22 @@ func (s *CollectorPublicTestSuite) TestProblems() {
 			specs: builtins,
 			validateFunc: func(rules []string) {
 				s.Empty(rules)
+			},
+		},
+		{
+			name: "when a field has no doc tag",
+			specs: []catalog.Spec{{
+				Name:     "a",
+				Category: "system",
+				Fields: []catalog.Field{
+					{Name: "x", Type: "string", Doc: "The x of the host."},
+					{Name: "y", Type: "string"},
+					{Name: "z", Type: "string", Doc: "  "},
+				},
+				Privilege: none,
+			}},
+			validateFunc: func(rules []string) {
+				s.Equal([]string{spec.RuleDoc, spec.RuleDoc}, rules)
 			},
 		},
 		{

@@ -55,7 +55,7 @@ type Info struct {
 	// An empty map means the grubenv file was found but contained no
 	// parseable key=value pairs. When no checked path has a grubenv
 	// file, the collector gives no fact, so Environment is never nil.
-	Environment map[string]string `json:"environment"`
+	Environment map[string]string `json:"environment" doc:"The key=value pairs from the grubenv file. With no grubenv file on any path, there is no grub2 fact."`
 }
 
 // Key is the grub2 collector. A collector that depends on it reads its fact

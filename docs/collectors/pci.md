@@ -22,9 +22,13 @@ filesystem.
 
 ## Collected fields
 
-| Field     | Type                | Description                                   | Schema mapping            |
-| --------- | ------------------- | --------------------------------------------- | ------------------------- |
-| `devices` | `map[string]Device` | The PCI devices, with the address as the key. | No direct schema mapping. |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field     | Type                    | Description                                   |
+| --------- | ----------------------- | --------------------------------------------- |
+| `devices` | `map[string]pci.Device` | The PCI devices, with the address as the key. |
+
+<!-- END fields -->
 
 ### Device
 

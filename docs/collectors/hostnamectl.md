@@ -15,22 +15,44 @@ because `hostnamectl` is a systemd tool for Linux.
 
 ## Collected fields
 
-| Field                          | Type   | Description                                                                | Schema mapping                                                                                  |
-| ------------------------------ | ------ | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `static_hostname`              | string | The static hostname that `hostnamectl` sets.                               | `device.hostname` (OCSF). The redundant-prefix rule removes the leaf, which gives `hostname`.   |
-| `transient_hostname`           | string | The hostname that DHCP or mDNS set, when it differs from the static one.   | No direct OCSF/OTel mapping.                                                                    |
-| `icon_name`                    | string | The Freedesktop icon name for the chassis class.                           | gohai convention.                                                                               |
-| `chassis`                      | string | The chassis type, for example `vm`, `container`, `desktop` or `server`.    | `device_hw_info.chassis` (OCSF).                                                                |
-| `deployment`                   | string | The deployment environment, for example `production` or `staging`.         | gohai convention.                                                                               |
-| `location`                     | string | The physical or logical location.                                          | gohai convention.                                                                               |
-| `kernel_name`                  | string | The kernel name, for example `Linux`.                                      | gohai convention. OCSF `os.kernel_release` has the release. The name is a different value.      |
-| `kernel_release`               | string | The kernel release, for example `5.15.0-91-generic`.                       | `os.kernel_release` (OCSF). The leaf is removed, which gives `release` in the kernel collector. |
-| `operating_system_pretty_name` | string | The human-readable OS name, for example `Ubuntu 22.04.3 LTS`.              | `os.name` (OCSF).                                                                               |
-| `operating_system_cpe_name`    | string | The CPE OS identifier, for example `cpe:/o:ubuntu:ubuntu:22.04`.           | gohai convention.                                                                               |
-| `virtualization`               | string | The virtualization type that systemd finds, for example `kvm` or `docker`. | `device_hw_info.type` (OCSF). This is the nearest match.                                        |
-| `hardware_vendor`              | string | The hardware vendor.                                                       | `device_hw_info.vendor_name` (OCSF).                                                            |
-| `hardware_model`               | string | The hardware model.                                                        | `device_hw_info.model` (OCSF).                                                                  |
-| `firmware_version`             | string | The firmware or BIOS version.                                              | `device_hw_info.bios_ver` (OCSF). This is the nearest match.                                    |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field                          | Type     | Description                                                              |
+| ------------------------------ | -------- | ------------------------------------------------------------------------ |
+| `static_hostname`              | `string` | The static hostname that hostnamectl sets.                               |
+| `transient_hostname`           | `string` | The hostname that DHCP or mDNS set, when it differs from the static one. |
+| `icon_name`                    | `string` | The Freedesktop icon name for the chassis class.                         |
+| `chassis`                      | `string` | The chassis type, for example vm, container, desktop or server.          |
+| `deployment`                   | `string` | The deployment environment, for example production or staging.           |
+| `location`                     | `string` | The physical or logical location.                                        |
+| `kernel_name`                  | `string` | The kernel name, for example Linux.                                      |
+| `kernel_release`               | `string` | The kernel release, for example 5.15.0-91-generic.                       |
+| `operating_system_pretty_name` | `string` | The human-readable OS name, for example Ubuntu 22.04.3 LTS.              |
+| `operating_system_cpe_name`    | `string` | The CPE OS identifier, for example cpe:/o:ubuntu:ubuntu:22.04.           |
+| `virtualization`               | `string` | The virtualization type that systemd finds, for example kvm or docker.   |
+| `hardware_vendor`              | `string` | The hardware vendor.                                                     |
+| `hardware_model`               | `string` | The hardware model.                                                      |
+| `firmware_version`             | `string` | The firmware or BIOS version.                                            |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `static_hostname`: `device.hostname` (OCSF). The redundant-prefix rule removes
+  the leaf, which gives `hostname`.
+- `chassis`: `device_hw_info.chassis` (OCSF).
+- `kernel_name`: gohai convention. OCSF `os.kernel_release` has the release. The
+  name is a different value.
+- `kernel_release`: `os.kernel_release` (OCSF). The leaf is removed, which gives
+  `release` in the kernel collector.
+- `operating_system_pretty_name`: `os.name` (OCSF).
+- `virtualization`: `device_hw_info.type` (OCSF). This is the nearest match.
+- `hardware_vendor`: `device_hw_info.vendor_name` (OCSF).
+- `hardware_model`: `device_hw_info.model` (OCSF).
+- `firmware_version`: `device_hw_info.bios_ver` (OCSF). This is the nearest
+  match.
 
 ## Platform support
 

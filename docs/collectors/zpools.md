@@ -25,9 +25,18 @@ Consumers use this to:
 
 ## Collected fields
 
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field   | Type            | Description                            |
+| ------- | --------------- | -------------------------------------- |
+| `pools` | `[]zpools.Pool` | The list of ZFS pools from zpool list. |
+
+<!-- END fields -->
+
+Each row of the next table is a field inside a field of the table above.
+
 | Field             | Type     | Description                                                                                                                         | Schema mapping   |
 | ----------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| `pools`           | `array`  | The list of ZFS pools from `zpool list`.                                                                                            | gohai convention |
 | `pools[].name`    | `string` | The pool name.                                                                                                                      | gohai convention |
 | `pools[].size`    | `string` | The total pool size, as `zpool` reports it (for example `"1.82T"`). Empty if `zpool` reports `-`.                                   | gohai convention |
 | `pools[].alloc`   | `string` | The allocated storage space (for example `"672G"`). Empty if `zpool` reports `-`.                                                   | gohai convention |

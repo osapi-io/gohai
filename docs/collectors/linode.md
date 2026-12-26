@@ -22,10 +22,14 @@ The data comes from the network interfaces of the host.
 
 ## Collected fields
 
-| Field        | Type     | Description                                                | Schema mapping            |
-| ------------ | -------- | ---------------------------------------------------------- | ------------------------- |
-| `public_ip`  | `string` | The first IPv4 address on `eth0` that is not link-local.   | No direct schema mapping. |
-| `private_ip` | `string` | The first IPv4 address on `eth0:1` that is not link-local. | No direct schema mapping. |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field        | Type     | Description                                              |
+| ------------ | -------- | -------------------------------------------------------- |
+| `public_ip`  | `string` | The first IPv4 address on eth0 that is not link-local.   |
+| `private_ip` | `string` | The first IPv4 address on eth0:1 that is not link-local. |
+
+<!-- END fields -->
 
 ## Platform support
 

@@ -69,7 +69,7 @@ type Certificate struct {
 
 // Info is the CAs that the host trusts.
 type Info struct {
-	Certificates []Certificate `json:"certificates"`
+	Certificates []Certificate `json:"certificates" doc:"Each CA certificate that the host trusts."`
 }
 
 // Key is the ca_certificates collector. A collector that depends on it reads

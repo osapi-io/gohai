@@ -80,13 +80,13 @@ const (
 // Info holds network interfaces plus top-level routing + neighbour
 // facts.
 type Info struct {
-	Interfaces            []Interface `json:"interfaces"`
-	Routes                []Route     `json:"routes,omitempty"`
-	Neighbours            []Neighbour `json:"neighbours,omitempty"`
-	DefaultInterface      string      `json:"default_interface,omitempty"`
-	DefaultGateway        string      `json:"default_gateway,omitempty"`
-	DefaultInet6Interface string      `json:"default_inet6_interface,omitempty"`
-	DefaultInet6Gateway   string      `json:"default_inet6_gateway,omitempty"`
+	Interfaces            []Interface `json:"interfaces"                        doc:"Each interface of the host, with the gohai extensions."`
+	Routes                []Route     `json:"routes,omitempty"                  doc:"All routes: ip route show table main on Linux, netstat -rn on macOS (IPv4 and IPv6)."`
+	Neighbours            []Neighbour `json:"neighbours,omitempty"              doc:"The kernel ARP and NDP cache (Linux only, ip neigh)."`
+	DefaultInterface      string      `json:"default_interface,omitempty"       doc:"The interface that the default IPv4 route goes out through."`
+	DefaultGateway        string      `json:"default_gateway,omitempty"         doc:"The next-hop IPv4 address of the default route."`
+	DefaultInet6Interface string      `json:"default_inet6_interface,omitempty" doc:"The interface that the default IPv6 route goes out through."`
+	DefaultInet6Gateway   string      `json:"default_inet6_gateway,omitempty"   doc:"The next-hop IPv6 address of the default route."`
 }
 
 // Interface describes a single network interface.

@@ -27,45 +27,72 @@ call.
 
 ## Collected fields
 
-| Field                            | Type                      | Description                                                                                                       | Schema mapping                 |
-| -------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| `id`                             | `string`                  | The VM UUID.                                                                                                      | OTel `cloud.resource_id`       |
-| `name`                           | `string`                  | The VM name.                                                                                                      | OTel `host.name`               |
-| `type`                           | `string`                  | The VM SKU, for example `Standard_D2s_v3`.                                                                        | OTel `host.type`               |
-| `resource_id`                    | `string`                  | The full ARM resource ID.                                                                                         | No direct schema mapping.      |
-| `resource_group_name`            | `string`                  | The resource group name.                                                                                          | No direct schema mapping.      |
-| `vm_scale_set_name`              | `string`                  | The VMSS name, if the VM is part of a VMSS.                                                                       | No direct schema mapping.      |
-| `priority`                       | `string`                  | `Regular`, `Low` or `Spot`.                                                                                       | No direct schema mapping.      |
-| `eviction_policy`                | `string`                  | The spot eviction policy.                                                                                         | No direct schema mapping.      |
-| `region`                         | `string`                  | The Azure region, for example `eastus`.                                                                           | OTel `cloud.region`            |
-| `zone`                           | `string`                  | The availability zone, for example `1`.                                                                           | OTel `cloud.availability_zone` |
-| `placement_group_id`             | `string`                  | The placement group.                                                                                              | No direct schema mapping.      |
-| `platform_fault_domain`          | `string`                  | The fault domain index.                                                                                           | No direct schema mapping.      |
-| `platform_update_domain`         | `string`                  | The update domain index.                                                                                          | No direct schema mapping.      |
-| `account_uid`                    | `string`                  | The Azure subscription UUID.                                                                                      | OTel `cloud.account.id`        |
-| `cloud_partition`                | `string`                  | For example `AzurePublicCloud` or `AzureUSGovernment`.                                                            | No direct schema mapping.      |
-| `offer`                          | `string`                  | The Marketplace offer.                                                                                            | No direct schema mapping.      |
-| `publisher`                      | `string`                  | The Marketplace publisher.                                                                                        | No direct schema mapping.      |
-| `sku`                            | `string`                  | The Marketplace SKU.                                                                                              | No direct schema mapping.      |
-| `version`                        | `string`                  | The Marketplace image version.                                                                                    | OTel `host.image.version`      |
-| `license_type`                   | `string`                  | The BYO license type.                                                                                             | No direct schema mapping.      |
-| `os_type`                        | `string`                  | `Linux` or `Windows`.                                                                                             | OTel `os.type`                 |
-| `provider`                       | `string`                  | The Azure RP, usually `Microsoft.Compute`.                                                                        | No direct schema mapping.      |
-| `plan`                           | `*Plan`                   | The Marketplace plan.                                                                                             | No direct schema mapping.      |
-| `storage_profile`                | `*StorageProfile`         | The OS disk and the data disks. Refer to pkg.go.dev.                                                              | No direct schema mapping.      |
-| `tags`                           | `string`                  | A list of `key:value` tags, with a semicolon between tags.                                                        | No direct schema mapping.      |
-| `tags_list`                      | `[]Tag`                   | The parsed tags.                                                                                                  | No direct schema mapping.      |
-| `is_host_compatibility_layer_vm` | `bool`                    | Shows if the VM is a compatibility-layer VM.                                                                      | No direct schema mapping.      |
-| `security_profile`               | `*SecurityProfile`        | The secure boot, vTPM and encryption flags.                                                                       | No direct schema mapping.      |
-| `public_keys`                    | `[]PublicKey`             | The SSH keys that the profile attaches.                                                                           | No direct schema mapping.      |
-| `host`                           | `*Host`                   | The Azure Dedicated Host that the VM is pinned to (`{id}`). Empty on VMs on pooled hosts.                         | No direct schema mapping.      |
-| `host_group`                     | `*HostGroup`              | The Azure Dedicated Host Group that contains the host.                                                            | No direct schema mapping.      |
-| `os_profile`                     | `*OSProfile`              | The OS provisioning settings (`admin_username`, `computer_name`, `disable_password_authentication`).              | No direct schema mapping.      |
-| `additional_capabilities`        | `*AdditionalCapabilities` | The feature switches (`hibernation_enabled`). The values are Azure string booleans (`"true"` or `"false"`).       | No direct schema mapping.      |
-| `extended_location`              | `*ExtendedLocation`       | A special placement (`{name, type}`) for edge zones, Azure Arc or Azure Local.                                    | No direct schema mapping.      |
-| `interfaces`                     | `map[string]Interface`    | The VNICs, with the MAC address as the key. The shape is the same as Ohai's `metadata.network.interfaces[<mac>]`. | OCSF `network_interface`       |
-| `public_ipv4` / `local_ipv4`     | `[]string`                | Flat lists of the IP addresses of all interfaces.                                                                 | No direct schema mapping.      |
-| `public_ipv6` / `local_ipv6`     | `[]string`                | Flat lists of the IPv6 addresses of all interfaces.                                                               | No direct schema mapping.      |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field                            | Type                            | Description                                                                                                              |
+| -------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `id`                             | `string`                        | The VM UUID.                                                                                                             |
+| `name`                           | `string`                        | The VM name.                                                                                                             |
+| `type`                           | `string`                        | The VM SKU, for example Standard_D2s_v3.                                                                                 |
+| `resource_id`                    | `string`                        | The full ARM resource ID.                                                                                                |
+| `resource_group_name`            | `string`                        | The resource group name.                                                                                                 |
+| `vm_scale_set_name`              | `string`                        | The VMSS name, if the VM is part of a VMSS.                                                                              |
+| `priority`                       | `string`                        | Regular, Low or Spot.                                                                                                    |
+| `eviction_policy`                | `string`                        | The spot eviction policy.                                                                                                |
+| `region`                         | `string`                        | The Azure region, for example eastus.                                                                                    |
+| `zone`                           | `string`                        | The availability zone, for example 1.                                                                                    |
+| `placement_group_id`             | `string`                        | The placement group.                                                                                                     |
+| `platform_fault_domain`          | `string`                        | The fault domain index.                                                                                                  |
+| `platform_update_domain`         | `string`                        | The update domain index.                                                                                                 |
+| `account_uid`                    | `string`                        | The Azure subscription UUID.                                                                                             |
+| `cloud_partition`                | `string`                        | For example AzurePublicCloud or AzureUSGovernment.                                                                       |
+| `offer`                          | `string`                        | The Marketplace offer.                                                                                                   |
+| `publisher`                      | `string`                        | The Marketplace publisher.                                                                                               |
+| `sku`                            | `string`                        | The Marketplace SKU.                                                                                                     |
+| `version`                        | `string`                        | The Marketplace image version.                                                                                           |
+| `license_type`                   | `string`                        | The BYO license type.                                                                                                    |
+| `os_type`                        | `string`                        | Linux or Windows.                                                                                                        |
+| `provider`                       | `string`                        | The Azure RP, usually Microsoft.Compute.                                                                                 |
+| `plan`                           | `*azure.Plan`                   | The Marketplace plan.                                                                                                    |
+| `storage_profile`                | `*azure.StorageProfile`         | The OS disk and the data disks of the VM.                                                                                |
+| `tags`                           | `string`                        | A list of key:value tags, with a semicolon between tags.                                                                 |
+| `tags_list`                      | `[]azure.Tag`                   | The parsed tags.                                                                                                         |
+| `is_host_compatibility_layer_vm` | `bool`                          | Shows if the VM is a compatibility-layer VM.                                                                             |
+| `security_profile`               | `*azure.SecurityProfile`        | The secure boot, vTPM and encryption flags.                                                                              |
+| `public_keys`                    | `[]azure.PublicKey`             | The SSH keys that the profile attaches.                                                                                  |
+| `host`                           | `*azure.Host`                   | The Azure Dedicated Host that the VM is pinned to ({id}). Empty on VMs on pooled hosts.                                  |
+| `host_group`                     | `*azure.HostGroup`              | The Azure Dedicated Host Group that contains the host.                                                                   |
+| `os_profile`                     | `*azure.OSProfile`              | The OS provisioning settings (admin_username, computer_name, disable_password_authentication).                           |
+| `additional_capabilities`        | `*azure.AdditionalCapabilities` | The feature switches (hibernation_enabled). The values are Azure string booleans ('true' or 'false').                    |
+| `extended_location`              | `*azure.ExtendedLocation`       | A special placement ({name, type}) for edge zones, Azure Arc or Azure Local.                                             |
+| `interfaces`                     | `map[string]azure.Interface`    | The VNICs, with the MAC address as the key. The shape is the same as Ohai's metadata.network.interfaces, by MAC address. |
+| `public_ipv4`                    | `[]string`                      | The public IPv4 address of each network interface.                                                                       |
+| `local_ipv4`                     | `[]string`                      | The private IPv4 address of each network interface.                                                                      |
+| `public_ipv6`                    | `[]string`                      | The public IPv6 address of each network interface.                                                                       |
+| `local_ipv6`                     | `[]string`                      | The private IPv6 address of each network interface.                                                                      |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `id`: OTel `cloud.resource_id`
+- `name`: OTel `host.name`
+- `type`: OTel `host.type`
+- `region`: OTel `cloud.region`
+- `zone`: OTel `cloud.availability_zone`
+- `account_uid`: OTel `cloud.account.id`
+- `version`: OTel `host.image.version`
+- `os_type`: OTel `os.type`
+- `interfaces`: OCSF `network_interface`
+
+Each row of the next table is a field inside a field of the table above.
+
+| Field                        | Type       | Description                                         | Schema mapping            |
+| ---------------------------- | ---------- | --------------------------------------------------- | ------------------------- |
+| `public_ipv4` / `local_ipv4` | `[]string` | Flat lists of the IP addresses of all interfaces.   | No direct schema mapping. |
+| `public_ipv6` / `local_ipv6` | `[]string` | Flat lists of the IPv6 addresses of all interfaces. | No direct schema mapping. |
 
 The details of the sub-structs (`Plan`, `StorageProfile`, `Disk`, `ManagedDisk`,
 `Tag`, `SecurityProfile`, `PublicKey`, `Host`, `HostGroup`, `OSProfile`,

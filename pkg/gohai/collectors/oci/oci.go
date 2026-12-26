@@ -74,44 +74,44 @@ const (
 // metadata endpoints (instance, vnics, volume attachments).
 type Info struct {
 	// From /instance.
-	ID                  string       `json:"id"`
-	Name                string       `json:"name,omitempty"`
-	Hostname            string       `json:"hostname,omitempty"`
-	Type                string       `json:"type,omitempty"`
-	ShapeConfig         *ShapeConfig `json:"shape_config,omitempty"`
-	ImageID             string       `json:"image_id,omitempty"`
-	Region              string       `json:"region,omitempty"`
-	CanonicalRegionName string       `json:"canonical_region_name,omitempty"`
-	Zone                string       `json:"zone,omitempty"`
-	FaultDomain         string       `json:"fault_domain,omitempty"`
-	CompartmentID       string       `json:"compartment_id,omitempty"`
-	AccountUID          string       `json:"account_uid,omitempty"`
-	State               string       `json:"state,omitempty"`
-	TimeCreated         int64        `json:"time_created,omitempty"`
+	ID                  string       `json:"id"                              doc:"The instance OCID."`
+	Name                string       `json:"name,omitempty"                  doc:"The instance display name."`
+	Hostname            string       `json:"hostname,omitempty"              doc:"The instance hostname."`
+	Type                string       `json:"type,omitempty"                  doc:"The compute shape, for example VM.Standard.E4.Flex."`
+	ShapeConfig         *ShapeConfig `json:"shape_config,omitempty"          doc:"The resource profile of the shape."`
+	ImageID             string       `json:"image_id,omitempty"              doc:"The image OCID."`
+	Region              string       `json:"region,omitempty"                doc:"The short code of the region, for example phx."`
+	CanonicalRegionName string       `json:"canonical_region_name,omitempty" doc:"The full region name, for example us-phoenix-1."`
+	Zone                string       `json:"zone,omitempty"                  doc:"The OCI availability domain."`
+	FaultDomain         string       `json:"fault_domain,omitempty"          doc:"The OCI fault domain."`
+	CompartmentID       string       `json:"compartment_id,omitempty"        doc:"The compartment OCID."`
+	AccountUID          string       `json:"account_uid,omitempty"           doc:"The tenancy OCID."`
+	State               string       `json:"state,omitempty"                 doc:"The lifecycle state, for example RUNNING."`
+	TimeCreated         int64        `json:"time_created,omitempty"          doc:"The creation time, in Unix milliseconds."`
 	// DefinedTags are the defined tags of the instance, by tag
 	// namespace, then by tag key: {"Operations": {"CostCenter": "42"}}.
 	// Each value is a string.
-	DefinedTags  map[string]map[string]string `json:"defined_tags,omitempty"`
-	FreeformTags map[string]string            `json:"freeform_tags,omitempty"`
-	RegionInfo   *RegionInfo                  `json:"region_info,omitempty"`
+	DefinedTags  map[string]map[string]string `json:"defined_tags,omitempty"  doc:"The OCI defined tags, by tag namespace, then by tag key, such as {'Operations': {'CostCenter': '42'}}."`
+	FreeformTags map[string]string            `json:"freeform_tags,omitempty" doc:"The OCI free-form tags."`
+	RegionInfo   *RegionInfo                  `json:"region_info,omitempty"   doc:"A subrecord that identifies the geographic location."`
 
 	// Agent + availability + lifecycle.
-	AgentConfig        *AgentConfig        `json:"agent_config,omitempty"`
-	AvailabilityConfig *AvailabilityConfig `json:"availability_config,omitempty"`
-	InstancePoolID     string              `json:"instance_pool_id,omitempty"`
-	DedicatedVMHostID  string              `json:"dedicated_vm_host_id,omitempty"`
+	AgentConfig        *AgentConfig        `json:"agent_config,omitempty"         doc:"The Oracle Cloud Agent state: the management, monitoring and plugin switches."`
+	AvailabilityConfig *AvailabilityConfig `json:"availability_config,omitempty"  doc:"The recovery preferences for maintenance: live migration and the recovery action."`
+	InstancePoolID     string              `json:"instance_pool_id,omitempty"     doc:"The OCID of the parent instance pool. It is empty on stand-alone VMs."`
+	DedicatedVMHostID  string              `json:"dedicated_vm_host_id,omitempty" doc:"The OCID of the dedicated VM host. It is empty on shared infrastructure."`
 
 	// Launch-time configuration (boot volume, firmware, IMDS encryption).
-	LaunchOptions  *LaunchOptions  `json:"launch_options,omitempty"`
-	SourceDetails  *SourceDetails  `json:"source_details,omitempty"`
-	PlatformConfig *PlatformConfig `json:"platform_config,omitempty"`
+	LaunchOptions  *LaunchOptions  `json:"launch_options,omitempty"  doc:"The VM configuration at launch: boot volume type, firmware, network type and encryption in transit."`
+	SourceDetails  *SourceDetails  `json:"source_details,omitempty"  doc:"The image or boot volume source data: source_type, image_id, boot_volume_size_in_gbs, kms_key_id."`
+	PlatformConfig *PlatformConfig `json:"platform_config,omitempty" doc:"The platform configuration of the shape. Its type, such as AMD_VM or AMD_MILAN_BM, decides which other fields OCI gives."`
 
 	// From /vnics: virtual NICs.
-	VNICs []VNIC `json:"vnics,omitempty"`
+	VNICs []VNIC `json:"vnics,omitempty" doc:"Each virtual NIC: its private IP address, its MAC, its VLAN tag, its subnet and its virtual router."`
 
 	// From /allVolumeAttachments. Keyed by attachment OCID to match
 	// Ohai's metadata.volumes[<id>] = v shape.
-	VolumeAttachments map[string]VolumeAttachment `json:"volume_attachments,omitempty"`
+	VolumeAttachments map[string]VolumeAttachment `json:"volume_attachments,omitempty" doc:"Each attached volume, with its attachment OCID as the key, as Ohai's metadata.volumes has them: its type, its volume, its device and its state."`
 }
 
 // AgentConfig carries the Oracle Cloud Agent's enablement state and

@@ -28,10 +28,20 @@ Consumers use this data to:
 
 ## Collected fields
 
-| Field    | Type       | Description                                                                                                                                                                      | Schema mapping                                                  |
-| -------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `seed`   | `int`      | The first 7 hex characters of the SHA-256 of the inputs, read as a base-16 integer. A reboot does not change it. A reinstall of Linux makes a new machine ID, and so a new seed. | No direct schema mapping. Shard is a gohai and Ohai convention. |
-| `inputs` | `[]string` | The sources that went into `seed`. On Linux it is `machinename` and `machine_id`. On macOS it is `machinename`, then `serial` and `uuid` when the host has them.                 | No direct schema mapping.                                       |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field    | Type       | Description                                                                                                                                                                      |
+| -------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `seed`   | `int`      | The first 7 hex characters of the SHA-256 of the inputs, read as a base-16 integer. A reboot does not change it. A reinstall of Linux makes a new machine ID, and so a new seed. |
+| `inputs` | `[]string` | The sources that went into seed. On Linux it is machinename and machine_id. On macOS it is machinename, then serial and uuid when the host has them.                             |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `seed`: No direct schema mapping. Shard is a gohai and Ohai convention.
 
 ## Platform support
 

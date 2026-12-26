@@ -83,7 +83,7 @@ type Array struct {
 
 // Info holds the list of MD RAID arrays found on the host.
 type Info struct {
-	Arrays []Array `json:"arrays"`
+	Arrays []Array `json:"arrays" doc:"The list of MD RAID arrays in /proc/mdstat."`
 }
 
 // Key is the mdadm collector. A collector that depends on it reads its fact

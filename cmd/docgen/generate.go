@@ -20,4 +20,4 @@
 
 package main
 
-//go:generate go run . -dir ../../docs/reference
+//go:generate go run . -dir ../../docs/reference -collectors ../../docs/collectors

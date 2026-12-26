@@ -21,12 +21,16 @@ Consumers use this to:
 
 ## Collected fields
 
-| Field             | Type              | Description                                                                                                                         | Schema mapping            |
-| ----------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `system`          | string            | The primary system, that is, the last positive result (`"docker"`, `"kvm"`, `"lxc"`, `""` for bare metal).                          | No direct schema mapping. |
-| `role`            | string            | `"host"`, `"guest"`, or `""`.                                                                                                       | No direct schema mapping. |
-| `systems`         | map[string]string | Each layer that the collector finds: `{"kvm": "guest", "docker": "host"}`. One entry on a host with one layer. Empty on bare metal. | No direct schema mapping. |
-| `hypervisor_host` | string            | The hostname of the hypervisor, if the guest can see it. On Linux, the value comes from the Hyper-V KVP pool.                       | No direct schema mapping. |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field             | Type                | Description                                                                                                                       |
+| ----------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `system`          | `string`            | The primary system, that is, the last positive result ('docker', 'kvm', 'lxc', '' for bare metal).                                |
+| `role`            | `string`            | 'host', 'guest', or ''.                                                                                                           |
+| `systems`         | `map[string]string` | Each layer that the collector finds: {'kvm': 'guest', 'docker': 'host'}. One entry on a host with one layer. Empty on bare metal. |
+| `hypervisor_host` | `string`            | The hostname of the hypervisor, if the guest can see it. On Linux, the value comes from the Hyper-V KVP pool.                     |
+
+<!-- END fields -->
 
 An empty `system` and an empty `systems` mean that the collector found no
 virtualization (bare metal). If the collector finds more than one layer,

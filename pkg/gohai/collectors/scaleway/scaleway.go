@@ -70,28 +70,28 @@ const procCmdlinePath = "/proc/cmdline"
 // Info is the Scaleway instance view. Flat shape, same pattern as
 // every other gohai cloud collector.
 type Info struct {
-	ID              string   `json:"id"`
-	Name            string   `json:"name,omitempty"`
-	Hostname        string   `json:"hostname,omitempty"`
-	AccountUID      string   `json:"account_uid,omitempty"`
-	ProjectUID      string   `json:"project_uid,omitempty"`
-	Type            string   `json:"type,omitempty"`
-	Tags            []string `json:"tags,omitempty"`
-	StateDetail     string   `json:"state_detail,omitempty"`
-	PublicIP        string   `json:"public_ip,omitempty"`
-	PublicIPID      string   `json:"public_ip_id,omitempty"`
-	PublicIPDynamic bool     `json:"public_ip_dynamic,omitempty"`
-	PrivateIP       string   `json:"private_ip,omitempty"`
-	IPv6Address     string   `json:"ipv6_address,omitempty"`
-	IPv6Netmask     string   `json:"ipv6_netmask,omitempty"`
-	IPv6Gateway     string   `json:"ipv6_gateway,omitempty"`
-	Zone            string   `json:"zone,omitempty"`
-	PlatformID      string   `json:"platform_id,omitempty"`
-	SSHPublicKeys   []string `json:"ssh_public_keys,omitempty"`
-	Volumes         []Volume `json:"volumes,omitempty"`
+	ID              string   `json:"id"                          doc:"The instance UUID."`
+	Name            string   `json:"name,omitempty"              doc:"The instance display name."`
+	Hostname        string   `json:"hostname,omitempty"          doc:"The instance hostname."`
+	AccountUID      string   `json:"account_uid,omitempty"       doc:"The Scaleway organization UUID."`
+	ProjectUID      string   `json:"project_uid,omitempty"       doc:"The Scaleway project UUID."`
+	Type            string   `json:"type,omitempty"              doc:"The instance type, for example DEV1-S."`
+	Tags            []string `json:"tags,omitempty"              doc:"The instance tags."`
+	StateDetail     string   `json:"state_detail,omitempty"      doc:"The instance lifecycle state."`
+	PublicIP        string   `json:"public_ip,omitempty"         doc:"The public IPv4 address."`
+	PublicIPID      string   `json:"public_ip_id,omitempty"      doc:"The resource ID of the public IP."`
+	PublicIPDynamic bool     `json:"public_ip_dynamic,omitempty" doc:"True if the public IP is dynamic."`
+	PrivateIP       string   `json:"private_ip,omitempty"        doc:"The private IPv4 address."`
+	IPv6Address     string   `json:"ipv6_address,omitempty"      doc:"The public IPv6 address."`
+	IPv6Netmask     string   `json:"ipv6_netmask,omitempty"      doc:"The IPv6 prefix."`
+	IPv6Gateway     string   `json:"ipv6_gateway,omitempty"      doc:"The IPv6 gateway."`
+	Zone            string   `json:"zone,omitempty"              doc:"The availability zone, for example fr-par-1."`
+	PlatformID      string   `json:"platform_id,omitempty"       doc:"The identifier of the Scaleway hardware platform."`
+	SSHPublicKeys   []string `json:"ssh_public_keys,omitempty"   doc:"The SSH public keys of the account."`
+	Volumes         []Volume `json:"volumes,omitempty"           doc:"The attached volumes."`
 
-	Timezone   string      `json:"timezone,omitempty"`
-	Bootscript *Bootscript `json:"bootscript,omitempty"`
+	Timezone   string      `json:"timezone,omitempty"   doc:"The instance timezone from the IMDS, for example Europe/Paris."`
+	Bootscript *Bootscript `json:"bootscript,omitempty" doc:"The bootscript of the instance: its kernel, its initrd and its boot arguments. It is deprecated, and new instances boot locally."`
 }
 
 // Bootscript is Scaleway's legacy boot configuration. Deprecated in

@@ -32,8 +32,8 @@ import (
 
 // Info holds FIPS mode state.
 type Info struct {
-	Kernel Kernel  `json:"kernel"`
-	Policy *Policy `json:"policy,omitempty"`
+	Kernel Kernel  `json:"kernel"           doc:"The FIPS mode of the kernel."`
+	Policy *Policy `json:"policy,omitempty" doc:"The active crypto policy of the host. It is not there when the host has no policy."`
 }
 
 // Kernel holds the kernel-level FIPS flag from

@@ -31,10 +31,20 @@ values.
 
 ## Collected fields
 
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field        | Type                 | Description                                    |
+| ------------ | -------------------- | ---------------------------------------------- |
+| `version`    | `string`             | The Docker server version, for example 24.0.5. |
+| `containers` | `[]docker.Container` | All containers, running and stopped.           |
+| `images`     | `[]docker.Image`     | The images on the local host.                  |
+
+<!-- END fields -->
+
+Each row of the next table is a field inside a field of the table above.
+
 | Field                    | Type     | Description                                                                                                                 | Schema mapping              |
 | ------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| `version`                | `string` | The Docker server version, for example `24.0.5`.                                                                            | No direct OCSF/OTel mapping |
-| `containers`             | `list`   | All containers, running and stopped.                                                                                        | None                        |
 | `containers[].id`        | `string` | The full container ID, which `docker start`, `stop`, `exec` and `rm` take.                                                  | OCSF `container.uid`        |
 | `containers[].name`      | `string` | The container name, without the leading `/`.                                                                                | OCSF `container.name`       |
 | `containers[].image`     | `string` | The image reference that started the container.                                                                             | OCSF `container.image.name` |
@@ -46,7 +56,6 @@ values.
 | `containers[].mounts`    | `list`   | Each volume and bind mount: `type`, `source`, `destination`, `read_only`.                                                   | No direct OCSF/OTel mapping |
 | `containers[].networks`  | `list`   | Each network, by name, with the container's `ip_address` and the `gateway`.                                                 | No direct OCSF/OTel mapping |
 | `containers[].env_names` | `list`   | The names of its environment variables. The values are left out.                                                            | No direct OCSF/OTel mapping |
-| `images`                 | `list`   | The images on the local host.                                                                                               | None                        |
 | `images[].id`            | `string` | The image ID, the full SHA256 digest.                                                                                       | No direct OCSF/OTel mapping |
 | `images[].repository`    | `string` | The repository name.                                                                                                        | No direct OCSF/OTel mapping |
 | `images[].tag`           | `string` | The image tag.                                                                                                              | No direct OCSF/OTel mapping |

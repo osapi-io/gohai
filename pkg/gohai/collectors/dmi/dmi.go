@@ -40,10 +40,10 @@ import (
 // set, and a field that the host does not expose reads "unknown". Only
 // macOS, which has no SMBIOS equivalent, gives nil sections.
 type Info struct {
-	BIOS      *BIOS      `json:"bios,omitempty"`
-	Baseboard *Baseboard `json:"baseboard,omitempty"`
-	Chassis   *Chassis   `json:"chassis,omitempty"`
-	Product   *Product   `json:"product,omitempty"`
+	BIOS      *BIOS      `json:"bios,omitempty"      doc:"The firmware identity."`
+	Baseboard *Baseboard `json:"baseboard,omitempty" doc:"The motherboard identity."`
+	Chassis   *Chassis   `json:"chassis,omitempty"   doc:"The enclosure identity."`
+	Product   *Product   `json:"product,omitempty"   doc:"The system identity."`
 }
 
 // BIOS is the firmware identity (DMI type 0).

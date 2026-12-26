@@ -35,20 +35,20 @@ import (
 // Info holds the typed fields parsed from /etc/os-release. Unknown
 // keys are preserved in Extra.
 type Info struct {
-	ID              string            `json:"id,omitempty"`
-	IDLike          []string          `json:"id_like,omitempty"`
-	Name            string            `json:"name,omitempty"`
-	PrettyName      string            `json:"pretty_name,omitempty"`
-	Version         string            `json:"version,omitempty"`
-	VersionID       string            `json:"version_id,omitempty"`
-	VersionCodename string            `json:"version_codename,omitempty"`
-	BuildID         string            `json:"build_id,omitempty"`
-	Variant         string            `json:"variant,omitempty"`
-	VariantID       string            `json:"variant_id,omitempty"`
-	HomeURL         string            `json:"home_url,omitempty"`
-	SupportURL      string            `json:"support_url,omitempty"`
-	BugReportURL    string            `json:"bug_report_url,omitempty"`
-	Extra           map[string]string `json:"extra,omitempty"` // any keys we don't parse explicitly
+	ID              string            `json:"id,omitempty"               doc:"The short identifier: ubuntu, rhel, debian, alpine."`
+	IDLike          []string          `json:"id_like,omitempty"          doc:"The parent or upstream distributions that this host is compatible with."`
+	Name            string            `json:"name,omitempty"             doc:"The display name, for example 'Ubuntu'."`
+	PrettyName      string            `json:"pretty_name,omitempty"      doc:"The name for people to read, for example 'Ubuntu 24.04 LTS'."`
+	Version         string            `json:"version,omitempty"          doc:"The full version string, with the codename."`
+	VersionID       string            `json:"version_id,omitempty"       doc:"Only the version number, for example '24.04'."`
+	VersionCodename string            `json:"version_codename,omitempty" doc:"Only the codename, for example 'noble'."`
+	BuildID         string            `json:"build_id,omitempty"         doc:"The build identifier, for rolling distributions."`
+	Variant         string            `json:"variant,omitempty"          doc:"The distribution variant: edge, workstation, server, cloud."`
+	VariantID       string            `json:"variant_id,omitempty"       doc:"The short identifier of the variant."`
+	HomeURL         string            `json:"home_url,omitempty"         doc:"The home page of the distribution."`
+	SupportURL      string            `json:"support_url,omitempty"      doc:"The support URL of the distribution."`
+	BugReportURL    string            `json:"bug_report_url,omitempty"   doc:"The upstream URL for bug reports."`
+	Extra           map[string]string `json:"extra,omitempty"            doc:"All keys that the collector does not parse into a typed field, for example UBUNTU_CODENAME."` // any keys we don't parse explicitly
 }
 
 // Key is the os_release collector. A collector that depends on it reads its

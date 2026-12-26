@@ -47,7 +47,7 @@ type Info struct {
 	// Macros is the map of RPM macro name → definition. Macro names
 	// do not include the leading '%'. They are stored exactly as
 	// `rpm --showrc` reports them (e.g. "buildroot", "__cc", "%{?_smp_mflags}").
-	Macros map[string]string `json:"macros"`
+	Macros map[string]string `json:"macros" doc:"A map from the RPM macro name to its definition. The macro names are the same as in the rpm --showrc output."`
 }
 
 // Key is the rpm collector. A collector that depends on it reads its fact

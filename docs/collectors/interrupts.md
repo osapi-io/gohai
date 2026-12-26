@@ -21,9 +21,18 @@ The collector uses the same method as Ohai's `interrupts` plugin. It reads
 
 ## Collected fields
 
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field  | Type               | Description                                        |
+| ------ | ------------------ | -------------------------------------------------- |
+| `irqs` | `[]interrupts.IRQ` | The list of interrupt lines from /proc/interrupts. |
+
+<!-- END fields -->
+
+Each row of the next table is a field inside a field of the table above.
+
 | Field                   | Type      | Description                                                                                                                        | Schema mapping   |
 | ----------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| `irqs`                  | `array`   | The list of interrupt lines from `/proc/interrupts`.                                                                               | gohai convention |
 | `irqs[].number`         | `string`  | The IRQ identifier. This is a decimal number for hardware IRQs (`"0"`, `"9"`) or a label for architecture IRQs (`"NMI"`, `"ERR"`). | gohai convention |
 | `irqs[].type`           | `string`  | The interrupt controller type, for example `"IO-APIC"` or `"PCI-MSI"`. Empty for non-numeric IRQs that do not have this field.     | gohai convention |
 | `irqs[].device`         | `string`  | The driver or device name, for example `"timer"` or `"eth0"`. Empty for non-numeric IRQs, or if the line shows no device.          | gohai convention |

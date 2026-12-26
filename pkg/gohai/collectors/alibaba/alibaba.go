@@ -77,56 +77,56 @@ const dmiVendorSignature = "Alibaba"
 // public-keys are not kept.
 type Info struct {
 	// Identity.
-	ID            string `json:"id"`
-	Name          string `json:"name,omitempty"`
-	Type          string `json:"type,omitempty"`
-	Hostname      string `json:"hostname,omitempty"`
-	ImageID       string `json:"image_id,omitempty"`
-	SerialNumber  string `json:"serial_number,omitempty"`
-	NetworkType   string `json:"network_type,omitempty"`
-	AccountUID    string `json:"account_uid,omitempty"`
-	SourceAddress string `json:"source_address,omitempty"`
+	ID            string `json:"id"                       doc:"The ECS instance ID."`
+	Name          string `json:"name,omitempty"           doc:"The instance display name."`
+	Type          string `json:"type,omitempty"           doc:"The ECS instance type, for example ecs.g6.large."`
+	Hostname      string `json:"hostname,omitempty"       doc:"The hostname."`
+	ImageID       string `json:"image_id,omitempty"       doc:"The source image ID."`
+	SerialNumber  string `json:"serial_number,omitempty"  doc:"The instance serial."`
+	NetworkType   string `json:"network_type,omitempty"   doc:"vpc or classic."`
+	AccountUID    string `json:"account_uid,omitempty"    doc:"The Alibaba Cloud account that owns the instance."`
+	SourceAddress string `json:"source_address,omitempty" doc:"The URL of the package-manager mirror that Alibaba gives for the region."`
 
 	// Location.
-	Region string `json:"region,omitempty"`
-	Zone   string `json:"zone,omitempty"`
+	Region string `json:"region,omitempty" doc:"The region, for example cn-hangzhou."`
+	Zone   string `json:"zone,omitempty"   doc:"The availability zone, for example cn-hangzhou-b."`
 
 	// Virtualization layer (meta-data/instance/).
-	VirtualizationSolution        string `json:"virtualization_solution,omitempty"`
-	VirtualizationSolutionVersion string `json:"virtualization_solution_version,omitempty"`
+	VirtualizationSolution        string `json:"virtualization_solution,omitempty"         doc:"The hypervisor family, for example ECS Virt."`
+	VirtualizationSolutionVersion string `json:"virtualization_solution_version,omitempty" doc:"The build version of the hypervisor."`
 
 	// Spot lifecycle.
-	SpotTerminationTime string `json:"spot_termination_time,omitempty"`
+	SpotTerminationTime string `json:"spot_termination_time,omitempty" doc:"The ISO-8601 warning time for spot termination. Only spot instances have it."`
 
 	// Network: the primary ENI, flattened onto the top level.
-	MAC          string   `json:"mac,omitempty"`
-	PrivateIPv4  string   `json:"private_ipv4,omitempty"`
-	PublicIPv4   string   `json:"public_ipv4,omitempty"`
-	VPCID        string   `json:"vpc_id,omitempty"`
-	VPCCIDRBlock string   `json:"vpc_cidr_block,omitempty"`
-	VSwitchID    string   `json:"vswitch_id,omitempty"`
-	VSwitchCIDR  string   `json:"vswitch_cidr_block,omitempty"`
-	Nameservers  []string `json:"dns_nameservers,omitempty"`
-	NTPServers   []string `json:"ntp_servers,omitempty"`
+	MAC          string   `json:"mac,omitempty"                doc:"The MAC of the primary interface."`
+	PrivateIPv4  string   `json:"private_ipv4,omitempty"       doc:"The primary private IPv4."`
+	PublicIPv4   string   `json:"public_ipv4,omitempty"        doc:"The public IPv4 (public-ipv4), else the EIP (eipv4)."`
+	VPCID        string   `json:"vpc_id,omitempty"             doc:"The VPC ID."`
+	VPCCIDRBlock string   `json:"vpc_cidr_block,omitempty"     doc:"The VPC CIDR."`
+	VSwitchID    string   `json:"vswitch_id,omitempty"         doc:"The vSwitch ID (VPC subnet)."`
+	VSwitchCIDR  string   `json:"vswitch_cidr_block,omitempty" doc:"The vSwitch CIDR."`
+	Nameservers  []string `json:"dns_nameservers,omitempty"    doc:"The configured DNS resolvers."`
+	NTPServers   []string `json:"ntp_servers,omitempty"        doc:"The configured NTP servers."`
 
 	// All ENIs (including the primary) keyed by MAC.
-	NetworkInterfaces map[string]NetworkInterface `json:"network_interfaces,omitempty"`
+	NetworkInterfaces map[string]NetworkInterface `json:"network_interfaces,omitempty" doc:"Each elastic network interface (ENI), with its MAC as the key: its ID, its IP addresses, its gateway, its VPC and its vSwitch."`
 
 	// Bandwidth caps (Mbps, when present).
-	MaxBandwidthIngress int64 `json:"max_bandwidth_ingress,omitempty"`
-	MaxBandwidthEgress  int64 `json:"max_bandwidth_egress,omitempty"`
+	MaxBandwidthIngress int64 `json:"max_bandwidth_ingress,omitempty" doc:"The maximum ingress bandwidth (bytes/sec)."`
+	MaxBandwidthEgress  int64 `json:"max_bandwidth_egress,omitempty"  doc:"The maximum egress bandwidth (bytes/sec)."`
 
 	// IAM.
-	RAMRoleName string `json:"ram_role_name,omitempty"`
+	RAMRoleName string `json:"ram_role_name,omitempty" doc:"The name of the attached RAM role."`
 
 	// Attached disks keyed by serial number.
-	Disks map[string]Disk `json:"disks,omitempty"`
+	Disks map[string]Disk `json:"disks,omitempty" doc:"The ID and the name of each attached disk, with its serial number as the key."`
 
 	// Marketplace info (only on Marketplace-sourced images).
-	Marketplace *Marketplace `json:"marketplace,omitempty"`
+	Marketplace *Marketplace `json:"marketplace,omitempty" doc:"The billing data of a Marketplace image. Only Marketplace images have it."`
 
 	// User-defined instance tags.
-	Tags map[string]string `json:"tags,omitempty"`
+	Tags map[string]string `json:"tags,omitempty" doc:"The instance tags that the user defined."`
 }
 
 // NetworkInterface is one ENI attached to the instance.

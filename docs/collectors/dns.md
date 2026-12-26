@@ -19,15 +19,24 @@ DefaultEnabled is `false`.
 
 ## Collected fields
 
-| Field                      | Type       | Description                                                                                                                                                                                                                                                   | Schema mapping            |
-| -------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `nameservers`              | `[]string` | The `nameserver` lines of `/etc/resolv.conf`, in order.                                                                                                                                                                                                       | No direct schema mapping. |
-| `search`                   | `[]string` | The last `search` or `domain` line.                                                                                                                                                                                                                           | No direct schema mapping. |
-| `options`                  | `[]string` | The `options` lines, each option a value.                                                                                                                                                                                                                     | No direct schema mapping. |
-| `interfaces`               | `map`      | The resolver of each interface that has one, by name.                                                                                                                                                                                                         | No direct schema mapping. |
-| `interfaces.*.nameservers` | `[]string` | The name servers of the interface, without an IPv6 zone, a port or a TLS server name.                                                                                                                                                                         | No direct schema mapping. |
-| `interfaces.*.domains`     | `[]string` | The domains of the interface. `~.` routes every name there.                                                                                                                                                                                                   | No direct schema mapping. |
-| `global`                   | `object`   | The resolver of no interface: its `nameservers` and `domains`. On Linux, systemd-resolved's (`resolvectl`'s `Global` line). With systemd-resolved, `resolv.conf` names only the stub, so these are the upstream servers. On macOS, scutil's default resolver. | No direct schema mapping. |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field         | Type                      | Description                                                                                                                                                                                                                                         |
+| ------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `nameservers` | `[]string`                | The nameserver lines of /etc/resolv.conf, in order.                                                                                                                                                                                                 |
+| `search`      | `[]string`                | The last search or domain line.                                                                                                                                                                                                                     |
+| `options`     | `[]string`                | The options lines, each option a value.                                                                                                                                                                                                             |
+| `interfaces`  | `map[string]dns.Resolver` | The resolver of each interface that has one, by name.                                                                                                                                                                                               |
+| `global`      | `*dns.Resolver`           | The resolver of no interface: its nameservers and domains. On Linux, systemd-resolved's (resolvectl's Global line). With systemd-resolved, resolv.conf names only the stub, so these are the upstream servers. On macOS, scutil's default resolver. |
+
+<!-- END fields -->
+
+Each row of the next table is a field inside a field of the table above.
+
+| Field                      | Type       | Description                                                                           | Schema mapping            |
+| -------------------------- | ---------- | ------------------------------------------------------------------------------------- | ------------------------- |
+| `interfaces.*.nameservers` | `[]string` | The name servers of the interface, without an IPv6 zone, a port or a TLS server name. | No direct schema mapping. |
+| `interfaces.*.domains`     | `[]string` | The domains of the interface. `~.` routes every name there.                           | No direct schema mapping. |
 
 ## Platform support
 

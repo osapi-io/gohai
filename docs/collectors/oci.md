@@ -20,34 +20,52 @@ sets.
 
 ## Collected fields
 
-| Field                   | Type                           | Description                                                                                                                                      | Schema mapping                 |
-| ----------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
-| `id`                    | `string`                       | The instance OCID.                                                                                                                               | OTel `cloud.resource_id`       |
-| `name`                  | `string`                       | The instance display name.                                                                                                                       | OTel `host.name`               |
-| `hostname`              | `string`                       | The instance hostname.                                                                                                                           | OCSF `device.hostname`         |
-| `type`                  | `string`                       | The compute shape, for example `VM.Standard.E4.Flex`.                                                                                            | OTel `host.type`               |
-| `shape_config`          | `*ShapeConfig`                 | The resource profile of the shape.                                                                                                               | No direct schema mapping.      |
-| `image_id`              | `string`                       | The image OCID.                                                                                                                                  | OTel `host.image.id`           |
-| `region`                | `string`                       | The short code of the region, for example `phx`.                                                                                                 | OTel `cloud.region`            |
-| `canonical_region_name` | `string`                       | The full region name, for example `us-phoenix-1`.                                                                                                | No direct schema mapping.      |
-| `zone`                  | `string`                       | The OCI availability domain.                                                                                                                     | OTel `cloud.availability_zone` |
-| `fault_domain`          | `string`                       | The OCI fault domain.                                                                                                                            | No direct schema mapping.      |
-| `compartment_id`        | `string`                       | The compartment OCID.                                                                                                                            | OTel `cloud.account.id`        |
-| `account_uid`           | `string`                       | The tenancy OCID.                                                                                                                                | No direct schema mapping.      |
-| `state`                 | `string`                       | The lifecycle state, for example `RUNNING`.                                                                                                      | No direct schema mapping.      |
-| `time_created`          | `int64`                        | The creation time, in Unix milliseconds.                                                                                                         | No direct schema mapping.      |
-| `defined_tags`          | `map[string]map[string]string` | The OCI defined tags, by tag namespace, then by tag key, such as `{"Operations": {"CostCenter": "42"}}`.                                         | No direct schema mapping.      |
-| `freeform_tags`         | `map[string]string`            | The OCI free-form tags.                                                                                                                          | No direct schema mapping.      |
-| `region_info`           | `*RegionInfo`                  | A subrecord that identifies the geographic location.                                                                                             | No direct schema mapping.      |
-| `agent_config`          | `*AgentConfig`                 | The Oracle Cloud Agent state: the management, monitoring and plugin switches.                                                                    | No direct schema mapping.      |
-| `availability_config`   | `*AvailabilityConfig`          | The recovery preferences for maintenance: live migration and the recovery action.                                                                | No direct schema mapping.      |
-| `instance_pool_id`      | `string`                       | The OCID of the parent instance pool. It is empty on stand-alone VMs.                                                                            | No direct schema mapping.      |
-| `dedicated_vm_host_id`  | `string`                       | The OCID of the dedicated VM host. It is empty on shared infrastructure.                                                                         | No direct schema mapping.      |
-| `launch_options`        | `*LaunchOptions`               | The VM configuration at launch: boot volume type, firmware, network type and encryption in transit.                                              | No direct schema mapping.      |
-| `source_details`        | `*SourceDetails`               | The image or boot volume source data: source_type, image_id, boot_volume_size_in_gbs, kms_key_id.                                                | No direct schema mapping.      |
-| `platform_config`       | `*PlatformConfig`              | The platform configuration of the shape. Its `type`, such as `AMD_VM` or `AMD_MILAN_BM`, decides which other fields OCI gives.                   | No direct schema mapping.      |
-| `vnics`                 | `[]VNIC`                       | The virtual NICs. Refer to the section below.                                                                                                    | OCSF `network_interface`       |
-| `volume_attachments`    | `map[string]VolumeAttachment`  | The attached volumes, with the attachment OCID as the key. The shape is the same as Ohai's `metadata.volumes[<id>]`. Refer to the section below. | No direct schema mapping.      |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field                   | Type                              | Description                                                                                                                                     |
+| ----------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                    | `string`                          | The instance OCID.                                                                                                                              |
+| `name`                  | `string`                          | The instance display name.                                                                                                                      |
+| `hostname`              | `string`                          | The instance hostname.                                                                                                                          |
+| `type`                  | `string`                          | The compute shape, for example VM.Standard.E4.Flex.                                                                                             |
+| `shape_config`          | `*oci.ShapeConfig`                | The resource profile of the shape.                                                                                                              |
+| `image_id`              | `string`                          | The image OCID.                                                                                                                                 |
+| `region`                | `string`                          | The short code of the region, for example phx.                                                                                                  |
+| `canonical_region_name` | `string`                          | The full region name, for example us-phoenix-1.                                                                                                 |
+| `zone`                  | `string`                          | The OCI availability domain.                                                                                                                    |
+| `fault_domain`          | `string`                          | The OCI fault domain.                                                                                                                           |
+| `compartment_id`        | `string`                          | The compartment OCID.                                                                                                                           |
+| `account_uid`           | `string`                          | The tenancy OCID.                                                                                                                               |
+| `state`                 | `string`                          | The lifecycle state, for example RUNNING.                                                                                                       |
+| `time_created`          | `int64`                           | The creation time, in Unix milliseconds.                                                                                                        |
+| `defined_tags`          | `map[string]map[string]string`    | The OCI defined tags, by tag namespace, then by tag key, such as {'Operations': {'CostCenter': '42'}}.                                          |
+| `freeform_tags`         | `map[string]string`               | The OCI free-form tags.                                                                                                                         |
+| `region_info`           | `*oci.RegionInfo`                 | A subrecord that identifies the geographic location.                                                                                            |
+| `agent_config`          | `*oci.AgentConfig`                | The Oracle Cloud Agent state: the management, monitoring and plugin switches.                                                                   |
+| `availability_config`   | `*oci.AvailabilityConfig`         | The recovery preferences for maintenance: live migration and the recovery action.                                                               |
+| `instance_pool_id`      | `string`                          | The OCID of the parent instance pool. It is empty on stand-alone VMs.                                                                           |
+| `dedicated_vm_host_id`  | `string`                          | The OCID of the dedicated VM host. It is empty on shared infrastructure.                                                                        |
+| `launch_options`        | `*oci.LaunchOptions`              | The VM configuration at launch: boot volume type, firmware, network type and encryption in transit.                                             |
+| `source_details`        | `*oci.SourceDetails`              | The image or boot volume source data: source_type, image_id, boot_volume_size_in_gbs, kms_key_id.                                               |
+| `platform_config`       | `*oci.PlatformConfig`             | The platform configuration of the shape. Its type, such as AMD_VM or AMD_MILAN_BM, decides which other fields OCI gives.                        |
+| `vnics`                 | `[]oci.VNIC`                      | Each virtual NIC: its private IP address, its MAC, its VLAN tag, its subnet and its virtual router.                                             |
+| `volume_attachments`    | `map[string]oci.VolumeAttachment` | Each attached volume, with its attachment OCID as the key, as Ohai's metadata.volumes has them: its type, its volume, its device and its state. |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `id`: OTel `cloud.resource_id`
+- `name`: OTel `host.name`
+- `hostname`: OCSF `device.hostname`
+- `type`: OTel `host.type`
+- `image_id`: OTel `host.image.id`
+- `region`: OTel `cloud.region`
+- `zone`: OTel `cloud.availability_zone`
+- `compartment_id`: OTel `cloud.account.id`
+- `vnics`: OCSF `network_interface`
 
 ### ShapeConfig
 

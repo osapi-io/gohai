@@ -50,10 +50,10 @@ const (
 
 // Info holds virtualization detection data.
 type Info struct {
-	System         string            `json:"system,omitempty"`          // primary / innermost runtime ("docker", "kvm", "vmware", "")
-	Role           string            `json:"role,omitempty"`            // "host" | "guest" | ""
-	Systems        map[string]string `json:"systems,omitempty"`         // every detected layer: {"kvm": "guest", "docker": "host"}
-	HypervisorHost string            `json:"hypervisor_host,omitempty"` // hostname of the hypervisor, when the guest can see it (Hyper-V KVP pool)
+	System         string            `json:"system,omitempty"          doc:"The primary system, that is, the last positive result ('docker', 'kvm', 'lxc', '' for bare metal)."`                                // primary / innermost runtime ("docker", "kvm", "vmware", "")
+	Role           string            `json:"role,omitempty"            doc:"'host', 'guest', or ''."`                                                                                                           // "host" | "guest" | ""
+	Systems        map[string]string `json:"systems,omitempty"         doc:"Each layer that the collector finds: {'kvm': 'guest', 'docker': 'host'}. One entry on a host with one layer. Empty on bare metal."` // every detected layer: {"kvm": "guest", "docker": "host"}
+	HypervisorHost string            `json:"hypervisor_host,omitempty" doc:"The hostname of the hypervisor, if the guest can see it. On Linux, the value comes from the Hyper-V KVP pool."`                     // hostname of the hypervisor, when the guest can see it (Hyper-V KVP pool)
 }
 
 // containers are the systems that are containers, by the names the

@@ -47,25 +47,25 @@ type Info struct {
 	// Status is "enabled" when SELinux is compiled into the kernel and
 	// the config sets SELINUX to enforcing or permissive, "disabled"
 	// when SELINUX=disabled in the config or SELinux is not compiled in.
-	Status string `json:"status"`
+	Status string `json:"status" doc:"Tells if SELinux is available: 'enabled' or 'disabled'."`
 	// CurrentMode is the runtime enforcement mode reported by sestatus:
 	// "enforcing", "permissive", or "disabled".
-	CurrentMode string `json:"current_mode,omitempty"`
+	CurrentMode string `json:"current_mode,omitempty" doc:"The runtime enforcement mode from sestatus (enforcing/permissive)."`
 	// ConfigMode is the SELINUX= value from /etc/selinux/config:
 	// "enforcing", "permissive", or "disabled".
-	ConfigMode string `json:"config_mode,omitempty"`
+	ConfigMode string `json:"config_mode,omitempty" doc:"The SELINUX= value from /etc/selinux/config (enforcing/permissive/disabled)."`
 	// PolicyVersion is the running policy version string (e.g. "33").
-	PolicyVersion string `json:"policy_version,omitempty"`
+	PolicyVersion string `json:"policy_version,omitempty" doc:"The version number of the running policy, for example '33'."`
 	// MaxKernelPolicyVersion is the maximum policy version the running
 	// kernel supports (e.g. "33").
-	MaxKernelPolicyVersion string `json:"max_kernel_policy_version,omitempty"`
+	MaxKernelPolicyVersion string `json:"max_kernel_policy_version,omitempty" doc:"The maximum policy version that the kernel supports, for example '33'."`
 	// LoadedPolicyName is the name of the loaded policy module
 	// (e.g. "targeted", "mls", "minimum").
-	LoadedPolicyName string `json:"loaded_policy_name,omitempty"`
+	LoadedPolicyName string `json:"loaded_policy_name,omitempty" doc:"The name of the loaded SELinux policy module (targeted, mls, minimum)."`
 	// Modules are the modules in the store of the loaded policy, sorted, such
 	// as "apache" and "osapi". Only root can read the store, so a run that is
 	// not root has none.
-	Modules []string `json:"modules,omitempty"`
+	Modules []string `json:"modules,omitempty" doc:"The modules in the store of the loaded policy, sorted, such as osapi. Empty in a run as user."`
 }
 
 // Key is the selinux collector. A collector that depends on it reads its

@@ -43,11 +43,11 @@ import (
 
 // Info holds the derived shard seed.
 type Info struct {
-	Seed int `json:"seed"`
+	Seed int `json:"seed" doc:"The first 7 hex characters of the SHA-256 of the inputs, read as a base-16 integer. A reboot does not change it. A reinstall of Linux makes a new machine ID, and so a new seed."`
 	// Inputs names the sources that went into Seed. On Linux it is
 	// machinename and machine_id. On macOS it is machinename, then serial
 	// and uuid when the host has them.
-	Inputs []string `json:"inputs"`
+	Inputs []string `json:"inputs" doc:"The sources that went into seed. On Linux it is machinename and machine_id. On macOS it is machinename, then serial and uuid when the host has them."`
 }
 
 // newInfo is the Info of a seed made from machinename, serial and uuid.

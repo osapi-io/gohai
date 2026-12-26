@@ -25,12 +25,25 @@ such as the chassis data of many virtual machines, reads `unknown`. On macOS,
 which has no SMBIOS equivalent, there is no `dmi` fact. Thus a consumer that
 runs on both must check `facts.DMI != nil` before it reads a section.
 
-| Field       | Type         | Description               | Schema mapping                      |
-| ----------- | ------------ | ------------------------- | ----------------------------------- |
-| `bios`      | `*BIOS`      | The firmware identity.    | OCSF `device.hw_info` (BIOS subset) |
-| `baseboard` | `*Baseboard` | The motherboard identity. | OCSF `device.hw_info`               |
-| `chassis`   | `*Chassis`   | The enclosure identity.   | OCSF `device.hw_info`               |
-| `product`   | `*Product`   | The system identity.      | OCSF `device.hw_info`               |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field       | Type             | Description               |
+| ----------- | ---------------- | ------------------------- |
+| `bios`      | `*dmi.BIOS`      | The firmware identity.    |
+| `baseboard` | `*dmi.Baseboard` | The motherboard identity. |
+| `chassis`   | `*dmi.Chassis`   | The enclosure identity.   |
+| `product`   | `*dmi.Product`   | The system identity.      |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `bios`: OCSF `device.hw_info` (BIOS subset)
+- `baseboard`: OCSF `device.hw_info`
+- `chassis`: OCSF `device.hw_info`
+- `product`: OCSF `device.hw_info`
 
 ### BIOS
 

@@ -290,11 +290,18 @@ must have these sections, in this order:
   on Linux and on macOS. Use our voice.
 - **Signals**. Only for complex collectors. Refer to `docs/collectors/fips.md`
   as an example.
-- **Collected fields**. A Markdown table with the columns Field / Type /
-  Description / **Schema mapping**. Each field gives its OCSF path first
-  (`os.kernel_release`, `device.cpu_count`). If OCSF has no field, it gives the
-  OpenTelemetry attribute (`host.cpu.vendor.id`, `system.load_average.1m`). If
-  neither has a field, it says "No direct schema" with a reason of one line.
+- **Collected fields**. The table of the fields of `Info`, between the markers
+  `<!-- BEGIN fields: ... -->` and `<!-- END fields -->`. Do not write it:
+  `just docs-generate` writes it from the `doc` tag of each field, and
+  `just docs-gen-check` fails when it is stale. Give each field that
+  `gohai collector get` lists a `doc` tag, such as
+  `doc:"The short hostname, for example web01."`: `gohai collector validate`
+  refuses a field with none. The doc is plain text, with no backticks and no
+  Markdown. After the table, give the schema mapping of each field that has one:
+  its OCSF path first (`os.kernel_release`, `device.cpu_count`), else the
+  OpenTelemetry attribute (`host.cpu.vendor.id`). `schemas/field-mapping.md` has
+  the mapping of each field. Fields inside a field, such as the fields of each
+  process, get a table of their own, written by hand.
 - **Platform support**. A table.
 - **Example output**. Realistic JSON for Linux and macOS.
 - **SDK usage**. A Go snippet that uses `gohai.New(...).Collect(ctx)`.

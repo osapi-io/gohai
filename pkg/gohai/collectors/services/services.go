@@ -70,7 +70,7 @@ type Service struct {
 
 // Info holds the list of systemd services.
 type Info struct {
-	Services []Service `json:"services"`
+	Services []Service `json:"services" doc:"The list of service objects"`
 }
 
 // Key is the services collector. A collector that depends on it reads its

@@ -27,6 +27,16 @@ collector leaves out the usage and inode fields. The mount stays in the output.
 The top level has `mounts: []Mount`. On Linux only, it also has
 `unmounted: []Filesystem`.
 
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field          | Type                      | Description                                                            |
+| -------------- | ------------------------- | ---------------------------------------------------------------------- |
+| `mounts`       | `[]filesystem.Mount`      | Each filesystem in the mount table.                                    |
+| `unmounted`    | `[]filesystem.Filesystem` | Each block device that has a filesystem and no mountpoint. Linux only. |
+| `zfs_datasets` | `[]filesystem.ZFSDataset` | Each ZFS dataset, from zfs get. Linux only, when zfs is on the PATH.   |
+
+<!-- END fields -->
+
 | Field per mount                     | Type     | Description                                                                                                                                                                                                                                | Schema mapping                               |
 | ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
 | `device`                            | string   | The block-device path (`/dev/sda1`).                                                                                                                                                                                                       | OCSF `device.path`.                          |

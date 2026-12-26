@@ -28,12 +28,25 @@ The collector reports four related signals:
 
 ## Collected fields
 
-| Field              | Type  | Description                                                              | Schema mapping                                 |
-| ------------------ | ----- | ------------------------------------------------------------------------ | ---------------------------------------------- |
-| `clk_tck`          | int64 | The clock ticks per second (SC_CLK_TCK).                                 | `host.cpu.count` family, OTel. No exact match. |
-| `pagesize`         | int64 | The memory page size in bytes (SC_PAGESIZE).                             | `system.memory.page.size`, OTel semconv.       |
-| `nprocessors_conf` | int64 | The total configured CPU count, with offline CPUs (SC_NPROCESSORS_CONF). | `host.cpu.count` (OTel), total configured.     |
-| `nprocessors_onln` | int64 | The count of CPUs that are online now (SC_NPROCESSORS_ONLN).             | `host.cpu.count` (OTel), online subset.        |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field              | Type    | Description                                                              |
+| ------------------ | ------- | ------------------------------------------------------------------------ |
+| `clk_tck`          | `int64` | The clock ticks per second (SC_CLK_TCK).                                 |
+| `pagesize`         | `int64` | The memory page size in bytes (SC_PAGESIZE).                             |
+| `nprocessors_conf` | `int64` | The total configured CPU count, with offline CPUs (SC_NPROCESSORS_CONF). |
+| `nprocessors_onln` | `int64` | The count of CPUs that are online now (SC_NPROCESSORS_ONLN).             |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `clk_tck`: `host.cpu.count` family, OTel. No exact match.
+- `pagesize`: `system.memory.page.size`, OTel semconv.
+- `nprocessors_conf`: `host.cpu.count` (OTel), total configured.
+- `nprocessors_onln`: `host.cpu.count` (OTel), online subset.
 
 ## Platform support
 

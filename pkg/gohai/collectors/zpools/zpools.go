@@ -56,7 +56,7 @@ type Pool struct {
 
 // Info holds the list of ZFS pools found on the host.
 type Info struct {
-	Pools []Pool `json:"pools"`
+	Pools []Pool `json:"pools" doc:"The list of ZFS pools from zpool list."`
 }
 
 // Key is the zpools collector. A collector that depends on it reads its fact

@@ -34,7 +34,7 @@ import (
 
 // Info holds per-device disk I/O counters.
 type Info struct {
-	Devices []Device `json:"devices"`
+	Devices []Device `json:"devices" doc:"The I/O counters of each block device."`
 }
 
 // Device represents I/O counters for a single block device.

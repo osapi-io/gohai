@@ -16,9 +16,18 @@ prints under each qdisc, which Ohai does not.
 
 ## Collected fields
 
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field        | Type             | Description                                            |
+| ------------ | ---------------- | ------------------------------------------------------ |
+| `interfaces` | `[]tc.Interface` | The list of interfaces that have a qdisc configuration |
+
+<!-- END fields -->
+
+Each row of the next table is a field inside a field of the table above.
+
 | Field                                         | Type      | Description                                                                                                                  | Schema mapping              |
 | --------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| `interfaces`                                  | `list`    | The list of interfaces that have a qdisc configuration                                                                       | None                        |
 | `interfaces[].name`                           | `string`  | The network interface name, for example `eth0`                                                                               | No direct OCSF/OTel mapping |
 | `interfaces[].qdiscs`                         | `list`    | The qdiscs that are attached to this interface                                                                               | None                        |
 | `interfaces[].qdiscs[].kind`                  | `string`  | The qdisc type, for example `fq_codel`, `pfifo_fast` or `noqueue`                                                            | No direct OCSF/OTel mapping |

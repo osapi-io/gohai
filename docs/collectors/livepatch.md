@@ -36,11 +36,26 @@ Consumers use this data to:
 
 ## Collected fields
 
-| Field                      | Type               | Description                                                                                                                   | Schema mapping                                                  |
-| -------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `patches`                  | `map[string]Patch` | A map of patch module name to status. Empty when no patch is loaded. With no livepatch support, there is no `livepatch` fact. | No direct OCSF or OTel mapping. gohai convention: `patches`.    |
-| `patches[name].enabled`    | `bool`             | `true` if the patch is active (sysfs `enabled == "1"`).                                                                       | No direct OCSF or OTel mapping. gohai convention: `enabled`.    |
-| `patches[name].transition` | `bool`             | `true` if the patch is in a transition (sysfs `transition == "1"`).                                                           | No direct OCSF or OTel mapping. gohai convention: `transition`. |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field     | Type                         | Description                                                                                                                 |
+| --------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `patches` | `map[string]livepatch.Patch` | A map of patch module name to status. Empty when no patch is loaded. With no livepatch support, there is no livepatch fact. |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `patches`: No direct OCSF or OTel mapping. gohai convention: `patches`.
+
+Each row of the next table is a field inside a field of the table above.
+
+| Field                      | Type   | Description                                                         | Schema mapping                                                  |
+| -------------------------- | ------ | ------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `patches[name].enabled`    | `bool` | `true` if the patch is active (sysfs `enabled == "1"`).             | No direct OCSF or OTel mapping. gohai convention: `enabled`.    |
+| `patches[name].transition` | `bool` | `true` if the patch is in a transition (sysfs `transition == "1"`). | No direct OCSF or OTel mapping. gohai convention: `transition`. |
 
 ## Platform support
 

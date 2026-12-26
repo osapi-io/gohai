@@ -26,10 +26,22 @@ Limits:
 
 ## Collected fields
 
-| Field    | Type   | Description                                                                | Schema mapping                                                                                                                                                              |
-| -------- | ------ | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`     | string | The stable machine identifier, usually a UUID.                             | OCSF `device.uid`, the canonical OCSF host-identifier field (dictionary: "unique device identifier. Typically BIOS hardware identifier, machine id, or agent identifier."). |
-| `source` | string | Where the ID came from: the file path on Linux, `IOPlatformUUID` on macOS. | None.                                                                                                                                                                       |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field    | Type     | Description                                                              |
+| -------- | -------- | ------------------------------------------------------------------------ |
+| `id`     | `string` | The stable machine identifier, usually a UUID.                           |
+| `source` | `string` | Where the ID came from: the file path on Linux, IOPlatformUUID on macOS. |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `id`: OCSF `device.uid`, the canonical OCSF host-identifier field (dictionary:
+  "unique device identifier. Typically BIOS hardware identifier, machine id, or
+  agent identifier.").
 
 ## Platform support
 

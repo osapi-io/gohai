@@ -30,15 +30,19 @@ report it.
 
 Top level:
 
-| Field                     | Type        | Description                                                                              | Schema mapping            |
-| ------------------------- | ----------- | ---------------------------------------------------------------------------------------- | ------------------------- |
-| `interfaces`              | []Interface | Each interface of the host, with the gohai extensions.                                   | None                      |
-| `routes`                  | []Route     | All routes: `ip route show table main` on Linux, `netstat -rn` on macOS (IPv4 and IPv6). | No direct schema mapping. |
-| `default_interface`       | string      | The interface that the default IPv4 route goes out through.                              | No direct schema mapping. |
-| `default_gateway`         | string      | The next-hop IPv4 address of the default route.                                          | No direct schema mapping. |
-| `default_inet6_interface` | string      | The interface that the default IPv6 route goes out through.                              | No direct schema mapping. |
-| `default_inet6_gateway`   | string      | The next-hop IPv6 address of the default route.                                          | No direct schema mapping. |
-| `neighbours`              | []Neighbour | The kernel ARP and NDP cache (Linux only, `ip neigh`).                                   | No direct schema mapping. |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field                     | Type                  | Description                                                                          |
+| ------------------------- | --------------------- | ------------------------------------------------------------------------------------ |
+| `interfaces`              | `[]network.Interface` | Each interface of the host, with the gohai extensions.                               |
+| `routes`                  | `[]network.Route`     | All routes: ip route show table main on Linux, netstat -rn on macOS (IPv4 and IPv6). |
+| `neighbours`              | `[]network.Neighbour` | The kernel ARP and NDP cache (Linux only, ip neigh).                                 |
+| `default_interface`       | `string`              | The interface that the default IPv4 route goes out through.                          |
+| `default_gateway`         | `string`              | The next-hop IPv4 address of the default route.                                      |
+| `default_inet6_interface` | `string`              | The interface that the default IPv6 route goes out through.                          |
+| `default_inet6_gateway`   | `string`              | The next-hop IPv6 address of the default route.                                      |
+
+<!-- END fields -->
 
 Per interface:
 

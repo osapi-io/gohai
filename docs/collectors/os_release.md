@@ -26,22 +26,43 @@ status `unsupported`.
 
 ## Collected fields
 
-| Field              | Type              | Description                                                                                   | Schema mapping                                                              |
-| ------------------ | ----------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `id`               | string            | The short identifier: `ubuntu`, `rhel`, `debian`, `alpine`.                                   | `os.name`. OCSF uses `name` for the distribution identifier.                |
-| `id_like`          | []string          | The parent or upstream distributions that this host is compatible with.                       | No direct schema mapping. The values are compatible with `os.name` aliases. |
-| `name`             | string            | The display name, for example `"Ubuntu"`.                                                     | No direct schema mapping. `os.name` is already `id`.                        |
-| `pretty_name`      | string            | The name for people to read, for example `"Ubuntu 24.04 LTS"`.                                | No direct schema mapping. The value is only for display.                    |
-| `version`          | string            | The full version string, with the codename.                                                   | No OCSF. `os.version` holds the version number.                             |
-| `version_id`       | string            | Only the version number, for example `"24.04"`.                                               | OCSF `os.version`.                                                          |
-| `version_codename` | string            | Only the codename, for example `"noble"`.                                                     | No direct schema mapping.                                                   |
-| `build_id`         | string            | The build identifier, for rolling distributions.                                              | OCSF `os.build`. This is the nearest match.                                 |
-| `variant`          | string            | The distribution variant: edge, workstation, server, cloud.                                   | No direct schema mapping.                                                   |
-| `variant_id`       | string            | The short identifier of the variant.                                                          | No direct schema mapping.                                                   |
-| `home_url`         | string            | The home page of the distribution.                                                            | No OCSF.                                                                    |
-| `support_url`      | string            | The support URL of the distribution.                                                          | No OCSF.                                                                    |
-| `bug_report_url`   | string            | The upstream URL for bug reports.                                                             | No OCSF.                                                                    |
-| `extra`            | map[string]string | All keys that the collector does not parse into a typed field, for example `UBUNTU_CODENAME`. | No OCSF.                                                                    |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field              | Type                | Description                                                                                 |
+| ------------------ | ------------------- | ------------------------------------------------------------------------------------------- |
+| `id`               | `string`            | The short identifier: ubuntu, rhel, debian, alpine.                                         |
+| `id_like`          | `[]string`          | The parent or upstream distributions that this host is compatible with.                     |
+| `name`             | `string`            | The display name, for example 'Ubuntu'.                                                     |
+| `pretty_name`      | `string`            | The name for people to read, for example 'Ubuntu 24.04 LTS'.                                |
+| `version`          | `string`            | The full version string, with the codename.                                                 |
+| `version_id`       | `string`            | Only the version number, for example '24.04'.                                               |
+| `version_codename` | `string`            | Only the codename, for example 'noble'.                                                     |
+| `build_id`         | `string`            | The build identifier, for rolling distributions.                                            |
+| `variant`          | `string`            | The distribution variant: edge, workstation, server, cloud.                                 |
+| `variant_id`       | `string`            | The short identifier of the variant.                                                        |
+| `home_url`         | `string`            | The home page of the distribution.                                                          |
+| `support_url`      | `string`            | The support URL of the distribution.                                                        |
+| `bug_report_url`   | `string`            | The upstream URL for bug reports.                                                           |
+| `extra`            | `map[string]string` | All keys that the collector does not parse into a typed field, for example UBUNTU_CODENAME. |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `id`: `os.name`. OCSF uses `name` for the distribution identifier.
+- `id_like`: No direct schema mapping. The values are compatible with `os.name`
+  aliases.
+- `name`: No direct schema mapping. `os.name` is already `id`.
+- `pretty_name`: No direct schema mapping. The value is only for display.
+- `version`: No OCSF. `os.version` holds the version number.
+- `version_id`: OCSF `os.version`.
+- `build_id`: OCSF `os.build`. This is the nearest match.
+- `home_url`: No OCSF.
+- `support_url`: No OCSF.
+- `bug_report_url`: No OCSF.
+- `extra`: No OCSF.
 
 ## Platform support
 

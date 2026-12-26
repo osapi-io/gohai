@@ -41,13 +41,13 @@ import (
 // uname(1) plus two synthesized fields (processor, os) matching what
 // the `uname(1)` CLI reports versus the raw syscall.
 type Info struct {
-	Name              string `json:"name"`                         // uname -s: "Linux", "Darwin"
-	Release           string `json:"release"`                      // uname -r: "5.15.0-47-generic" (OCSF: os.kernel_release, with the leaf removed)
-	Version           string `json:"version,omitempty"`            // uname -v: build string
-	Machine           string `json:"machine"`                      // uname -m: hardware arch ("x86_64", "arm64")
-	Processor         string `json:"processor,omitempty"`          // uname -p synthesis: same as Machine on Linux/Darwin
-	OS                string `json:"os,omitempty"`                 // uname -o synthesis: "GNU/Linux" on Linux, "Darwin" on Darwin (OCSF: os.type)
-	RosettaTranslated bool   `json:"rosetta_translated,omitempty"` // macOS only: true when process is under Rosetta 2
+	Name              string `json:"name"                         doc:"uname -s ('Linux', 'Darwin')."`                                 // uname -s: "Linux", "Darwin"
+	Release           string `json:"release"                      doc:"uname -r, the kernel release ('5.15.0-47-generic')."`           // uname -r: "5.15.0-47-generic" (OCSF: os.kernel_release, with the leaf removed)
+	Version           string `json:"version,omitempty"            doc:"uname -v, the build string."`                                   // uname -v: build string
+	Machine           string `json:"machine"                      doc:"uname -m, the hardware architecture ('x86_64', 'arm64')."`      // uname -m: hardware arch ("x86_64", "arm64")
+	Processor         string `json:"processor,omitempty"          doc:"Made like uname -p: the same as machine on Linux and Darwin."`  // uname -p synthesis: same as Machine on Linux/Darwin
+	OS                string `json:"os,omitempty"                 doc:"Made like uname -o: 'GNU/Linux' on Linux, 'Darwin' on Darwin."` // uname -o synthesis: "GNU/Linux" on Linux, "Darwin" on Darwin (OCSF: os.type)
+	RosettaTranslated bool   `json:"rosetta_translated,omitempty" doc:"macOS only. True if the process runs under Rosetta 2."`         // macOS only: true when process is under Rosetta 2
 }
 
 // Key is the kernel collector. A collector that depends on it reads its fact

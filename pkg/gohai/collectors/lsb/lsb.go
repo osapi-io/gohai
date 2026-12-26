@@ -35,10 +35,10 @@ import (
 
 // Info holds LSB release data.
 type Info struct {
-	ID          string `json:"id,omitempty"`          // Distributor ID (e.g., "Ubuntu")
-	Release     string `json:"release,omitempty"`     // Release number (e.g., "24.04")
-	Codename    string `json:"codename,omitempty"`    // Release codename (e.g., "noble")
-	Description string `json:"description,omitempty"` // Human-readable description
+	ID          string `json:"id,omitempty"          doc:"The distributor ID (Ubuntu, RedHatEnterprise, CentOS)."`   // Distributor ID (e.g., "Ubuntu")
+	Release     string `json:"release,omitempty"     doc:"The release version (22.04, 9.3)."`                        // Release number (e.g., "24.04")
+	Codename    string `json:"codename,omitempty"    doc:"The release codename (jammy, Plow)."`                      // Release codename (e.g., "noble")
+	Description string `json:"description,omitempty" doc:"A description that people can read (Ubuntu 22.04.3 LTS)."` // Human-readable description
 }
 
 // Key is the lsb collector. A collector that depends on it reads its fact

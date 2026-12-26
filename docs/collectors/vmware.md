@@ -28,22 +28,32 @@ The collector reports two related signals about the host type:
 
 ## Collected fields
 
-| Field             | Type   | Description                                                    | Schema mapping                  |
-| ----------------- | ------ | -------------------------------------------------------------- | ------------------------------- |
-| `version`         | string | The VMware Tools version (`12.3.0 build-21581411`).            | No direct OCSF or OTel mapping. |
-| `hosttime`        | string | The host wall-clock time, as VMware Tools reports it.          | No direct schema mapping.       |
-| `speed`           | string | The CPU speed, as the hypervisor reports it (MHz).             | No direct schema mapping.       |
-| `session_id`      | string | The VMware session identifier.                                 | No direct schema mapping.       |
-| `balloon`         | string | The memory balloon size (MB).                                  | No direct schema mapping.       |
-| `swap`            | string | The size of the swapped memory (MB).                           | No direct schema mapping.       |
-| `mem_limit`       | string | The hard memory limit that the hypervisor applies (MB).        | No direct schema mapping.       |
-| `mem_res`         | string | The memory reservation (MB).                                   | No direct schema mapping.       |
-| `cpu_res`         | string | The CPU reservation (MHz).                                     | No direct schema mapping.       |
-| `cpu_limit`       | string | The hard CPU limit that the hypervisor applies (MHz).          | No direct schema mapping.       |
-| `upgrade_status`  | string | The status of VMware Tools upgrades.                           | No direct schema mapping.       |
-| `timesync_status` | string | The time synchronization status.                               | No direct schema mapping.       |
-| `host_type`       | string | The hypervisor type: `"vmware_vsphere"` or `"vmware_desktop"`. | No direct schema mapping.       |
-| `host_version`    | string | The ESXi host version. Only on vSphere. Empty on desktop.      | No direct schema mapping.       |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field             | Type     | Description                                                |
+| ----------------- | -------- | ---------------------------------------------------------- |
+| `version`         | `string` | The VMware Tools version (12.3.0 build-21581411).          |
+| `hosttime`        | `string` | The host wall-clock time, as VMware Tools reports it.      |
+| `speed`           | `string` | The CPU speed, as the hypervisor reports it (MHz).         |
+| `session_id`      | `string` | The VMware session identifier.                             |
+| `balloon`         | `string` | The memory balloon size (MB).                              |
+| `swap`            | `string` | The size of the swapped memory (MB).                       |
+| `mem_limit`       | `string` | The hard memory limit that the hypervisor applies (MB).    |
+| `mem_res`         | `string` | The memory reservation (MB).                               |
+| `cpu_res`         | `string` | The CPU reservation (MHz).                                 |
+| `cpu_limit`       | `string` | The hard CPU limit that the hypervisor applies (MHz).      |
+| `upgrade_status`  | `string` | The status of VMware Tools upgrades.                       |
+| `timesync_status` | `string` | The time synchronization status.                           |
+| `host_type`       | `string` | The hypervisor type: 'vmware_vsphere' or 'vmware_desktop'. |
+| `host_version`    | `string` | The ESXi host version. Only on vSphere. Empty on desktop.  |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `version`: No direct OCSF or OTel mapping.
 
 ## Platform support
 

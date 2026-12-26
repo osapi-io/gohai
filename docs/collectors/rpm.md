@@ -24,9 +24,20 @@ Consumers use this data to:
 
 ## Collected fields
 
-| Field    | Type                | Description                                                                                                    | Schema mapping                                                                                 |
-| -------- | ------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `macros` | `map[string]string` | A map from the RPM macro name to its definition. The macro names are the same as in the `rpm --showrc` output. | No direct OCSF or OTel mapping. gohai convention: `macros`, the same as Ohai's `rpm[:macros]`. |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field    | Type                | Description                                                                                                  |
+| -------- | ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `macros` | `map[string]string` | A map from the RPM macro name to its definition. The macro names are the same as in the rpm --showrc output. |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `macros`: No direct OCSF or OTel mapping. gohai convention: `macros`, the same
+  as Ohai's `rpm[:macros]`.
 
 ## Platform support
 

@@ -172,78 +172,78 @@ const scrubKey = "identity_credentials_ec2_security_credentials_ec2_instance"
 // the richer dynamic identity document, IAM info, and per-ENI data.
 type Info struct {
 	// Identity.
-	ID                string `json:"id"`
-	Type              string `json:"type,omitempty"`
-	InstanceLifecycle string `json:"instance_life_cycle,omitempty"`
-	ImageID           string `json:"image_id,omitempty"`
-	AMILaunchIndex    string `json:"ami_launch_index,omitempty"`
-	AMIManifestPath   string `json:"ami_manifest_path,omitempty"`
+	ID                string `json:"id"                            doc:"The EC2 instance ID."`
+	Type              string `json:"type,omitempty"                doc:"The instance type, for example t3.micro."`
+	InstanceLifecycle string `json:"instance_life_cycle,omitempty" doc:"on-demand, spot or scheduled."`
+	ImageID           string `json:"image_id,omitempty"            doc:"The ID of the boot AMI."`
+	AMILaunchIndex    string `json:"ami_launch_index,omitempty"    doc:"The launch index in the reservation."`
+	AMIManifestPath   string `json:"ami_manifest_path,omitempty"   doc:"The legacy manifest path."`
 
 	// Naming.
-	Hostname       string `json:"hostname,omitempty"`
-	LocalHostname  string `json:"local_hostname,omitempty"`
-	PublicHostname string `json:"public_hostname,omitempty"`
+	Hostname       string `json:"hostname,omitempty"        doc:"The hostname that EC2 gives."`
+	LocalHostname  string `json:"local_hostname,omitempty"  doc:"The internal DNS name."`
+	PublicHostname string `json:"public_hostname,omitempty" doc:"The public DNS name, if there is one."`
 
 	// Network.
-	LocalIPv4      string   `json:"local_ipv4,omitempty"`
-	LocalIPv4s     []string `json:"local_ipv4s,omitempty"`
-	PublicIPv4     string   `json:"public_ipv4,omitempty"`
-	MAC            string   `json:"mac,omitempty"`
-	SecurityGroups []string `json:"security_groups,omitempty"`
+	LocalIPv4      string   `json:"local_ipv4,omitempty"      doc:"The primary private IPv4 address."`
+	LocalIPv4s     []string `json:"local_ipv4s,omitempty"     doc:"All private IPv4 addresses of the primary interface."`
+	PublicIPv4     string   `json:"public_ipv4,omitempty"     doc:"The primary public IPv4 address."`
+	MAC            string   `json:"mac,omitempty"             doc:"The MAC address of the primary interface."`
+	SecurityGroups []string `json:"security_groups,omitempty" doc:"The security group names."`
 
 	// Per-ENI subtree under /meta-data/network/interfaces/macs/<mac>/.
 	// Keyed by MAC address, as Ohai's shape is.
-	NetworkInterfaces map[string]NetworkInterface `json:"network_interfaces,omitempty"`
+	NetworkInterfaces map[string]NetworkInterface `json:"network_interfaces,omitempty" doc:"Each elastic network interface (ENI), with its MAC as the key: its ID, its IP addresses, its subnet, its VPC and its security groups."`
 
 	// Placement (from meta-data/placement + identity doc).
-	Region     string `json:"region,omitempty"`
-	Zone       string `json:"zone,omitempty"`
-	AccountUID string `json:"account_uid,omitempty"`
+	Region     string `json:"region,omitempty"      doc:"The AWS region, for example us-east-1."`
+	Zone       string `json:"zone,omitempty"        doc:"The availability zone, for example us-east-1a."`
+	AccountUID string `json:"account_uid,omitempty" doc:"The AWS account ID, from the identity document."`
 
 	// Placement extras (from meta-data/placement/*). Populated only
 	// when IMDS returns non-404 for the respective key. Empty on
 	// classic VPC instances without dedicated-host / partition-
 	// placement features.
-	AvailabilityZoneID string `json:"availability_zone_id,omitempty"`
-	GroupName          string `json:"group_name,omitempty"`
-	HostID             string `json:"host_id,omitempty"`
-	PartitionNumber    string `json:"partition_number,omitempty"`
+	AvailabilityZoneID string `json:"availability_zone_id,omitempty" doc:"The AZ identifier, for example use1-az1."`
+	GroupName          string `json:"group_name,omitempty"           doc:"The placement group name."`
+	HostID             string `json:"host_id,omitempty"              doc:"The Dedicated Host ID. It is empty on shared hosts."`
+	PartitionNumber    string `json:"partition_number,omitempty"     doc:"The partition index, for partition placement."`
 
 	// AMI / kernel metadata (legacy paravirt instances).
-	KernelID  string `json:"kernel_id,omitempty"`
-	RamdiskID string `json:"ramdisk_id,omitempty"`
+	KernelID  string `json:"kernel_id,omitempty"  doc:"The legacy paravirtual kernel ID. It is empty on HVM."`
+	RamdiskID string `json:"ramdisk_id,omitempty" doc:"The legacy paravirtual ramdisk ID."`
 
 	// Lifecycle + spot signals.
-	InstanceAction      string `json:"instance_action,omitempty"`
-	SpotInstanceAction  string `json:"spot_instance_action,omitempty"`
-	SpotTerminationTime string `json:"spot_termination_time,omitempty"`
+	InstanceAction      string `json:"instance_action,omitempty"       doc:"The pending instance action (none, shutdown, stop, terminate)."`
+	SpotInstanceAction  string `json:"spot_instance_action,omitempty"  doc:"The spot lifecycle signal (stop, terminate, hibernate)."`
+	SpotTerminationTime string `json:"spot_termination_time,omitempty" doc:"The time of the spot termination warning, in ISO-8601."`
 
 	// Services endpoint, useful on GovCloud / China regions.
-	ServicesDomain string `json:"services_domain,omitempty"`
-	CloudPartition string `json:"cloud_partition,omitempty"`
+	ServicesDomain string `json:"services_domain,omitempty" doc:"The domain of the AWS service endpoints. GovCloud and China use a domain that is not amazonaws.com."`
+	CloudPartition string `json:"cloud_partition,omitempty" doc:"The AWS partition (aws, aws-us-gov, aws-cn)."`
 
 	// Marketplace product codes (empty on non-marketplace AMIs).
-	ProductCodes []string `json:"product_codes,omitempty"`
+	ProductCodes []string `json:"product_codes,omitempty" doc:"The Marketplace product codes of the AMI."`
 
 	// SSH public keys attached at launch (OpenSSH format, one per
 	// indexed child under public-keys/).
-	PublicKeys []string `json:"public_keys,omitempty"`
+	PublicKeys []string `json:"public_keys,omitempty" doc:"The public keys in OpenSSH format that EC2 adds at launch."`
 
 	// BlockDeviceMapping maps the AMI's virtual disk names (`ami`,
 	// `root`, `ebs0`, `ephemeral0`, ...) to the EC2 device path
 	// (`/dev/sda1`, `/dev/xvdb`, ...). Matches Ohai's
 	// `block_device_mapping_*` keys.
-	BlockDeviceMapping map[string]string `json:"block_device_mapping,omitempty"`
+	BlockDeviceMapping map[string]string `json:"block_device_mapping,omitempty" doc:"The virtual disk name to the device path, for example ami to /dev/xvda."`
 
 	// Reservation / IAM.
-	ReservationID string           `json:"reservation_id,omitempty"`
-	Profile       string           `json:"profile,omitempty"`
-	IAMInfo       *IAMInstanceInfo `json:"iam_info,omitempty"`
+	ReservationID string           `json:"reservation_id,omitempty" doc:"The reservation ID."`
+	Profile       string           `json:"profile,omitempty"        doc:"The virtualization profile (default-hvm)."`
+	IAMInfo       *IAMInstanceInfo `json:"iam_info,omitempty"       doc:"The IAM instance profile of the instance: its ARN, its ID and the time of its last update. The collector does not read credentials."`
 
 	// APIVersion is the version the collector negotiated with EC2's
 	// IMDS. Useful for debugging and for consumers who want to know
 	// the feature level of the data they received.
-	APIVersion string `json:"api_version,omitempty"`
+	APIVersion string `json:"api_version,omitempty" doc:"The IMDS API version that the collector negotiated."`
 }
 
 // NetworkInterface is one ENI's metadata subtree. Each field maps

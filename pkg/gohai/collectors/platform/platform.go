@@ -94,13 +94,13 @@ func readOptional(
 
 // Info holds platform identification data.
 type Info struct {
-	OS              string `json:"os"`                      // runtime.GOOS: "linux", "darwin", "windows"
-	Name            string `json:"name"`                    // distro/product: "ubuntu", "redhat", "darwin"
-	Version         string `json:"version"`                 // "24.04", "14.4.1"
-	VersionExtra    string `json:"version_extra,omitempty"` // extra version info (macOS RSR patches)
-	Family          string `json:"family"`                  // "debian", "rhel", "darwin"
-	CPUArchitecture string `json:"cpu_architecture"`        // "amd64", "arm64"
-	Build           string `json:"build,omitempty"`         // OS build identifier (macOS BuildVersion)
+	OS              string `json:"os"                      doc:"runtime.GOOS: 'linux', 'darwin', 'windows'."`                                                                                                                                                                                                                        // runtime.GOOS: "linux", "darwin", "windows"
+	Name            string `json:"name"                    doc:"The canonical distribution or product ID, for example 'ubuntu', 'redhat', 'darwin'."`                                                                                                                                                                                // distro/product: "ubuntu", "redhat", "darwin"
+	Version         string `json:"version"                 doc:"The distribution version, for example '24.04', '7.9.2009', '14.4.1'."`                                                                                                                                                                                               // "24.04", "14.4.1"
+	VersionExtra    string `json:"version_extra,omitempty" doc:"The macOS RSR patch suffix, for example '(a)'. It is empty if no RSR is applied."`                                                                                                                                                                                   // extra version info (macOS RSR patches)
+	Family          string `json:"family"                  doc:"The family, as Ohai names it: 'debian', 'rhel', 'fedora', 'amazon', 'suse'; 'darwin' on macOS."`                                                                                                                                                                     // "debian", "rhel", "darwin"
+	CPUArchitecture string `json:"cpu_architecture"        doc:"The host's architecture, by its Go name, for example 'amd64', 'arm64': from uname -m, and on macOS from sysctl -n hw.optional.arm64 first, so a process under Rosetta still reports arm64. It is the binary's own architecture only when the host cannot be asked."` // "amd64", "arm64"
+	Build           string `json:"build,omitempty"         doc:"The macOS build identifier, from sw_vers BuildVersion, for example '23E224'."`                                                                                                                                                                                       // OS build identifier (macOS BuildVersion)
 }
 
 // Key is the platform collector. A collector that depends on it reads its

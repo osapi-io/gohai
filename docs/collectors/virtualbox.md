@@ -17,13 +17,17 @@ inventory, use the VBoxManage API directly.
 
 ## Collected fields
 
-| Field                      | Type   | Description                                                  | Schema mapping            |
-| -------------------------- | ------ | ------------------------------------------------------------ | ------------------------- |
-| `version`                  | string | The VirtualBox host version (`7.0.14`), from `VBoxVer`.      | No direct schema mapping. |
-| `revision`                 | string | The VirtualBox host revision (`161095`), from `VBoxRev`.     | No direct schema mapping. |
-| `guest_additions_version`  | string | The Guest Additions version, from `GuestAdd/VersionExt`.     | No direct schema mapping. |
-| `guest_additions_revision` | string | The Guest Additions revision, from `GuestAdd/Revision`.      | No direct schema mapping. |
-| `language_id`              | string | The host locale or language ID (`en_US`), from `LanguageID`. | No direct schema mapping. |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field                      | Type     | Description                                              |
+| -------------------------- | -------- | -------------------------------------------------------- |
+| `version`                  | `string` | The VirtualBox host version (7.0.14), from VBoxVer.      |
+| `revision`                 | `string` | The VirtualBox host revision (161095), from VBoxRev.     |
+| `guest_additions_version`  | `string` | The Guest Additions version, from GuestAdd/VersionExt.   |
+| `guest_additions_revision` | `string` | The Guest Additions revision, from GuestAdd/Revision.    |
+| `language_id`              | `string` | The host locale or language ID (en_US), from LanguageID. |
+
+<!-- END fields -->
 
 ## Platform support
 

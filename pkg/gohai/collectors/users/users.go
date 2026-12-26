@@ -168,9 +168,9 @@ func setCurrentUser(
 
 // Info holds the enumerated user and group databases plus current user.
 type Info struct {
-	Passwd      map[string]PasswdEntry `json:"passwd"`
-	Group       map[string]GroupEntry  `json:"group"`
-	CurrentUser string                 `json:"current_user,omitempty"`
+	Passwd      map[string]PasswdEntry `json:"passwd"                 doc:"The accounts, with the username as the key. If a username occurs two times, the first entry stays."`
+	Group       map[string]GroupEntry  `json:"group"                  doc:"The groups, with the group name as the key."`
+	CurrentUser string                 `json:"current_user,omitempty" doc:"The username of the effective UID: the name id -un gives, else the first name in sorted order with that UID."`
 }
 
 // PasswdEntry mirrors the per-user fields Ohai surfaces under

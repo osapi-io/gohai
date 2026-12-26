@@ -38,8 +38,8 @@ import (
 
 // Info holds package manager identification.
 type Info struct {
-	Name string `json:"name"`           // "apt", "dnf", "yum", "zypper", "pacman", "apk", "xbps-install", "emerge", "brew", "port"
-	Path string `json:"path,omitempty"` // absolute path to the manager binary
+	Name string `json:"name"           doc:"The canonical manager name: apt, apt-get, dnf, yum, zypper, pacman, apk, xbps-install, emerge, brew, port. It is empty if the collector finds no manager."` // "apt", "dnf", "yum", "zypper", "pacman", "apk", "xbps-install", "emerge", "brew", "port"
+	Path string `json:"path,omitempty" doc:"The absolute path to the manager binary, for example /usr/bin/apt. It is empty if the collector finds no manager."`                                         // absolute path to the manager binary
 }
 
 // Key is the package_mgr collector. A collector that depends on it reads its

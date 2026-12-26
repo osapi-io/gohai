@@ -23,9 +23,19 @@ Consumers use this data to:
 
 ## Collected fields
 
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field       | Type                | Description                    |
+| ----------- | ------------------- | ------------------------------ |
+| `count`     | `int`               | The total number of processes. |
+| `processes` | `[]process.Process` | Each process of the host.      |
+
+<!-- END fields -->
+
+Each row of the next table is a field inside a field of the table above.
+
 | Field                       | Type    | Description                                                                                                                      | Schema mapping                |
 | --------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `count`                     | int     | The total number of processes.                                                                                                   | No direct schema mapping.     |
 | `processes[].pid`           | int32   | The process ID.                                                                                                                  | `process.pid`.                |
 | `processes[].parent_pid`    | int32   | The parent process ID.                                                                                                           | `process.parent_process.pid`. |
 | `processes[].name`          | string  | The executable name, without the path or arguments.                                                                              | `process.name`.               |

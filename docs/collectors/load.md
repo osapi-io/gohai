@@ -30,11 +30,15 @@ the `cpu` collector.
 
 ## Collected fields
 
-| Field     | Type    | Description                 | Schema mapping            |
-| --------- | ------- | --------------------------- | ------------------------- |
-| `one`     | float64 | The 1-minute load average.  | No direct schema mapping. |
-| `five`    | float64 | The 5-minute load average.  | No direct schema mapping. |
-| `fifteen` | float64 | The 15-minute load average. | No direct schema mapping. |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field     | Type      | Description                 |
+| --------- | --------- | --------------------------- |
+| `one`     | `float64` | The 1-minute load average.  |
+| `five`    | `float64` | The 5-minute load average.  |
+| `fifteen` | `float64` | The 15-minute load average. |
+
+<!-- END fields -->
 
 gohai selected the field names. OCSF has no load-average field, and Ohai has no
 loadavg plugin. The names `one`, `five` and `fifteen` agree with the three

@@ -79,44 +79,44 @@ const dreamhostUser = "dhc-user"
 // few OpenStack-specific fields from the richer meta_data.json.
 type Info struct {
 	// Identity.
-	ID             string `json:"id"`
-	Type           string `json:"type,omitempty"`
-	Hostname       string `json:"hostname,omitempty"`
-	LocalHostname  string `json:"local_hostname,omitempty"`
-	PublicHostname string `json:"public_hostname,omitempty"`
+	ID             string `json:"id"                        doc:"The instance ID from the EC2-compatible tree."`
+	Type           string `json:"type,omitempty"            doc:"The instance flavor, for example m1.small."`
+	Hostname       string `json:"hostname,omitempty"        doc:"The hostname."`
+	LocalHostname  string `json:"local_hostname,omitempty"  doc:"The internal DNS name."`
+	PublicHostname string `json:"public_hostname,omitempty" doc:"The public DNS name."`
 
 	// Placement.
-	Zone string `json:"zone,omitempty"`
+	Zone string `json:"zone,omitempty" doc:"The Nova availability zone."`
 
 	// Network.
-	LocalIPv4      string   `json:"local_ipv4,omitempty"`
-	PublicIPv4     string   `json:"public_ipv4,omitempty"`
-	SecurityGroups []string `json:"security_groups,omitempty"`
+	LocalIPv4      string   `json:"local_ipv4,omitempty"      doc:"The primary private IPv4 address."`
+	PublicIPv4     string   `json:"public_ipv4,omitempty"     doc:"The primary public IPv4 address."`
+	SecurityGroups []string `json:"security_groups,omitempty" doc:"The attached security groups."`
 
 	// Image / boot.
-	ImageID   string `json:"image_id,omitempty"`
-	KernelID  string `json:"kernel_id,omitempty"`
-	RamdiskID string `json:"ramdisk_id,omitempty"`
+	ImageID   string `json:"image_id,omitempty"   doc:"The AMI ID from the EC2-compatible tree."`
+	KernelID  string `json:"kernel_id,omitempty"  doc:"The boot kernel image."`
+	RamdiskID string `json:"ramdisk_id,omitempty" doc:"The boot ramdisk image."`
 
 	// Reservation.
-	ReservationID string `json:"reservation_id,omitempty"`
+	ReservationID string `json:"reservation_id,omitempty" doc:"The reservation ID from the EC2-compatible tree."`
 
 	// From the OpenStack-specific meta_data.json (when present).
-	Name        string            `json:"name,omitempty"`
-	ProjectUID  string            `json:"project_uid,omitempty"`
-	UUID        string            `json:"uuid,omitempty"`
-	LaunchIndex int               `json:"launch_index,omitempty"`
-	PublicKeys  map[string]string `json:"public_keys,omitempty"`
+	Name        string            `json:"name,omitempty"         doc:"The Nova name field."`
+	ProjectUID  string            `json:"project_uid,omitempty"  doc:"The Nova project ID."`
+	UUID        string            `json:"uuid,omitempty"         doc:"The Nova UUID."`
+	LaunchIndex int               `json:"launch_index,omitempty" doc:"The Nova launch_index. This is the position of the instance in a launch request for many instances."`
+	PublicKeys  map[string]string `json:"public_keys,omitempty"  doc:"A map of the SSH keys, from name to key."`
 
 	// Devices is the attached-block-device list from meta_data.json.
 	// Each entry's shape varies by volume type (ephemeral/cinder
 	// attached/boot); we surface the common fields.
-	Devices []Device `json:"devices,omitempty"`
+	Devices []Device `json:"devices,omitempty" doc:"The list of attached block devices, from meta_data.json: type, bus, serial, path, address, tags."`
 
 	// Provider distinguishes "openstack" from the legacy "dreamhost"
 	// (pre-2016 Dreamhost OpenStack images shipped a `dhc-user`
 	// account). Matches Ohai's openstack[:provider].
-	Provider string `json:"provider,omitempty"`
+	Provider string `json:"provider,omitempty" doc:"'openstack' or 'dreamhost'. Old Dreamhost OpenStack images had a dhc-user account. The value is the same as the provider of Ohai's openstack fact."`
 }
 
 // Device is one attached block-device entry from

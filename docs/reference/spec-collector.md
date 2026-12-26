@@ -18,6 +18,12 @@ Reads the host of src and returns the collector's facts, or nil when the host do
 
 Use: Always. Read every file and run every command through src, never through os or os/exec. Return an error only for a failure, not for a fact that the host does not have.
 
+### `Info, the fact`
+
+A struct whose exported fields each have a JSON name in a json tag and a doc in a doc tag, such as json:"name" doc:"The short hostname, for example web01.". gohai collector get lists each field with its doc, and just docs-generate writes the table of fields of the page of the collector from the tags.
+
+Use: Always. gohai collector validate refuses a field with no doc. Write the doc as plain text: the binary has no comments, and the table has no Markdown in a doc.
+
 ### `collector.OptIn()`
 
 Runs the collector only when a caller names it, not with the default set.
@@ -111,5 +117,6 @@ Use: Stop, and tell the person what is missing. Do not build around it.
 | `facts` | Each collector has a field of gohai.Facts whose JSON name is its name, so the schema and the docs have its facts. | Add the field to Facts in pkg/gohai/facts.go, then run just generate, which writes the collector list, Facts.set, Facts.Fact and the schema. |
 | `dependency` | Each dependency of a collector is another registered collector. | Name a collector that gohai collector list shows, or remove the dependency. |
 | `privilege` | Each collector says what it reads that only root can read, and what a run that is not root gives, or that it reads nothing that only root can read. | Give collector.Unprivileged() or collector.Privileged(needs, without, status) to its collector.New. Run the collector as a user that is not root to find what it lacks. |
+| `doc` | Each field that gohai collector get lists has a doc tag that says what it holds, as the field of an extension has. | Give the field a doc tag, such as doc:"The short hostname.", then run just docs-generate, which writes the table of fields of its page in docs/collectors from the tags. |
 
 [All the commands](README.md)

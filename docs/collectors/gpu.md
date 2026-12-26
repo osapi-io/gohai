@@ -23,6 +23,14 @@ shape as the other gohai hardware collectors. On Linux, the collector reads
 
 ## Collected fields
 
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field   | Type         | Description           |
+| ------- | ------------ | --------------------- |
+| `cards` | `[]gpu.Card` | Each GPU of the host. |
+
+<!-- END fields -->
+
 | Field       | Type   | Description                                                                  | Schema mapping            |
 | ----------- | ------ | ---------------------------------------------------------------------------- | ------------------------- |
 | `cards[]`   | list   | One entry for each graphics card or GPU adapter.                             | No direct schema mapping. |

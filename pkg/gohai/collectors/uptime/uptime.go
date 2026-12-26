@@ -34,11 +34,11 @@ import (
 
 // Info holds uptime and boot time data.
 type Info struct {
-	Seconds     uint64 `json:"seconds"`                // seconds since boot
-	BootTime    uint64 `json:"boot_time,omitempty"`    // unix timestamp of boot; left out when unknown
-	Human       string `json:"human"`                  // human-readable uptime (e.g., "3d 4h 12m 5s")
-	IdleSeconds uint64 `json:"idle_seconds,omitempty"` // aggregate CPU idle seconds (Linux only)
-	IdleHuman   string `json:"idle_human,omitempty"`   // human-readable idle time (Linux only)
+	Seconds     uint64 `json:"seconds"                doc:"The seconds since boot."`                                    // seconds since boot
+	BootTime    uint64 `json:"boot_time,omitempty"    doc:"The Unix timestamp of boot. Left out when it is not known."` // unix timestamp of boot; left out when unknown
+	Human       string `json:"human"                  doc:"The uptime as text for a person, for example 3d 4h 12m 5s."` // human-readable uptime (e.g., "3d 4h 12m 5s")
+	IdleSeconds uint64 `json:"idle_seconds,omitempty" doc:"The total CPU idle seconds of all cores (Linux only)."`      // aggregate CPU idle seconds (Linux only)
+	IdleHuman   string `json:"idle_human,omitempty"   doc:"The idle time as text for a person (Linux only)."`           // human-readable idle time (Linux only)
 }
 
 // Key is the uptime collector. A collector that depends on it reads its fact

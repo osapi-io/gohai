@@ -106,68 +106,68 @@ const dhcpOption245Signature = "unknown-245"
 // merged into the flat struct pattern.
 type Info struct {
 	// Identity.
-	ID                string `json:"id"`
-	Name              string `json:"name,omitempty"`
-	Type              string `json:"type,omitempty"`
-	ResourceID        string `json:"resource_id,omitempty"`
-	ResourceGroupName string `json:"resource_group_name,omitempty"`
-	VMScaleSetName    string `json:"vm_scale_set_name,omitempty"`
-	Priority          string `json:"priority,omitempty"`
-	EvictionPolicy    string `json:"eviction_policy,omitempty"`
+	ID                string `json:"id"                            doc:"The VM UUID."`
+	Name              string `json:"name,omitempty"                doc:"The VM name."`
+	Type              string `json:"type,omitempty"                doc:"The VM SKU, for example Standard_D2s_v3."`
+	ResourceID        string `json:"resource_id,omitempty"         doc:"The full ARM resource ID."`
+	ResourceGroupName string `json:"resource_group_name,omitempty" doc:"The resource group name."`
+	VMScaleSetName    string `json:"vm_scale_set_name,omitempty"   doc:"The VMSS name, if the VM is part of a VMSS."`
+	Priority          string `json:"priority,omitempty"            doc:"Regular, Low or Spot."`
+	EvictionPolicy    string `json:"eviction_policy,omitempty"     doc:"The spot eviction policy."`
 
 	// Placement.
-	Region               string `json:"region,omitempty"`
-	Zone                 string `json:"zone,omitempty"`
-	PlacementGroupID     string `json:"placement_group_id,omitempty"`
-	PlatformFaultDomain  string `json:"platform_fault_domain,omitempty"`
-	PlatformUpdateDomain string `json:"platform_update_domain,omitempty"`
+	Region               string `json:"region,omitempty"                 doc:"The Azure region, for example eastus."`
+	Zone                 string `json:"zone,omitempty"                   doc:"The availability zone, for example 1."`
+	PlacementGroupID     string `json:"placement_group_id,omitempty"     doc:"The placement group."`
+	PlatformFaultDomain  string `json:"platform_fault_domain,omitempty"  doc:"The fault domain index."`
+	PlatformUpdateDomain string `json:"platform_update_domain,omitempty" doc:"The update domain index."`
 
 	// Account.
-	AccountUID     string `json:"account_uid,omitempty"`
-	CloudPartition string `json:"cloud_partition,omitempty"`
+	AccountUID     string `json:"account_uid,omitempty"     doc:"The Azure subscription UUID."`
+	CloudPartition string `json:"cloud_partition,omitempty" doc:"For example AzurePublicCloud or AzureUSGovernment."`
 
 	// Image.
-	Offer          string          `json:"offer,omitempty"`
-	Publisher      string          `json:"publisher,omitempty"`
-	SKU            string          `json:"sku,omitempty"`
-	Version        string          `json:"version,omitempty"`
-	LicenseType    string          `json:"license_type,omitempty"`
-	OSType         string          `json:"os_type,omitempty"`
-	Provider       string          `json:"provider,omitempty"`
-	Plan           *Plan           `json:"plan,omitempty"`
-	StorageProfile *StorageProfile `json:"storage_profile,omitempty"`
+	Offer          string          `json:"offer,omitempty"           doc:"The Marketplace offer."`
+	Publisher      string          `json:"publisher,omitempty"       doc:"The Marketplace publisher."`
+	SKU            string          `json:"sku,omitempty"             doc:"The Marketplace SKU."`
+	Version        string          `json:"version,omitempty"         doc:"The Marketplace image version."`
+	LicenseType    string          `json:"license_type,omitempty"    doc:"The BYO license type."`
+	OSType         string          `json:"os_type,omitempty"         doc:"Linux or Windows."`
+	Provider       string          `json:"provider,omitempty"        doc:"The Azure RP, usually Microsoft.Compute."`
+	Plan           *Plan           `json:"plan,omitempty"            doc:"The Marketplace plan."`
+	StorageProfile *StorageProfile `json:"storage_profile,omitempty" doc:"The OS disk and the data disks of the VM."`
 
 	// Free-form data.
-	Tags                     string `json:"tags,omitempty"`
-	TagsList                 []Tag  `json:"tags_list,omitempty"`
-	IsHostCompatibilityLayer bool   `json:"is_host_compatibility_layer_vm,omitempty"`
+	Tags                     string `json:"tags,omitempty"                           doc:"A list of key:value tags, with a semicolon between tags."`
+	TagsList                 []Tag  `json:"tags_list,omitempty"                      doc:"The parsed tags."`
+	IsHostCompatibilityLayer bool   `json:"is_host_compatibility_layer_vm,omitempty" doc:"Shows if the VM is a compatibility-layer VM."`
 
 	// Security.
-	SecurityProfile *SecurityProfile `json:"security_profile,omitempty"`
-	PublicKeys      []PublicKey      `json:"public_keys,omitempty"`
+	SecurityProfile *SecurityProfile `json:"security_profile,omitempty" doc:"The secure boot, vTPM and encryption flags."`
+	PublicKeys      []PublicKey      `json:"public_keys,omitempty"      doc:"The SSH keys that the profile attaches."`
 
 	// Dedicated host assignment (Azure Dedicated Hosts feature).
-	Host      *Host      `json:"host,omitempty"`
-	HostGroup *HostGroup `json:"host_group,omitempty"`
+	Host      *Host      `json:"host,omitempty"       doc:"The Azure Dedicated Host that the VM is pinned to ({id}). Empty on VMs on pooled hosts."`
+	HostGroup *HostGroup `json:"host_group,omitempty" doc:"The Azure Dedicated Host Group that contains the host."`
 
 	// OS-level profile (computer name, admin user).
-	OSProfile *OSProfile `json:"os_profile,omitempty"`
+	OSProfile *OSProfile `json:"os_profile,omitempty" doc:"The OS provisioning settings (admin_username, computer_name, disable_password_authentication)."`
 
 	// Feature toggles (e.g. hibernation).
-	AdditionalCapabilities *AdditionalCapabilities `json:"additional_capabilities,omitempty"`
+	AdditionalCapabilities *AdditionalCapabilities `json:"additional_capabilities,omitempty" doc:"The feature switches (hibernation_enabled). The values are Azure string booleans ('true' or 'false')."`
 
 	// Non-standard Azure region placement (Azure Arc, edge zones,
 	// Azure Local). Empty on standard Azure VMs.
-	ExtendedLocation *ExtendedLocation `json:"extended_location,omitempty"`
+	ExtendedLocation *ExtendedLocation `json:"extended_location,omitempty" doc:"A special placement ({name, type}) for edge zones, Azure Arc or Azure Local."`
 
 	// Network. Interfaces is keyed by MAC to match Ohai's
 	// metadata.network.interfaces[<mac>] shape. The Public/Local
 	// top-level lists are aggregated across all interfaces.
-	Interfaces map[string]Interface `json:"interfaces,omitempty"`
-	PublicIPv4 []string             `json:"public_ipv4,omitempty"`
-	LocalIPv4  []string             `json:"local_ipv4,omitempty"`
-	PublicIPv6 []string             `json:"public_ipv6,omitempty"`
-	LocalIPv6  []string             `json:"local_ipv6,omitempty"`
+	Interfaces map[string]Interface `json:"interfaces,omitempty"  doc:"The VNICs, with the MAC address as the key. The shape is the same as Ohai's metadata.network.interfaces, by MAC address."`
+	PublicIPv4 []string             `json:"public_ipv4,omitempty" doc:"The public IPv4 address of each network interface."`
+	LocalIPv4  []string             `json:"local_ipv4,omitempty"  doc:"The private IPv4 address of each network interface."`
+	PublicIPv6 []string             `json:"public_ipv6,omitempty" doc:"The public IPv6 address of each network interface."`
+	LocalIPv6  []string             `json:"local_ipv6,omitempty"  doc:"The private IPv6 address of each network interface."`
 }
 
 // Plan is the marketplace plan associated with the VM image (if any).

@@ -35,7 +35,7 @@ import (
 
 // Info holds the root group data.
 type Info struct {
-	Name string `json:"name"` // name of root's primary group: usually "root" on Linux and "wheel" on macOS/BSD
+	Name string `json:"name" doc:"The name of the primary group of root, for example root or wheel."` // name of root's primary group: usually "root" on Linux and "wheel" on macOS/BSD
 }
 
 // Key is the root_group collector. A collector that depends on it reads its

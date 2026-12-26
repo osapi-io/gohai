@@ -16,6 +16,14 @@ these the same way.
 
 ## Collected fields
 
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field     | Type            | Description                            |
+| --------- | --------------- | -------------------------------------- |
+| `devices` | `[]disk.Device` | The I/O counters of each block device. |
+
+<!-- END fields -->
+
 | Field per device | Type   | Description                                               | Schema mapping            |
 | ---------------- | ------ | --------------------------------------------------------- | ------------------------- |
 | `name`           | string | The device name, for example `sda`, `nvme0n1` or `disk0`. | No direct schema mapping. |

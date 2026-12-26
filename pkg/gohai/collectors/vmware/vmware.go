@@ -42,20 +42,20 @@ const toolboxCmd = "vmware-toolbox-cmd"
 // Info holds VMware guest tools data. All fields are empty strings when
 // VMware Tools is absent or the collector is not running in a VMware guest.
 type Info struct {
-	Version        string `json:"version,omitempty"`         // vmware-toolbox-cmd -v output (e.g. "12.3.0 build-21581411")
-	Hosttime       string `json:"hosttime,omitempty"`        // vmware-toolbox-cmd stat hosttime
-	Speed          string `json:"speed,omitempty"`           // vmware-toolbox-cmd stat speed
-	SessionID      string `json:"session_id,omitempty"`      // vmware-toolbox-cmd stat sessionid
-	Balloon        string `json:"balloon,omitempty"`         // vmware-toolbox-cmd stat balloon
-	Swap           string `json:"swap,omitempty"`            // vmware-toolbox-cmd stat swap
-	MemLimit       string `json:"mem_limit,omitempty"`       // vmware-toolbox-cmd stat memlimit
-	MemRes         string `json:"mem_res,omitempty"`         // vmware-toolbox-cmd stat memres
-	CPURes         string `json:"cpu_res,omitempty"`         // vmware-toolbox-cmd stat cpures
-	CPULimit       string `json:"cpu_limit,omitempty"`       // vmware-toolbox-cmd stat cpulimit
-	UpgradeStatus  string `json:"upgrade_status,omitempty"`  // vmware-toolbox-cmd upgrade status
-	TimesyncStatus string `json:"timesync_status,omitempty"` // vmware-toolbox-cmd timesync status
-	HostType       string `json:"host_type,omitempty"`       // "vmware_vsphere" or "vmware_desktop"
-	HostVersion    string `json:"host_version,omitempty"`    // vSphere host version (empty for desktop)
+	Version        string `json:"version,omitempty"         doc:"The VMware Tools version (12.3.0 build-21581411)."`          // vmware-toolbox-cmd -v output (e.g. "12.3.0 build-21581411")
+	Hosttime       string `json:"hosttime,omitempty"        doc:"The host wall-clock time, as VMware Tools reports it."`      // vmware-toolbox-cmd stat hosttime
+	Speed          string `json:"speed,omitempty"           doc:"The CPU speed, as the hypervisor reports it (MHz)."`         // vmware-toolbox-cmd stat speed
+	SessionID      string `json:"session_id,omitempty"      doc:"The VMware session identifier."`                             // vmware-toolbox-cmd stat sessionid
+	Balloon        string `json:"balloon,omitempty"         doc:"The memory balloon size (MB)."`                              // vmware-toolbox-cmd stat balloon
+	Swap           string `json:"swap,omitempty"            doc:"The size of the swapped memory (MB)."`                       // vmware-toolbox-cmd stat swap
+	MemLimit       string `json:"mem_limit,omitempty"       doc:"The hard memory limit that the hypervisor applies (MB)."`    // vmware-toolbox-cmd stat memlimit
+	MemRes         string `json:"mem_res,omitempty"         doc:"The memory reservation (MB)."`                               // vmware-toolbox-cmd stat memres
+	CPURes         string `json:"cpu_res,omitempty"         doc:"The CPU reservation (MHz)."`                                 // vmware-toolbox-cmd stat cpures
+	CPULimit       string `json:"cpu_limit,omitempty"       doc:"The hard CPU limit that the hypervisor applies (MHz)."`      // vmware-toolbox-cmd stat cpulimit
+	UpgradeStatus  string `json:"upgrade_status,omitempty"  doc:"The status of VMware Tools upgrades."`                       // vmware-toolbox-cmd upgrade status
+	TimesyncStatus string `json:"timesync_status,omitempty" doc:"The time synchronization status."`                           // vmware-toolbox-cmd timesync status
+	HostType       string `json:"host_type,omitempty"       doc:"The hypervisor type: 'vmware_vsphere' or 'vmware_desktop'."` // "vmware_vsphere" or "vmware_desktop"
+	HostVersion    string `json:"host_version,omitempty"    doc:"The ESXi host version. Only on vSphere. Empty on desktop."`  // vSphere host version (empty for desktop)
 }
 
 // Key is the vmware collector. A collector that depends on it reads its fact

@@ -24,9 +24,13 @@ table.
 
 ## Collected fields
 
-| Field | Type     | Description                                                     | Schema mapping    |
-| ----- | -------- | --------------------------------------------------------------- | ----------------- |
-| `ps`  | []string | The lines from `ps -ef` with no arguments, with the header row. | gohai convention. |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field | Type       | Description                                                   |
+| ----- | ---------- | ------------------------------------------------------------- |
+| `ps`  | `[]string` | The lines from ps -ef with no arguments, with the header row. |
+
+<!-- END fields -->
 
 ## Platform support
 

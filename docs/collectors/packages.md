@@ -12,9 +12,18 @@ no package manager.
 
 ## Collected fields
 
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field      | Type                 | Description                            |
+| ---------- | -------------------- | -------------------------------------- |
+| `packages` | `[]packages.Package` | The list of installed package objects. |
+
+<!-- END fields -->
+
+Each row of the next table is a field inside a field of the table above.
+
 | Field                        | Type     | Description                                                                                                                                 | Schema mapping                 |
 | ---------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| `packages`                   | `list`   | The list of installed package objects.                                                                                                      | No direct schema mapping.      |
 | `packages[].name`            | `string` | The package name.                                                                                                                           | OCSF `package.name`            |
 | `packages[].version`         | `string` | The installed version. For brew, the newest installed version.                                                                              | OCSF `package.version`         |
 | `packages[].versions`        | `list`   | Each installed version, for brew, which keeps more than one. It is absent for dpkg and rpm.                                                 | No direct schema mapping       |

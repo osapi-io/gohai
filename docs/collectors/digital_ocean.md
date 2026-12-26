@@ -16,18 +16,31 @@ cloud-init user scripts with credentials. Ohai also removes it.
 
 ## Collected fields
 
-| Field              | Type          | Description                                            | Schema mapping            |
-| ------------------ | ------------- | ------------------------------------------------------ | ------------------------- |
-| `id`               | `int64`       | The numeric ID of the DigitalOcean droplet.            | OTel `cloud.resource_id`  |
-| `hostname`         | `string`      | The droplet hostname.                                  | OCSF `device.hostname`    |
-| `region`           | `string`      | The DigitalOcean region, for example `nyc3`.           | OTel `cloud.region`       |
-| `public_keys`      | `[]string`    | The SSH public keys of the droplet.                    | No direct schema mapping. |
-| `tags`             | `[]string`    | The tags that the user defined.                        | No direct schema mapping. |
-| `features`         | `[]string`    | The DO feature flags that are enabled on this droplet. | No direct schema mapping. |
-| `floating_ip`      | `string`      | The floating IPv4 of the droplet, if it has one.       | No direct schema mapping. |
-| `reserved_ip`      | `string`      | The newer DO replacement for floating_ip (IPv4).       | No direct schema mapping. |
-| `ipv4_nameservers` | `[]string`    | The DNS resolvers.                                     | No direct schema mapping. |
-| `interfaces`       | `[]Interface` | The attached VNICs. Refer to Interface.                | OCSF `network_interface`  |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field              | Type                       | Description                                                                                                   |
+| ------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `id`               | `int64`                    | The numeric ID of the DigitalOcean droplet.                                                                   |
+| `hostname`         | `string`                   | The droplet hostname.                                                                                         |
+| `region`           | `string`                   | The DigitalOcean region, for example nyc3.                                                                    |
+| `public_keys`      | `[]string`                 | The SSH public keys of the droplet.                                                                           |
+| `tags`             | `[]string`                 | The tags that the user defined.                                                                               |
+| `features`         | `[]string`                 | The DO feature flags that are enabled on this droplet.                                                        |
+| `floating_ip`      | `string`                   | The floating IPv4 of the droplet, if it has one.                                                              |
+| `reserved_ip`      | `string`                   | The newer DO replacement for floating_ip (IPv4).                                                              |
+| `ipv4_nameservers` | `[]string`                 | The DNS resolvers.                                                                                            |
+| `interfaces`       | `[]digitalocean.Interface` | The public and private interfaces of the Droplet: the MAC, the type, and the IPv4 and IPv6 addresses of each. |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `id`: OTel `cloud.resource_id`
+- `hostname`: OCSF `device.hostname`
+- `region`: OTel `cloud.region`
+- `interfaces`: OCSF `network_interface`
 
 ### Interface
 

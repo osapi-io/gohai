@@ -32,8 +32,8 @@ import (
 
 // Info holds a snapshot of running processes.
 type Info struct {
-	Count     int       `json:"count"`
-	Processes []Process `json:"processes,omitempty"`
+	Count     int       `json:"count"               doc:"The total number of processes."`
+	Processes []Process `json:"processes,omitempty" doc:"Each process of the host."`
 }
 
 // Process is a single process snapshot entry. Fields that can't be

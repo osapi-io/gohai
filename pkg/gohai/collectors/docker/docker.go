@@ -93,9 +93,9 @@ type Image struct {
 
 // Info holds Docker server version and resource lists.
 type Info struct {
-	Version    string      `json:"version"`
-	Containers []Container `json:"containers"`
-	Images     []Image     `json:"images"`
+	Version    string      `json:"version"    doc:"The Docker server version, for example 24.0.5."`
+	Containers []Container `json:"containers" doc:"All containers, running and stopped."`
+	Images     []Image     `json:"images"     doc:"The images on the local host."`
 }
 
 // Key is the docker collector. A collector that depends on it reads its fact

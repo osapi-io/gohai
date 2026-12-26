@@ -143,7 +143,11 @@ func (s *CatalogPublicTestSuite) TestSpecs() {
 				s.Equal("dns.Key.NewWith(src)", dns.Constructor)
 				s.Equal("github.com/osapi-io/gohai/pkg/gohai/collectors/dns", dns.Package)
 				s.Empty(dns.Network)
-				s.Contains(dns.Fields, catalog.Field{Name: "nameservers", Type: "[]string"})
+				s.Contains(dns.Fields, catalog.Field{
+					Name: "nameservers",
+					Type: "[]string",
+					Doc:  "The nameserver lines of /etc/resolv.conf, in order.",
+				})
 				s.Equal("debian", dns.Reads[0].Platform)
 				s.Contains(dns.Reads[0].Files, "/etc/resolv.conf")
 				s.Contains(dns.Reads[0].Commands, "resolvectl dns")

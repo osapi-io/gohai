@@ -41,9 +41,9 @@ const localtimePath = "/etc/localtime"
 
 // Info holds timezone data.
 type Info struct {
-	Name   string `json:"name"`             // IANA name: "America/Los_Angeles"
-	Abbrev string `json:"abbrev,omitempty"` // Short code: "PDT", "PST", "UTC"
-	Offset int    `json:"offset"`           // Seconds from UTC
+	Name   string `json:"name"             doc:"The IANA timezone name."`                                          // IANA name: "America/Los_Angeles"
+	Abbrev string `json:"abbrev,omitempty" doc:"The current short abbreviation (PDT, PST, UTC)."`                  // Short code: "PDT", "PST", "UTC"
+	Offset int    `json:"offset"           doc:"The current offset from UTC in seconds. It is positive for east."` // Seconds from UTC
 }
 
 // Key is the timezone collector. A collector that depends on it reads its

@@ -77,9 +77,9 @@ type ShmLimits struct {
 
 // Info holds all Linux IPC subsystem kernel parameters.
 type Info struct {
-	Sem SemLimits `json:"sem"`
-	Msg MsgLimits `json:"msg"`
-	Shm ShmLimits `json:"shm"`
+	Sem SemLimits `json:"sem" doc:"The semaphore limits, from /proc/sys/kernel/sem."`
+	Msg MsgLimits `json:"msg" doc:"The message queue limits."`
+	Shm ShmLimits `json:"shm" doc:"The shared memory limits."`
 }
 
 // Key is the ipc collector. A collector that depends on it reads its fact

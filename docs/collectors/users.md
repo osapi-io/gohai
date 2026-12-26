@@ -17,11 +17,21 @@ Consumers use this to:
 
 ## Collected fields
 
-| Field          | Type                     | Description                                                                                                    | Schema mapping            |
-| -------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `passwd`       | `map[string]PasswdEntry` | The accounts, with the username as the key. If a username occurs two times, the first entry stays.             | No direct schema mapping. |
-| `group`        | `map[string]GroupEntry`  | The groups, with the group name as the key.                                                                    | No direct schema mapping. |
-| `current_user` | `string`                 | The username of the effective UID: the name `id -un` gives, else the first name in sorted order with that UID. | OCSF `actor.user.name`    |
+<!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
+
+| Field          | Type                           | Description                                                                                                  |
+| -------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `passwd`       | `map[string]users.PasswdEntry` | The accounts, with the username as the key. If a username occurs two times, the first entry stays.           |
+| `group`        | `map[string]users.GroupEntry`  | The groups, with the group name as the key.                                                                  |
+| `current_user` | `string`                       | The username of the effective UID: the name id -un gives, else the first name in sorted order with that UID. |
+
+<!-- END fields -->
+
+These fields have a schema mapping.
+[`schemas/field-mapping.md`](../../schemas/field-mapping.md) has the mapping of
+each field.
+
+- `current_user`: OCSF `actor.user.name`
 
 ### PasswdEntry
 
