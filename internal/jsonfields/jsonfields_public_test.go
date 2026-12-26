@@ -205,6 +205,7 @@ func (s *JsonfieldsPublicTestSuite) TestOf() {
 			value: tagWins{},
 			validateFunc: func(got []jsonfields.Field) {
 				s.Equal([]string{"Size"}, names(got))
+				s.Equal("Count", got[0].Field.Name)
 			},
 		},
 		{
