@@ -32,6 +32,8 @@ platforms, the collector returns an empty `Info`.
 | `serial_number`           | `string`             | The hardware serial.                                                                                                                          |
 | `platform_uuid`           | `string`             | The platform UUID, from IOKit.                                                                                                                |
 | `provisioning_udid`       | `string`             | The Apple provisioning UDID.                                                                                                                  |
+| `model_number`            | `string`             | The Apple part number of the model, for example MU9D3LL/A.                                                                                    |
+| `activation_lock_status`  | `string`             | The state of Activation Lock, for example activation_lock_enabled. The value is as system_profiler gives it.                                  |
 | `cpu_type`                | `string`             | The CPU label on Intel Macs, for example Intel Core i7.                                                                                       |
 | `chip_type`               | `string`             | The CPU label on Apple Silicon, for example Apple M1 Pro. Empty on Intel Macs. On Apple Silicon, cpu_type is empty.                           |
 | `current_processor_speed` | `string`             | The clock speed, as a string. Intel only. Apple Silicon does not have it.                                                                     |
@@ -46,6 +48,7 @@ platforms, the collector returns an empty `Info`.
 | `storage`                 | `[]hardware.Storage` | Each logical volume: its name, its size, its free space, its filesystem and its mount point.                                                  |
 | `battery`                 | `*hardware.Battery`  | The battery: its capacity, its charge, its cycle count and its health. Nil on a desktop Mac that has no battery.                              |
 | `charger`                 | `*hardware.Charger`  | The AC charger, when one is connected: its wattage, its family and its serial number.                                                         |
+| `ups_installed`           | `*bool`              | Whether an uninterruptible power supply (UPS) is installed. Nil when system_profiler does not give the value.                                 |
 
 <!-- END fields -->
 
@@ -59,18 +62,22 @@ each field.
 
 ### Storage
 
-| Field          | Type     | Description                                                                                                    |
-| -------------- | -------- | -------------------------------------------------------------------------------------------------------------- |
-| `name`         | `string` | The volume name, for example `Macintosh HD`.                                                                   |
-| `bsd_name`     | `string` | The device node, for example `disk1s1`.                                                                        |
-| `capacity`     | `int64`  | The size in bytes.                                                                                             |
-| `file_system`  | `string` | For example `APFS` or `HFS+`.                                                                                  |
-| `mount_point`  | `string` | The mount path.                                                                                                |
-| `free_space`   | `int64`  | The free space in bytes.                                                                                       |
-| `writable`     | `bool`   | True if the volume is mounted read-write.                                                                      |
-| `drive_type`   | `string` | `ssd` or `hdd`. From CoreStorage when the volume has it, else from `physical_drive`.                           |
-| `smart_status` | `string` | The SMART result, for example `Verified`. From CoreStorage when the volume has it, else from `physical_drive`. |
-| `partitions`   | `int`    | The number of partitions. CoreStorage only. Empty on APFS.                                                     |
+| Field              | Type     | Description                                                                                                                         |
+| ------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `name`             | `string` | The volume name, for example `Macintosh HD`.                                                                                        |
+| `bsd_name`         | `string` | The device node, for example `disk1s1`.                                                                                             |
+| `capacity`         | `int64`  | The size in bytes.                                                                                                                  |
+| `file_system`      | `string` | For example `APFS` or `HFS+`.                                                                                                       |
+| `mount_point`      | `string` | The mount path.                                                                                                                     |
+| `free_space`       | `int64`  | The free space in bytes.                                                                                                            |
+| `writable`         | `bool`   | True if the volume is mounted read-write.                                                                                           |
+| `drive_type`       | `string` | `ssd` or `hdd`. From CoreStorage when the volume has it, else from `physical_drive`.                                                |
+| `smart_status`     | `string` | The SMART result, for example `Verified`. From CoreStorage when the volume has it, else from `physical_drive`.                      |
+| `partitions`       | `int`    | The number of partitions. CoreStorage only. Empty on APFS.                                                                          |
+| `volume_uuid`      | `string` | The UUID of the volume.                                                                                                             |
+| `device_name`      | `string` | The name of the disk of the volume, for example `APPLE SSD AP0256Z`. From `physical_drive`.                                         |
+| `is_internal_disk` | `bool`   | True if the disk of the volume is inside the Mac. From `physical_drive`. Not in the output when `system_profiler` does not give it. |
+| `protocol`         | `string` | The bus of the disk, for example `Apple Fabric`, `PCI-Express` or `USB`. From `physical_drive`.                                     |
 
 ### Battery
 
@@ -197,7 +204,8 @@ On macOS:
      `com.apple.corestorage.pv`, so it stays empty on APFS.
    - `SPPowerDataType`. The collector looks at each item for
      `_name == "spbattery_information"`, which sets `battery`, and
-     `_name == "sppower_ac_charger_information"`, which sets `charger`. A
+     `_name == "sppower_ac_charger_information"`, which sets `charger`, and
+     `_name == "sppower_hwconfig_information"`, which sets `ups_installed`. A
      desktop Mac that has no battery has no item that matches. Thus `battery`
      stays `nil`, not zero-valued.
 2. `system_profiler` writes booleans as the strings `"TRUE"` and `"FALSE"`. The

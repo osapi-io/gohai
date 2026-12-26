@@ -131,6 +131,8 @@ func applyHardware(
 			SerialNumber          string `json:"serial_number"`
 			PlatformUUID          string `json:"platform_UUID"`
 			ProvisioningUDID      string `json:"provisioning_UDID"`
+			ModelNumber           string `json:"model_number"`
+			ActivationLockStatus  string `json:"activation_lock_status"`
 			CPUType               string `json:"cpu_type"`
 			ChipType              string `json:"chip_type"`
 			CurrentProcessorSpeed string `json:"current_processor_speed"`
@@ -156,6 +158,8 @@ func applyHardware(
 	info.SerialNumber = h.SerialNumber
 	info.PlatformUUID = h.PlatformUUID
 	info.ProvisioningUDID = h.ProvisioningUDID
+	info.ModelNumber = h.ModelNumber
+	info.ActivationLockStatus = h.ActivationLockStatus
 	info.CPUType = h.CPUType
 	info.ChipType = h.ChipType
 	info.CurrentProcessorSpeed = h.CurrentProcessorSpeed
@@ -185,11 +189,15 @@ func applyStorage(
 			FileSystem  string `json:"file_system"`
 			MountPoint  string `json:"mount_point"`
 			Writable    string `json:"writable"` // "yes"/"no"
+			VolumeUUID  string `json:"volume_uuid"`
 			// PhysicalDrive is the disk of an APFS volume, which has no
 			// com.apple.corestorage.pv.
 			PhysicalDrive struct {
-				MediumType  string `json:"medium_type"`
-				SmartStatus string `json:"smart_status"`
+				MediumType     string `json:"medium_type"`
+				SmartStatus    string `json:"smart_status"`
+				DeviceName     string `json:"device_name"`
+				IsInternalDisk string `json:"is_internal_disk"` // "yes"/"no"
+				Protocol       string `json:"protocol"`
 			} `json:"physical_drive"`
 			CoreStorage []struct {
 				MediumType  string `json:"medium_type"`
@@ -202,15 +210,19 @@ func applyStorage(
 	}
 	for _, item := range payload.Items {
 		entry := Storage{
-			Name:        item.Name,
-			BSDName:     item.BSDName,
-			Capacity:    item.SizeInBytes,
-			FreeSpace:   item.FreeInBytes,
-			FileSystem:  item.FileSystem,
-			MountPoint:  item.MountPoint,
-			Writable:    strings.EqualFold(item.Writable, "yes"),
-			DriveType:   item.PhysicalDrive.MediumType,
-			SmartStatus: item.PhysicalDrive.SmartStatus,
+			Name:           item.Name,
+			BSDName:        item.BSDName,
+			Capacity:       item.SizeInBytes,
+			FreeSpace:      item.FreeInBytes,
+			FileSystem:     item.FileSystem,
+			MountPoint:     item.MountPoint,
+			Writable:       strings.EqualFold(item.Writable, "yes"),
+			DriveType:      item.PhysicalDrive.MediumType,
+			SmartStatus:    item.PhysicalDrive.SmartStatus,
+			VolumeUUID:     item.VolumeUUID,
+			DeviceName:     item.PhysicalDrive.DeviceName,
+			IsInternalDisk: optionalBool(item.PhysicalDrive.IsInternalDisk),
+			Protocol:       item.PhysicalDrive.Protocol,
 		}
 		if len(item.CoreStorage) > 0 {
 			entry.DriveType = item.CoreStorage[0].MediumType
@@ -241,6 +253,8 @@ func applyPower(
 			info.Battery = parseBattery(item)
 		case "sppower_ac_charger_information":
 			info.Charger = parseCharger(item)
+		case "sppower_hwconfig_information":
+			info.UPSInstalled = optionalBool(firstString(item, nil, "sppower_ups_installed"))
 		}
 	}
 
@@ -366,6 +380,18 @@ func firstBool(
 		}
 	}
 	return false
+}
+
+// optionalBool is nil when system_profiler gives no value, and otherwise
+// whether the value is TRUE or yes.
+func optionalBool(
+	v string,
+) *bool {
+	if v == "" {
+		return nil
+	}
+
+	return new(strings.EqualFold(v, "TRUE") || strings.EqualFold(v, "yes"))
 }
 
 // anyToString flattens system_profiler's sometimes-int-sometimes-string
