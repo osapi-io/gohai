@@ -39,11 +39,8 @@ const timezonePath = "/etc/timezone"
 // zone when /etc/localtime is a copied file.
 const sysconfigClock = "/etc/sysconfig/clock"
 
-// linux collects timezone facts on Linux hosts. Embeds base for
-// Name/DefaultEnabled/Dependencies.
+// linux collects timezone facts on Linux hosts.
 type linux struct {
-	base
-
 	FS  avfs.VFS
 	Now func() time.Time
 }
@@ -57,8 +54,8 @@ func newLinux() *linux {
 // leaves the name empty.
 func (l *linux) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	abbrev, offset := clockZone(l.FS, l.Now)
 	name := resolveName(
 		l.FS.Readlink,

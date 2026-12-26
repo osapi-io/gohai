@@ -47,8 +47,6 @@ const (
 // with no DMI but a device tree gets what the tree has. Each missing
 // field is "unknown".
 type linux struct {
-	base
-
 	FS avfs.VFS
 }
 
@@ -60,8 +58,8 @@ func newLinux() *linux {
 // Collect returns the DMI Info.
 func (l *linux) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	r := &reader{fs: l.FS}
 	if !l.isDir(dmiDir) && l.isDir(deviceTreeDir) {
 		info := deviceTree(r)

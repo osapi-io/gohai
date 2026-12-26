@@ -32,8 +32,6 @@ import (
 // darwin collects logged-in sessions on macOS from /var/run/utmpx. macOS
 // has no loginctl.
 type darwin struct {
-	base
-
 	FS avfs.VFS
 }
 
@@ -46,8 +44,8 @@ func newDarwin() *darwin {
 // no utmpx file has no sessions, and one that cannot be read is an error.
 func (d *darwin) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	ss, err := readUtmp(d.FS, utmpxPath, darwinUtmpx)
 	if err != nil {
 		if collector.Absent(err) {

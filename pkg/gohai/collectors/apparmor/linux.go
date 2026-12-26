@@ -36,7 +36,6 @@ import (
 // linux collects AppArmor status on Linux hosts. FS provides file access
 // (production: real OS FS; tests: avfs memfs).
 type linux struct {
-	base
 	FS avfs.VFS
 }
 
@@ -45,11 +44,9 @@ func newLinux() *linux {
 	return &linux{FS: osfs.NewWithNoIdm()}
 }
 
-// ContentReads are what l reads on a host with content, past what it reads
+// linuxContentReads are what the Linux variant reads on a host with content, past what it reads
 // on the empty host: the loaded profiles, when AppArmor is on.
-func (l *linux) ContentReads(
-	string,
-) collector.Reads {
+func linuxContentReads() collector.Reads {
 	return collector.Reads{Files: []string{profilesPath}}
 }
 
@@ -66,8 +63,8 @@ const (
 // mounted, such as a container, has no list of them: both have none.
 func (l *linux) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	info := &Info{Status: "disabled"}
 	enabled, err := l.FS.ReadFile(enabledPath)
 	switch {

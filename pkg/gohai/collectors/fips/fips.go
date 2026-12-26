@@ -23,6 +23,8 @@
 package fips
 
 import (
+	"context"
+
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
@@ -52,31 +54,25 @@ type Policy struct {
 	FIPSEffective bool   `json:"fips_effective"` // true if Name starts with "FIPS"
 }
 
-type base struct{}
+// Key is the fips collector. A collector that depends on it reads its fact
+// with Key.From(prior).
+var Key = collector.New(
+	"fips",
+	collector.CategorySystem,
+	collect,
+	collector.Unprivileged(),
+)
 
-func (base) Name() string                 { return "fips" }
-func (base) Category() collector.Category { return collector.CategorySystem }
-func (base) DefaultEnabled() bool         { return true }
-
-// Privilege returns NoPrivilege: it reads nothing that only root can read.
-func (base) Privilege() collector.Privilege { return collector.NoPrivilege() }
-func (base) Dependencies() []string         { return nil }
-
-// New returns the fips variant for the host OS. Only Linux reports
-// FIPS mode, as Ohai does: it only provides the plugin on :linux
-// and :windows. macOS has no kernel-level FIPS toggle equivalent.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the variant for src's family, reading the host through
-// src: its filesystem, its commands and its clock.
-func NewWith(
+// collect reads the fact with the variant for the family of src, which reads
+// the host through src: its filesystem, its commands and its clock.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
+	prior collector.FactReader,
+) (*Info, error) {
 	if collector.IsDarwin(src) {
-		return wire.Wire(newDarwin(), src)
+		return wire.Wire(newDarwin(), src).Collect(ctx, prior)
 	}
 
-	return wire.Wire(newLinux(), src)
+	return wire.Wire(newLinux(), src).Collect(ctx, prior)
 }

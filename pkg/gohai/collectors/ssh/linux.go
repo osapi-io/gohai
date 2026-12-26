@@ -36,8 +36,6 @@ import (
 // with canned key files. Exec runs `getent passwd`, for the users of
 // LDAP or sssd, and `sshd -T`, for the AuthorizedKeysFile.
 type linux struct {
-	base
-
 	FS   avfs.VFS
 	Exec source.Runner
 }
@@ -52,8 +50,8 @@ func newLinux() *linux {
 // and the authorized keys of each user.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	keys, bad, err := collectHostKeys(l.FS)
 	if err != nil {
 		return nil, err

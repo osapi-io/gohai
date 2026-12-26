@@ -44,16 +44,12 @@ const (
 // linux collects uptime and idle time from /proc/uptime, and the boot time
 // from /proc/stat.
 type linux struct {
-	base
-
 	FS avfs.VFS
 }
 
-// ContentReads are what l reads on a host with content, past what it reads
+// linuxContentReads are what l reads on a host with content, past what it reads
 // on the empty host: /proc/stat for the time of the boot.
-func (l *linux) ContentReads(
-	string,
-) collector.Reads {
+func linuxContentReads() collector.Reads {
 	return collector.Reads{
 		Files: []string{
 			"/proc/stat",
@@ -69,8 +65,8 @@ func newLinux() *linux {
 // Collect returns uptime facts.
 func (l *linux) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	b, err := l.FS.ReadFile(procUptimePath)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", procUptimePath, err)

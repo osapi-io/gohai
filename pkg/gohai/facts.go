@@ -199,18 +199,22 @@ type Facts struct {
 	ext map[string]json.RawMessage
 }
 
-// Fact is the JSON of the fact of the extension k, and true, or false when
-// these facts have none. Read it typed with the From of the extension:
-// Fact is what From reads. Nil Facts have no fact.
+// Fact is the fact of the collector k, and true, or false when these facts
+// have none: the *T of a built-in collector, such as the *dmi.Info of DMI,
+// or the JSON of an extension as a json.RawMessage. Read it typed with the
+// From of the key of the collector, such as dmi.Key.From(f): Fact is what
+// From reads. Nil Facts have no fact.
 func (f *Facts) Fact(
 	k collector.Key,
-) (json.RawMessage, bool) {
+) (any, bool) {
 	if f == nil {
 		return nil, false
 	}
-	v, ok := f.ext[k.Name()]
+	if v, ok := f.ext[k.Name()]; ok {
+		return v, true
+	}
 
-	return v, ok
+	return f.builtin(k.Name())
 }
 
 // add puts the result of the collector called name in f: in its field for

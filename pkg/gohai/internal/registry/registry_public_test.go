@@ -33,8 +33,10 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/registry"
+	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
 type RegistryPublicTestSuite struct {
@@ -126,12 +128,6 @@ func newFailingCollector(
 	return m
 }
 
-// badSources is a collector with an FS field that Wire cannot set.
-type badSources struct {
-	collector.Collector
-	FS string
-}
-
 func (s *RegistryPublicTestSuite) TestRegister() {
 	tests := []struct {
 		name          string
@@ -155,16 +151,6 @@ func (s *RegistryPublicTestSuite) TestRegister() {
 			validateFunc: func(reg *registry.Registry, _ collector.Collector, err error) {
 				s.EqualError(err, "collector name must not be empty")
 				s.Empty(reg.Names())
-			},
-		},
-		{
-			name:      "rejects a source field of another type",
-			collector: &badSources{Collector: newCollector(s.ctrl, "bad", "", true)},
-			validateFunc: func(_ *registry.Registry, _ collector.Collector, err error) {
-				s.EqualError(
-					err,
-					`collector "bad": registry_test.badSources.FS is string, not avfs.VFS`,
-				)
 			},
 		},
 		{
@@ -496,7 +482,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 					slow := newCollectorWith(s.ctrl, "slow")
 					slow.EXPECT().
 						Collect(gomock.Any(), gomock.Any()).
-						DoAndReturn(func(context.Context, collector.PriorResults) (any, error) {
+						DoAndReturn(func(context.Context, collector.FactReader) (any, error) {
 							select {
 							case <-release:
 								return "slow-result", nil
@@ -509,10 +495,10 @@ func (s *RegistryPublicTestSuite) TestRun() {
 					dep := newCollectorWith(s.ctrl, "dep", "fast")
 					dep.EXPECT().
 						Collect(gomock.Any(), gomock.Any()).
-						DoAndReturn(func(_ context.Context, prior collector.PriorResults) (any, error) {
+						DoAndReturn(func(_ context.Context, prior collector.FactReader) (any, error) {
 							close(release)
 
-							return prior["fast"], nil
+							return prior.(registry.Facts)["fast"], nil
 						})
 					for _, c := range []collector.Collector{slow, fast, dep} {
 						s.Require().NoError(reg.Register(c))
@@ -532,7 +518,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 			var (
 				mu    sync.Mutex
 				calls int
-				seen  collector.PriorResults
+				seen  registry.Facts
 			)
 
 			return runCase{
@@ -551,11 +537,11 @@ func (s *RegistryPublicTestSuite) TestRun() {
 					d := newCollectorWith(s.ctrl, "d", "b", "c")
 					d.EXPECT().
 						Collect(gomock.Any(), gomock.Any()).
-						DoAndReturn(func(_ context.Context, prior collector.PriorResults) (any, error) {
+						DoAndReturn(func(_ context.Context, prior collector.FactReader) (any, error) {
 							mu.Lock()
 							defer mu.Unlock()
 							calls++
-							seen = prior
+							seen = prior.(registry.Facts)
 
 							return "d-result", nil
 						})
@@ -587,7 +573,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 						m := newCollectorWith(s.ctrl, c.name, deps...)
 						m.EXPECT().
 							Collect(gomock.Any(), gomock.Any()).
-							DoAndReturn(func(context.Context, collector.PriorResults) (any, error) {
+							DoAndReturn(func(context.Context, collector.FactReader) (any, error) {
 								order = append(order, c.name)
 
 								return c.name + "-result", nil
@@ -701,7 +687,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 				bad := newCollectorWith(s.ctrl, "bad")
 				bad.EXPECT().
 					Collect(gomock.Any(), gomock.Any()).
-					DoAndReturn(func(context.Context, collector.PriorResults) (any, error) {
+					DoAndReturn(func(context.Context, collector.FactReader) (any, error) {
 						panic("index out of range")
 					})
 				s.Require().NoError(reg.Register(bad))
@@ -741,7 +727,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 					a := newCollectorWith(s.ctrl, "a")
 					a.EXPECT().
 						Collect(gomock.Any(), gomock.Any()).
-						DoAndReturn(func(context.Context, collector.PriorResults) (any, error) {
+						DoAndReturn(func(context.Context, collector.FactReader) (any, error) {
 							cancel()
 
 							return "a-result", nil
@@ -768,7 +754,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 					a := newCollectorWith(s.ctrl, "a")
 					a.EXPECT().
 						Collect(gomock.Any(), gomock.Any()).
-						DoAndReturn(func(context.Context, collector.PriorResults) (any, error) {
+						DoAndReturn(func(context.Context, collector.FactReader) (any, error) {
 							cancel()
 
 							return "a-result", nil
@@ -793,7 +779,7 @@ func (s *RegistryPublicTestSuite) TestRun() {
 					a := newCollectorWith(s.ctrl, "a")
 					a.EXPECT().
 						Collect(gomock.Any(), gomock.Any()).
-						DoAndReturn(func(context.Context, collector.PriorResults) (any, error) {
+						DoAndReturn(func(context.Context, collector.FactReader) (any, error) {
 							return "a-result", reg.Register(newCollector(s.ctrl, "late", "", true))
 						})
 					s.Require().NoError(reg.Register(a))
@@ -1007,6 +993,45 @@ func (s *RegistryPublicTestSuite) TestRun() {
 			},
 		},
 		{
+			name: "a dependent reads the fact of a dependency typed, through its key",
+			setup: func(reg *registry.Registry) {
+				type disks struct{ N int }
+				a := collector.New(
+					"a",
+					collector.CategoryMisc,
+					func(context.Context, source.Sources, collector.FactReader) (*disks, error) {
+						return &disks{N: 2}, nil
+					},
+				)
+				b := collector.New(
+					"b",
+					collector.CategoryMisc,
+					func(
+						_ context.Context,
+						_ source.Sources,
+						prior collector.FactReader,
+					) (*disks, error) {
+						d, err := a.From(prior)
+						if err != nil {
+							return nil, err
+						}
+
+						return &disks{N: d.N + 1}, nil
+					},
+					collector.DependsOn(a),
+				)
+				src := source.Sources{Family: family.Debian}
+				s.Require().NoError(reg.Register(a.NewWith(src)))
+				s.Require().NoError(reg.Register(b.NewWith(src)))
+			},
+			names: []string{"b"},
+			validateFunc: func(results map[string]any, errNames, _ []string, err error) {
+				s.Require().NoError(err)
+				s.Empty(errNames)
+				s.Equal("&{N:3}", fmt.Sprintf("%+v", results["b"]))
+			},
+		},
+		{
 			name: "a partial dependency gives its dependent the fact it read",
 			setup: func(reg *registry.Registry) {
 				a := newCollectorWith(s.ctrl, "a")
@@ -1017,8 +1042,8 @@ func (s *RegistryPublicTestSuite) TestRun() {
 				b := newCollectorWith(s.ctrl, "b", "a")
 				b.EXPECT().
 					Collect(gomock.Any(), gomock.Any()).
-					DoAndReturn(func(_ context.Context, prior collector.PriorResults) (any, error) {
-						return "b saw " + prior["a"].(string), nil
+					DoAndReturn(func(_ context.Context, prior collector.FactReader) (any, error) {
+						return "b saw " + prior.(registry.Facts)["a"].(string), nil
 					})
 				s.Require().NoError(reg.Register(b))
 			},

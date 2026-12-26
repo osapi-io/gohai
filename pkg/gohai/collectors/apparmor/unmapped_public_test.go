@@ -83,7 +83,7 @@ func (s *UnmappedPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := apparmor.NewWith(sourcetest.Host(s.T(), tt.host))
+			c := apparmor.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})
 	}

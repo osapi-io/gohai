@@ -39,8 +39,6 @@ var bootSecRE = pattern.New(`sec = (\d+)`)
 // kern.boottime, and the seconds since it by the clock. It has no idle
 // time.
 type darwin struct {
-	base
-
 	Exec source.Runner
 	Now  func() time.Time
 }
@@ -54,8 +52,8 @@ func newDarwin() *darwin {
 // Collect returns uptime facts. The boot time comes from sysctl.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	out, err := d.Exec.Execute(ctx, "sysctl", "-n", "kern.boottime")
 	if err != nil {
 		return nil, fmt.Errorf("sysctl kern.boottime: %w", err)

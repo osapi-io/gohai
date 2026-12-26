@@ -43,38 +43,32 @@ type Info struct {
 	Params map[string]string `json:"params"`
 }
 
-type base struct{}
-
-func (base) Name() string                 { return "sysctl" }
-func (base) Category() collector.Category { return collector.CategoryLinux }
-func (base) DefaultEnabled() bool         { return false }
-
-// Privilege says what sysctl reads that only root can read, and what a run
-// that is not root gives.
-func (base) Privilege() collector.Privilege {
-	return collector.NeedsPrivilege(
+// Key is the sysctl collector. A collector that depends on it reads its fact
+// with Key.From(prior).
+var Key = collector.New(
+	"sysctl",
+	collector.CategoryLinux,
+	collect,
+	collector.OptIn(),
+	collector.Privileged(
 		"the parameters that only root can read, such as kernel.cad_pid",
 		"those parameters are not in params",
 		collector.StatusOK,
-	)
-}
-func (base) Dependencies() []string { return nil }
+	),
+)
 
-// New returns the sysctl variant for the host OS.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the variant for src's family, reading the host through
-// src: its filesystem, its commands and its clock.
-func NewWith(
+// collect reads the fact with the variant for the family of src, which reads
+// the host through src: its filesystem, its commands and its clock.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
+	prior collector.FactReader,
+) (*Info, error) {
 	if collector.IsDarwin(src) {
-		return wire.Wire(newDarwin(), src)
+		return wire.Wire(newDarwin(), src).Collect(ctx, prior)
 	}
 
-	return wire.Wire(newLinux(), src)
+	return wire.Wire(newLinux(), src).Collect(ctx, prior)
 }
 
 // run runs `sysctl -a` through exec and parses it with sep, the separator

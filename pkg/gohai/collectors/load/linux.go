@@ -35,8 +35,6 @@ const procLoadavg = "/proc/loadavg"
 
 // linux collects load averages from /proc/loadavg.
 type linux struct {
-	base
-
 	FS avfs.VFS
 }
 
@@ -48,12 +46,12 @@ func newLinux() *linux {
 // Collect returns the load averages.
 func (l *linux) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	b, err := l.FS.ReadFile(procLoadavg)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", procLoadavg, err)
 	}
 
-	return collector.Result(parse(string(b)))
+	return parse(string(b))
 }

@@ -29,18 +29,21 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/suite"
+	"go.uber.org/mock/gomock"
 
+	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/oci"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
-func ociPrior() collector.PriorResults {
-	return collector.PriorResults{
-		"dmi": &dmi.Info{Chassis: &dmi.Chassis{AssetTag: "OracleCloud.com"}},
+func ociPrior() collector.FactReader {
+	return &gohai.Facts{
+		DMI: &dmi.Info{Chassis: &dmi.Chassis{AssetTag: "OracleCloud.com"}},
 	}
 }
 
@@ -99,7 +102,7 @@ func TestOCIPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(OCIPublicTestSuite))
 }
 
-func (s *OCIPublicTestSuite) TestNew() {
+func (s *OCIPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
 		c            collector.Collector
@@ -107,7 +110,7 @@ func (s *OCIPublicTestSuite) TestNew() {
 	}{
 		{
 			name: "New: its name, category, default and dependencies",
-			c:    oci.New(),
+			c:    oci.Key.NewWith(source.Sources{}),
 			validateFunc: func(c collector.Collector) {
 				s.Equal("oci", c.Name())
 				s.Equal("cloud", string(c.Category()))
@@ -191,7 +194,7 @@ func (s *OCIPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
 		family       string // the host's family; zero is debian
-		prior        collector.PriorResults
+		prior        collector.FactReader
 		instance     string
 		vnics        string
 		volumes      string
@@ -201,9 +204,17 @@ func (s *OCIPublicTestSuite) TestCollect() {
 		validateFunc func(any, bool, string, error)
 	}{
 		{
+			name:  "a dmi fact that is not a *dmi.Info is an error",
+			prior: priorOf(s.T(), map[string]any{"dmi": "not a fact"}),
+			validateFunc: func(out any, _ bool, _ string, err error) {
+				s.Nil(out)
+				s.EqualError(err, "read the fact of dmi: a string, not a *dmi.Info")
+			},
+		},
+		{
 			name:     "macOS with no dmi fact is not OCI: no request",
 			family:   family.Darwin,
-			prior:    collector.PriorResults{},
+			prior:    &gohai.Facts{},
 			instance: instanceResponse,
 			validateFunc: func(out any, httpCalled bool, _ string, err error) {
 				s.Require().NoError(err)
@@ -276,8 +287,8 @@ func (s *OCIPublicTestSuite) TestCollect() {
 		},
 		{
 			name: "dmi says not OCI short-circuits",
-			prior: collector.PriorResults{
-				"dmi": &dmi.Info{Chassis: &dmi.Chassis{AssetTag: "Something Else"}},
+			prior: &gohai.Facts{
+				DMI: &dmi.Info{Chassis: &dmi.Chassis{AssetTag: "Something Else"}},
 			},
 			validateFunc: func(out any, httpCalled bool, _ string, err error) {
 				s.Require().NoError(err)
@@ -287,7 +298,7 @@ func (s *OCIPublicTestSuite) TestCollect() {
 		},
 		{
 			name:  "dmi with no chassis table is not OCI, and is not probed",
-			prior: collector.PriorResults{"dmi": &dmi.Info{}},
+			prior: &gohai.Facts{DMI: &dmi.Info{}},
 			validateFunc: func(out any, httpCalled bool, _ string, err error) {
 				s.Require().NoError(err)
 				s.False(httpCalled)
@@ -296,7 +307,7 @@ func (s *OCIPublicTestSuite) TestCollect() {
 		},
 		{
 			name:     "no dmi in prior fails open",
-			prior:    collector.PriorResults{},
+			prior:    &gohai.Facts{},
 			instance: instanceResponse,
 			validateFunc: func(out any, _ bool, _ string, err error) {
 				s.Require().NoError(err)
@@ -308,7 +319,7 @@ func (s *OCIPublicTestSuite) TestCollect() {
 		},
 		{
 			name:    "no dmi in prior: a 403 on the instance is another service, not OCI",
-			prior:   collector.PriorResults{},
+			prior:   &gohai.Facts{},
 			handler: statusOn("/instance", http.StatusForbidden, ""),
 			validateFunc: func(out any, _ bool, _ string, err error) {
 				s.Require().NoError(err)
@@ -317,7 +328,7 @@ func (s *OCIPublicTestSuite) TestCollect() {
 		},
 		{
 			name:    "no dmi in prior: a 500 on the instance is still an error",
-			prior:   collector.PriorResults{},
+			prior:   &gohai.Facts{},
 			handler: failOn("/instance", ""),
 			validateFunc: func(out any, _ bool, _ string, err error) {
 				s.Require().EqualError(err, "oci: unexpected status 500 from /instance")
@@ -465,7 +476,7 @@ func (s *OCIPublicTestSuite) TestCollect() {
 				defer srv.Close()
 			}
 
-			c := oci.NewWith(source.Sources{
+			c := oci.Key.NewWith(source.Sources{
 				HTTP:   sourcetest.Server(srv.URL),
 				Family: cmp.Or(tt.family, family.Debian),
 			})
@@ -479,4 +490,23 @@ func (s *OCIPublicTestSuite) TestCollect() {
 			tt.validateFunc(out, httpCalled, gotAuth, err)
 		})
 	}
+}
+
+// priorOf is a prior that gives the fact of each collector by its name,
+// such as a value that is not the type of the collector.
+func priorOf(
+	t *testing.T,
+	facts map[string]any,
+) collector.FactReader {
+	m := mocks.NewMockFactReader(gomock.NewController(t))
+	m.EXPECT().
+		Fact(gomock.Any()).
+		DoAndReturn(func(k collector.Key) (any, bool) {
+			v, ok := facts[k.Name()]
+
+			return v, ok
+		}).
+		AnyTimes()
+
+	return m
 }

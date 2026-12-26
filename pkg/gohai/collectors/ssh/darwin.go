@@ -37,8 +37,6 @@ import (
 // FS is the virtual filesystem. Production uses the real OS filesystem;
 // tests inject an avfs memfs with canned key files.
 type darwin struct {
-	base
-
 	FS   avfs.VFS
 	Exec source.Runner
 }
@@ -53,8 +51,8 @@ func newDarwin() *darwin {
 // dscl does not run, the users of /etc/passwd are used.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	keys, bad, err := collectHostKeys(d.FS)
 	if err != nil {
 		return nil, err

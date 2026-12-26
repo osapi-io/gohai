@@ -42,19 +42,15 @@ import (
 // /sys/fs/btrfs/<uuid>/allocation/* via the injected avfs.VFS for
 // allocation totals + RAID profile per Ohai parity.
 type linux struct {
-	base
-
 	FS   avfs.VFS
 	Exec source.Runner
 }
 
-// ContentReads are what l reads on a host with content, past what it reads
+// linuxContentReads are what l reads on a host with content, past what it reads
 // on the empty host: the btrfs space in sysfs, df for the size and the
 // inodes of each mount, lsblk for the block devices, and zfs for the
 // datasets.
-func (l *linux) ContentReads(
-	string,
-) collector.Reads {
+func linuxContentReads() collector.Reads {
 	return collector.Reads{
 		Files: []string{
 			"/sys/fs/btrfs",
@@ -85,8 +81,8 @@ func newLinux() *linux {
 // context is an error, so a stopped collection never looks complete.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	mounts, err := l.mounts()
 	if err != nil {
 		return nil, err

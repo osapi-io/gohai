@@ -28,7 +28,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
@@ -51,69 +50,26 @@ func TestSystemdPathsPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(SystemdPathsPublicTestSuite))
 }
 
-func (s *SystemdPathsPublicTestSuite) TestNew() {
+func (s *SystemdPathsPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the systemd_paths collector, in linux, opt-in",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*systemdpaths.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*systemdpaths.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*systemdpaths.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*systemdpaths.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*systemdpaths.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				s.NotNil(c)
+				s.Equal("systemd_paths", c.Name())
+				s.Equal("linux", string(c.Category()))
+				s.False(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := systemdpaths.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = systemdpaths.New()
-			}
-			s.Equal("systemd_paths", c.Name())
-			s.Equal("linux", string(c.Category()))
-			s.False(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(systemdpaths.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -332,9 +288,9 @@ user-runtime: /run/user/1000
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = systemdpaths.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = systemdpaths.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = systemdpaths.NewWith(
+				c = systemdpaths.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						Exec:   tt.exec(s.T()),
@@ -342,7 +298,7 @@ user-runtime: /run/user/1000
 					},
 				)
 			case "darwin":
-				c = systemdpaths.NewWith(
+				c = systemdpaths.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						FS:     sourcetest.FS(s.T(), nil),

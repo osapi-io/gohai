@@ -96,7 +96,7 @@ func (s *UnmappedPublicTestSuite) TestCollect() {
 		s.Run(tt.name, func() {
 			out, err := os.ReadFile(tt.fixture)
 			s.Require().NoError(err)
-			c := zpools.NewWith(source.Sources{
+			c := zpools.Key.NewWith(source.Sources{
 				Family: family.Debian,
 				Exec: sourcetest.Commands{
 					Out: map[string]string{line: string(out)},

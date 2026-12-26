@@ -22,17 +22,18 @@ package virtualization_test
 
 import (
 	"context"
-	"fmt"
 	"testing"
 
 	"github.com/avfs/avfs"
-	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
+	"go.uber.org/mock/gomock"
 
+	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/cpu"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/virtualization"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
@@ -129,69 +130,26 @@ func (s *VirtualizationPublicTestSuite) TestInContainer() {
 	}
 }
 
-func (s *VirtualizationPublicTestSuite) TestNew() {
+func (s *VirtualizationPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the virtualization collector, in virtualization, on by default, after cpu",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*virtualization.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*virtualization.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*virtualization.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*virtualization.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*virtualization.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				s.NotNil(c)
+				s.Equal("virtualization", c.Name())
+				s.Equal("virtualization", string(c.Category()))
+				s.True(c.DefaultEnabled())
+				s.False(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Equal([]string{"cpu"}, c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := virtualization.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = virtualization.New()
-			}
-			s.Equal("virtualization", c.Name())
-			s.Equal("virtualization", string(c.Category()))
-			s.True(c.DefaultEnabled())
-			s.False(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Equal([]string{"cpu"}, c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(virtualization.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -202,11 +160,22 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 		variant      string
 		fs           func() avfs.VFS
 		exec         func(*testing.T) source.Runner
-		prior        collector.PriorResults
+		prior        collector.FactReader
 		cancel       bool
 		host         string // a real host, as sourcetest.Host reads it
 		validateFunc func(any, error)
 	}{
+		{
+			name:    "a cpu fact that is not a *cpu.Info is an error",
+			prior:   priorOf(s.T(), map[string]any{"cpu": "not a fact"}),
+			variant: "linux",
+			fs:      func() avfs.VFS { return sourcetest.FS(s.T(), nil) },
+			exec:    func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
+			validateFunc: func(out any, err error) {
+				s.Nil(out)
+				s.EqualError(err, "read the fact of cpu: a string, not a *cpu.Info")
+			},
+		},
 		{
 			name:    "linux: a cancelled collection is an error, not bare metal",
 			variant: "linux",
@@ -754,8 +723,8 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 				return sourcetest.FS(s.T(), map[string]string{})
 			},
 			exec: func(t *testing.T) source.Runner { return sourcetest.Commands{}.Runner(t) },
-			prior: collector.PriorResults{
-				"cpu": &cpu.Info{HypervisorVendor: "KVM", VirtualizationType: "full"},
+			prior: &gohai.Facts{
+				CPU: &cpu.Info{HypervisorVendor: "KVM", VirtualizationType: "full"},
 			},
 			validateFunc: func(got any, err error) {
 				s.Require().NoError(err)
@@ -1565,13 +1534,13 @@ func (s *VirtualizationPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = virtualization.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = virtualization.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = virtualization.NewWith(
+				c = virtualization.Key.NewWith(
 					source.Sources{Family: family.Debian, FS: tt.fs(), Exec: tt.exec(s.T())},
 				)
 			case "darwin":
-				c = virtualization.NewWith(
+				c = virtualization.Key.NewWith(
 					source.Sources{Family: family.Darwin, FS: tt.fs(), Exec: tt.exec(s.T())},
 				)
 			}
@@ -1598,12 +1567,38 @@ func (s *VirtualizationPublicTestSuite) TestContentReads() {
 				s.Contains(r.Files, "/sys/devices/virtual/misc/kvm")
 			},
 		},
+		{
+			name:   "macOS reads nothing more",
+			detect: "darwin",
+			validateFunc: func(r collector.Reads) {
+				s.Empty(r)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c, ok := virtualization.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			c, ok := virtualization.Key.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
 			s.Require().True(ok)
 			tt.validateFunc(c.ContentReads(tt.detect))
 		})
 	}
+}
+
+// priorOf is a prior that gives the fact of each collector by its name,
+// such as a value that is not the type of the collector.
+func priorOf(
+	t *testing.T,
+	facts map[string]any,
+) collector.FactReader {
+	m := mocks.NewMockFactReader(gomock.NewController(t))
+	m.EXPECT().
+		Fact(gomock.Any()).
+		DoAndReturn(func(k collector.Key) (any, bool) {
+			v, ok := facts[k.Name()]
+
+			return v, ok
+		}).
+		AnyTimes()
+
+	return m
 }

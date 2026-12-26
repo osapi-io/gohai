@@ -39,7 +39,6 @@ import (
 // firmware), SPStorageDataType (attached volumes), and
 // SPPowerDataType (battery + AC charger).
 type darwin struct {
-	base
 	Exec source.Runner
 }
 
@@ -54,8 +53,8 @@ func newDarwin() *darwin {
 // power call with no battery, and gets a nil Battery.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	info := &Info{}
 	var wg sync.WaitGroup
 	var hwOut, storageOut, powerOut []byte

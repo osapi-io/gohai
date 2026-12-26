@@ -28,7 +28,7 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/oci"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
@@ -162,12 +162,12 @@ func (s *UnmappedPublicTestSuite) TestCollect() {
 				}
 				bodies[baseURL+path] = text
 			}
-			c := oci.NewWith(source.Sources{
+			c := oci.Key.NewWith(source.Sources{
 				HTTP:   sourcetest.HTTP(bodies),
 				Family: family.Debian,
 			})
-			got, err := c.Collect(context.Background(), collector.PriorResults{
-				"dmi": &dmi.Info{Chassis: &dmi.Chassis{AssetTag: "OracleCloud.com"}},
+			got, err := c.Collect(context.Background(), &gohai.Facts{
+				DMI: &dmi.Info{Chassis: &dmi.Chassis{AssetTag: "OracleCloud.com"}},
 			})
 			tt.validateFunc(keys, got, err)
 		})

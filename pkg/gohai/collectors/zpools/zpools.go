@@ -59,40 +59,28 @@ type Info struct {
 	Pools []Pool `json:"pools"`
 }
 
-// base holds the fields every OS variant has in common.
-type base struct{}
+// Key is the zpools collector. A collector that depends on it reads its fact
+// with Key.From(prior).
+var Key = collector.New(
+	"zpools",
+	collector.CategoryLinux,
+	collect,
+	collector.OptIn(),
+	collector.Unprivileged(),
+)
 
-// Name returns "zpools".
-func (base) Name() string { return "zpools" }
-
-// Category returns "linux".
-func (base) Category() collector.Category { return collector.CategoryLinux }
-
-// DefaultEnabled returns false, because zpools is opt-in.
-func (base) DefaultEnabled() bool { return false }
-
-// Privilege returns NoPrivilege: it reads nothing that only root can read.
-func (base) Privilege() collector.Privilege { return collector.NoPrivilege() }
-
-// Dependencies returns no dependencies.
-func (base) Dependencies() []string { return nil }
-
-// New returns the zpools collector variant appropriate to the detected
-// host OS.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the variant for src's family, reading the host through
-// src: its filesystem, its commands and its clock.
-func NewWith(
+// collect reads the fact with the variant for the family of src, which reads
+// the host through src: its filesystem, its commands and its clock.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
+	prior collector.FactReader,
+) (*Info, error) {
 	if collector.IsDarwin(src) {
-		return wire.Wire(newDarwin(), src)
+		return wire.Wire(newDarwin(), src).Collect(ctx, prior)
 	}
 
-	return wire.Wire(newLinux(), src)
+	return wire.Wire(newLinux(), src).Collect(ctx, prior)
 }
 
 // zpoolArgs are the arguments passed to zpool to enumerate pools.

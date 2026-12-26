@@ -22,9 +22,7 @@ package osrelease_test
 
 import (
 	"context"
-	"fmt"
 	"io/fs"
-	"runtime"
 	"testing"
 
 	"github.com/avfs/avfs"
@@ -46,71 +44,26 @@ func TestOSReleasePublicTestSuite(t *testing.T) {
 	suite.Run(t, new(OSReleasePublicTestSuite))
 }
 
-func (s *OSReleasePublicTestSuite) TestNew() {
+func (s *OSReleasePublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the os_release collector, in system, on by default",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*osrelease.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*osrelease.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*osrelease.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*osrelease.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*osrelease.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				// New picks the variant for the host the test runs on.
-				darwin := fmt.Sprintf("%T", c) == "*osrelease.darwin"
-				s.Equal(runtime.GOOS == "darwin", darwin)
+				s.Equal("os_release", c.Name())
+				s.Equal("system", string(c.Category()))
+				s.True(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := osrelease.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = osrelease.New()
-			}
-			s.Equal("os_release", c.Name())
-			s.Equal("system", string(c.Category()))
-			s.True(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(osrelease.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -328,7 +281,7 @@ VARIANT_ID=workstation
 						NoError(f.WriteFile("/etc/os-release", []byte(tt.content), fs.FileMode(0o644)))
 					vfs = f
 				}
-				c = osrelease.NewWith(
+				c = osrelease.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						FS:     vfs,
@@ -336,7 +289,7 @@ VARIANT_ID=workstation
 					},
 				)
 			case "darwin":
-				c = osrelease.NewWith(
+				c = osrelease.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						FS:     sourcetest.FS(s.T(), nil),
@@ -344,7 +297,7 @@ VARIANT_ID=workstation
 					},
 				)
 			case "host":
-				c = osrelease.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = osrelease.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

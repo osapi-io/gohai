@@ -188,7 +188,7 @@ type metadata struct {
 	// HTTP is the transport of the metadata reads. A nil HTTP is the
 	// shared transport.
 	HTTP http.RoundTripper
-	// Family is the host's family, which NewWith sets. Scaleway has no
+	// Family is the host's family, which wire.Wire sets. Scaleway has no
 	// macOS instances, so with no dmi fact on macOS the collector does not
 	// ask the metadata service.
 	Family string
@@ -196,20 +196,30 @@ type metadata struct {
 	FS avfs.VFS
 }
 
-var _ collector.Collector = (*metadata)(nil)
+// Key is the scaleway collector. A collector that depends on it reads its
+// fact with Key.From(prior).
+var Key = collector.New(
+	"scaleway",
+	collector.CategoryCloud,
+	collect,
+	// Cloud collectors are opt-in.
+	collector.OptIn(),
+	// It depends on dmi: a Scaleway instance's DMI sys_vendor is Scaleway. The
+	// kernel cmdline signature of the old bootscript boot is a second signal.
+	collector.DependsOn(dmi.Key),
+	collector.Unprivileged(),
+	collector.Network("the metadata service of scaleway, over HTTP"),
+)
 
-// New returns the scaleway collector on the real host.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the scaleway collector reading the host through src. It reads
-// the metadata service through src.HTTP, so a fake host can answer it. A
-// zero src.HTTP is the shared transport.
-func NewWith(
+// collect reads the fact of scaleway on the host of src. It reads the
+// metadata service through src.HTTP, so a fake host can answer it. A zero
+// src.HTTP is the shared transport.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
-	return wire.Wire(&metadata{}, src)
+	prior collector.FactReader,
+) (*Info, error) {
+	return wire.Wire(&metadata{}, src).Collect(ctx, prior)
 }
 
 // client is the metadata client of c, which reads through c.HTTP.
@@ -221,32 +231,19 @@ func (c *metadata) client() *cloudmetadata.Client {
 	)
 }
 
-// Name returns "scaleway".
-func (*metadata) Name() string { return "scaleway" }
-
-// Category returns "cloud".
-func (*metadata) Category() collector.Category { return collector.CategoryCloud }
-
-// DefaultEnabled returns false, because cloud collectors are opt-in.
-func (*metadata) DefaultEnabled() bool { return false }
-
-// Privilege returns NoPrivilege: it reads nothing that only root can read.
-func (*metadata) Privilege() collector.Privilege { return collector.NoPrivilege() }
-
-// Dependencies returns dmi: a Scaleway instance's DMI sys_vendor is
-// Scaleway. The kernel cmdline signature of the old bootscript boot is a
-// second signal.
-func (*metadata) Dependencies() []string { return []string{"dmi"} }
-
 // Collect checks DMI sys_vendor, then /proc/cmdline, for Scaleway, then
 // fetches the single /conf?format=json document. Returns (nil, nil) when
 // neither signal names Scaleway or the endpoint is unreachable, and the
 // context's error when the collection was cancelled.
 func (c *metadata) Collect(
 	ctx context.Context,
-	prior collector.PriorResults,
-) (any, error) {
-	if !onScaleway(c.FS, prior, c.Family) {
+	prior collector.FactReader,
+) (*Info, error) {
+	d, err := dmi.Key.From(prior)
+	if err != nil {
+		return nil, err
+	}
+	if !onScaleway(c.FS, d, c.Family) {
 		return nil, ctx.Err()
 	}
 	body, err := c.client().Get(ctx, metadataPath)
@@ -274,15 +271,14 @@ func (c *metadata) Collect(
 // has no Scaleway instances, it is not (ProbeWithoutDMI).
 func onScaleway(
 	fs avfs.VFS,
-	prior collector.PriorResults,
+	info *dmi.Info,
 	fam string,
 ) bool {
-	info, ok := collector.GetDep[*dmi.Info](prior, "dmi")
-	if ok && info != nil && info.Product != nil &&
+	if info != nil && info.Product != nil &&
 		strings.Contains(strings.ToLower(info.Product.VendorName), cmdlineSignature) {
 		return true
 	}
-	if !ok && !cloudmetadata.ProbeWithoutDMI(fam) {
+	if info == nil && !cloudmetadata.ProbeWithoutDMI(fam) {
 		return false
 	}
 	b, err := fs.ReadFile(procCmdlinePath)

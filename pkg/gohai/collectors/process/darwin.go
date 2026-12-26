@@ -38,8 +38,6 @@ const lstartLayout = "Mon Jan 2 15:04:05 2006"
 // state and the start time in one call, and the name and the command line
 // each in its own, because either can hold spaces.
 type darwin struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -51,8 +49,8 @@ func newDarwin() *darwin {
 // Collect returns a process snapshot, from ps.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	procs, err := d.list(ctx, "-ax")
 	if err != nil {
 		return nil, err

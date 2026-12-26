@@ -36,16 +36,12 @@ import (
 // vm.swapusage. Available and Used follow gopsutil: Available is the
 // free and inactive pages, and Used is Total less Available.
 type darwin struct {
-	base
-
 	Exec source.Runner
 }
 
-// ContentReads are what d reads on a host with content, past what it reads
+// darwinContentReads are what d reads on a host with content, past what it reads
 // on the empty host: vm_stat for the pages of memory.
-func (d *darwin) ContentReads(
-	string,
-) collector.Reads {
+func darwinContentReads() collector.Reads {
 	return collector.Reads{
 		Commands: []string{
 			"vm_stat",
@@ -63,8 +59,8 @@ func newDarwin() *darwin {
 // vm_stat.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	out, err := d.Exec.Execute(ctx, "sysctl", "-n", "hw.memsize")
 	if err != nil {
 		return nil, fmt.Errorf("sysctl hw.memsize: %w", err)

@@ -169,7 +169,7 @@ func (s *UnmappedPublicTestSuite) TestCollect() {
 			s.Require().NoError(src.FS.WriteFile("/usr/share/misc/pci.ids", []byte(pciIDs), 0o644))
 			source, err := unmapped.Keys(tt.source(src.FS))
 			s.Require().NoError(err)
-			got, err := gpu.NewWith(src).Collect(context.Background(), nil)
+			got, err := gpu.Key.NewWith(src).Collect(context.Background(), nil)
 			tt.validateFunc(source, got, err)
 		})
 	}

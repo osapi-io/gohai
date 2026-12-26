@@ -398,7 +398,7 @@ func (s *UnmappedPublicTestSuite) TestCollect() {
 			doc, src := tt.sources()
 			source, err := unmapped.Keys(doc)
 			s.Require().NoError(err)
-			got, err := docker.NewWith(src).Collect(context.Background(), nil)
+			got, err := docker.Key.NewWith(src).Collect(context.Background(), nil)
 			tt.validateFunc(source, got, err, tt.mapped, tt.dropped)
 		})
 	}

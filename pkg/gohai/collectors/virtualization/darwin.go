@@ -40,8 +40,6 @@ import (
 // SPHardwareDataType` for VirtualBox/VMware/Apple-VM Boot ROM /
 // Model Identifier strings.
 type darwin struct {
-	base
-
 	FS   avfs.VFS
 	Exec source.Runner
 }
@@ -55,8 +53,8 @@ func newDarwin() *darwin {
 // Collect runs the cascade and returns Info.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	info := &Info{}
 	cascadeDarwin(ctx, d.FS, d.Exec, info)
 	// The cascade skips each probe that fails, since most hosts lack most

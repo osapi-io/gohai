@@ -29,8 +29,6 @@ import (
 
 // linux collects Docker information on Linux hosts.
 type linux struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -43,7 +41,7 @@ func newLinux() *linux {
 // nil when Docker is absent.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
-	return collector.Result(collectDocker(ctx, l.Exec))
+	_ collector.FactReader,
+) (*Info, error) {
+	return collectDocker(ctx, l.Exec)
 }

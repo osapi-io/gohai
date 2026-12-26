@@ -29,9 +29,7 @@ import (
 // darwin returns no os_release data, because /etc/os-release is a Linux
 // freedesktop.org standard; macOS doesn't ship it. Ohai's plugin is
 // linux-only.
-type darwin struct {
-	base
-}
+type darwin struct{}
 
 // newDarwin returns a Darwin variant.
 func newDarwin() *darwin {
@@ -41,7 +39,7 @@ func newDarwin() *darwin {
 // Collect returns collector.ErrUnsupported on darwin.
 func (d *darwin) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	return nil, collector.ErrUnsupported
 }

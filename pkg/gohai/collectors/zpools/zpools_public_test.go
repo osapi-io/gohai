@@ -28,7 +28,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
@@ -51,69 +50,26 @@ func TestZpoolsPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(ZpoolsPublicTestSuite))
 }
 
-func (s *ZpoolsPublicTestSuite) TestNew() {
+func (s *ZpoolsPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the zpools collector, in linux, opt-in",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*zpools.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*zpools.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*zpools.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*zpools.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*zpools.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				s.NotNil(c)
+				s.Equal("zpools", c.Name())
+				s.Equal("linux", string(c.Category()))
+				s.False(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := zpools.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = zpools.New()
-			}
-			s.Equal("zpools", c.Name())
-			s.Equal("linux", string(c.Category()))
-			s.False(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(zpools.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -382,7 +338,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "linux":
-				c = zpools.NewWith(
+				c = zpools.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						Exec:   tt.exec(s.T()),
@@ -390,7 +346,7 @@ func (s *ZpoolsPublicTestSuite) TestCollect() {
 					},
 				)
 			case "darwin":
-				c = zpools.NewWith(
+				c = zpools.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						Exec:   tt.exec(s.T()),

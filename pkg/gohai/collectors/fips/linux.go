@@ -43,8 +43,6 @@ const (
 // linux) and additionally probes /etc/crypto-policies/config for the
 // 140-3 user-space policy signal Ohai doesn't capture.
 type linux struct {
-	base
-
 	FS avfs.VFS
 }
 
@@ -58,8 +56,8 @@ func newLinux() *linux {
 // omits the Policy field rather than erroring.
 func (l *linux) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	info := &Info{}
 
 	kernel, err := readKernelFlag(l.FS)

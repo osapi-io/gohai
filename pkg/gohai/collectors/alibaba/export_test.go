@@ -22,15 +22,15 @@ package alibaba
 
 import (
 	"time"
-
-	"github.com/osapi-io/gohai/pkg/gohai/collector"
 )
 
-// SetTimeout sets the walk timeout of c, a collector that NewWith made,
-// so a test can end a walk that does not finish. Zero is WalkTimeout.
+// SetTimeout sets the walk timeout of each collection to d, so a test can
+// end a walk that does not finish, and returns a func that puts it back.
 func SetTimeout(
-	c collector.Collector,
 	d time.Duration,
-) {
-	c.(*metadata).Timeout = d
+) func() {
+	old := walkTimeout
+	walkTimeout = d
+
+	return func() { walkTimeout = old }
 }

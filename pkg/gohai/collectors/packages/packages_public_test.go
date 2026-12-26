@@ -25,7 +25,6 @@ import (
 	"errors"
 	"fmt"
 	osexec "os/exec"
-	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -50,99 +49,26 @@ func TestPackagesPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(PackagesPublicTestSuite))
 }
 
-func (s *PackagesPublicTestSuite) TestNew() {
+func (s *PackagesPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the packages collector, in software, opt-in",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*packages.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*packages.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*packages.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*packages.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "fedora dispatches to Linux with rpm",
-			detect: "fedora",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*packages.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "suse dispatches to Linux with rpm",
-			detect: "suse",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*packages.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "amazon dispatches to Linux with rpm",
-			detect: "amazon",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*packages.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "alpine dispatches to Linux with no database",
-			detect: "alpine",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*packages.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*packages.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				// New picks the variant for the host the test runs on.
-				darwin := fmt.Sprintf("%T", c) == "*packages.darwin"
-				s.Equal(runtime.GOOS == "darwin", darwin)
+				s.Equal("packages", c.Name())
+				s.Equal("software", string(c.Category()))
+				s.False(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := packages.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = packages.New()
-			}
-			s.Equal("packages", c.Name())
-			s.Equal("software", string(c.Category()))
-			s.False(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(packages.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -1398,13 +1324,13 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "linux":
-				c = packages.NewWith(source.Sources{
+				c = packages.Key.NewWith(source.Sources{
 					Family: tt.detect,
 					FS:     memfs.New(),
 					Exec:   tt.exec(s.T()),
 				})
 			case "darwin":
-				c = packages.NewWith(
+				c = packages.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						FS:     sourcetest.FS(s.T(), tt.files),
@@ -1412,7 +1338,7 @@ func (s *PackagesPublicTestSuite) TestCollect() {
 					},
 				)
 			case "host":
-				c = packages.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = packages.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})

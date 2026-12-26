@@ -41,8 +41,6 @@ import (
 // dscl, or a directory service with no records, the flat files are used. A
 // dscl that fails is an error.
 type darwin struct {
-	base
-
 	FS   avfs.VFS
 	Exec source.Runner
 }
@@ -56,8 +54,8 @@ func newDarwin() *darwin {
 // /etc/passwd and /etc/group, and resolves the effective current user.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	// A read that fails keeps what the others read: the result is partial,
 	// with each failure joined.
 	info, err := readPOSIX(d.FS)

@@ -26,7 +26,6 @@ import (
 	"fmt"
 	"io/fs"
 	"os/exec"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -112,71 +111,26 @@ func TestMdadmPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(MdadmPublicTestSuite))
 }
 
-func (s *MdadmPublicTestSuite) TestNew() {
+func (s *MdadmPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the mdadm collector, in linux, opt-in",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*mdadm.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*mdadm.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*mdadm.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*mdadm.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*mdadm.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				// New picks the variant for the host the test runs on.
-				darwin := fmt.Sprintf("%T", c) == "*mdadm.darwin"
-				s.Equal(runtime.GOOS == "darwin", darwin)
+				s.Equal("mdadm", c.Name())
+				s.Equal("linux", string(c.Category()))
+				s.False(c.DefaultEnabled())
+				s.False(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := mdadm.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = mdadm.New()
-			}
-			s.Equal("mdadm", c.Name())
-			s.Equal("linux", string(c.Category()))
-			s.False(c.DefaultEnabled())
-			s.False(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(mdadm.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -581,7 +535,7 @@ func (s *MdadmPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = mdadm.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = mdadm.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				src := source.Sources{
 					Family: family.Debian,
@@ -593,9 +547,9 @@ func (s *MdadmPublicTestSuite) TestCollect() {
 						src.Exec = m
 					}
 				}
-				c = mdadm.NewWith(src)
+				c = mdadm.Key.NewWith(src)
 			case "darwin":
-				c = mdadm.NewWith(
+				c = mdadm.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						FS:     sourcetest.FS(s.T(), nil),

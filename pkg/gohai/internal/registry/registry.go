@@ -34,7 +34,6 @@ import (
 	"time"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
-	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 )
 
 // Hooks are optional per-run observability callbacks. Both fields may
@@ -77,10 +76,6 @@ func (r *Registry) Register(
 	if c.Name() == "" {
 		return errors.New("collector name must not be empty")
 	}
-	if err := wire.CheckSources(c); err != nil {
-		return fmt.Errorf("collector %q: %w", c.Name(), err)
-	}
-
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -234,7 +229,7 @@ func (r *Registry) Run(
 		// Each dependency of c has finished, so prior holds the fact of
 		// each one that has a fact.
 		mu.Lock()
-		prior := make(collector.PriorResults, len(results))
+		prior := make(facts, len(results))
 		for k, v := range results {
 			prior[k] = v
 		}
@@ -348,12 +343,26 @@ func (r *Registry) plan(
 	return levels, collectors, nil
 }
 
+// facts are the facts of the collectors that finished, by name: the prior
+// of a collector, which the From of the key of a dependency reads.
+type facts map[string]any
+
+// Fact is the fact of the collector k, and true, or false when there is
+// none.
+func (f facts) Fact(
+	k collector.Key,
+) (any, bool) {
+	v, ok := f[k.Name()]
+
+	return v, ok
+}
+
 // collect runs c. A panic in c is its error, a *collector.PanicError with the stack, so
 // that one collector does not stop the process that runs gohai.
 func collect(
 	ctx context.Context,
 	c collector.Collector,
-	prior collector.PriorResults,
+	prior collector.FactReader,
 ) (out any, err error) {
 	defer func() {
 		if p := recover(); p != nil {

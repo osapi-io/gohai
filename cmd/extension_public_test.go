@@ -63,7 +63,7 @@ type levelFact struct {
 var raidExt = collector.New(
 	"acme.raid",
 	collector.CategoryHardware,
-	func(context.Context, source.Sources, collector.PriorResults) (*raidFact, error) {
+	func(context.Context, source.Sources, collector.FactReader) (*raidFact, error) {
 		return &raidFact{Disks: 2}, nil
 	},
 	collector.Unprivileged(),
@@ -73,7 +73,7 @@ var raidExt = collector.New(
 var badExt = collector.New(
 	"Raid",
 	collector.CategoryHardware,
-	func(context.Context, source.Sources, collector.PriorResults) (*raidFact, error) {
+	func(context.Context, source.Sources, collector.FactReader) (*raidFact, error) {
 		return nil, nil
 	},
 	collector.Unprivileged(),
@@ -123,7 +123,7 @@ func (s *ExtensionPublicTestSuite) schemaFS() func() {
 	stale := collector.New(
 		"acme.raid",
 		collector.CategoryHardware,
-		func(context.Context, source.Sources, collector.PriorResults) (*levelFact, error) {
+		func(context.Context, source.Sources, collector.FactReader) (*levelFact, error) {
 			return nil, nil
 		},
 		collector.Unprivileged(),
@@ -135,7 +135,7 @@ func (s *ExtensionPublicTestSuite) schemaFS() func() {
 	other := collector.New(
 		"acme.tape",
 		collector.CategoryHardware,
-		func(context.Context, source.Sources, collector.PriorResults) (*raidFact, error) {
+		func(context.Context, source.Sources, collector.FactReader) (*raidFact, error) {
 			return nil, nil
 		},
 		collector.Unprivileged(),

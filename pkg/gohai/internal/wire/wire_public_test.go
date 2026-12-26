@@ -58,12 +58,6 @@ type bare struct{ Name string }
 // wrongType is a variant whose FS field is not an avfs.VFS.
 type wrongType struct{ FS string }
 
-// wrongHTTP is a variant whose HTTP field is not an http.RoundTripper.
-type wrongHTTP struct{ HTTP string }
-
-// wrongFamily is a variant whose Family field is not a string.
-type wrongFamily struct{ Family int }
-
 func (s *WirePublicTestSuite) TestWire() {
 	fs := memfs.New()
 	now := func() time.Time { return time.Unix(42, 0) }
@@ -77,12 +71,35 @@ func (s *WirePublicTestSuite) TestWire() {
 		0o644,
 	))
 
+	// wired is each variant that Wire gave to wire.Wired, in a row that
+	// sets it.
+	var wired []any
+	hooked := &variant{}
 	tests := []struct {
 		name         string
 		c            any
 		src          source.Sources
+		hook         bool // set wire.Wired for the row
 		validateFunc func(any)
 	}{
+		{
+			name: "when wire.Wired is set, gives it the variant",
+			c:    hooked,
+			src:  source.Sources{Family: family.Debian},
+			hook: true,
+			validateFunc: func(any) {
+				s.Equal([]any{hooked}, wired)
+			},
+		},
+		{
+			name: "when c is not a pointer to a struct, does not give it to wire.Wired",
+			c:    bare{Name: "not a pointer"},
+			src:  source.Sources{Family: family.Debian},
+			hook: true,
+			validateFunc: func(any) {
+				s.Empty(wired)
+			},
+		},
 		{
 			name: "when the variant has source fields, sets them and keeps the rest",
 			c:    &variant{Name: "kept"},
@@ -133,108 +150,22 @@ func (s *WirePublicTestSuite) TestWire() {
 			},
 		},
 		{
-			name: "when a source field has another type, does not set it",
-			c:    &wrongType{FS: "kept"},
+			name: "when a source field has another type, gives it its zero value",
+			c:    &wrongType{FS: "the real host"},
 			src:  source.Sources{Family: family.Debian},
 			validateFunc: func(got any) {
-				s.Equal("kept", got.(*wrongType).FS)
+				s.Empty(got.(*wrongType).FS)
 			},
 		},
 	}
 	for _, tc := range tests {
 		s.Run(tc.name, func() {
+			wired = nil
+			if tc.hook {
+				wire.Wired = func(c any) { wired = append(wired, c) }
+				defer func() { wire.Wired = nil }()
+			}
 			tc.validateFunc(wire.Wire(tc.c, tc.src))
-		})
-	}
-}
-
-func (s *WirePublicTestSuite) TestHasHTTP() {
-	tests := []struct {
-		name         string
-		c            any
-		validateFunc func(got bool)
-	}{
-		{
-			name: "when the variant has an HTTP transport",
-			c:    &variant{},
-			validateFunc: func(got bool) {
-				s.True(got)
-			},
-		},
-		{
-			name: "when the variant has no HTTP field",
-			c:    &bare{},
-			validateFunc: func(got bool) {
-				s.False(got)
-			},
-		},
-		{
-			name: "when its HTTP field has another type",
-			c:    &wrongHTTP{},
-			validateFunc: func(got bool) {
-				s.False(got)
-			},
-		},
-		{
-			name: "when c is not a pointer to a struct",
-			c:    variant{},
-			validateFunc: func(got bool) {
-				s.False(got)
-			},
-		},
-	}
-	for _, tc := range tests {
-		s.Run(tc.name, func() {
-			tc.validateFunc(wire.HasHTTP(tc.c))
-		})
-	}
-}
-
-func (s *WirePublicTestSuite) TestCheckSources() {
-	tests := []struct {
-		name         string
-		c            any
-		validateFunc func(error)
-	}{
-		{
-			name: "when the source fields have their types",
-			c:    &variant{},
-			validateFunc: func(err error) {
-				s.NoError(err)
-			},
-		},
-		{
-			name: "when the variant has no source field",
-			c:    &bare{},
-			validateFunc: func(err error) {
-				s.NoError(err)
-			},
-		},
-		{
-			name: "when c is not a pointer to a struct",
-			c:    bare{},
-			validateFunc: func(err error) {
-				s.NoError(err)
-			},
-		},
-		{
-			name: "when the Family field is not a string",
-			c:    &wrongFamily{},
-			validateFunc: func(err error) {
-				s.EqualError(err, "wire_test.wrongFamily.Family is int, not string")
-			},
-		},
-		{
-			name: "when a source field has another type",
-			c:    &wrongType{},
-			validateFunc: func(err error) {
-				s.EqualError(err, "wire_test.wrongType.FS is string, not avfs.VFS")
-			},
-		},
-	}
-	for _, tc := range tests {
-		s.Run(tc.name, func() {
-			tc.validateFunc(wire.CheckSources(tc.c))
 		})
 	}
 }

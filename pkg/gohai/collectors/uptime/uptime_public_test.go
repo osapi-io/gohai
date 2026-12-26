@@ -23,11 +23,9 @@ package uptime_test
 import (
 	"context"
 	"errors"
-	"fmt"
 	"testing"
 	"time"
 
-	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
@@ -45,69 +43,26 @@ func TestUptimePublicTestSuite(t *testing.T) {
 	suite.Run(t, new(UptimePublicTestSuite))
 }
 
-func (s *UptimePublicTestSuite) TestNew() {
+func (s *UptimePublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the uptime collector, in system, on by default",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*uptime.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*uptime.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*uptime.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*uptime.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*uptime.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				s.NotNil(c)
+				s.Equal("uptime", c.Name())
+				s.Equal("system", string(c.Category()))
+				s.True(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := uptime.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = uptime.New()
-			}
-			s.Equal("uptime", c.Name())
-			s.Equal("system", string(c.Category()))
-			s.True(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(uptime.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -368,10 +323,10 @@ func (s *UptimePublicTestSuite) TestCollect() {
 			case "host":
 				src := sourcetest.Host(s.T(), tt.host)
 				src.Now = tt.now
-				c = uptime.NewWith(src)
+				c = uptime.Key.NewWith(src)
 			case "linux":
 				f := sourcetest.FS(s.T(), tt.files)
-				c = uptime.NewWith(
+				c = uptime.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						FS:     sourcetest.FailRead(s.T(), f, tt.failRead...),
@@ -379,7 +334,7 @@ func (s *UptimePublicTestSuite) TestCollect() {
 					},
 				)
 			case "darwin":
-				c = uptime.NewWith(
+				c = uptime.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						Exec:   tt.runner.Runner(s.T()),
@@ -455,10 +410,17 @@ func (s *UptimePublicTestSuite) TestContentReads() {
 				s.Contains(r.Files, "/proc/stat")
 			},
 		},
+		{
+			name:   "macOS reads nothing more",
+			detect: "darwin",
+			validateFunc: func(r collector.Reads) {
+				s.Empty(r)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c, ok := uptime.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			c, ok := uptime.Key.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
 			s.Require().True(ok)
 			tt.validateFunc(c.ContentReads(tt.detect))
 		})

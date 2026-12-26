@@ -32,18 +32,21 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/suite"
+	"go.uber.org/mock/gomock"
 
+	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/alibaba"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/cloudmetadata"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
-func aliPrior() collector.PriorResults {
-	return collector.PriorResults{
-		"dmi": &dmi.Info{Product: &dmi.Product{VendorName: "Alibaba Cloud"}},
+func aliPrior() collector.FactReader {
+	return &gohai.Facts{
+		DMI: &dmi.Info{Product: &dmi.Product{VendorName: "Alibaba Cloud"}},
 	}
 }
 
@@ -129,13 +132,13 @@ func TestAlibabaPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(AlibabaPublicTestSuite))
 }
 
-func (s *AlibabaPublicTestSuite) TestNew() {
+func (s *AlibabaPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name: "New gives the alibaba cloud collector, opt-in, after dmi",
+			name: "Key gives the alibaba cloud collector, opt-in, after dmi",
 			validateFunc: func(c collector.Collector) {
 				s.Equal("alibaba", c.Name())
 				s.Equal(collector.CategoryCloud, c.Category())
@@ -148,7 +151,7 @@ func (s *AlibabaPublicTestSuite) TestNew() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			tt.validateFunc(alibaba.New())
+			tt.validateFunc(alibaba.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -172,7 +175,7 @@ func serve(
 func (s *AlibabaPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
-		prior        collector.PriorResults
+		prior        collector.FactReader
 		family       string // the host's family; "" is debian
 		tree         map[string]string
 		handler      http.HandlerFunc // overrides tree when set
@@ -182,6 +185,11 @@ func (s *AlibabaPublicTestSuite) TestCollect() {
 		wantErr      string        // the error Collect returns; "" is none
 		validateFunc func(any, []string)
 	}{
+		{
+			name:    "a dmi fact that is not a *dmi.Info is an error",
+			prior:   priorOf(s.T(), map[string]any{"dmi": "not a fact"}),
+			wantErr: "read the fact of dmi: a string, not a *dmi.Info",
+		},
 		{
 			name: "a listed name that would change the request path is skipped",
 			tree: func() map[string]string {
@@ -272,7 +280,7 @@ func (s *AlibabaPublicTestSuite) TestCollect() {
 		{
 			name:   "macOS with no dmi fact is not Alibaba: no request",
 			family: "darwin",
-			prior:  collector.PriorResults{},
+			prior:  &gohai.Facts{},
 			tree:   treeResponses,
 			validateFunc: func(out any, paths []string) {
 				s.Exactly(nil, out)
@@ -281,7 +289,7 @@ func (s *AlibabaPublicTestSuite) TestCollect() {
 		},
 		{
 			name:  "dmi with no product table is not Alibaba: no request",
-			prior: collector.PriorResults{"dmi": &dmi.Info{}},
+			prior: &gohai.Facts{DMI: &dmi.Info{}},
 			tree:  treeResponses,
 			validateFunc: func(out any, paths []string) {
 				s.Exactly(nil, out)
@@ -408,8 +416,8 @@ func (s *AlibabaPublicTestSuite) TestCollect() {
 
 		{
 			name: "dmi says not Alibaba short-circuits",
-			prior: collector.PriorResults{
-				"dmi": &dmi.Info{Product: &dmi.Product{VendorName: "Dell Inc."}},
+			prior: &gohai.Facts{
+				DMI: &dmi.Info{Product: &dmi.Product{VendorName: "Dell Inc."}},
 			},
 			tree: treeResponses,
 			validateFunc: func(out any, paths []string) {
@@ -419,7 +427,7 @@ func (s *AlibabaPublicTestSuite) TestCollect() {
 		},
 		{
 			name:  "no dmi in prior fails open",
-			prior: collector.PriorResults{},
+			prior: &gohai.Facts{},
 			tree:  treeResponses,
 			validateFunc: func(out any, _ []string) {
 				info, ok := out.(*alibaba.Info)
@@ -707,7 +715,7 @@ func (s *AlibabaPublicTestSuite) TestCollect() {
 				defer srv.Close()
 			}
 
-			c := alibaba.NewWith(
+			c := alibaba.Key.NewWith(
 				source.Sources{
 					HTTP:   sourcetest.Server(srv.URL),
 					Family: cmp.Or(tt.family, "debian"),
@@ -719,7 +727,7 @@ func (s *AlibabaPublicTestSuite) TestCollect() {
 				prior = aliPrior()
 			}
 			if tt.timeout > 0 {
-				alibaba.SetTimeout(c, tt.timeout)
+				defer alibaba.SetTimeout(tt.timeout)()
 			}
 			out, err := c.Collect(ctx, prior)
 			if tt.wantErr != "" {
@@ -735,4 +743,23 @@ func (s *AlibabaPublicTestSuite) TestCollect() {
 			tt.validateFunc(out, paths)
 		})
 	}
+}
+
+// priorOf is a prior that gives the fact of each collector by its name,
+// such as a value that is not the type of the collector.
+func priorOf(
+	t *testing.T,
+	facts map[string]any,
+) collector.FactReader {
+	m := mocks.NewMockFactReader(gomock.NewController(t))
+	m.EXPECT().
+		Fact(gomock.Any()).
+		DoAndReturn(func(k collector.Key) (any, bool) {
+			v, ok := facts[k.Name()]
+
+			return v, ok
+		}).
+		AnyTimes()
+
+	return m
 }

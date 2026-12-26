@@ -31,6 +31,7 @@ import (
 	"github.com/osapi-io/gohai/internal/catalog"
 	"github.com/osapi-io/gohai/internal/readlog"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collectors/platform"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
@@ -61,14 +62,14 @@ type raidInfo struct {
 var raid = collector.New(
 	"acme.raid",
 	collector.CategoryHardware,
-	func(_ context.Context, src source.Sources, _ collector.PriorResults) (*raidInfo, error) {
+	func(_ context.Context, src source.Sources, _ collector.FactReader) (*raidInfo, error) {
 		if _, err := src.FS.ReadFile("/proc/mdstat"); err != nil {
 			return nil, fmt.Errorf("read mdstat: %w", err)
 		}
 
 		return &raidInfo{}, nil
 	},
-	collector.DependsOn("platform"),
+	collector.DependsOn(platform.Key),
 	collector.OptIn(),
 	collector.Network("the API of the RAID controller, over HTTPS"),
 )
@@ -78,7 +79,7 @@ var raid = collector.New(
 var mdadm = collector.New(
 	"acme.mdadm",
 	collector.CategoryHardware,
-	func(_ context.Context, src source.Sources, _ collector.PriorResults) (*raidInfo, error) {
+	func(_ context.Context, src source.Sources, _ collector.FactReader) (*raidInfo, error) {
 		_, err := src.FS.ReadFile("/proc/mdstat")
 
 		return nil, err
@@ -99,7 +100,7 @@ var mdadm = collector.New(
 var broken = collector.New(
 	"acme.broken",
 	collector.CategoryMisc,
-	func(context.Context, source.Sources, collector.PriorResults) (*raidInfo, error) {
+	func(context.Context, source.Sources, collector.FactReader) (*raidInfo, error) {
 		return nil, nil
 	},
 	collector.ContentReads(func(string) collector.Reads {
@@ -113,7 +114,7 @@ var broken = collector.New(
 var count = collector.New(
 	"acme.count",
 	collector.CategoryMisc,
-	func(context.Context, source.Sources, collector.PriorResults) (*int, error) {
+	func(context.Context, source.Sources, collector.FactReader) (*int, error) {
 		return nil, nil
 	},
 )

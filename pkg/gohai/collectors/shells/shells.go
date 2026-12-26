@@ -23,6 +23,7 @@
 package shells
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -40,40 +41,27 @@ type Info struct {
 	Paths []string `json:"paths"`
 }
 
-// base holds the fields every OS variant has in common.
-type base struct{}
+// Key is the shells collector. A collector that depends on it reads its fact
+// with Key.From(prior).
+var Key = collector.New(
+	"shells",
+	collector.CategorySystem,
+	collect,
+	collector.Unprivileged(),
+)
 
-// Name returns "shells".
-func (base) Name() string { return "shells" }
-
-// Category returns "system".
-func (base) Category() collector.Category { return collector.CategorySystem }
-
-// DefaultEnabled returns true, because shells is on by default.
-func (base) DefaultEnabled() bool { return true }
-
-// Privilege returns NoPrivilege: it reads nothing that only root can read.
-func (base) Privilege() collector.Privilege { return collector.NoPrivilege() }
-
-// Dependencies returns no dependencies.
-func (base) Dependencies() []string { return nil }
-
-// New returns the shells collector variant appropriate to the detected
-// host OS.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the variant for src's family, reading the host through
-// src: its filesystem, its commands and its clock.
-func NewWith(
+// collect reads the fact with the variant for the family of src, which reads
+// the host through src: its filesystem, its commands and its clock.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
+	prior collector.FactReader,
+) (*Info, error) {
 	if collector.IsDarwin(src) {
-		return wire.Wire(newDarwin(), src)
+		return wire.Wire(newDarwin(), src).Collect(ctx, prior)
 	}
 
-	return wire.Wire(newLinux(), src)
+	return wire.Wire(newLinux(), src).Collect(ctx, prior)
 }
 
 // parseShells parses /etc/shells format: one path per line. Skips

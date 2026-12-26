@@ -43,8 +43,6 @@ import (
 //     gentoo-release, slackware-version, enterprise-release,
 //     exherbo-release).
 type linux struct {
-	base
-
 	FS avfs.VFS
 	// Exec runs `uname -m` for the host's architecture. When it is nil or
 	// uname fails, the architecture is the binary's.
@@ -59,8 +57,8 @@ func newLinux() *linux {
 // Collect returns platform Info.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	arch, err := unameArch(ctx, l.Exec)
 	if err != nil {
 		return nil, err

@@ -95,69 +95,26 @@ func TestSelinuxPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(SelinuxPublicTestSuite))
 }
 
-func (s *SelinuxPublicTestSuite) TestNew() {
+func (s *SelinuxPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the selinux collector, in security, opt-in",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*selinux.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*selinux.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*selinux.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*selinux.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*selinux.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				s.NotNil(c)
+				s.Equal("selinux", c.Name())
+				s.Equal("security", string(c.Category()))
+				s.False(c.DefaultEnabled())
+				s.Equal(collector.StatusOK, c.Privilege().Status)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := selinux.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = selinux.New()
-			}
-			s.Equal("selinux", c.Name())
-			s.Equal("security", string(c.Category()))
-			s.False(c.DefaultEnabled())
-			s.Equal(collector.StatusOK, c.Privilege().Status)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(selinux.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -689,7 +646,7 @@ func (s *SelinuxPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = selinux.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = selinux.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				src := source.Sources{
 					Family: family.Debian,
@@ -699,9 +656,9 @@ func (s *SelinuxPublicTestSuite) TestCollect() {
 				if tt.setupExec != nil {
 					src.Exec = tt.setupExec(ctrl)
 				}
-				c = selinux.NewWith(src)
+				c = selinux.Key.NewWith(src)
 			case "darwin":
-				c = selinux.NewWith(
+				c = selinux.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						FS:     sourcetest.FS(s.T(), nil),
@@ -731,10 +688,17 @@ func (s *SelinuxPublicTestSuite) TestContentReads() {
 				s.Contains(r.Commands, "sestatus")
 			},
 		},
+		{
+			name:   "macOS reads nothing more",
+			detect: "darwin",
+			validateFunc: func(r collector.Reads) {
+				s.Empty(r)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c, ok := selinux.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			c, ok := selinux.Key.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
 			s.Require().True(ok)
 			tt.validateFunc(c.ContentReads(tt.detect))
 		})

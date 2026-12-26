@@ -30,8 +30,6 @@ import (
 // linux collects ZFS pool status on Linux by running `zpool list`. Exec
 // is injected for testability. Production uses source.Commands().
 type linux struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -44,7 +42,7 @@ func newLinux() *linux {
 // is not installed, an empty list is returned without error.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
-	return collector.Result(collectPools(ctx, l.Exec))
+	_ collector.FactReader,
+) (*Info, error) {
+	return collectPools(ctx, l.Exec)
 }

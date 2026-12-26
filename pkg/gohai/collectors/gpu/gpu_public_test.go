@@ -63,45 +63,26 @@ func displayExec(
 	return m
 }
 
-func (s *GPUPublicTestSuite) TestNew() {
+func (s *GPUPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the gpu collector, in hardware, opt-in",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*gpu.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*gpu.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*gpu.linux", fmt.Sprintf("%T", c))
+				s.Equal("gpu", c.Name())
+				s.Equal("hardware", string(c.Category()))
+				s.False(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
-	s.NotNil(gpu.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := gpu.NewWith(source.Sources{Family: tt.detect})
-			s.Equal("gpu", c.Name())
-			s.Equal("hardware", string(c.Category()))
-			s.False(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(gpu.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -313,7 +294,7 @@ func (s *GPUPublicTestSuite) TestCollect() {
 				if tt.fs != nil {
 					vfs = tt.fs(vfs)
 				}
-				c = gpu.NewWith(
+				c = gpu.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						FS:     vfs,
@@ -329,7 +310,7 @@ func (s *GPUPublicTestSuite) TestCollect() {
 				if tt.exec != nil {
 					src.Exec = tt.exec(s.T())
 				}
-				c = gpu.NewWith(src)
+				c = gpu.Key.NewWith(src)
 			}
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})
@@ -356,10 +337,17 @@ func (s *GPUPublicTestSuite) TestContentReads() {
 				s.Empty(r.Commands)
 			},
 		},
+		{
+			name:   "macOS reads nothing more",
+			detect: family.Darwin,
+			validateFunc: func(r collector.Reads) {
+				s.Empty(r)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c, ok := gpu.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			c, ok := gpu.Key.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
 			s.Require().True(ok)
 			tt.validateFunc(c.ContentReads(tt.detect))
 		})

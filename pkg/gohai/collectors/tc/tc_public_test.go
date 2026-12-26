@@ -28,7 +28,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
@@ -59,69 +58,26 @@ func TestTCPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(TCPublicTestSuite))
 }
 
-func (s *TCPublicTestSuite) TestNew() {
+func (s *TCPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the tc collector, in linux, opt-in",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*tc.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*tc.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*tc.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*tc.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*tc.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				s.NotNil(c)
+				s.Equal("tc", c.Name())
+				s.Equal("linux", string(c.Category()))
+				s.False(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := tc.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = tc.New()
-			}
-			s.Equal("tc", c.Name())
-			s.Equal("linux", string(c.Category()))
-			s.False(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(tc.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -578,14 +534,14 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = tc.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = tc.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				exec := tt.exec
 				if exec == nil {
 					// No commands: a host with none, never the real one.
 					exec = sourcetest.Commands{}.Runner(s.T())
 				}
-				c = tc.NewWith(
+				c = tc.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						Exec:   exec,
@@ -593,7 +549,7 @@ qdisc fq_codel 10: dev eth0 parent 1:10 limit 10240p flows 1024
 					},
 				)
 			case "darwin":
-				c = tc.NewWith(
+				c = tc.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						FS:     sourcetest.FS(s.T(), nil),

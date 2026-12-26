@@ -55,40 +55,28 @@ func TestDNSPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(DNSPublicTestSuite))
 }
 
-func (s *DNSPublicTestSuite) TestNew() {
+func (s *DNSPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		family       string
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			family: "darwin",
+			name: "Key gives the dns collector, in network, opt-in",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*dns.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			family: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*dns.linux", fmt.Sprintf("%T", c))
+				s.Equal("dns", c.Name())
+				s.Equal(collector.CategoryNetwork, c.Category())
+				s.False(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Nil(c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := dns.NewWith(source.Sources{Family: tt.family})
-			s.Equal("dns", c.Name())
-			s.Equal(collector.CategoryNetwork, c.Category())
-			s.False(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Nil(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(dns.Key.NewWith(source.Sources{}))
 		})
 	}
-	s.NotNil(dns.New())
 }
 
 func (s *DNSPublicTestSuite) TestContentReads() {
@@ -106,12 +94,9 @@ func (s *DNSPublicTestSuite) TestContentReads() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c, ok := dns.NewWith(source.Sources{Family: tt.family}).(collector.ContentReader)
-
-			s.Equal(tt.want != nil, ok)
-			if ok {
-				s.Equal(collector.Reads{Commands: tt.want}, c.ContentReads(tt.family))
-			}
+			c, ok := dns.Key.NewWith(source.Sources{Family: tt.family}).(collector.ContentReader)
+			s.Require().True(ok)
+			s.Equal(collector.Reads{Commands: tt.want}, c.ContentReads(tt.family))
 		})
 	}
 }
@@ -517,13 +502,13 @@ func (s *DNSPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = dns.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = dns.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = dns.NewWith(
+				c = dns.Key.NewWith(
 					source.Sources{Family: family.Debian, FS: fs, Exec: tt.runner.Runner(s.T())},
 				)
 			case "darwin":
-				c = dns.NewWith(
+				c = dns.Key.NewWith(
 					source.Sources{Family: family.Darwin, FS: fs, Exec: tt.runner.Runner(s.T())},
 				)
 			}

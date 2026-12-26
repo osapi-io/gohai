@@ -22,6 +22,7 @@
 package rootgroup
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -37,41 +38,28 @@ type Info struct {
 	Name string `json:"name"` // name of root's primary group: usually "root" on Linux and "wheel" on macOS/BSD
 }
 
-// base holds fields common to every OS variant.
-type base struct{}
+// Key is the root_group collector. A collector that depends on it reads its
+// fact with Key.From(prior).
+var Key = collector.New(
+	"root_group",
+	collector.CategorySystem,
+	collect,
+	collector.ContentReads(contentReads),
+	collector.Unprivileged(),
+)
 
-// Name returns "root_group".
-func (base) Name() string { return "root_group" }
-
-// Category returns "system".
-func (base) Category() collector.Category { return collector.CategorySystem }
-
-// DefaultEnabled returns true, because root_group is on by default.
-func (base) DefaultEnabled() bool { return true }
-
-// Privilege returns NoPrivilege: it reads nothing that only root can read.
-func (base) Privilege() collector.Privilege { return collector.NoPrivilege() }
-
-// Dependencies returns no dependencies.
-func (base) Dependencies() []string { return nil }
-
-// New returns the root_group collector variant appropriate to the host.
-// The files are the same on Linux and macOS, but the expected result
-// differs (Linux → "root", macOS → "wheel").
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the variant for src's family, reading the host through
-// src: its filesystem, its commands and its clock.
-func NewWith(
+// collect reads the fact with the variant for the family of src, which reads
+// the host through src: its filesystem, its commands and its clock.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
+	prior collector.FactReader,
+) (*Info, error) {
 	if collector.IsDarwin(src) {
-		return wire.Wire(newDarwin(), src)
+		return wire.Wire(newDarwin(), src).Collect(ctx, prior)
 	}
 
-	return wire.Wire(newLinux(), src)
+	return wire.Wire(newLinux(), src).Collect(ctx, prior)
 }
 
 // resolveRootGroup is the name of root's primary group: the gid of root
@@ -116,10 +104,10 @@ func field(
 	return "", fmt.Errorf("%s has no %q", path, value)
 }
 
-// ContentReads are what the collector reads on a host with content, past
+// contentReads are what the collector reads on a host with content, past
 // what it reads on the empty host, on Linux and on macOS: /etc/group for
 // the name of the group with GID 0.
-func (base) ContentReads(
+func contentReads(
 	string,
 ) collector.Reads {
 	return collector.Reads{Files: []string{"/etc/group"}}

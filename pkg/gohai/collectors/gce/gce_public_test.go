@@ -31,20 +31,23 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/suite"
+	"go.uber.org/mock/gomock"
 
+	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/gce"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/cloudmetadata"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// gcePrior builds a PriorResults containing a dmi.Info whose product
+// gcePrior builds the facts of a prior with a dmi.Info whose product
 // name matches GCE. That is the gate the collector's Collect runs before
 // hitting the metadata endpoint.
-func gcePrior() collector.PriorResults {
-	return collector.PriorResults{
-		"dmi": &dmi.Info{Product: &dmi.Product{Name: "Google Compute Engine"}},
+func gcePrior() collector.FactReader {
+	return &gohai.Facts{
+		DMI: &dmi.Info{Product: &dmi.Product{Name: "Google Compute Engine"}},
 	}
 }
 
@@ -164,13 +167,13 @@ func TestGCEPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(GCEPublicTestSuite))
 }
 
-func (s *GCEPublicTestSuite) TestNew() {
+func (s *GCEPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name: "New gives the gce cloud collector, opt-in, after dmi",
+			name: "Key gives the gce cloud collector, opt-in, after dmi",
 			validateFunc: func(c collector.Collector) {
 				s.Equal("gce", c.Name())
 				s.Equal(collector.CategoryCloud, c.Category())
@@ -183,7 +186,7 @@ func (s *GCEPublicTestSuite) TestNew() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			tt.validateFunc(gce.New())
+			tt.validateFunc(gce.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -192,10 +195,18 @@ func (s *GCEPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
 		meta         *metadata
-		prior        collector.PriorResults // defaults to gcePrior() when nil
-		family       string                 // the host's family; "" is debian
+		prior        collector.FactReader // defaults to gcePrior() when nil
+		family       string               // the host's family; "" is debian
 		validateFunc func(any, error, *metadata)
 	}{
+		{
+			name:  "a dmi fact that is not a *dmi.Info is an error",
+			prior: priorOf(s.T(), map[string]any{"dmi": "not a fact"}),
+			validateFunc: func(out any, err error, _ *metadata) {
+				s.Nil(out)
+				s.EqualError(err, "read the fact of dmi: a string, not a *dmi.Info")
+			},
+		},
 		{
 			name: "happy path transforms raw response",
 			meta: &metadata{status: http.StatusOK, body: cannedResponse},
@@ -312,7 +323,7 @@ func (s *GCEPublicTestSuite) TestCollect() {
 			name:   "macOS with no dmi fact is not GCE: no request",
 			meta:   &metadata{status: http.StatusOK, body: cannedResponse},
 			family: "darwin",
-			prior:  collector.PriorResults{},
+			prior:  &gohai.Facts{},
 			validateFunc: func(out any, err error, m *metadata) {
 				s.Require().NoError(err)
 				s.Exactly(nil, out)
@@ -369,8 +380,8 @@ func (s *GCEPublicTestSuite) TestCollect() {
 		{
 			name: "dmi says not GCE: no request",
 			meta: &metadata{status: http.StatusOK, body: cannedResponse},
-			prior: collector.PriorResults{
-				"dmi": &dmi.Info{Product: &dmi.Product{Name: "OptiPlex 3070"}},
+			prior: &gohai.Facts{
+				DMI: &dmi.Info{Product: &dmi.Product{Name: "OptiPlex 3070"}},
 			},
 			validateFunc: func(out any, err error, m *metadata) {
 				s.NoError(err)
@@ -381,7 +392,7 @@ func (s *GCEPublicTestSuite) TestCollect() {
 		{
 			name:  "dmi with no product table is not GCE: no request",
 			meta:  &metadata{status: http.StatusOK, body: cannedResponse},
-			prior: collector.PriorResults{"dmi": &dmi.Info{}},
+			prior: &gohai.Facts{DMI: &dmi.Info{}},
 			validateFunc: func(out any, err error, m *metadata) {
 				s.NoError(err)
 				s.Exactly(nil, out)
@@ -391,7 +402,7 @@ func (s *GCEPublicTestSuite) TestCollect() {
 		{
 			name:  "dmi that did not run: the metadata service decides",
 			meta:  &metadata{status: http.StatusOK, body: cannedResponse},
-			prior: collector.PriorResults{},
+			prior: &gohai.Facts{},
 			validateFunc: func(out any, err error, m *metadata) {
 				s.Require().NoError(err)
 				s.Len(m.requests, 1)
@@ -404,7 +415,7 @@ func (s *GCEPublicTestSuite) TestCollect() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := gce.NewWith(source.Sources{HTTP: tt.meta, Family: cmp.Or(tt.family, "debian")})
+			c := gce.Key.NewWith(source.Sources{HTTP: tt.meta, Family: cmp.Or(tt.family, "debian")})
 			prior := tt.prior
 			if prior == nil {
 				prior = gcePrior()
@@ -413,4 +424,23 @@ func (s *GCEPublicTestSuite) TestCollect() {
 			tt.validateFunc(out, err, tt.meta)
 		})
 	}
+}
+
+// priorOf is a prior that gives the fact of each collector by its name,
+// such as a value that is not the type of the collector.
+func priorOf(
+	t *testing.T,
+	facts map[string]any,
+) collector.FactReader {
+	m := mocks.NewMockFactReader(gomock.NewController(t))
+	m.EXPECT().
+		Fact(gomock.Any()).
+		DoAndReturn(func(k collector.Key) (any, bool) {
+			v, ok := facts[k.Name()]
+
+			return v, ok
+		}).
+		AnyTimes()
+
+	return m
 }

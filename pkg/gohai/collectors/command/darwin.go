@@ -33,8 +33,6 @@ import (
 // macOS ps supports the same POSIX `-ef` flags as Linux. A host with
 // no ps gives an empty Info; a ps that fails is an error.
 type darwin struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -47,8 +45,8 @@ func newDarwin() *darwin {
 // arguments of each command.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	out, err := d.Exec.Execute(ctx, "ps", "-ef")
 	if collector.Absent(err) {
 		return &Info{PS: []string{}}, nil

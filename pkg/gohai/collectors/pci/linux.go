@@ -34,8 +34,6 @@ import (
 // linux lists the PCI devices of /sys/bus/pci/devices through FS, and
 // names them from the host's pci.ids, which it also reads through FS.
 type linux struct {
-	base
-
 	FS avfs.VFS
 }
 
@@ -49,8 +47,8 @@ func newLinux() *linux {
 // bus, gives no fact.
 func (l *linux) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	devices, err := pcidev.List(l.FS, pcidev.LoadDB(l.FS))
 	if collector.Absent(err) {
 		return nil, nil

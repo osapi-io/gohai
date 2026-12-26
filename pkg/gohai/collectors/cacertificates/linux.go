@@ -126,14 +126,12 @@ func LayoutFor(
 
 // linux collects the CAs of a Linux host from the files of its family.
 type linux struct {
-	base
-
 	FS     avfs.VFS
 	Layout Layout
 }
 
 // newLinux returns a Linux variant on the real filesystem, with the Red Hat
-// layout until NewWith sets the host's.
+// layout until collect sets the host's.
 func newLinux() *linux {
 	return &linux{FS: osfs.NewWithNoIdm(), Layout: rhelLayout}
 }
@@ -147,8 +145,8 @@ func newLinux() *linux {
 // read is an error with no fact, because the enabled flags would be wrong.
 func (l *linux) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	off, err := l.disabled()
 	if err != nil {
 		return nil, err

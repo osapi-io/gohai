@@ -28,7 +28,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
@@ -68,69 +67,26 @@ func (e exitStatusError) ExitCode() int {
 // timeout killed: an *exec.ExitError with no exit status.
 var errKilled = fmt.Errorf("exec sysctl: stopped after 10s: %w", &exec.ExitError{})
 
-func (s *SysctlPublicTestSuite) TestNew() {
+func (s *SysctlPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the sysctl collector, in linux, opt-in",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*sysctl.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*sysctl.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*sysctl.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*sysctl.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*sysctl.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				s.NotNil(c)
+				s.Equal("sysctl", c.Name())
+				s.Equal("linux", string(c.Category()))
+				s.False(c.DefaultEnabled())
+				s.False(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := sysctl.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = sysctl.New()
-			}
-			s.Equal("sysctl", c.Name())
-			s.Equal("linux", string(c.Category()))
-			s.False(c.DefaultEnabled())
-			s.False(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(sysctl.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -504,9 +460,9 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = sysctl.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = sysctl.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = sysctl.NewWith(
+				c = sysctl.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						Exec:   tt.exec(s.T()),
@@ -514,7 +470,7 @@ vm.swapusage: total = 1024.00M  used = 512.00M  free = 512.00M  (encrypted)
 					},
 				)
 			case "darwin":
-				c = sysctl.NewWith(
+				c = sysctl.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						Exec:   tt.exec(s.T()),

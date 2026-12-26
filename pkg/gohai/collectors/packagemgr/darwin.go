@@ -30,8 +30,6 @@ import (
 // darwin covers macOS hosts. Prefers brew (community-standard),
 // falls back to port (MacPorts) if brew isn't installed.
 type darwin struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -43,8 +41,8 @@ func newDarwin() *darwin {
 // Collect returns brew if present, else port.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	name, path, err := firstFound(ctx, d.Exec, "brew", "port")
 	if err != nil {
 		return nil, err

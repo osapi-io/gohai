@@ -22,7 +22,6 @@ package initd_test
 
 import (
 	"context"
-	"fmt"
 	"io/fs"
 	"testing"
 
@@ -45,59 +44,26 @@ func TestInitdPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(InitdPublicTestSuite))
 }
 
-func (s *InitdPublicTestSuite) TestNew() {
+func (s *InitdPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the init collector, in system, on by default",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*initd.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*initd.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*initd.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*initd.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*initd.linux", fmt.Sprintf("%T", c))
+				s.Equal("init", c.Name())
+				s.Equal("system", string(c.Category()))
+				s.True(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
-	s.NotNil(initd.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := initd.NewWith(source.Sources{Family: tt.detect})
-			s.Equal("init", c.Name())
-			s.Equal("system", string(c.Category()))
-			s.True(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(initd.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -255,7 +221,7 @@ func (s *InitdPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = initd.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = initd.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				var vfs avfs.VFS
 				switch {
@@ -270,7 +236,7 @@ func (s *InitdPublicTestSuite) TestCollect() {
 				default:
 					vfs = memfs.New()
 				}
-				c = initd.NewWith(
+				c = initd.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						FS:     vfs,
@@ -278,7 +244,7 @@ func (s *InitdPublicTestSuite) TestCollect() {
 					},
 				)
 			case "darwin":
-				c = initd.NewWith(
+				c = initd.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						FS:     sourcetest.FS(s.T(), nil),

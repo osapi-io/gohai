@@ -22,7 +22,6 @@ package timezone_test
 
 import (
 	"context"
-	"fmt"
 	"io/fs"
 	"path/filepath"
 	"strings"
@@ -49,69 +48,26 @@ func TestTimezonePublicTestSuite(t *testing.T) {
 	suite.Run(t, new(TimezonePublicTestSuite))
 }
 
-func (s *TimezonePublicTestSuite) TestNew() {
+func (s *TimezonePublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the timezone collector, in system, on by default",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*timezone.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*timezone.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*timezone.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*timezone.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*timezone.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				s.NotNil(c)
+				s.Equal("timezone", c.Name())
+				s.Equal("system", string(c.Category()))
+				s.True(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := timezone.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = timezone.New()
-			}
-			s.Equal("timezone", c.Name())
-			s.Equal("system", string(c.Category()))
-			s.True(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(timezone.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -520,9 +476,9 @@ func (s *TimezonePublicTestSuite) TestCollect() {
 			case "host":
 				src := s.linkedHost(tt.host)
 				src.Now = tt.now
-				c = timezone.NewWith(src)
+				c = timezone.Key.NewWith(src)
 			case "linux":
-				c = timezone.NewWith(
+				c = timezone.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						FS:     tt.setupFS(),
@@ -531,7 +487,7 @@ func (s *TimezonePublicTestSuite) TestCollect() {
 					},
 				)
 			case "darwin":
-				c = timezone.NewWith(
+				c = timezone.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						FS:     tt.setupFS(),

@@ -178,6 +178,62 @@ func (s *FactsTestSuite) TestSet() {
 	}
 }
 
+func (s *FactsTestSuite) TestBuiltin() {
+	type builtinCase struct {
+		name         string
+		facts        *Facts
+		collName     string
+		validateFunc func(v any, ok bool)
+	}
+	tests := []builtinCase{
+		{
+			name:     "unknown name has no fact",
+			facts:    &Facts{Platform: &platform.Info{Name: "ubuntu"}},
+			collName: "nope",
+			validateFunc: func(v any, ok bool) {
+				s.False(ok)
+				s.Nil(v)
+			},
+		},
+	}
+	// Two rows for each collector field of Facts, by reflection, so that a
+	// new collector is a row with no edit here: builtin gives the field of
+	// the name, and false for a nil field.
+	ft := reflect.TypeFor[Facts]()
+	for i := range ft.NumField() {
+		field := ft.Field(i)
+		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
+		if field.Type.Kind() != reflect.Pointer || strings.HasPrefix(name, "_") {
+			continue
+		}
+		value := reflect.New(field.Type.Elem())
+		f := &Facts{}
+		reflect.ValueOf(f).Elem().Field(i).Set(value)
+		tests = append(tests, builtinCase{
+			name:     "every collector field: " + name,
+			facts:    f,
+			collName: name,
+			validateFunc: func(v any, ok bool) {
+				s.True(ok)
+				s.Same(value.Interface(), v)
+			},
+		}, builtinCase{
+			name:     "every collector field, with no fact: " + name,
+			facts:    &Facts{},
+			collName: name,
+			validateFunc: func(_ any, ok bool) {
+				s.False(ok)
+			},
+		})
+	}
+
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			tt.validateFunc(tt.facts.builtin(tt.collName))
+		})
+	}
+}
+
 func (s *FactsTestSuite) TestCountPopulated() {
 	tests := []struct {
 		name         string

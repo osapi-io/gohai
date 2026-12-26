@@ -32,8 +32,6 @@ import (
 // (same path as Linux). Detection probes the binary with `-v`; if the
 // command is absent or fails we're not a VMware guest and return nil.
 type darwin struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -48,8 +46,8 @@ func newDarwin() *darwin {
 // before that call with the error.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	guest, err := probeToolbox(ctx, d.Exec)
 	if err != nil || !guest {
 		return nil, err

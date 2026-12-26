@@ -36,8 +36,6 @@ const procInterrupts = "/proc/interrupts"
 // virtual filesystem the collector reads from. Production uses the real OS FS
 // via avfs/osfs; tests inject an avfs memfs with canned content.
 type linux struct {
-	base
-
 	FS avfs.VFS
 }
 
@@ -50,8 +48,8 @@ func newLinux() *linux {
 // missing file (container without /proc) returns an empty list.
 func (l *linux) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	b, err := l.FS.ReadFile(procInterrupts)
 	if collector.Absent(err) {
 		return &Info{IRQs: []IRQ{}}, nil

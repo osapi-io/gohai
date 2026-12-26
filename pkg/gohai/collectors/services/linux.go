@@ -39,20 +39,16 @@ import (
 // list-unit-files` for whether it is enabled, and `systemctl show` for the
 // description of each unit that systemd has not loaded.
 type linux struct {
-	base
-
 	// FS tells a host with systemd from one without: systemd makes
 	// /run/systemd/system when it boots.
 	FS   avfs.VFS
 	Exec source.Runner
 }
 
-// ContentReads are what l reads on a host with content, past what it reads
+// linuxContentReads are what l reads on a host with content, past what it reads
 // on the empty host: systemctl, when systemd runs the host: the units, the
 // unit files, and the description of each unit that is not loaded.
-func (l *linux) ContentReads(
-	string,
-) collector.Reads {
+func linuxContentReads() collector.Reads {
 	return collector.Reads{
 		Commands: []string{
 			"systemctl list-unit-files --type=service,socket,timer --no-legend --no-pager",
@@ -75,8 +71,8 @@ const systemdRun = "/run/systemd/system"
 // systemd booted, a systemctl that fails is an error.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	if _, err := l.FS.Stat(systemdRun); err != nil {
 		return &Info{Services: []Service{}}, nil
 	}

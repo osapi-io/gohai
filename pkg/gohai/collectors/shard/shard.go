@@ -28,6 +28,7 @@
 package shard
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/binary"
 	"errors"
@@ -35,6 +36,7 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/hostname"
+	"github.com/osapi-io/gohai/pkg/gohai/collectors/machineid"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
@@ -65,36 +67,32 @@ func newInfo(
 	return &Info{Seed: computeSeed(machinename + serial + uuid), Inputs: inputs}
 }
 
-type base struct{}
+// Key is the shard collector. A collector that depends on it reads its fact
+// with Key.From(prior).
+var Key = collector.New(
+	"shard",
+	collector.CategorySystem,
+	collect,
+	// It depends on hostname, for the machine name, and machine_id, for the
+	// machine ID of Linux.
+	collector.DependsOn(hostname.Key, machineid.Key),
+	// It reads nothing that only root can read: each user can read the
+	// machine ID, the machine name, and the serial and UUID of macOS.
+	collector.Unprivileged(),
+)
 
-func (base) Name() string                 { return "shard" }
-func (base) Category() collector.Category { return collector.CategorySystem }
-
-func (base) DefaultEnabled() bool { return true }
-
-// Privilege returns NoPrivilege: each user can read the machine ID, the
-// machine name, and the serial and UUID of macOS.
-func (base) Privilege() collector.Privilege { return collector.NoPrivilege() }
-
-// Dependencies returns hostname, for the machine name, and machine_id, for
-// the machine ID of Linux.
-func (base) Dependencies() []string { return []string{"hostname", "machine_id"} }
-
-// New returns the shard variant for the host OS.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the variant for src's family, reading the host through
-// src: its filesystem, its commands and its clock.
-func NewWith(
+// collect reads the fact with the variant for the family of src, which reads
+// the host through src: its filesystem, its commands and its clock.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
+	prior collector.FactReader,
+) (*Info, error) {
 	if collector.IsDarwin(src) {
-		return wire.Wire(newDarwin(), src)
+		return wire.Wire(newDarwin(), src).Collect(ctx, prior)
 	}
 
-	return wire.Wire(newLinux(), src)
+	return wire.Wire(newLinux(), src).Collect(ctx, prior)
 }
 
 // ErrNoMachineName is the error of Collect when the hostname collector gave
@@ -103,12 +101,16 @@ func NewWith(
 var ErrNoMachineName = errors.New("shard: the hostname collector gave no machine name")
 
 // getMachineName extracts the raw hostname from the hostname prior. It is
-// ErrNoMachineName when the prior has none.
+// ErrNoMachineName when the prior has none, and the error of From for a
+// hostname fact that does not read as a *hostname.Info.
 func getMachineName(
-	prior collector.PriorResults,
+	prior collector.FactReader,
 ) (string, error) {
-	info, ok := collector.GetDep[*hostname.Info](prior, "hostname")
-	if !ok || info == nil || strings.TrimSpace(info.MachineName) == "" {
+	info, err := hostname.Key.From(prior)
+	if err != nil {
+		return "", err
+	}
+	if info == nil || strings.TrimSpace(info.MachineName) == "" {
 		return "", ErrNoMachineName
 	}
 	return info.MachineName, nil

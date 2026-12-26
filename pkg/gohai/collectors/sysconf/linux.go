@@ -34,8 +34,6 @@ import (
 // linux reads the sysconf values with getconf, as Ohai's sysconf plugin
 // does.
 type linux struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -47,9 +45,9 @@ func newLinux() *linux {
 // Collect returns the sysconf Info. Every value comes from getconf.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
-	return collector.Result(collectSysconf(ctx, l.Exec))
+	_ collector.FactReader,
+) (*Info, error) {
+	return collectSysconf(ctx, l.Exec)
 }
 
 // collectSysconf runs `getconf <name>` for each value. Linux and macOS

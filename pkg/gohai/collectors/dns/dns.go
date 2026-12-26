@@ -26,12 +26,14 @@
 package dns
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
 	"github.com/avfs/avfs"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
@@ -57,38 +59,30 @@ type Resolver struct {
 	Domains     []string `json:"domains,omitempty"`
 }
 
-type base struct{}
+// Key is the dns collector. A collector that depends on it reads its fact
+// with Key.From(prior).
+var Key = collector.New(
+	"dns",
+	collector.CategoryNetwork,
+	collect,
+	collector.ContentReads(contentReads),
+	// It is opt-in: most callers do not need it.
+	collector.OptIn(),
+	collector.Unprivileged(),
+)
 
-// Name is the collector's name.
-func (base) Name() string { return "dns" }
-
-// Category is the collector's category.
-func (base) Category() collector.Category { return collector.CategoryNetwork }
-
-// DefaultEnabled is false: most callers do not need it.
-func (base) DefaultEnabled() bool { return false }
-
-// Privilege returns NoPrivilege: it reads nothing that only root can read.
-func (base) Privilege() collector.Privilege { return collector.NoPrivilege() }
-
-// Dependencies returns no dependencies.
-func (base) Dependencies() []string { return nil }
-
-// New returns the variant for the real host.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the variant for src's family, reading the host through
-// src. A zero field of src is the real host's.
-func NewWith(
+// collect reads the fact with the variant for the family of src, which reads
+// the host through src. A zero field of src is the real host's.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
+	prior collector.FactReader,
+) (*Info, error) {
 	if collector.IsDarwin(src) {
-		return wire.Wire(newDarwin(), src)
+		return wire.Wire(newDarwin(), src).Collect(ctx, prior)
 	}
 
-	return wire.Wire(newLinux(), src)
+	return wire.Wire(newLinux(), src).Collect(ctx, prior)
 }
 
 // resolvConf is the classic resolver file, on Linux and on macOS.
@@ -149,4 +143,16 @@ func setResolver(
 	r.Nameservers = append(r.Nameservers, nameservers...)
 	r.Domains = append(r.Domains, domains...)
 	info.Interfaces[iface] = r
+}
+
+// contentReads are the reads of the variant for platform on a host with
+// content, past what it reads on the empty host.
+func contentReads(
+	platform string,
+) collector.Reads {
+	if platform == family.Darwin {
+		return collector.Reads{}
+	}
+
+	return linuxContentReads()
 }

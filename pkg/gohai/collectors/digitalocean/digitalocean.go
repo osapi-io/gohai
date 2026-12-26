@@ -141,24 +141,36 @@ type metadata struct {
 	// HTTP is the transport of the metadata reads. A nil HTTP is the
 	// shared transport.
 	HTTP http.RoundTripper
-	// Family is the host's family, which NewWith sets. DigitalOcean has no
+	// Family is the host's family, which wire.Wire sets. DigitalOcean has no
 	// macOS instances, so with no dmi fact on macOS the collector does not
 	// ask the metadata service.
 	Family string
 }
 
-// New returns the digitalocean collector on the real host.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
+// Key is the digital_ocean collector. A collector that depends on it reads
+// its fact with Key.From(prior).
+var Key = collector.New(
+	"digital_ocean",
+	collector.CategoryCloud,
+	collect,
+	// Cloud collectors are opt-in.
+	collector.OptIn(),
+	// It depends on dmi for the bios_vendor pre-check. Matches Ohai's
+	// has_do_dmi? gate.
+	collector.DependsOn(dmi.Key),
+	collector.Unprivileged(),
+	collector.Network("the metadata service of digital_ocean, over HTTP"),
+)
 
-// NewWith returns the digitalocean collector reading the host through src. It reads
-// the metadata service through src.HTTP, so a fake host can answer it. A
-// zero src.HTTP is the shared transport.
-func NewWith(
+// collect reads the fact of digitalocean on the host of src. It reads the
+// metadata service through src.HTTP, so a fake host can answer it. A zero
+// src.HTTP is the shared transport.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
-	return wire.Wire(&metadata{}, src)
+	prior collector.FactReader,
+) (*Info, error) {
+	return wire.Wire(&metadata{}, src).Collect(ctx, prior)
 }
 
 // client is the metadata client of c, which reads through c.HTTP.
@@ -170,30 +182,18 @@ func (c *metadata) client() *cloudmetadata.Client {
 	)
 }
 
-// Name returns "digital_ocean".
-func (*metadata) Name() string { return "digital_ocean" }
-
-// Category returns "cloud".
-func (*metadata) Category() collector.Category { return collector.CategoryCloud }
-
-// DefaultEnabled returns false, because cloud collectors are opt-in.
-func (*metadata) DefaultEnabled() bool { return false }
-
-// Privilege returns NoPrivilege: it reads nothing that only root can read.
-func (*metadata) Privilege() collector.Privilege { return collector.NoPrivilege() }
-
-// Dependencies declares dmi for the bios_vendor pre-check. Matches
-// Ohai's has_do_dmi? gate.
-func (*metadata) Dependencies() []string { return []string{"dmi"} }
-
 // Collect gates the metadata fetch on a DMI bios_vendor match for
 // "DigitalOcean". Returns (nil, nil) when the signature is missing
 // or the endpoint is unreachable.
 func (c *metadata) Collect(
 	ctx context.Context,
-	prior collector.PriorResults,
-) (any, error) {
-	if !onDigitalOcean(prior, c.Family) {
+	prior collector.FactReader,
+) (*Info, error) {
+	d, err := dmi.Key.From(prior)
+	if err != nil {
+		return nil, err
+	}
+	if !onDigitalOcean(d, c.Family) {
 		return nil, ctx.Err()
 	}
 	var r raw
@@ -210,19 +210,18 @@ func (c *metadata) Collect(
 // "DigitalOcean". With no dmi fact it tries the HTTP call, because the
 // endpoint probe itself is a valid detection fallback, except on macOS.
 func onDigitalOcean(
-	prior collector.PriorResults,
+	info *dmi.Info,
 	fam string,
 ) bool {
-	info, ok := collector.GetDep[*dmi.Info](prior, "dmi")
 	// With no dmi fact, as when a caller asked for this collector alone,
 	// only the metadata service can tell, except on macOS, which has no
 	// DigitalOcean instances (ProbeWithoutDMI). A host whose DMI has no
 	// BIOS table, such as a container or a host with no
 	// /sys/class/dmi, is not this cloud, so it is not probed.
-	if !ok {
+	if info == nil {
 		return cloudmetadata.ProbeWithoutDMI(fam)
 	}
-	if info == nil || info.BIOS == nil {
+	if info.BIOS == nil {
 		return false
 	}
 	return info.BIOS.Manufacturer == dmiVendorSignature

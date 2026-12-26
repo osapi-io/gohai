@@ -31,8 +31,6 @@ import (
 // linux reports standard systemd directory paths on Linux by running
 // `systemd-path`.
 type linux struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -45,8 +43,8 @@ func newLinux() *linux {
 // systemd-path gives an empty Info, and a failed run is an error.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	out, err := l.Exec.Execute(ctx, "systemd-path")
 	if err != nil {
 		if collector.Absent(err) {

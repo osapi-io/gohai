@@ -25,6 +25,8 @@
 package packages
 
 import (
+	"context"
+
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
@@ -59,36 +61,26 @@ type Info struct {
 	Packages []Package `json:"packages"`
 }
 
-// base holds fields shared by every OS variant.
-type base struct{}
+// Key is the packages collector. A collector that depends on it reads its
+// fact with Key.From(prior).
+var Key = collector.New(
+	"packages",
+	collector.CategorySoftware,
+	collect,
+	// It is opt-in, because the full package inventory is expensive.
+	collector.OptIn(),
+	collector.Unprivileged(),
+)
 
-// Name returns "packages".
-func (base) Name() string { return "packages" }
-
-// Category returns "software".
-func (base) Category() collector.Category { return collector.CategorySoftware }
-
-// DefaultEnabled returns false, because the full package inventory is expensive.
-func (base) DefaultEnabled() bool { return false }
-
-// Privilege returns NoPrivilege: it reads nothing that only root can read.
-func (base) Privilege() collector.Privilege { return collector.NoPrivilege() }
-
-// Dependencies returns no dependencies.
-func (base) Dependencies() []string { return nil }
-
-// New returns the packages collector variant for the detected host OS.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the variant for src's family, reading the host through
-// src: its filesystem, its commands and its clock.
-func NewWith(
+// collect reads the fact with the variant for the family of src, which reads
+// the host through src: its filesystem, its commands and its clock.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
+	prior collector.FactReader,
+) (*Info, error) {
 	if collector.IsDarwin(src) {
-		return wire.Wire(newDarwin(), src)
+		return wire.Wire(newDarwin(), src).Collect(ctx, prior)
 	}
 
 	l := newLinux()
@@ -103,5 +95,5 @@ func NewWith(
 		l.Manager = ""
 	}
 
-	return wire.Wire(l, src)
+	return wire.Wire(l, src).Collect(ctx, prior)
 }

@@ -37,8 +37,6 @@ var mountLineRE = pattern.New(`^(.*) on (.*) \(([^,)]+)(?:, ([^)]*))?\)$`)
 // darwin collects mounted filesystems on macOS: the mount table from
 // mount, and the sizes and inodes from df -ki.
 type darwin struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -52,8 +50,8 @@ func newDarwin() *darwin {
 // sizes and inodes, and keeps the error, so the status is partial.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	out, err := d.Exec.Execute(ctx, "mount")
 	if err != nil {
 		return nil, fmt.Errorf("mount: %w", err)

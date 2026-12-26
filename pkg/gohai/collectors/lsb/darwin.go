@@ -28,9 +28,7 @@ import (
 
 // darwin returns no LSB data, because /etc/lsb-release is a Linux-specific
 // file. Ohai's plugin is linux-only.
-type darwin struct {
-	base
-}
+type darwin struct{}
 
 // newDarwin returns a Darwin variant.
 func newDarwin() *darwin {
@@ -40,7 +38,7 @@ func newDarwin() *darwin {
 // Collect returns collector.ErrUnsupported on darwin.
 func (d *darwin) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	return nil, collector.ErrUnsupported
 }

@@ -19,17 +19,16 @@
 // DEALINGS IN THE SOFTWARE.
 package network
 
-import (
-	"time"
+import "time"
 
-	"github.com/osapi-io/gohai/pkg/gohai/collector"
-)
-
-// SetEthtoolBudget sets how long the ethtool reads of c, a Linux collector
-// that NewWith made, may run in all, so a test can end them early.
+// SetEthtoolBudget sets how long the ethtool reads of each collection may
+// run in all, so a test can end them early, and returns a func that puts
+// it back.
 func SetEthtoolBudget(
-	c collector.Collector,
 	budget time.Duration,
-) {
-	c.(*linux).ethtoolBudget = budget
+) func() {
+	old := ethtoolBudget
+	ethtoolBudget = budget
+
+	return func() { ethtoolBudget = old }
 }

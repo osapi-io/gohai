@@ -157,9 +157,23 @@ func builtinCollectors(
 ) []collector.Collector {
 	return []collector.Collector{
 {{- range .}}
-		{{.Pkg}}.NewWith(src),
+		{{.Pkg}}.Key.NewWith(src),
 {{- end}}
 	}
+}
+
+// builtin is the fact of the built-in collector called name in f, and
+// true, or false when f has none or name is not a built-in collector.
+func (f *Facts) builtin(
+	name string,
+) (any, bool) {
+	switch name {
+{{- range .}}
+	case "{{.Name}}":
+		return f.{{.Field}}, f.{{.Field}} != nil
+{{- end}}
+	}
+	return nil, false
 }
 
 // set assigns the result of a single collector into the correct typed
@@ -193,17 +207,14 @@ import (
 {{- range .}}
 	{{if .Alias}}{{.Pkg}} {{end}}"{{.Path}}"
 {{- end}}
-	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
-// builtins returns the built-in collectors, in the order that gohai runs
-// them, each reading the host through src.
-func builtins(
-	src source.Sources,
-) []collector.Collector {
-	return []collector.Collector{
+// builtins returns the keys of the built-in collectors, in the order that
+// gohai runs them.
+func builtins() []collector.Extension {
+	return []collector.Extension{
 {{- range .}}
-		{{.Pkg}}.NewWith(src),
+		{{.Pkg}}.Key,
 {{- end}}
 	}
 }

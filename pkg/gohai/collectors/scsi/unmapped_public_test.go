@@ -89,7 +89,7 @@ func (s *UnmappedPublicTestSuite) TestCollect() {
 		s.Run(tt.name, func() {
 			out, err := os.ReadFile(tt.fixture)
 			s.Require().NoError(err)
-			c := scsi.NewWith(source.Sources{
+			c := scsi.Key.NewWith(source.Sources{
 				Family: family.Debian,
 				Exec: sourcetest.Commands{
 					Out: map[string]string{line: string(out)},

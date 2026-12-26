@@ -37,8 +37,6 @@ var keychains = []Dir{
 
 // darwin collects the CAs of a Mac from its keychains with `security`.
 type darwin struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -54,8 +52,8 @@ func newDarwin() *darwin {
 // that is not a CA is left out.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	info := &Info{Certificates: []Certificate{}}
 	for _, k := range keychains {
 		out, err := d.Exec.Execute(ctx, "security", "find-certificate", "-a", "-p", k.Path)

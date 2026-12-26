@@ -86,47 +86,32 @@ type Info struct {
 	Arrays []Array `json:"arrays"`
 }
 
-// base holds the fields every OS variant has in common.
-type base struct{}
-
-// Name returns "mdadm".
-func (base) Name() string { return "mdadm" }
-
-// Category returns "linux".
-func (base) Category() collector.Category { return collector.CategoryLinux }
-
-// DefaultEnabled returns false, because mdadm is opt-in.
-func (base) DefaultEnabled() bool { return false }
-
-// Privilege says what mdadm reads that only root can read, and what a run
-// that is not root gives.
-func (base) Privilege() collector.Privilege {
-	return collector.NeedsPrivilege(
+// Key is the mdadm collector. A collector that depends on it reads its fact
+// with Key.From(prior).
+var Key = collector.New(
+	"mdadm",
+	collector.CategoryLinux,
+	collect,
+	collector.OptIn(),
+	collector.Privileged(
 		"mdadm --detail, which opens the array devices",
 		"each array has only the fields of /proc/mdstat, with an error",
 		collector.StatusPartial,
-	)
-}
+	),
+)
 
-// Dependencies returns no dependencies.
-func (base) Dependencies() []string { return nil }
-
-// New returns the mdadm collector variant appropriate to the detected
-// host OS.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the variant for src's family, reading the host through
-// src: its filesystem, its commands and its clock.
-func NewWith(
+// collect reads the fact with the variant for the family of src, which reads
+// the host through src: its filesystem, its commands and its clock.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
+	prior collector.FactReader,
+) (*Info, error) {
 	if collector.IsDarwin(src) {
-		return wire.Wire(newDarwin(), src)
+		return wire.Wire(newDarwin(), src).Collect(ctx, prior)
 	}
 
-	return wire.Wire(newLinux(), src)
+	return wire.Wire(newLinux(), src).Collect(ctx, prior)
 }
 
 // memberRE matches mdstat member entries like "sda1[0]", "sdb1[1](S)",

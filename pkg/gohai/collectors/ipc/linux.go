@@ -35,8 +35,6 @@ import (
 // real OS FS via avfs/osfs; tests inject an avfs memfs with canned
 // content.
 type linux struct {
-	base
-
 	FS avfs.VFS
 }
 
@@ -51,8 +49,8 @@ func newLinux() *linux {
 // is there and can't be read is an error.
 func (l *linux) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	r := &sysctlReader{fs: l.FS}
 	info := &Info{
 		Sem: parseSem(r.read("/proc/sys/kernel/sem")),

@@ -43,17 +43,17 @@ func CollectorChecks() Checks {
 		{
 			Rule:     RuleName,
 			Requires: "Each collector has a name of lowercase letters, digits and underscores, and no two collectors have one name.",
-			Fix:      "Name the collector for the facts it returns, such as kernel_modules, in its Name method.",
+			Fix:      "Name the collector for the facts it returns, such as kernel_modules, in the name of its collector.New.",
 		},
 		{
 			Rule:     RuleCategory,
 			Requires: "Each collector's category is one of the categories of pkg/gohai/collector.",
-			Fix:      "Return one of the collector.Category constants from Category, or add the category there and to docs/collectors/README.md.",
+			Fix:      "Give one of the collector.Category constants to its collector.New, or add the category there and to docs/collectors/README.md.",
 		},
 		{
 			Rule:     RuleFacts,
 			Requires: "Each collector has a field of gohai.Facts whose JSON name is its name, so the schema and the docs have its facts.",
-			Fix:      "Add the field to Facts in pkg/gohai/facts.go, then run just generate, which writes the collector list, Facts.set and the schema.",
+			Fix:      "Add the field to Facts in pkg/gohai/facts.go, then run just generate, which writes the collector list, Facts.set, Facts.Fact and the schema.",
 		},
 		{
 			Rule:     RuleDependency,
@@ -63,7 +63,7 @@ func CollectorChecks() Checks {
 		{
 			Rule:     RulePrivilege,
 			Requires: "Each collector says what it reads that only root can read, and what a run that is not root gives, or that it reads nothing that only root can read.",
-			Fix:      "Return collector.NoPrivilege() or collector.NeedsPrivilege(needs, without, status) from Privilege. Run the collector as a user that is not root to find what it lacks.",
+			Fix:      "Give collector.Unprivileged() or collector.Privileged(needs, without, status) to its collector.New. Run the collector as a user that is not root to find what it lacks.",
 		},
 	}
 }

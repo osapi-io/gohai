@@ -62,59 +62,26 @@ func lsbReleaseExec(
 	return m
 }
 
-func (s *LSBPublicTestSuite) TestNew() {
+func (s *LSBPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the lsb collector, in linux, on by default",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*lsb.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*lsb.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*lsb.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*lsb.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*lsb.linux", fmt.Sprintf("%T", c))
+				s.Equal("lsb", c.Name())
+				s.Equal("linux", string(c.Category()))
+				s.True(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
-	s.NotNil(lsb.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := lsb.NewWith(source.Sources{Family: tt.detect})
-			s.Equal("lsb", c.Name())
-			s.Equal("linux", string(c.Category()))
-			s.True(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(lsb.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -294,9 +261,9 @@ Codename:	noble
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = lsb.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = lsb.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = lsb.NewWith(
+				c = lsb.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						Exec:   tt.exec(s.T()),
@@ -304,7 +271,7 @@ Codename:	noble
 					},
 				)
 			case "darwin":
-				c = lsb.NewWith(
+				c = lsb.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						FS:     sourcetest.FS(s.T(), nil),

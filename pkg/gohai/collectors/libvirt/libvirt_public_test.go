@@ -125,52 +125,26 @@ func fullVirshMock(
 	return m
 }
 
-func (s *LibvirtPublicTestSuite) TestNew() {
+func (s *LibvirtPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the libvirt collector, in virtualization, opt-in",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*libvirt.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*libvirt.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*libvirt.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*libvirt.linux", fmt.Sprintf("%T", c))
+				s.Equal("libvirt", c.Name())
+				s.Equal("virtualization", string(c.Category()))
+				s.False(c.DefaultEnabled())
+				s.False(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
-	s.NotNil(libvirt.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := libvirt.NewWith(source.Sources{Family: tt.detect})
-			s.Equal("libvirt", c.Name())
-			s.Equal("virtualization", string(c.Category()))
-			s.False(c.DefaultEnabled())
-			s.False(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(libvirt.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -583,9 +557,9 @@ func (s *LibvirtPublicTestSuite) TestCollect() {
 				if tt.files != nil {
 					src.FS = sourcetest.FS(s.T(), tt.files)
 				}
-				c = libvirt.NewWith(src)
+				c = libvirt.Key.NewWith(src)
 			case "darwin":
-				c = libvirt.NewWith(
+				c = libvirt.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						FS:     sourcetest.FS(s.T(), nil),

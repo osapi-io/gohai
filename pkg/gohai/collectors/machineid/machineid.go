@@ -22,6 +22,8 @@
 package machineid
 
 import (
+	"context"
+
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
@@ -33,38 +35,29 @@ type Info struct {
 	Source string `json:"source,omitempty"` // where the ID came from: a file path on Linux, IOPlatformUUID on macOS
 }
 
-type base struct{}
-
-func (base) Name() string                 { return "machine_id" }
-func (base) Category() collector.Category { return collector.CategorySystem }
-func (base) DefaultEnabled() bool         { return true }
-
-// Privilege says what machineid reads that only root can read, and what a run
-// that is not root gives.
-func (base) Privilege() collector.Privilege {
-	return collector.NeedsPrivilege(
+// Key is the machine_id collector. A collector that depends on it reads its
+// fact with Key.From(prior).
+var Key = collector.New(
+	"machine_id",
+	collector.CategorySystem,
+	collect,
+	collector.Privileged(
 		"the DMI product UUID, which it reads only when the host has no /etc/machine-id and no dbus machine-id",
 		"no fact on such a host",
 		collector.StatusAbsent,
-	)
-}
-func (base) Dependencies() []string { return nil }
+	),
+)
 
-// New returns the machine_id variant appropriate for the detected host.
-// linux and Darwin have substantially different sources of truth, so
-// each gets its own struct.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the variant for src's family, reading the host through
-// src: its filesystem, its commands and its clock.
-func NewWith(
+// collect reads the fact with the variant for the family of src, which reads
+// the host through src: its filesystem, its commands and its clock.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
+	prior collector.FactReader,
+) (*Info, error) {
 	if collector.IsDarwin(src) {
-		return wire.Wire(newDarwin(), src)
+		return wire.Wire(newDarwin(), src).Collect(ctx, prior)
 	}
 
-	return wire.Wire(newLinux(), src)
+	return wire.Wire(newLinux(), src).Collect(ctx, prior)
 }

@@ -32,8 +32,6 @@ import (
 // runtime's version command. The probes are the same as Linux, because version flags are
 // identical across platforms.
 type darwin struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -45,11 +43,11 @@ func newDarwin() *darwin {
 // Collect probes each language runtime and returns detected versions.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
-	return collector.Result(collectLanguages(ctx, d.Exec, func(cmd string) bool {
+	_ collector.FactReader,
+) (*Info, error) {
+	return collectLanguages(ctx, d.Exec, func(cmd string) bool {
 		return d.isStub(ctx, cmd)
-	}))
+	})
 }
 
 // stubChecks names, for each runtime that macOS ships as a stub in

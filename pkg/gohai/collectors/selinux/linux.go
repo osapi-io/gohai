@@ -39,18 +39,14 @@ import (
 // access (production: real OS FS; tests: avfs memfs). Exec runs
 // sestatus (production: real executor; tests: gomock mock).
 type linux struct {
-	base
-
 	FS   avfs.VFS
 	Exec source.Runner
 }
 
-// ContentReads are what l reads on a host with content, past what it reads
+// linuxContentReads are what l reads on a host with content, past what it reads
 // on the empty host: the modules of the policy in /var/lib/selinux, and
 // sestatus.
-func (l *linux) ContentReads(
-	string,
-) collector.Reads {
+func linuxContentReads() collector.Reads {
 	return collector.Reads{
 		Files: []string{
 			"/var/lib/selinux",
@@ -82,8 +78,8 @@ const enforcePath = "/sys/fs/selinux/enforce"
 // installed and fails is an error.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	info := &Info{Status: "disabled"}
 	info.ConfigMode, info.LoadedPolicyName = parseConfigFile(l.FS)
 

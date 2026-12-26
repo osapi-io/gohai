@@ -161,7 +161,7 @@ type metadata struct {
 	// HTTP is the transport of the metadata reads. A nil HTTP is the
 	// shared transport.
 	HTTP http.RoundTripper
-	// Family is the host's family, which NewWith sets. OpenStack has no
+	// Family is the host's family, which wire.Wire sets. OpenStack has no
 	// macOS instances, so with no dmi fact on macOS the collector does not
 	// ask the metadata service.
 	Family string
@@ -169,20 +169,31 @@ type metadata struct {
 	FS avfs.VFS
 }
 
-var _ collector.Collector = (*metadata)(nil)
+// Key is the openstack collector. A collector that depends on it reads its
+// fact with Key.From(prior).
+var Key = collector.New(
+	"openstack",
+	collector.CategoryCloud,
+	collect,
+	// Cloud collectors are opt-in.
+	collector.OptIn(),
+	// It depends on dmi, because OpenStack writes "OpenStack Nova" or
+	// "OpenStack Compute" as product_name. Matches Ohai's virtualization-plugin
+	// gate which itself reads DMI.
+	collector.DependsOn(dmi.Key),
+	collector.Unprivileged(),
+	collector.Network("the metadata service of openstack, over HTTP"),
+)
 
-// New returns the openstack collector on the real host.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the openstack collector reading the host through src. It reads
-// the metadata service through src.HTTP, so a fake host can answer it. A
-// zero src.HTTP is the shared transport.
-func NewWith(
+// collect reads the fact of openstack on the host of src. It reads the
+// metadata service through src.HTTP, so a fake host can answer it. A zero
+// src.HTTP is the shared transport.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
-	return wire.Wire(&metadata{}, src)
+	prior collector.FactReader,
+) (*Info, error) {
+	return wire.Wire(&metadata{}, src).Collect(ctx, prior)
 }
 
 // client is the metadata client of c, which reads through c.HTTP.
@@ -192,23 +203,6 @@ func (c *metadata) client() *cloudmetadata.Client {
 		cloudmetadata.WithTransport(c.HTTP),
 	)
 }
-
-// Name returns "openstack".
-func (*metadata) Name() string { return "openstack" }
-
-// Category returns "cloud".
-func (*metadata) Category() collector.Category { return collector.CategoryCloud }
-
-// DefaultEnabled returns false, because cloud collectors are opt-in.
-func (*metadata) DefaultEnabled() bool { return false }
-
-// Privilege returns NoPrivilege: it reads nothing that only root can read.
-func (*metadata) Privilege() collector.Privilege { return collector.NoPrivilege() }
-
-// Dependencies declares dmi, because OpenStack writes "OpenStack Nova" or
-// "OpenStack Compute" as product_name. Matches Ohai's
-// virtualization-plugin gate which itself reads DMI.
-func (*metadata) Dependencies() []string { return []string{"dmi"} }
 
 // Collect gates the fetch on a DMI product_name match, walks the
 // EC2-compatible /latest/meta-data tree recursively, and fetches the
@@ -220,17 +214,20 @@ func (*metadata) Dependencies() []string { return []string{"dmi"} }
 // malformed JSON or a cancelled context, is an error.
 func (c *metadata) Collect(
 	ctx context.Context,
-	prior collector.PriorResults,
-) (any, error) {
-	if !onOpenStack(prior, c.Family) {
+	prior collector.FactReader,
+) (*Info, error) {
+	d, err := dmi.Key.From(prior)
+	if err != nil {
+		return nil, err
+	}
+	if !onOpenStack(d, c.Family) {
 		return nil, ctx.Err()
 	}
 
 	// When dmi did not run, nothing has said the host is on OpenStack, so
 	// any 4xx is another service, not OpenStack's: the document is not
 	// there. On a host that DMI confirmed, only a 404 means that.
-	_, dmiRan := collector.GetDep[*dmi.Info](prior, "dmi")
-	get := c.lookup(!dmiRan)
+	get := c.lookup(d == nil)
 
 	tree, err := walk(ctx, get, "/latest/meta-data/")
 	switch {
@@ -428,19 +425,18 @@ func strVal(
 // onOpenStack checks the dmi collector's product.name for the
 // "OpenStack" substring. Fails open when dmi has no fact, except on macOS.
 func onOpenStack(
-	prior collector.PriorResults,
+	info *dmi.Info,
 	fam string,
 ) bool {
-	info, ok := collector.GetDep[*dmi.Info](prior, "dmi")
 	// With no dmi fact, as when a caller asked for this collector alone,
 	// only the metadata service can tell, except on macOS, which has no
 	// OpenStack instances (ProbeWithoutDMI). A host whose DMI has no
 	// such table, such as a container or a host with no
 	// /sys/class/dmi, is not this cloud, so it is not probed.
-	if !ok {
+	if info == nil {
 		return cloudmetadata.ProbeWithoutDMI(fam)
 	}
-	if info == nil || info.Product == nil {
+	if info.Product == nil {
 		return false
 	}
 	return strings.Contains(info.Product.Name, dmiProductSignature)

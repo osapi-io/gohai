@@ -166,55 +166,6 @@ func (s *CollectorPublicTestSuite) TestStatusOf() {
 	}
 }
 
-func (s *CollectorPublicTestSuite) TestResult() {
-	type info struct{ Name string }
-	failed := errors.New("exit status 1")
-	tests := []struct {
-		name         string
-		v            *info
-		err          error
-		validateFunc func(any, error)
-	}{
-		{
-			name: "a value is the result",
-			v:    &info{Name: "eth0"},
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				s.Equal(&info{Name: "eth0"}, got)
-			},
-		},
-		{
-			name: "a nil value is an untyped nil",
-			validateFunc: func(got any, err error) {
-				s.Require().NoError(err)
-				s.Exactly(nil, got)
-			},
-		},
-		{
-			name: "a nil value keeps its error",
-			err:  failed,
-			validateFunc: func(got any, err error) {
-				s.ErrorIs(err, failed)
-				s.Exactly(nil, got)
-			},
-		},
-		{
-			name: "a value keeps its error",
-			v:    &info{Name: "eth0"},
-			err:  failed,
-			validateFunc: func(got any, err error) {
-				s.ErrorIs(err, failed)
-				s.Equal(&info{Name: "eth0"}, got)
-			},
-		},
-	}
-	for _, tt := range tests {
-		s.Run(tt.name, func() {
-			tt.validateFunc(collector.Result(tt.v, tt.err))
-		})
-	}
-}
-
 func TestCollectorPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(CollectorPublicTestSuite))
 }
@@ -237,55 +188,6 @@ func (s *CollectorPublicTestSuite) TestCategories() {
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			tt.validateFunc(collector.Categories())
-		})
-	}
-}
-
-func (s *CollectorPublicTestSuite) TestGetDep() {
-	prior := collector.PriorResults{
-		"typed":    "hello",
-		"wrong":    42,
-		"nil-slot": nil,
-	}
-
-	tests := []struct {
-		name         string
-		lookup       string
-		validateFunc func(string, bool)
-	}{
-		{
-			name:   "matching type returns the value",
-			lookup: "typed",
-			validateFunc: func(got string, ok bool) {
-				s.True(ok)
-				s.Equal("hello", got)
-			},
-		},
-		{
-			name:   "missing key returns ok=false",
-			lookup: "missing",
-			validateFunc: func(_ string, ok bool) {
-				s.False(ok)
-			},
-		},
-		{
-			name:   "type mismatch returns ok=false",
-			lookup: "wrong",
-			validateFunc: func(_ string, ok bool) {
-				s.False(ok)
-			},
-		},
-		{
-			name:   "nil-valued any does not type-assert",
-			lookup: "nil-slot",
-			validateFunc: func(_ string, ok bool) {
-				s.False(ok)
-			},
-		},
-	}
-	for _, tt := range tests {
-		s.Run(tt.name, func() {
-			tt.validateFunc(collector.GetDep[string](prior, tt.lookup))
 		})
 	}
 }

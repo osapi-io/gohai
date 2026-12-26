@@ -31,19 +31,22 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/suite"
+	"go.uber.org/mock/gomock"
 
+	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/digitalocean"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
 
 // doPrior returns a prior-results map whose dmi bios vendor matches
 // DigitalOcean, so Collect will proceed past the gate.
-func doPrior() collector.PriorResults {
-	return collector.PriorResults{
-		"dmi": &dmi.Info{BIOS: &dmi.BIOS{Manufacturer: "DigitalOcean"}},
+func doPrior() collector.FactReader {
+	return &gohai.Facts{
+		DMI: &dmi.Info{BIOS: &dmi.BIOS{Manufacturer: "DigitalOcean"}},
 	}
 }
 
@@ -84,13 +87,13 @@ func TestDigitalOceanPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(DigitalOceanPublicTestSuite))
 }
 
-func (s *DigitalOceanPublicTestSuite) TestNew() {
+func (s *DigitalOceanPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name: "New gives the digital_ocean cloud collector, opt-in, after dmi",
+			name: "Key gives the digital_ocean cloud collector, opt-in, after dmi",
 			validateFunc: func(c collector.Collector) {
 				s.Equal("digital_ocean", c.Name())
 				s.Equal(collector.CategoryCloud, c.Category())
@@ -103,7 +106,7 @@ func (s *DigitalOceanPublicTestSuite) TestNew() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			tt.validateFunc(digitalocean.New())
+			tt.validateFunc(digitalocean.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -111,12 +114,20 @@ func (s *DigitalOceanPublicTestSuite) TestNew() {
 func (s *DigitalOceanPublicTestSuite) TestCollect() {
 	tests := []struct {
 		name         string
-		prior        collector.PriorResults
+		prior        collector.FactReader
 		family       string // the host's family; "" is debian
 		handler      func(w http.ResponseWriter, r *http.Request)
 		closed       bool
 		validateFunc func(any, bool, error)
 	}{
+		{
+			name:  "a dmi fact that is not a *dmi.Info is an error",
+			prior: priorOf(s.T(), map[string]any{"dmi": "not a fact"}),
+			validateFunc: func(out any, _ bool, err error) {
+				s.Nil(out)
+				s.EqualError(err, "read the fact of dmi: a string, not a *dmi.Info")
+			},
+		},
 		{
 			name: "happy path transforms canned response",
 			handler: func(w http.ResponseWriter, _ *http.Request) {
@@ -174,7 +185,7 @@ func (s *DigitalOceanPublicTestSuite) TestCollect() {
 		{
 			name:    "macOS with no dmi fact is not DO: no request",
 			family:  "darwin",
-			prior:   collector.PriorResults{},
+			prior:   &gohai.Facts{},
 			handler: func(http.ResponseWriter, *http.Request) {},
 			validateFunc: func(out any, httpCalled bool, err error) {
 				s.Require().NoError(err)
@@ -184,8 +195,8 @@ func (s *DigitalOceanPublicTestSuite) TestCollect() {
 		},
 		{
 			name: "dmi says not DO short-circuits",
-			prior: collector.PriorResults{
-				"dmi": &dmi.Info{BIOS: &dmi.BIOS{Manufacturer: "Dell Inc."}},
+			prior: &gohai.Facts{
+				DMI: &dmi.Info{BIOS: &dmi.BIOS{Manufacturer: "Dell Inc."}},
 			},
 			handler: func(http.ResponseWriter, *http.Request) {},
 			validateFunc: func(out any, httpCalled bool, _ error) {
@@ -195,7 +206,7 @@ func (s *DigitalOceanPublicTestSuite) TestCollect() {
 		},
 		{
 			name:  "dmi without a BIOS table is not DO: no request",
-			prior: collector.PriorResults{"dmi": &dmi.Info{}},
+			prior: &gohai.Facts{DMI: &dmi.Info{}},
 			handler: func(w http.ResponseWriter, _ *http.Request) {
 				_, _ = w.Write([]byte(`{"droplet_id": 42}`))
 			},
@@ -207,7 +218,7 @@ func (s *DigitalOceanPublicTestSuite) TestCollect() {
 		},
 		{
 			name:  "no dmi in prior fails open",
-			prior: collector.PriorResults{},
+			prior: &gohai.Facts{},
 			handler: func(w http.ResponseWriter, _ *http.Request) {
 				_, _ = w.Write([]byte(`{"droplet_id": 43}`))
 			},
@@ -265,7 +276,7 @@ func (s *DigitalOceanPublicTestSuite) TestCollect() {
 				defer srv.Close()
 			}
 
-			c := digitalocean.NewWith(
+			c := digitalocean.Key.NewWith(
 				source.Sources{
 					HTTP:   sourcetest.Server(srv.URL),
 					Family: cmp.Or(tt.family, "debian"),
@@ -280,4 +291,23 @@ func (s *DigitalOceanPublicTestSuite) TestCollect() {
 			tt.validateFunc(out, httpCalled.Load(), err)
 		})
 	}
+}
+
+// priorOf is a prior that gives the fact of each collector by its name,
+// such as a value that is not the type of the collector.
+func priorOf(
+	t *testing.T,
+	facts map[string]any,
+) collector.FactReader {
+	m := mocks.NewMockFactReader(gomock.NewController(t))
+	m.EXPECT().
+		Fact(gomock.Any()).
+		DoAndReturn(func(k collector.Key) (any, bool) {
+			v, ok := facts[k.Name()]
+
+			return v, ok
+		}).
+		AnyTimes()
+
+	return m
 }

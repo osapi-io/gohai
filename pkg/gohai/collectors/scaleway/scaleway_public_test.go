@@ -28,11 +28,14 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/suite"
+	"go.uber.org/mock/gomock"
 
+	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/scaleway"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/mocks"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 	"github.com/osapi-io/gohai/pkg/gohai/sourcetest"
 )
@@ -69,7 +72,7 @@ func TestScalewayPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(ScalewayPublicTestSuite))
 }
 
-func (s *ScalewayPublicTestSuite) TestNew() {
+func (s *ScalewayPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
 		c            collector.Collector
@@ -77,7 +80,7 @@ func (s *ScalewayPublicTestSuite) TestNew() {
 	}{
 		{
 			name: "New: its name, category, default and dependencies",
-			c:    scaleway.New(),
+			c:    scaleway.Key.NewWith(source.Sources{}),
 			validateFunc: func(c collector.Collector) {
 				s.Equal("scaleway", c.Name())
 				s.Equal("cloud", string(c.Category()))
@@ -101,16 +104,24 @@ func (s *ScalewayPublicTestSuite) TestCollect() {
 		family       string // the host's family; zero is debian
 		cmdline      string
 		noCmdline    bool // if true, point at a nonexistent file
-		prior        collector.PriorResults
+		prior        collector.FactReader
 		handler      func(w http.ResponseWriter, r *http.Request)
 		closed       bool
 		validateFunc func(any, bool, error)
 	}{
 		{
+			name:  "a dmi fact that is not a *dmi.Info is an error",
+			prior: priorOf(s.T(), map[string]any{"dmi": "not a fact"}),
+			validateFunc: func(out any, _ bool, err error) {
+				s.Nil(out)
+				s.EqualError(err, "read the fact of dmi: a string, not a *dmi.Info")
+			},
+		},
+		{
 			name:    "macOS with no dmi fact is not Scaleway: no request",
 			family:  family.Darwin,
 			cmdline: "scaleway boot=local",
-			prior:   collector.PriorResults{},
+			prior:   &gohai.Facts{},
 			handler: func(w http.ResponseWriter, _ *http.Request) {
 				_, _ = w.Write([]byte(cannedResponse))
 			},
@@ -123,8 +134,8 @@ func (s *ScalewayPublicTestSuite) TestCollect() {
 		{
 			name:      "DMI sys_vendor Scaleway, with no cmdline signature, is detected",
 			noCmdline: true,
-			prior: collector.PriorResults{
-				"dmi": &dmi.Info{Product: &dmi.Product{VendorName: "Scaleway"}},
+			prior: &gohai.Facts{
+				DMI: &dmi.Info{Product: &dmi.Product{VendorName: "Scaleway"}},
 			},
 			handler: func(w http.ResponseWriter, _ *http.Request) {
 				_, _ = w.Write([]byte(cannedResponse))
@@ -138,8 +149,8 @@ func (s *ScalewayPublicTestSuite) TestCollect() {
 		{
 			name:      "DMI of another vendor and no cmdline signature is not Scaleway",
 			noCmdline: true,
-			prior: collector.PriorResults{
-				"dmi": &dmi.Info{Product: &dmi.Product{VendorName: "QEMU"}},
+			prior: &gohai.Facts{
+				DMI: &dmi.Info{Product: &dmi.Product{VendorName: "QEMU"}},
 			},
 			handler: func(w http.ResponseWriter, _ *http.Request) {
 				_, _ = w.Write([]byte(cannedResponse))
@@ -285,7 +296,7 @@ func (s *ScalewayPublicTestSuite) TestCollect() {
 				defer srv.Close()
 			}
 
-			c := scaleway.NewWith(source.Sources{
+			c := scaleway.Key.NewWith(source.Sources{
 				FS:     sourcetest.FS(s.T(), files),
 				HTTP:   sourcetest.Server(srv.URL),
 				Family: cmp.Or(tt.family, family.Debian),
@@ -295,4 +306,23 @@ func (s *ScalewayPublicTestSuite) TestCollect() {
 			tt.validateFunc(out, httpCalled, err)
 		})
 	}
+}
+
+// priorOf is a prior that gives the fact of each collector by its name,
+// such as a value that is not the type of the collector.
+func priorOf(
+	t *testing.T,
+	facts map[string]any,
+) collector.FactReader {
+	m := mocks.NewMockFactReader(gomock.NewController(t))
+	m.EXPECT().
+		Fact(gomock.Any()).
+		DoAndReturn(func(k collector.Key) (any, bool) {
+			v, ok := facts[k.Name()]
+
+			return v, ok
+		}).
+		AnyTimes()
+
+	return m
 }

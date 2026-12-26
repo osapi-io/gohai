@@ -31,9 +31,7 @@ import (
 // comes from IOKit (`ioreg`) and `system_profiler` instead, covered
 // by the `hardware` collector. Collect returns no fact, so the status
 // is absent and Facts has no DMI field on macOS.
-type darwin struct {
-	base
-}
+type darwin struct{}
 
 // newDarwin returns a new Darwin dmi collector.
 func newDarwin() *darwin {
@@ -44,7 +42,7 @@ func newDarwin() *darwin {
 // the status is absent.
 func (d *darwin) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	return nil, nil
 }

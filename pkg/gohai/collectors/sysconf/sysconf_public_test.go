@@ -23,10 +23,8 @@ package sysconf_test
 import (
 	"context"
 	"errors"
-	"fmt"
 	"testing"
 
-	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
@@ -44,69 +42,26 @@ func TestSysconfPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(SysconfPublicTestSuite))
 }
 
-func (s *SysconfPublicTestSuite) TestNew() {
+func (s *SysconfPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the sysconf collector, in misc, opt-in",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*sysconf.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*sysconf.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*sysconf.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*sysconf.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*sysconf.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				s.NotNil(c)
+				s.Equal("sysconf", c.Name())
+				s.Equal("misc", string(c.Category()))
+				s.False(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := sysconf.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = sysconf.New()
-			}
-			s.Equal("sysconf", c.Name())
-			s.Equal("misc", string(c.Category()))
-			s.False(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(sysconf.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -301,9 +256,9 @@ func (s *SysconfPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = sysconf.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = sysconf.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "darwin":
-				c = sysconf.NewWith(
+				c = sysconf.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						Exec:   exec,
@@ -311,7 +266,7 @@ func (s *SysconfPublicTestSuite) TestCollect() {
 					},
 				)
 			default:
-				c = sysconf.NewWith(
+				c = sysconf.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						Exec:   exec,

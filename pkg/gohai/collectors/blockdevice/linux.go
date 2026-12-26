@@ -38,8 +38,6 @@ const sysBlockDir = "/sys/block"
 // virtual filesystem the collector reads from. Production uses the real OS
 // FS via avfs/osfs; tests inject an avfs memfs with canned content.
 type linux struct {
-	base
-
 	FS avfs.VFS
 }
 
@@ -54,8 +52,8 @@ func newLinux() *linux {
 // for any other reason is an error.
 func (l *linux) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	entries, err := l.FS.ReadDir(sysBlockDir)
 	if collector.Absent(err) {
 		// /sys/block is absent: a container or an unsupported host.

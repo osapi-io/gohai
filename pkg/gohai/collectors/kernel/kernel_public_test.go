@@ -23,7 +23,6 @@ package kernel_test
 import (
 	"context"
 	"errors"
-	"fmt"
 	"testing"
 
 	"github.com/avfs/avfs"
@@ -117,37 +116,26 @@ func rosetta(
 	return answer{args: []string{"sysctl", "-n", "sysctl.proc_translated"}, out: out, err: err}
 }
 
-func (s *KernelPublicTestSuite) TestNew() {
-	isLinux := func(c collector.Collector) {
-		s.Equal("*kernel.linux", fmt.Sprintf("%T", c))
-	}
+func (s *KernelPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the kernel collector, in system, on by default",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*kernel.darwin", fmt.Sprintf("%T", c))
+				s.Equal("kernel", c.Name())
+				s.Equal("system", string(c.Category()))
+				s.True(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
-		{name: "debian dispatches to Linux", detect: "debian", validateFunc: isLinux},
-		{name: "rhel dispatches to Linux", detect: "rhel", validateFunc: isLinux},
-		{name: "unknown dispatches to Linux", detect: "unknown", validateFunc: isLinux},
 	}
-	s.NotNil(kernel.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := kernel.NewWith(source.Sources{Family: tt.detect})
-			s.Equal("kernel", c.Name())
-			s.Equal("system", string(c.Category()))
-			s.True(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(kernel.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -184,7 +172,7 @@ func (s *KernelPublicTestSuite) TestNewWith() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := kernel.NewWith(source.Sources{FS: s.hostFS(tt.files()), Family: family.Debian})
+			c := kernel.Key.NewWith(source.Sources{FS: s.hostFS(tt.files()), Family: family.Debian})
 			tt.validateFunc(c.Collect(context.Background(), nil))
 		})
 	}
@@ -454,9 +442,9 @@ func (s *KernelPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = kernel.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = kernel.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = kernel.NewWith(
+				c = kernel.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						FS:     sourcetest.FailRead(s.T(), s.hostFS(tt.files()), tt.failRead...),
@@ -464,7 +452,7 @@ func (s *KernelPublicTestSuite) TestCollect() {
 					},
 				)
 			case "darwin":
-				c = kernel.NewWith(
+				c = kernel.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						Exec:   s.exec(tt.answers...),
@@ -490,10 +478,17 @@ func (s *KernelPublicTestSuite) TestContentReads() {
 				s.Contains(r.Files, "/proc/sys/kernel/osrelease")
 			},
 		},
+		{
+			name:   "macOS reads nothing more",
+			detect: "darwin",
+			validateFunc: func(r collector.Reads) {
+				s.Empty(r)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c, ok := kernel.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			c, ok := kernel.Key.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
 			s.Require().True(ok)
 			tt.validateFunc(c.ContentReads(tt.detect))
 		})

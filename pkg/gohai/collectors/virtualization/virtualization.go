@@ -27,7 +27,11 @@
 package virtualization
 
 import (
+	"context"
+
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collectors/cpu"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/internal/wire"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
@@ -88,43 +92,37 @@ func (i *Info) InContainer() bool {
 	return false
 }
 
-type base struct{}
-
-func (base) Name() string                 { return "virtualization" }
-func (base) Category() collector.Category { return collector.CategoryVirtualization }
-func (base) DefaultEnabled() bool         { return true }
-
-// Privilege says what virtualization reads that only root can read, and what a run
-// that is not root gives.
-func (base) Privilege() collector.Privilege {
-	return collector.NeedsPrivilege(
+// Key is the virtualization collector. A collector that depends on it reads
+// its fact with Key.From(prior).
+var Key = collector.New(
+	"virtualization",
+	collector.CategoryVirtualization,
+	collect,
+	collector.ContentReads(contentReads),
+	// It depends on cpu, because the Linux cascade consults the cpu prior
+	// result's HypervisorVendor/VirtualizationType as a KVM fallback when
+	// /sys/devices/virtual/misc/kvm isn't exposed (nested VMs). Every other
+	// signal reads /proc or /sys directly.
+	collector.DependsOn(cpu.Key),
+	collector.Privileged(
 		"/proc/1/environ, for container variables that only init has",
 		"detection reads only its own environment and the other signals",
 		collector.StatusOK,
-	)
-}
+	),
+)
 
-// Dependencies declares cpu, because the Linux cascade consults the cpu
-// prior result's HypervisorVendor/VirtualizationType as a KVM
-// fallback when /sys/devices/virtual/misc/kvm isn't exposed
-// (nested VMs). Every other signal reads /proc or /sys directly.
-func (base) Dependencies() []string { return []string{"cpu"} }
-
-// New returns the variant for the host OS.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the variant for src's family, reading the host through
-// src: its filesystem, its commands and its clock.
-func NewWith(
+// collect reads the fact with the variant for the family of src, which reads
+// the host through src: its filesystem, its commands and its clock.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
+	prior collector.FactReader,
+) (*Info, error) {
 	if collector.IsDarwin(src) {
-		return wire.Wire(newDarwin(), src)
+		return wire.Wire(newDarwin(), src).Collect(ctx, prior)
 	}
 
-	return wire.Wire(newLinux(), src)
+	return wire.Wire(newLinux(), src).Collect(ctx, prior)
 }
 
 // addSystem records a detected layer in info.Systems and makes it the
@@ -147,4 +145,16 @@ func addSystem(
 	}
 	info.System = name
 	info.Role = info.Systems[name]
+}
+
+// contentReads are the reads of the variant for platform on a host with
+// content, past what it reads on the empty host.
+func contentReads(
+	platform string,
+) collector.Reads {
+	if platform == family.Darwin {
+		return collector.Reads{}
+	}
+
+	return linuxContentReads()
 }

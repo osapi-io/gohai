@@ -29,9 +29,7 @@ import (
 // darwin is the macOS variant of the ipc collector. macOS does not
 // expose /proc/sys/kernel, so this collector returns
 // collector.ErrUnsupported on Darwin.
-type darwin struct {
-	base
-}
+type darwin struct{}
 
 // newDarwin returns a Darwin variant.
 func newDarwin() *darwin {
@@ -42,7 +40,7 @@ func newDarwin() *darwin {
 // linux-only.
 func (d *darwin) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	return nil, collector.ErrUnsupported
 }

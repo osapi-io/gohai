@@ -64,59 +64,26 @@ func psExec(
 	return m
 }
 
-func (s *CommandPublicTestSuite) TestNew() {
+func (s *CommandPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the command collector, in misc, opt-in",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*command.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*command.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*command.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*command.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*command.linux", fmt.Sprintf("%T", c))
+				s.Equal("command", c.Name())
+				s.Equal("misc", string(c.Category()))
+				s.False(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
-	s.NotNil(command.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := command.NewWith(source.Sources{Family: tt.detect})
-			s.Equal("command", c.Name())
-			s.Equal("misc", string(c.Category()))
-			s.False(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(command.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -477,9 +444,9 @@ user      1234     1  0 10:01 pts/0    00:00:00 bash
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = command.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = command.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = command.NewWith(
+				c = command.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						Exec:   tt.exec(s.T()),
@@ -487,7 +454,7 @@ user      1234     1  0 10:01 pts/0    00:00:00 bash
 					},
 				)
 			case "darwin":
-				c = command.NewWith(
+				c = command.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						Exec:   tt.exec(s.T()),

@@ -28,7 +28,7 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/alibaba"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
@@ -180,12 +180,12 @@ func (s *UnmappedPublicTestSuite) TestCollect() {
 			}
 			keys, err := unmapped.Keys(raw)
 			s.Require().NoError(err)
-			c := alibaba.NewWith(source.Sources{
+			c := alibaba.Key.NewWith(source.Sources{
 				HTTP:   sourcetest.Tree(leaves),
 				Family: family.Debian,
 			})
-			got, err := c.Collect(context.Background(), collector.PriorResults{
-				"dmi": &dmi.Info{Product: &dmi.Product{VendorName: "Alibaba Cloud"}},
+			got, err := c.Collect(context.Background(), &gohai.Facts{
+				DMI: &dmi.Info{Product: &dmi.Product{VendorName: "Alibaba Cloud"}},
 			})
 			tt.validateFunc(keys, got, err)
 		})

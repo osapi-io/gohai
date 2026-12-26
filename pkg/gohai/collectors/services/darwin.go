@@ -38,7 +38,6 @@ import (
 // system domain, so the result does not depend on who runs the collector:
 // `launchctl list` as a user gives that user's domain.
 type darwin struct {
-	base
 	Exec source.Runner
 }
 
@@ -51,8 +50,8 @@ func newDarwin() *darwin {
 // gives an empty list. Any other failure of launchctl is an error.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	out, err := d.Exec.Execute(ctx, "launchctl", "print", "system")
 	if err != nil {
 		// A host with no launchctl has no services to list. Any other

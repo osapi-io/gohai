@@ -23,12 +23,9 @@ package process_test
 import (
 	"context"
 	"errors"
-	"fmt"
-	"runtime"
 	"testing"
 	"time"
 
-	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
@@ -46,70 +43,26 @@ func TestProcessPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(ProcessPublicTestSuite))
 }
 
-func (s *ProcessPublicTestSuite) TestNew() {
+func (s *ProcessPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the process collector, in misc, opt-in",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*process.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*process.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*process.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*process.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*process.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				// New picks the variant for the host the test runs on.
-				s.Equal(runtime.GOOS == "darwin", fmt.Sprintf("%T", c) == "*process.darwin")
+				s.Equal("process", c.Name())
+				s.Equal("misc", string(c.Category()))
+				s.False(c.DefaultEnabled())
+				s.False(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := process.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = process.New()
-			}
-			s.Equal("process", c.Name())
-			s.Equal("misc", string(c.Category()))
-			s.False(c.DefaultEnabled())
-			s.False(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(process.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -491,7 +444,7 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "linux":
-				c = process.NewWith(source.Sources{
+				c = process.Key.NewWith(source.Sources{
 					Family: family.Debian,
 					FS: sourcetest.FailRead(
 						s.T(),
@@ -501,13 +454,13 @@ func (s *ProcessPublicTestSuite) TestCollect() {
 					Now:  func() time.Time { return time.Unix(1700000016, 0) },
 				})
 			case "darwin":
-				c = process.NewWith(source.Sources{
+				c = process.Key.NewWith(source.Sources{
 					Family: family.Darwin,
 					FS:     sourcetest.FS(s.T(), nil),
 					Exec:   tt.runner.Runner(s.T()),
 				})
 			case "host":
-				c = process.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = process.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			}
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
@@ -644,10 +597,17 @@ func (s *ProcessPublicTestSuite) TestContentReads() {
 				s.Contains(r.Files, "/etc/passwd")
 			},
 		},
+		{
+			name:   "macOS reads nothing more",
+			detect: "darwin",
+			validateFunc: func(r collector.Reads) {
+				s.Empty(r)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c, ok := process.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			c, ok := process.Key.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
 			s.Require().True(ok)
 			tt.validateFunc(c.ContentReads(tt.detect))
 		})

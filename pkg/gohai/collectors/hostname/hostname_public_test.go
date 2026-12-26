@@ -70,59 +70,26 @@ func hostnameExec(
 	return m
 }
 
-func (s *HostnamePublicTestSuite) TestNew() {
+func (s *HostnamePublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the hostname collector, in system, on by default",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*hostname.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*hostname.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*hostname.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*hostname.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*hostname.linux", fmt.Sprintf("%T", c))
+				s.Equal("hostname", c.Name())
+				s.Equal("system", string(c.Category()))
+				s.True(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
-	s.NotNil(hostname.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := hostname.NewWith(source.Sources{Family: tt.detect})
-			s.Equal("hostname", c.Name())
-			s.Equal("system", string(c.Category()))
-			s.True(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(hostname.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -678,9 +645,9 @@ func (s *HostnamePublicTestSuite) TestCollect() {
 			case "host":
 				src := sourcetest.Host(s.T(), tt.host)
 				src.Resolver = resolver
-				c = hostname.NewWith(src)
+				c = hostname.Key.NewWith(src)
 			case "linux":
-				c = hostname.NewWith(
+				c = hostname.Key.NewWith(
 					source.Sources{
 						Family:   family.Debian,
 						Exec:     tt.exec(s.T()),
@@ -689,7 +656,7 @@ func (s *HostnamePublicTestSuite) TestCollect() {
 					},
 				)
 			case "darwin":
-				c = hostname.NewWith(
+				c = hostname.Key.NewWith(
 					source.Sources{
 						Family:   family.Darwin,
 						Exec:     tt.exec(s.T()),

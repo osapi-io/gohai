@@ -150,7 +150,7 @@ func (s *UnmappedPublicTestSuite) TestCollect() {
 			}
 			keys, err := unmapped.Keys(doc)
 			s.Require().NoError(err)
-			c := virtualbox.NewWith(source.Sources{
+			c := virtualbox.Key.NewWith(source.Sources{
 				Family: family.Debian,
 				Exec: sourcetest.Commands{
 					Out: map[string]string{line: string(out)},

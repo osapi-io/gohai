@@ -37,8 +37,6 @@ import (
 // osapi dispatch pattern and leaves room for macOS-specific scutil
 // enrichment later.
 type darwin struct {
-	base
-
 	Exec     source.Runner
 	FS       avfs.VFS
 	Resolver source.Resolver
@@ -52,7 +50,7 @@ func newDarwin() *darwin {
 // Collect returns hostname facts.
 func (d *darwin) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
-	return collector.Result(collectWithExec(ctx, d.Exec, d.FS, d.Resolver))
+	_ collector.FactReader,
+) (*Info, error) {
+	return collectWithExec(ctx, d.Exec, d.FS, d.Resolver)
 }

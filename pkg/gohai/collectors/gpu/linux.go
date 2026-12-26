@@ -46,8 +46,6 @@ var pciAddressRE = pattern.New(`^[0-9a-fA-F]{4}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2}\.[
 // cardN, its PCI address from where its link goes, and the vendor and
 // model of that PCI device.
 type linux struct {
-	base
-
 	FS avfs.VFS
 }
 
@@ -56,12 +54,10 @@ func newLinux() *linux {
 	return &linux{FS: osfs.NewWithNoIdm()}
 }
 
-// ContentReads are what l reads on a host with content, past what it reads
+// linuxContentReads are what the Linux variant reads on a host with content, past what it reads
 // on the empty host: the PCI device of each card, and pci.ids for the names
 // of its vendor and model.
-func (l *linux) ContentReads(
-	string,
-) collector.Reads {
+func linuxContentReads() collector.Reads {
 	return collector.Reads{
 		Files: []string{
 			"/sys/bus/pci/devices",
@@ -76,8 +72,8 @@ func (l *linux) ContentReads(
 // Collect returns the GPU Info.
 func (l *linux) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	info := &Info{}
 	entries, err := l.FS.ReadDir(drmDir)
 	if collector.Absent(err) {

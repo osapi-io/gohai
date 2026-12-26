@@ -39,8 +39,6 @@ import (
 // util-linux-hostname still produce output. A hostname command that
 // fails for another reason is an error.
 type linux struct {
-	base
-
 	Exec     source.Runner
 	FS       avfs.VFS
 	Resolver source.Resolver
@@ -54,7 +52,7 @@ func newLinux() *linux {
 // Collect returns hostname facts.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
-	return collector.Result(collectWithExec(ctx, l.Exec, l.FS, l.Resolver))
+	_ collector.FactReader,
+) (*Info, error) {
+	return collectWithExec(ctx, l.Exec, l.FS, l.Resolver)
 }

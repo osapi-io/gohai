@@ -58,39 +58,28 @@ type Info struct {
 	HostVersion    string `json:"host_version,omitempty"`    // vSphere host version (empty for desktop)
 }
 
-// base holds the fields every OS variant has in common.
-type base struct{}
+// Key is the vmware collector. A collector that depends on it reads its fact
+// with Key.From(prior).
+var Key = collector.New(
+	"vmware",
+	collector.CategoryVirtualization,
+	collect,
+	collector.OptIn(),
+	collector.Unprivileged(),
+)
 
-// Name returns "vmware".
-func (base) Name() string { return "vmware" }
-
-// Category returns "virtualization".
-func (base) Category() collector.Category { return collector.CategoryVirtualization }
-
-// DefaultEnabled returns false, because vmware is opt-in only.
-func (base) DefaultEnabled() bool { return false }
-
-// Privilege returns NoPrivilege: it reads nothing that only root can read.
-func (base) Privilege() collector.Privilege { return collector.NoPrivilege() }
-
-// Dependencies returns no dependencies.
-func (base) Dependencies() []string { return nil }
-
-// New returns the vmware collector variant appropriate to the detected host OS.
-func New() collector.Collector {
-	return NewWith(source.Sources{})
-}
-
-// NewWith returns the variant for src's family, reading the host through
-// src: its filesystem, its commands and its clock.
-func NewWith(
+// collect reads the fact with the variant for the family of src, which reads
+// the host through src: its filesystem, its commands and its clock.
+func collect(
+	ctx context.Context,
 	src source.Sources,
-) collector.Collector {
+	prior collector.FactReader,
+) (*Info, error) {
 	if collector.IsDarwin(src) {
-		return wire.Wire(newDarwin(), src)
+		return wire.Wire(newDarwin(), src).Collect(ctx, prior)
 	}
 
-	return wire.Wire(newLinux(), src)
+	return wire.Wire(newLinux(), src).Collect(ctx, prior)
 }
 
 // trimStat strips trailing whitespace and filters "UpdateInfo failed"

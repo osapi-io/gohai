@@ -31,7 +31,6 @@ import (
 	"encoding/hex"
 	"encoding/pem"
 	"errors"
-	"fmt"
 	"math/big"
 	"strings"
 	"testing"
@@ -85,48 +84,28 @@ func (s *CACertificatesPublicTestSuite) cert(
 	}
 }
 
-func (s *CACertificatesPublicTestSuite) TestNew() {
+func (s *CACertificatesPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		family       string
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "when the host is macOS",
-			family: "darwin",
+			name: "Key gives the ca_certificates collector, in security, opt-in",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*cacertificates.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "when the host is Debian",
-			family: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*cacertificates.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "when the host is Red Hat",
-			family: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*cacertificates.linux", fmt.Sprintf("%T", c))
+				s.Equal("ca_certificates", c.Name())
+				s.Equal(collector.CategorySecurity, c.Category())
+				s.False(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
-
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := cacertificates.NewWith(source.Sources{Family: tt.family})
-			s.Equal("ca_certificates", c.Name())
-			s.Equal(collector.CategorySecurity, c.Category())
-			s.False(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(cacertificates.Key.NewWith(source.Sources{}))
 		})
 	}
-	s.NotNil(cacertificates.New())
 }
 
 func (s *CACertificatesPublicTestSuite) TestLayoutFor() {
@@ -576,27 +555,27 @@ func (s *CACertificatesPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = cacertificates.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = cacertificates.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				fs := sourcetest.FS(s.T(), tt.files)
 				if tt.links != nil {
 					fs = sourcetest.Links(s.T(), fs, tt.links)
 				}
 				// The family of the host picks the layout. No family is RHEL's.
-				c = cacertificates.NewWith(source.Sources{
+				c = cacertificates.Key.NewWith(source.Sources{
 					Family: cmp.Or(tt.layout, family.RHEL),
 					FS:     fs,
 					Exec:   sourcetest.Commands{}.Runner(s.T()),
 				})
 			case "darwin":
-				c = cacertificates.NewWith(source.Sources{
+				c = cacertificates.Key.NewWith(source.Sources{
 					Family: family.Darwin,
 					Exec:   tt.runner.Runner(s.T()),
 					FS:     sourcetest.FS(s.T(), nil),
 				})
 			}
 
-			tt.validateFunc(c.Collect(context.Background(), collector.PriorResults{}))
+			tt.validateFunc(c.Collect(context.Background(), nil))
 		})
 	}
 }

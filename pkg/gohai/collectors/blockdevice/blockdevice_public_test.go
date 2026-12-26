@@ -22,7 +22,6 @@ package blockdevice_test
 
 import (
 	"context"
-	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/suite"
@@ -42,59 +41,26 @@ func TestBlockDevicePublicTestSuite(t *testing.T) {
 	suite.Run(t, new(BlockDevicePublicTestSuite))
 }
 
-func (s *BlockDevicePublicTestSuite) TestNew() {
+func (s *BlockDevicePublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the block_device collector, in linux, opt-in",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*blockdevice.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*blockdevice.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*blockdevice.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*blockdevice.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*blockdevice.linux", fmt.Sprintf("%T", c))
+				s.Equal("block_device", c.Name())
+				s.Equal("linux", string(c.Category()))
+				s.False(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
-	s.NotNil(blockdevice.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := blockdevice.NewWith(source.Sources{Family: tt.detect})
-			s.Equal("block_device", c.Name())
-			s.Equal("linux", string(c.Category()))
-			s.False(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(blockdevice.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -504,14 +470,14 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = blockdevice.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = blockdevice.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				f := sourcetest.FS(s.T(), tt.files)
 				for _, dir := range tt.dirs {
 					s.Require().NoError(f.MkdirAll(dir, 0o755))
 				}
 				sourcetest.FailRead(s.T(), f, tt.failRead...)
-				c = blockdevice.NewWith(
+				c = blockdevice.Key.NewWith(
 					source.Sources{
 						Family: family.Debian,
 						FS:     sourcetest.Links(s.T(), f, tt.links),
@@ -519,7 +485,7 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 					},
 				)
 			case "darwin":
-				c = blockdevice.NewWith(
+				c = blockdevice.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						FS:     sourcetest.FS(s.T(), nil),

@@ -29,9 +29,7 @@ import (
 // linux has nothing to read. The hardware collector is Darwin-only, and
 // matches Ohai's `darwin/hardware.rb` scope. Linux gets the same
 // information from the dmi (identity), cpu and memory collectors.
-type linux struct {
-	base
-}
+type linux struct{}
 
 // newLinux returns a Linux variant.
 func newLinux() *linux {
@@ -42,7 +40,7 @@ func newLinux() *linux {
 // unsupported and no fact is recorded.
 func (l *linux) Collect(
 	_ context.Context,
-	_ collector.PriorResults,
-) (any, error) {
+	_ collector.FactReader,
+) (*Info, error) {
 	return nil, collector.ErrUnsupported
 }

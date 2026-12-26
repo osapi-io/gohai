@@ -28,7 +28,7 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/azure"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
@@ -203,13 +203,13 @@ func (s *UnmappedPublicTestSuite) TestCollect() {
 				}
 				bodies[baseURL+path] = text
 			}
-			c := azure.NewWith(source.Sources{
+			c := azure.Key.NewWith(source.Sources{
 				FS:     sourcetest.FS(s.T(), nil),
 				HTTP:   sourcetest.HTTP(bodies),
 				Family: family.Debian,
 			})
-			got, err := c.Collect(context.Background(), collector.PriorResults{
-				"dmi": &dmi.Info{
+			got, err := c.Collect(context.Background(), &gohai.Facts{
+				DMI: &dmi.Info{
 					Chassis: &dmi.Chassis{AssetTag: "7783-7084-3265-9085-8269-3286-77"},
 				},
 			})

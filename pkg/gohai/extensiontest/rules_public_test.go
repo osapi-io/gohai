@@ -29,6 +29,7 @@ import (
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/collectors/dmi"
 	"github.com/osapi-io/gohai/pkg/gohai/extensiontest"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
@@ -54,12 +55,19 @@ func newRaid(
 	)
 }
 
+// named is a key that names the collector called name, for a dependency.
+func named(
+	name string,
+) collector.Extension {
+	return newRaid(name, nil)
+}
+
 // giving is a collect function that gives out and err.
 func giving(
 	out *extInfo,
 	err error,
 ) collector.CollectFunc[extInfo] {
-	return func(context.Context, source.Sources, collector.PriorResults) (*extInfo, error) {
+	return func(context.Context, source.Sources, collector.FactReader) (*extInfo, error) {
 		return out, err
 	}
 }
@@ -155,7 +163,9 @@ func (s *RulesPublicTestSuite) TestProblems() {
 		{
 			name: "an extension that keeps each rule has no problem",
 			exts: func() []collector.Extension {
-				return []collector.Extension{newRaid("acme.raid", none, collector.DependsOn("dmi"))}
+				return []collector.Extension{
+					newRaid("acme.raid", none, collector.DependsOn(dmi.Key)),
+				}
 			},
 			validateFunc: func(got []extensiontest.Problem) {
 				s.Nil(got)
@@ -225,7 +235,11 @@ func (s *RulesPublicTestSuite) TestProblems() {
 			name: "a dependency on itself, and on nothing, break the dependency rule",
 			exts: func() []collector.Extension {
 				return []collector.Extension{
-					newRaid("acme.raid", none, collector.DependsOn("acme.raid", "nope")),
+					newRaid(
+						"acme.raid",
+						none,
+						collector.DependsOn(named("acme.raid"), named("nope")),
+					),
 				}
 			},
 			validateFunc: func(got []extensiontest.Problem) {
@@ -242,7 +256,7 @@ func (s *RulesPublicTestSuite) TestProblems() {
 			registered: []collector.Extension{newRaid("acme.cache", none)},
 			exts: func() []collector.Extension {
 				return []collector.Extension{
-					newRaid("acme.raid", none, collector.DependsOn("acme.cache")),
+					newRaid("acme.raid", none, collector.DependsOn(named("acme.cache"))),
 				}
 			},
 			validateFunc: func(got []extensiontest.Problem) {
@@ -253,9 +267,9 @@ func (s *RulesPublicTestSuite) TestProblems() {
 			name: "two extensions that depend on each other make a cycle",
 			exts: func() []collector.Extension {
 				return []collector.Extension{
-					newRaid("acme.a", none, collector.DependsOn("acme.b")),
-					newRaid("acme.b", none, collector.DependsOn("acme.c")),
-					newRaid("acme.c", none, collector.DependsOn("acme.b", "acme.a")),
+					newRaid("acme.a", none, collector.DependsOn(named("acme.b"))),
+					newRaid("acme.b", none, collector.DependsOn(named("acme.c"))),
+					newRaid("acme.c", none, collector.DependsOn(named("acme.b"), named("acme.a"))),
 				}
 			},
 			validateFunc: func(got []extensiontest.Problem) {
@@ -399,7 +413,7 @@ func (s *RulesPublicTestSuite) TestProblems() {
 					collector.New(
 						"acme.raid",
 						collector.CategoryMisc,
-						func(context.Context, source.Sources, collector.PriorResults) (*private, error) {
+						func(context.Context, source.Sources, collector.FactReader) (*private, error) {
 							return &private{note: "not in the fact"}, nil
 						},
 						collector.Unprivileged(),
@@ -416,7 +430,7 @@ func (s *RulesPublicTestSuite) TestProblems() {
 				return []collector.Extension{collector.New(
 					"acme.count",
 					collector.CategoryMisc,
-					func(context.Context, source.Sources, collector.PriorResults) (*int, error) {
+					func(context.Context, source.Sources, collector.FactReader) (*int, error) {
 						return nil, nil
 					},
 					collector.Unprivileged(),
@@ -435,7 +449,7 @@ func (s *RulesPublicTestSuite) TestProblems() {
 					collector.New(
 						"acme.raid",
 						collector.CategoryMisc,
-						func(context.Context, source.Sources, collector.PriorResults) (*untagged, error) {
+						func(context.Context, source.Sources, collector.FactReader) (*untagged, error) {
 							return nil, nil
 						},
 						collector.Unprivileged(),
@@ -472,7 +486,7 @@ func (s *RulesPublicTestSuite) TestProblems() {
 					collector.New(
 						"acme.raid",
 						collector.CategoryMisc,
-						func(context.Context, source.Sources, collector.PriorResults) (*nested, error) {
+						func(context.Context, source.Sources, collector.FactReader) (*nested, error) {
 							return nil, nil
 						},
 						collector.Unprivileged(),
@@ -507,7 +521,7 @@ func (s *RulesPublicTestSuite) TestProblems() {
 					collector.New(
 						"acme.raid",
 						collector.CategoryMisc,
-						func(context.Context, source.Sources, collector.PriorResults) (*undocumented, error) {
+						func(context.Context, source.Sources, collector.FactReader) (*undocumented, error) {
 							return nil, nil
 						},
 						collector.Unprivileged(),

@@ -30,7 +30,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/avfs/avfs/vfs/memfs"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
@@ -66,69 +65,26 @@ func TestSessionsPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(SessionsPublicTestSuite))
 }
 
-func (s *SessionsPublicTestSuite) TestNew() {
+func (s *SessionsPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
-		real         bool // New, on the real host
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the sessions collector, in users, opt-in",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*sessions.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*sessions.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*sessions.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*sessions.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*sessions.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name: "New reads the real host",
-			real: true,
-			validateFunc: func(c collector.Collector) {
-				s.NotNil(c)
+				s.Equal("sessions", c.Name())
+				s.Equal("users", string(c.Category()))
+				s.False(c.DefaultEnabled())
+				s.True(c.Privilege().None)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := sessions.NewWith(source.Sources{Family: tt.detect, FS: memfs.New()})
-			if tt.real {
-				c = sessions.New()
-			}
-			s.Equal("sessions", c.Name())
-			s.Equal("users", string(c.Category()))
-			s.False(c.DefaultEnabled())
-			s.True(c.Privilege().None)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(sessions.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -460,13 +416,13 @@ func (s *SessionsPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = sessions.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = sessions.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
-				c = sessions.NewWith(
+				c = sessions.Key.NewWith(
 					source.Sources{Family: family.Debian, Exec: tt.exec(s.T()), FS: fs},
 				)
 			case "darwin":
-				c = sessions.NewWith(
+				c = sessions.Key.NewWith(
 					source.Sources{
 						Family: family.Darwin,
 						FS:     fs,

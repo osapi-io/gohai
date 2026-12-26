@@ -140,7 +140,7 @@ func (s *CatalogPublicTestSuite) TestSpecs() {
 			name: "dns: its constructor, package, fields and reads",
 			validateFunc: func() {
 				dns := byName["dns"]
-				s.Equal("dns.NewWith(src)", dns.Constructor)
+				s.Equal("dns.Key.NewWith(src)", dns.Constructor)
 				s.Equal("github.com/osapi-io/gohai/pkg/gohai/collectors/dns", dns.Package)
 				s.Empty(dns.Network)
 				s.Contains(dns.Fields, catalog.Field{Name: "nameservers", Type: "[]string"})
@@ -155,10 +155,10 @@ func (s *CatalogPublicTestSuite) TestSpecs() {
 			name: "ec2 reads the network, linode only the host, and alibaba depends on dmi",
 			validateFunc: func() {
 				ec2 := byName["ec2"]
-				s.Equal("ec2.NewWith(src)", ec2.Constructor)
+				s.Equal("ec2.Key.NewWith(src)", ec2.Constructor)
 				s.Equal("the metadata service of ec2, over HTTP", ec2.Network)
 				linode := byName["linode"]
-				s.Equal("linode.NewWith(src)", linode.Constructor)
+				s.Equal("linode.Key.NewWith(src)", linode.Constructor)
 				s.Empty(linode.Network)
 				s.NotEmpty(linode.Reads[0].Files)
 				s.Equal([]string{"dmi"}, byName["alibaba"].Dependencies)
@@ -203,26 +203,22 @@ func (s *CatalogPublicTestSuite) TestBuildSpecs() {
 		}
 	}
 	// panics is a list of one collector that panics on each host.
-	panics := func(src source.Sources) []collector.Collector {
-		return []collector.Collector{collector.New(
-			"acme.panics",
-			collector.CategoryMisc,
-			func(context.Context, source.Sources, collector.PriorResults) (*struct{}, error) {
-				panic("no host")
-			},
-		).NewWith(src)}
-	}
+	panics := []collector.Extension{collector.New(
+		"acme.panics",
+		collector.CategoryMisc,
+		func(context.Context, source.Sources, collector.FactReader) (*struct{}, error) {
+			panic("no host")
+		},
+	)}
 
 	// declares is a list of one built-in collector that declares the reads
 	// of a host with content: ssh, which reads the authorized keys in each
 	// home.
-	declares := func(src source.Sources) []collector.Collector {
-		return []collector.Collector{ssh.NewWith(src)}
-	}
+	declares := []collector.Extension{ssh.Key}
 
 	tests := []struct {
 		name         string
-		list         func(source.Sources) []collector.Collector
+		list         []collector.Extension
 		host         func(string) (source.Sources, *readlog.Log, error)
 		validateFunc func([]catalog.Spec, error)
 	}{
@@ -249,7 +245,7 @@ func (s *CatalogPublicTestSuite) TestBuildSpecs() {
 		},
 		{
 			name: "an empty host that cannot be made for the probe is an error",
-			list: catalog.Builtins,
+			list: catalog.Builtins(),
 			host: failHost(1),
 			validateFunc: func(got []catalog.Spec, err error) {
 				s.Nil(got)
@@ -258,7 +254,7 @@ func (s *CatalogPublicTestSuite) TestBuildSpecs() {
 		},
 		{
 			name: "an empty host that cannot be made for a platform is an error",
-			list: catalog.Builtins,
+			list: catalog.Builtins(),
 			host: failHost(2),
 			validateFunc: func(got []catalog.Spec, err error) {
 				s.Nil(got)
@@ -281,6 +277,40 @@ func (s *CatalogPublicTestSuite) TestBuildSpecs() {
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			tt.validateFunc(catalog.BuildSpecs(tt.list, tt.host))
+		})
+	}
+}
+
+func (s *CatalogPublicTestSuite) TestBuiltinSpecs() {
+	tests := []struct {
+		name         string
+		host         func(string) (source.Sources, *readlog.Log, error)
+		validateFunc func([]catalog.Spec, error)
+	}{
+		{
+			name: "a built-in has the constructor of its key and the fields of its Facts field",
+			host: readlog.Sources,
+			validateFunc: func(got []catalog.Spec, err error) {
+				s.Require().NoError(err)
+				s.Require().Len(got, 1)
+				s.Equal("ssh.Key.NewWith(src)", got[0].Constructor)
+				s.NotEmpty(got[0].Fields)
+			},
+		},
+		{
+			name: "an empty host that cannot be made is an error",
+			host: func(string) (source.Sources, *readlog.Log, error) {
+				return source.Sources{}, nil, errors.New("no empty host")
+			},
+			validateFunc: func(got []catalog.Spec, err error) {
+				s.Nil(got)
+				s.EqualError(err, "build the collector list: no empty host")
+			},
+		},
+	}
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			tt.validateFunc(catalog.BuiltinSpecs([]collector.Extension{ssh.Key}, tt.host))
 		})
 	}
 }
@@ -321,30 +351,6 @@ func (s *CatalogPublicTestSuite) TestUnion() {
 	}
 }
 
-func (s *CatalogPublicTestSuite) TestHasHTTP() {
-	tests := []struct {
-		name         string
-		c            any
-		validateFunc func(bool)
-	}{
-		{
-			name:         "a value that is not a pointer to a struct has no HTTP field",
-			c:            42,
-			validateFunc: func(got bool) { s.False(got) },
-		},
-		{
-			name:         "a collector with no HTTP field reads only the host",
-			c:            catalog.Builtins(source.Sources{Family: family.Debian})[0],
-			validateFunc: func(got bool) { s.False(got) },
-		},
-	}
-	for _, tt := range tests {
-		s.Run(tt.name, func() {
-			tt.validateFunc(catalog.HasHTTP(tt.c))
-		})
-	}
-}
-
 func (s *CatalogPublicTestSuite) TestRegistry() {
 	reg := catalog.NewRegistry()
 	tests := []struct {
@@ -380,7 +386,7 @@ func (s *CatalogPublicTestSuite) TestRegistry() {
 				ext := collector.New(
 					"acme.raid",
 					collector.CategoryHardware,
-					func(context.Context, source.Sources, collector.PriorResults) (*struct{}, error) {
+					func(context.Context, source.Sources, collector.FactReader) (*struct{}, error) {
 						return nil, nil
 					},
 				)
@@ -443,9 +449,9 @@ func unnamedReads(
 	// read of os-release that finds it is not in the log.
 	src.Family = family.FromFS(src.FS)
 	logged, log := readlog.Logged(src)
-	for _, c := range catalog.Builtins(logged) {
-		if c.Name() == spec.Name {
-			_, err := catalog.ReadsOf(c, src.Family)
+	for _, k := range catalog.Builtins() {
+		if k.Name() == spec.Name {
+			_, err := catalog.ReadsOf(k.NewWith(logged), src.Family)
 			require.NoError(t, err)
 		}
 	}

@@ -30,8 +30,6 @@ import (
 // linux detects language runtimes on Linux by shelling out to each
 // runtime's version command. Absent runtimes produce nil fields.
 type linux struct {
-	base
-
 	Exec source.Runner
 }
 
@@ -43,7 +41,7 @@ func newLinux() *linux {
 // Collect probes each language runtime and returns detected versions.
 func (l *linux) Collect(
 	ctx context.Context,
-	_ collector.PriorResults,
-) (any, error) {
-	return collector.Result(collectLanguages(ctx, l.Exec, nil))
+	_ collector.FactReader,
+) (*Info, error) {
+	return collectLanguages(ctx, l.Exec, nil)
 }

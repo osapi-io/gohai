@@ -50,6 +50,13 @@ type raidInfo struct {
 	Family string `json:"family,omitempty"`
 }
 
+// named is a key that names the collector called name, for a dependency.
+func named(
+	name string,
+) collector.Extension {
+	return collector.New[raidInfo](name, collector.CategoryMisc, nil)
+}
+
 func (s *ExtensionPublicTestSuite) TestIsExtensionName() {
 	tests := []struct {
 		name         string
@@ -94,7 +101,7 @@ func (s *ExtensionPublicTestSuite) TestNew() {
 	two := func(
 		context.Context,
 		source.Sources,
-		collector.PriorResults,
+		collector.FactReader,
 	) (*raidInfo, error) {
 		return &raidInfo{Disks: 2}, nil
 	}
@@ -115,9 +122,22 @@ func (s *ExtensionPublicTestSuite) TestNew() {
 				s.Equal(collector.CategoryHardware, c.Category())
 				s.True(c.DefaultEnabled())
 				s.Empty(c.Dependencies())
-				out, err := c.Collect(context.Background(), collector.PriorResults{})
+				out, err := c.Collect(context.Background(), nil)
 				s.NoError(err)
 				s.Equal(&raidInfo{Disks: 2}, out)
+			},
+		},
+		{
+			name: "a nil key names no collector, so New refuses it as not registered",
+			of: collector.New(
+				"acme.raid",
+				collector.CategoryHardware,
+				two,
+				collector.DependsOn(nil, (*collector.Of[raidInfo])(nil)),
+			),
+			validateFunc: func(o *collector.Of[raidInfo]) {
+				c := o.NewWith(source.Sources{Family: family.Debian})
+				s.Equal([]string{"", ""}, c.Dependencies())
 			},
 		},
 		{
@@ -127,7 +147,7 @@ func (s *ExtensionPublicTestSuite) TestNew() {
 				collector.CategoryHardware,
 				two,
 				collector.OptIn(),
-				collector.DependsOn("dmi"),
+				collector.DependsOn(named("dmi")),
 			),
 			validateFunc: func(o *collector.Of[raidInfo]) {
 				c := o.NewWith(source.Sources{Family: family.Debian})
@@ -198,7 +218,7 @@ func (s *ExtensionPublicTestSuite) TestNew() {
 				func(
 					_ context.Context,
 					src source.Sources,
-					_ collector.PriorResults,
+					_ collector.FactReader,
 				) (*raidInfo, error) {
 					b, err := src.FS.ReadFile("/etc/raid")
 					if err != nil {
@@ -211,7 +231,10 @@ func (s *ExtensionPublicTestSuite) TestNew() {
 			validateFunc: func(o *collector.Of[raidInfo]) {
 				fs := sourcetest.FS(s.T(), map[string]string{"/etc/raid": "abc"})
 				c := o.NewWith(source.Sources{FS: fs, Family: family.RHEL})
-				out, err := c.Collect(context.Background(), collector.PriorResults{})
+				v, ok := c.(interface{ Validate() error })
+				s.Require().True(ok)
+				s.NoError(v.Validate())
+				out, err := c.Collect(context.Background(), nil)
 				s.NoError(err)
 				s.Equal(&raidInfo{Disks: 3, Family: family.RHEL}, out)
 			},
@@ -221,13 +244,13 @@ func (s *ExtensionPublicTestSuite) TestNew() {
 			of: collector.New(
 				"acme.raid",
 				collector.CategoryHardware,
-				func(context.Context, source.Sources, collector.PriorResults) (*raidInfo, error) {
+				func(context.Context, source.Sources, collector.FactReader) (*raidInfo, error) {
 					return nil, nil
 				},
 			),
 			validateFunc: func(o *collector.Of[raidInfo]) {
 				out, err := o.NewWith(source.Sources{Family: family.Debian}).
-					Collect(context.Background(), collector.PriorResults{})
+					Collect(context.Background(), nil)
 				s.NoError(err)
 				s.Nil(out)
 			},
@@ -240,7 +263,7 @@ func (s *ExtensionPublicTestSuite) TestNew() {
 				v, ok := c.(interface{ Validate() error })
 				s.Require().True(ok)
 				s.EqualError(v.Validate(), "no collect function")
-				out, err := c.Collect(context.Background(), collector.PriorResults{})
+				out, err := c.Collect(context.Background(), nil)
 				s.EqualError(err, "no collect function")
 				s.Nil(out)
 			},
@@ -250,7 +273,7 @@ func (s *ExtensionPublicTestSuite) TestNew() {
 			of:   &collector.Of[raidInfo]{},
 			validateFunc: func(o *collector.Of[raidInfo]) {
 				out, err := o.NewWith(source.Sources{Family: family.Debian}).
-					Collect(context.Background(), collector.PriorResults{})
+					Collect(context.Background(), nil)
 				s.EqualError(err, "no collect function")
 				s.Nil(out)
 			},
@@ -268,7 +291,7 @@ func (s *ExtensionPublicTestSuite) TestFrom() {
 	of := collector.New(
 		"acme.raid",
 		collector.CategoryHardware,
-		func(context.Context, source.Sources, collector.PriorResults) (*raidInfo, error) {
+		func(context.Context, source.Sources, collector.FactReader) (*raidInfo, error) {
 			return nil, nil
 		},
 	)
@@ -325,12 +348,130 @@ func (s *ExtensionPublicTestSuite) TestFrom() {
 				s.Nil(info)
 			},
 		},
+		{
+			name: "a *T, as a prior holds it, is the fact itself",
+			reader: func(ctrl *gomock.Controller) collector.FactReader {
+				m := mocks.NewMockFactReader(ctrl)
+				m.EXPECT().Fact(gomock.Cond(key)).Return(&raidInfo{Disks: 2}, true)
+
+				return m
+			},
+			validateFunc: func(info *raidInfo, err error) {
+				s.NoError(err)
+				s.Equal(&raidInfo{Disks: 2}, info)
+			},
+		},
+		{
+			name: "a value of another type is an error",
+			reader: func(ctrl *gomock.Controller) collector.FactReader {
+				m := mocks.NewMockFactReader(ctrl)
+				m.EXPECT().Fact(gomock.Cond(key)).Return(raidInfo{Disks: 2}, true)
+
+				return m
+			},
+			validateFunc: func(info *raidInfo, err error) {
+				s.EqualError(
+					err,
+					"read the fact of acme.raid: a collector_test.raidInfo, not a *collector_test.raidInfo",
+				)
+				s.Nil(info)
+			},
+		},
 	}
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			ctrl := gomock.NewController(s.T())
 			tt.validateFunc(of.From(tt.reader(ctrl)))
+		})
+	}
+}
+
+func (s *ExtensionPublicTestSuite) TestDecode() {
+	var e collector.Extension = collector.New(
+		"acme.raid",
+		collector.CategoryHardware,
+		func(context.Context, source.Sources, collector.FactReader) (*raidInfo, error) {
+			return nil, nil
+		},
+	)
+	tests := []struct {
+		name         string
+		data         string
+		validateFunc func(any, error)
+	}{
+		{
+			name: "JSON of the fact decodes as a *T",
+			data: `{"disks":3}`,
+			validateFunc: func(got any, err error) {
+				s.NoError(err)
+				s.Equal(&raidInfo{Disks: 3}, got)
+			},
+		},
+		{
+			name: "JSON that is not a T is an error",
+			data: `"three disks"`,
+			validateFunc: func(got any, err error) {
+				s.ErrorContains(err, "read the fact of acme.raid: json: cannot unmarshal")
+				s.Exactly(nil, got)
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			tt.validateFunc(e.Decode([]byte(tt.data)))
+		})
+	}
+}
+
+func (s *ExtensionPublicTestSuite) TestCollect() {
+	tests := []struct {
+		name         string
+		of           *collector.Of[raidInfo]
+		validateFunc func(*raidInfo, error)
+	}{
+		{
+			name: "the fact is the *T of the collect function, on the host of src",
+			of: collector.New(
+				"acme.raid",
+				collector.CategoryHardware,
+				func(
+					_ context.Context,
+					src source.Sources,
+					_ collector.FactReader,
+				) (*raidInfo, error) {
+					b, err := src.FS.ReadFile("/etc/raid")
+					if err != nil {
+						return nil, err
+					}
+
+					return &raidInfo{Disks: len(b), Family: src.Family}, nil
+				},
+			),
+			validateFunc: func(info *raidInfo, err error) {
+				s.NoError(err)
+				s.Equal(&raidInfo{Disks: 3, Family: family.RHEL}, info)
+			},
+		},
+		{
+			name: "no collect function is an error",
+			of:   &collector.Of[raidInfo]{},
+			validateFunc: func(info *raidInfo, err error) {
+				s.EqualError(err, "no collect function")
+				s.Nil(info)
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			fs := sourcetest.FS(s.T(), map[string]string{"/etc/raid": "abc"})
+			tt.validateFunc(tt.of.Collect(
+				context.Background(),
+				source.Sources{FS: fs, Family: family.RHEL},
+				nil,
+			))
 		})
 	}
 }

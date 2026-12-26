@@ -23,7 +23,6 @@ package filesystem_test
 import (
 	"context"
 	"errors"
-	"fmt"
 	"slices"
 	"strconv"
 	"testing"
@@ -150,60 +149,27 @@ func lsblkZFSExec(
 	return m
 }
 
-func (s *FilesystemPublicTestSuite) TestNew() {
+func (s *FilesystemPublicTestSuite) TestKey() {
 	tests := []struct {
 		name         string
-		detect       string
 		validateFunc func(collector.Collector)
 	}{
 		{
-			name:   "darwin dispatches to Darwin",
-			detect: "darwin",
+			name: "Key gives the filesystem collector, in hardware, on by default",
 			validateFunc: func(c collector.Collector) {
-				s.Equal("*filesystem.darwin", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "debian dispatches to Linux",
-			detect: "debian",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*filesystem.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "rhel dispatches to Linux",
-			detect: "rhel",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*filesystem.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "arch dispatches to Linux",
-			detect: "arch",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*filesystem.linux", fmt.Sprintf("%T", c))
-			},
-		},
-		{
-			name:   "unknown dispatches to Linux",
-			detect: "unknown",
-			validateFunc: func(c collector.Collector) {
-				s.Equal("*filesystem.linux", fmt.Sprintf("%T", c))
+				s.Equal("filesystem", c.Name())
+				s.Equal("hardware", string(c.Category()))
+				s.True(c.DefaultEnabled())
+				s.False(c.Privilege().None)
+				s.Equal(collector.StatusPartial, c.Privilege().Status)
+				s.Empty(c.Privilege().Problem())
+				s.Empty(c.Dependencies())
 			},
 		},
 	}
-	s.NotNil(filesystem.New())
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c := filesystem.NewWith(source.Sources{Family: tt.detect})
-			s.Equal("filesystem", c.Name())
-			s.Equal("hardware", string(c.Category()))
-			s.True(c.DefaultEnabled())
-			s.False(c.Privilege().None)
-			s.Equal(collector.StatusPartial, c.Privilege().Status)
-			s.Empty(c.Privilege().Problem())
-			s.Empty(c.Dependencies())
-			tt.validateFunc(c)
+			tt.validateFunc(filesystem.Key.NewWith(source.Sources{}))
 		})
 	}
 }
@@ -1087,7 +1053,7 @@ func (s *FilesystemPublicTestSuite) TestCollect() {
 			var c collector.Collector
 			switch tt.variant {
 			case "host":
-				c = filesystem.NewWith(sourcetest.Host(s.T(), tt.host))
+				c = filesystem.Key.NewWith(sourcetest.Host(s.T(), tt.host))
 			case "linux":
 				fs := tt.fs
 				if fs == nil {
@@ -1110,7 +1076,9 @@ func (s *FilesystemPublicTestSuite) TestCollect() {
 						exec = mock
 					}
 				}
-				c = filesystem.NewWith(source.Sources{Family: family.Debian, FS: fs, Exec: exec})
+				c = filesystem.Key.NewWith(
+					source.Sources{Family: family.Debian, FS: fs, Exec: exec},
+				)
 			case "darwin":
 				src := source.Sources{
 					Family: family.Darwin,
@@ -1120,7 +1088,7 @@ func (s *FilesystemPublicTestSuite) TestCollect() {
 				if tt.exec != nil {
 					src.Exec = tt.exec(s.T())
 				}
-				c = filesystem.NewWith(src)
+				c = filesystem.Key.NewWith(src)
 			}
 			ctx := tt.ctx
 			if ctx == nil {
@@ -1148,10 +1116,17 @@ func (s *FilesystemPublicTestSuite) TestContentReads() {
 				)
 			},
 		},
+		{
+			name:   "macOS reads nothing more",
+			detect: "darwin",
+			validateFunc: func(r collector.Reads) {
+				s.Empty(r)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			c, ok := filesystem.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			c, ok := filesystem.Key.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
 			s.Require().True(ok)
 			tt.validateFunc(c.ContentReads(tt.detect))
 		})

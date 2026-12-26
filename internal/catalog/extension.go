@@ -49,21 +49,12 @@ func extensionSpecs(
 	if len(exts) == 0 {
 		return []Spec{}, nil
 	}
-	list := func(src source.Sources) []collector.Collector {
-		out := make([]collector.Collector, 0, len(exts))
-		for _, e := range exts {
-			out = append(out, e.NewWith(src))
-		}
-
-		return out
-	}
-	specs, err := buildSpecs(list, host)
+	specs, err := buildSpecs(exts, host)
 	if err != nil {
 		return nil, fmt.Errorf("describe the extensions: %w", err)
 	}
 	for i, e := range exts {
 		t := e.FactType()
-		specs[i].Package = t.PkgPath()
 		specs[i].Constructor = fmt.Sprintf("collector.Of[%s].NewWith(src)", t)
 		specs[i].Fields = fieldsOf(t)
 	}
