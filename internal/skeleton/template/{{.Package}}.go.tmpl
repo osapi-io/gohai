@@ -31,6 +31,10 @@ var {{.Ident}} = collector.New(
 	collector.CategoryMisc,
 	collect,
 	collector.Unprivileged(),
+	// A read that collect makes only on a host with content, such as a
+	// command for each device that the file lists, goes here in
+	// collector.ContentReads. A request through src.HTTP goes in
+	// collector.Network.
 )
 
 func init() {

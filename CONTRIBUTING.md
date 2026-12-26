@@ -164,9 +164,9 @@ of the CLI.
     `GetDep`, and the errors `ErrUnsupported`, `ErrDependencyFailed` and
     `PanicError`.
   - `extension.go`. `New`, which makes an extension `Of[T]` from its name, its
-    category and its read, the options `OptIn`, `DependsOn`, `Unprivileged` and
-    `Privileged`, `Key`, and the `Extension` interface that only `Of` has.
-    `From` reads the fact of an extension typed.
+    category and its read, the options `OptIn`, `DependsOn`, `Unprivileged`,
+    `Privileged`, `ContentReads` and `Network`, `Key`, and the `Extension`
+    interface that only `Of` has. `From` reads the fact of an extension typed.
   - `privilege.go`. `Privilege`, what a collector reads that only root can read,
     with `NoPrivilege`, `NeedsPrivilege` and `Problem`.
   - `reads.go`. `Reads` and the optional `ContentReader`: what a collector reads

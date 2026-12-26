@@ -31,6 +31,7 @@ import (
 	"github.com/osapi-io/gohai/internal/catalog"
 	"github.com/osapi-io/gohai/internal/readlog"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -49,7 +50,7 @@ type raidInfo struct {
 }
 
 // raid is an extension that reads /proc/mdstat, after the platform
-// collector.
+// collector, and says that it reads the API of its controller.
 var raid = collector.New(
 	"acme.raid",
 	collector.CategoryHardware,
@@ -62,6 +63,43 @@ var raid = collector.New(
 	},
 	collector.DependsOn("platform"),
 	collector.OptIn(),
+	collector.Network("the API of the RAID controller, over HTTPS"),
+)
+
+// mdadm is an extension that reads /proc/mdstat on an empty host, and
+// declares what it reads on a Linux host with arrays.
+var mdadm = collector.New(
+	"acme.mdadm",
+	collector.CategoryHardware,
+	func(_ context.Context, src source.Sources, _ collector.PriorResults) (*raidInfo, error) {
+		_, err := src.FS.ReadFile("/proc/mdstat")
+
+		return nil, err
+	},
+	collector.ContentReads(func(platform string) collector.Reads {
+		if platform == family.Darwin {
+			return collector.Reads{}
+		}
+
+		return collector.Reads{
+			Files:    []string{"/sys/block"},
+			Commands: []string{"mdadm --detail <device>"},
+		}
+	}),
+)
+
+// broken is an extension whose ContentReads panics.
+var broken = collector.New(
+	"acme.broken",
+	collector.CategoryMisc,
+	func(context.Context, source.Sources, collector.PriorResults) (*raidInfo, error) {
+		return nil, nil
+	},
+	collector.ContentReads(func(string) collector.Reads {
+		var r *collector.Reads
+
+		return *r
+	}),
 )
 
 // count is an extension whose fact is not a struct.
@@ -98,8 +136,47 @@ func (s *ExtensionPublicTestSuite) TestExtensionSpecs() {
 					[]catalog.Field{{Name: "disks", Type: "int"}, {Name: "level", Type: "string"}},
 					c.Fields,
 				)
-				s.Require().Len(c.Reads, len(catalog.Platforms()))
+				s.Require().Len(c.Reads, len(family.Listed()))
 				s.Contains(c.Reads[0].Files, "/proc/mdstat")
+				s.Equal("the API of the RAID controller, over HTTPS", c.Network)
+			},
+		},
+		{
+			name: "an extension adds the reads of collector.ContentReads to those of each platform",
+			exts: []collector.Extension{mdadm},
+			host: readlog.Sources,
+			validateFunc: func(got []catalog.Spec, err error) {
+				s.Require().NoError(err)
+				s.Require().Len(got, 1)
+				s.Equal([]catalog.Reads{
+					{
+						Platform: family.Debian,
+						Files:    []string{"/proc/mdstat", "/sys/block"},
+						Commands: []string{"mdadm --detail <device>"},
+					},
+					{
+						Platform: family.RHEL,
+						Files:    []string{"/proc/mdstat", "/sys/block"},
+						Commands: []string{"mdadm --detail <device>"},
+					},
+					{
+						Platform: family.Darwin,
+						Files:    []string{"/proc/mdstat"},
+						Commands: []string{},
+					},
+				}, got[0].Reads)
+			},
+		},
+		{
+			name: "a ContentReads that panics is an error",
+			exts: []collector.Extension{broken},
+			host: readlog.Sources,
+			validateFunc: func(got []catalog.Spec, err error) {
+				s.Nil(got)
+				s.ErrorContains(
+					err,
+					"describe the extensions: build the collector list: collector acme.broken panicked: runtime error",
+				)
 			},
 		},
 		{

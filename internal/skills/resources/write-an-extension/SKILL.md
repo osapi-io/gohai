@@ -55,6 +55,30 @@ Change the read and the fact type of the module to yours. First read the
 what it returns for a host that does not have the fact, how it reads a built-in
 fact, and how it says what it needs privilege for.
 
+Then say what the extension reads on a host with content, more than on an empty
+host. `gohai extension get` lists the reads of a run on an empty host. A program
+that makes a policy from that list, such as the agent of osapi, refuses each
+other read. Give the reads that the extension makes only on a host with content
+with `collector.ContentReads`, for each platform. For example, an extension that
+runs `mdadm --detail` for each array that `/proc/mdstat` lists gives:
+
+```go
+collector.ContentReads(func(platform string) collector.Reads {
+    if platform == family.Darwin {
+        return collector.Reads{}
+    }
+
+    return collector.Reads{
+        Files:    []string{"/sys/block"},
+        Commands: []string{"mdadm --detail <device>"},
+    }
+}),
+```
+
+An extension that sends a request through `src.HTTP` gives
+`collector.Network(what)`. The `collector.ContentReads` and `collector.Network`
+parts of `go tool gohai extension spec get --json` tell the form of each read.
+
 ## 3. Test it on a fake host
 
 Change the test to your fact, with a row for each host that the read meets. Give
@@ -112,6 +136,7 @@ the latest gohai. When a page and the binary do not agree, the binary is
 correct.
 
 - [`gohai extension create`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_extension_create.md)
+- [`gohai extension get`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_extension_get.md)
 - [`gohai extension spec get`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_extension_spec_get.md)
 - [`gohai extension validate`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_extension_validate.md)
 - [`gohai xbuild`](https://github.com/osapi-io/gohai/blob/main/docs/reference/gohai_xbuild.md)

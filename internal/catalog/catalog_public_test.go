@@ -90,7 +90,7 @@ func (s *CatalogPublicTestSuite) TestSpecs() {
 				s.Len(specs, len(catalog.NewRegistry().Names()))
 				for _, c := range specs {
 					s.Run(c.Name, func() {
-						s.Len(c.Reads, len(catalog.Platforms()))
+						s.Len(c.Reads, len(family.Listed()))
 					})
 				}
 			},
@@ -445,7 +445,8 @@ func unnamedReads(
 	logged, log := readlog.Logged(src)
 	for _, c := range catalog.Builtins(logged) {
 		if c.Name() == spec.Name {
-			require.NoError(t, catalog.ReadsOf(c))
+			_, err := catalog.ReadsOf(c, src.Family)
+			require.NoError(t, err)
 		}
 	}
 	platform := src.Family

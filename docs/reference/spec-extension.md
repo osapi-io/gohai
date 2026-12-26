@@ -22,7 +22,7 @@ Use: Always, one time, in a package variable that callers read the fact with.
 
 ### `collect func(ctx, src source.Sources, prior collector.PriorResults) (*T, error)`
 
-Reads the fact from the host of src: each file through src.FS, each command through src.Exec, the clock through src.Now. It returns nil for a host that does not have the fact.
+Reads the fact from the host of src: each file through src.FS, each command through src.Exec, each request through src.HTTP, the clock through src.Now. It returns nil for a host that does not have the fact.
 
 Use: Always. Never read the host through os or os/exec, or a test cannot give a fake host. Return an error only for a failure.
 
@@ -37,6 +37,18 @@ Use: Always. No json:"-" field, and no value that JSON does not keep, such as th
 Says what the extension reads that only root can read, and what a run that is not root gives: the fields that it leaves empty, and its status, ok, partial, failed or absent. Unprivileged says that it reads nothing that only root can read. gohai extension get prints it.
 
 Use: Always, one of the two. gohai extension validate refuses an extension that gives neither. Run the extension as a user that is not root to find what it lacks.
+
+### `collector.ContentReads(func(platform string) collector.Reads)`
+
+Gives the files and the commands that the extension reads only on a host with content of a platform, debian, rhel or darwin, more than what gohai extension get measures on an empty host. An example is mdadm --detail \<device> for each array that /proc/mdstat lists. A file is a path or the directory that holds the paths, and a policy allows each path below it. A file that starts with ~/ is in the home of each user, and a socket is a file. gohai extension get adds the reads to those of each platform.
+
+Use: When the extension reads more on a host with content than on an empty host. A program that makes a policy from the reads, such as the agent of osapi, refuses a read that gohai extension get does not show. gohai extension validate refuses a file that is not a clean absolute path or that has a pattern or a placeholder, and a command that does not start with the name of its program, such as mdadm.
+
+### `collector.Network(what)`
+
+Says what the extension reads over the network through src.HTTP, such as the API of a RAID controller over HTTPS. gohai extension get prints it as the network of the extension.
+
+Use: Always, for an extension that sends a request through src.HTTP. gohai cannot find it: each extension has the same sources, and an empty host has no content that starts a request.
 
 ### `collector.OptIn()`
 
@@ -139,6 +151,7 @@ Use: Stop, and tell the person what is missing. Do not build around it.
 | `collect` | The extension has a collect function. | Give collector.New the function that reads the fact. |
 | `dependency` | Each dependency is a built-in collector or another extension, not the extension itself, and the dependencies make no cycle. | Name a collector that gohai collector list or gohai extension list shows in collector.DependsOn, or remove the dependency. |
 | `privilege` | The extension says what it reads that only root can read, and what a run that is not root gives, or that it reads nothing that only root can read. | Give collector.New the option collector.Unprivileged() or collector.Privileged(needs, without, status). Run the extension as a user that is not root to find what it lacks. |
+| `reads` | Each read that collector.ContentReads gives for debian, rhel and darwin is one that a policy can allow. A file is a clean absolute path below /, or a path in the home of each user that starts with ~/. It has no space and none of the characters "\*?[]{}\<>^,, thus no pattern such as \* and no placeholder such as \<device>: a policy allows the file and each path below it. A command starts with the name of its program, such as mdadm, with no / and none of those characters: a policy allows the program by its name. An argument can be a placeholder, such as mdadm --detail \<device>. A read that gohai extension get shows already can be in the list too. | Give collector.ContentReads a function that returns, for each platform, the directory that holds the files, such as /sys/block, and each command as the name of its program and its arguments, such as mdadm --detail \<device>. |
 | `panic` | The code of the extension that is not a test calls no panic and no helper that panics, such as regexp.MustCompile. go test checks the code with extensiontest.Check. | Return an error from collect. Handle the error of a Compile or a Parse, or compile a pattern in a test. |
 | `host` | The code of the extension that is not a test reads the host only through src, so that a test can give it a fake host. go test checks the code with extensiontest.Check, which finds these: io/ioutil (ReadDir, ReadFile); net (Dial, DialIP, DialTCP, DialTimeout, DialUDP, DialUnix, InterfaceAddrs, InterfaceByIndex, InterfaceByName, Interfaces, Listen, ListenPacket, LookupAddr, LookupCNAME, LookupHost, LookupIP, LookupMX, LookupNS, LookupPort, LookupSRV, LookupTXT, Dialer.\*, Resolver.\*); net/http (DefaultClient, DefaultTransport, Get, Head, Post, PostForm, Client.\*, Transport.\*); os (DirFS, Lstat, Open, OpenFile, ReadDir, ReadFile, Readlink, Stat); os/exec (all of it); path/filepath (EvalSymlinks, Glob, Walk, WalkDir); time (Now, Since, Until). | Read a file through src.FS, run a command through src.Exec, send a request through src.HTTP, look a name up through src.Resolver, and read the clock through src.Now. |
 | `fact` | The fact is a struct that has a JSON Schema, and each exported field, also in a nested struct, has a json tag that is not json:"-": From gives the fact after a JSON round trip. | Give each exported field of the fact a tag such as json:"disks", and keep a value that JSON cannot hold out of the fact. |

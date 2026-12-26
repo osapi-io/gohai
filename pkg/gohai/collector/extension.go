@@ -89,9 +89,11 @@ type Option func(*options)
 
 // options are the settings of an extension that its Options give.
 type options struct {
-	optIn     bool
-	deps      []string
-	privilege Privilege
+	optIn        bool
+	deps         []string
+	privilege    Privilege
+	contentReads func(platform string) Reads
+	network      string
 }
 
 // OptIn makes the extension run only when a caller names it, such as with
@@ -134,6 +136,37 @@ func DependsOn(
 ) Option {
 	return func(o *options) {
 		o.deps = append(o.deps, names...)
+	}
+}
+
+// ContentReads declares what the extension reads on a host with content,
+// more than what it reads on the empty host where gohai extension get
+// measures its reads, as the ContentReads method of a built-in does. reads
+// gives them for a platform, as family.Detect names it: debian, rhel or
+// darwin. An example is mdadm --detail <device> for each array that
+// /proc/mdstat lists. A socket is a file. The collector of the extension is
+// then a ContentReader, and gohai extension get adds the reads to those of
+// each platform.
+func ContentReads(
+	reads func(platform string) Reads,
+) Option {
+	return func(o *options) {
+		o.contentReads = reads
+	}
+}
+
+// Network says what the extension reads over the network through src.HTTP,
+// such as "the API of the RAID controller, over HTTPS". gohai extension get
+// prints it as the network of the extension, as it prints the metadata
+// service of a cloud collector. The collector of each extension has the
+// same type and the same sources, so gohai cannot find this from the type,
+// as it does for a built-in. A run on an empty host also cannot find it: an
+// extension can send a request only after it finds content.
+func Network(
+	what string,
+) Option {
+	return func(o *options) {
+		o.network = what
 	}
 }
 
@@ -280,6 +313,24 @@ func (c *extensionCollector[T]) Dependencies() []string {
 // Privilege when the extension gave neither.
 func (c *extensionCollector[T]) Privilege() Privilege {
 	return c.of.privilege
+}
+
+// ContentReads are the reads that the option ContentReads gives for
+// platform, or none.
+func (c *extensionCollector[T]) ContentReads(
+	platform string,
+) Reads {
+	if c.of.contentReads == nil {
+		return Reads{}
+	}
+
+	return c.of.contentReads(platform)
+}
+
+// Network is what the option Network gives, or "" for an extension that
+// reads only the host.
+func (c *extensionCollector[T]) Network() string {
+	return c.of.network
 }
 
 // Validate is the error of an extension that cannot run: one with no

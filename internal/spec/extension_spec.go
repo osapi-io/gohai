@@ -57,7 +57,7 @@ func ExtensionSpec() Spec {
 			{
 				Kind: kindWrite,
 				Name: "collect func(ctx, src source.Sources, prior collector.PriorResults) (*T, error)",
-				Does: "Reads the fact from the host of src: each file through src.FS, each command through src.Exec, the clock through src.Now. It returns nil for a host that does not have the fact.",
+				Does: "Reads the fact from the host of src: each file through src.FS, each command through src.Exec, each request through src.HTTP, the clock through src.Now. It returns nil for a host that does not have the fact.",
 				When: "Always. Never read the host through os or os/exec, or a test cannot give a fake host. Return an error only for a failure.",
 			},
 			{
@@ -71,6 +71,18 @@ func ExtensionSpec() Spec {
 				Name: "collector.Unprivileged() or collector.Privileged(needs, without, status)",
 				Does: "Says what the extension reads that only root can read, and what a run that is not root gives: the fields that it leaves empty, and its status, ok, partial, failed or absent. Unprivileged says that it reads nothing that only root can read. gohai extension get prints it.",
 				When: "Always, one of the two. gohai extension validate refuses an extension that gives neither. Run the extension as a user that is not root to find what it lacks.",
+			},
+			{
+				Kind: kindWrite,
+				Name: "collector.ContentReads(func(platform string) collector.Reads)",
+				Does: "Gives the files and the commands that the extension reads only on a host with content of a platform, debian, rhel or darwin, more than what gohai extension get measures on an empty host. An example is mdadm --detail <device> for each array that /proc/mdstat lists. A file is a path or the directory that holds the paths, and a policy allows each path below it. A file that starts with ~/ is in the home of each user, and a socket is a file. gohai extension get adds the reads to those of each platform.",
+				When: "When the extension reads more on a host with content than on an empty host. A program that makes a policy from the reads, such as the agent of osapi, refuses a read that gohai extension get does not show. gohai extension validate refuses a file that is not a clean absolute path or that has a pattern or a placeholder, and a command that does not start with the name of its program, such as mdadm.",
+			},
+			{
+				Kind: kindWrite,
+				Name: "collector.Network(what)",
+				Does: "Says what the extension reads over the network through src.HTTP, such as the API of a RAID controller over HTTPS. gohai extension get prints it as the network of the extension.",
+				When: "Always, for an extension that sends a request through src.HTTP. gohai cannot find it: each extension has the same sources, and an empty host has no content that starts a request.",
 			},
 			{
 				Kind: kindWrite,

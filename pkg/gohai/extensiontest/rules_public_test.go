@@ -22,6 +22,7 @@ package extensiontest_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
@@ -29,6 +30,7 @@ import (
 
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/extensiontest"
+	"github.com/osapi-io/gohai/pkg/gohai/family"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
 
@@ -104,6 +106,21 @@ type nested struct {
 type private struct {
 	Disks int `json:"disks"`
 	note  string
+}
+
+// refusedFiles are files that a policy cannot allow: not absolute, the
+// root, a whole home, not clean, a pattern, a placeholder, a space, and
+// the characters that the AppArmor profile of osapi refuses.
+var refusedFiles = []string{
+	"sys/block", "/", "~/", "/sys/block/", "/sys/../etc",
+	"/dev/md*", "/sys/block/<device>", "/Library/Application Support",
+	"/etc/acme,raid", "/etc/a^b", `/etc/a"b`,
+}
+
+// refusedCommands are commands that do not start with the name of a
+// program: empty, a space before it, a pattern, a path and a placeholder.
+var refusedCommands = []string{
+	"", " mdadm --detail", "* --any", "/usr/sbin/mdadm --detail <device>", "<tool> --scan",
 }
 
 // rules is the rule of each problem.
@@ -282,6 +299,91 @@ func (s *RulesPublicTestSuite) TestProblems() {
 			},
 		},
 		{
+			name: "reads of a host with content that a policy can allow keep the reads rule",
+			exts: func() []collector.Extension {
+				return []collector.Extension{newRaid(
+					"acme.raid",
+					none,
+					collector.ContentReads(func(string) collector.Reads {
+						return collector.Reads{
+							Files:    []string{"/sys/block", "~/.config/raid", "/run/raid.sock"},
+							Commands: []string{"mdadm --detail <device>"},
+						}
+					}),
+				)}
+			},
+			validateFunc: func(got []extensiontest.Problem) {
+				s.Nil(got)
+			},
+		},
+		{
+			name: "a file that a policy cannot allow, and a command that does not start with a program name, break the reads rule",
+			exts: func() []collector.Extension {
+				return []collector.Extension{newRaid(
+					"acme.raid",
+					none,
+					collector.ContentReads(func(platform string) collector.Reads {
+						if platform != family.Darwin {
+							return collector.Reads{}
+						}
+
+						return collector.Reads{Files: refusedFiles, Commands: refusedCommands}
+					}),
+				)}
+			},
+			validateFunc: func(got []extensiontest.Problem) {
+				s.Require().Len(got, len(refusedFiles)+len(refusedCommands))
+				for i, f := range refusedFiles {
+					s.Equal(extensiontest.RuleReads, got[i].Rule)
+					s.Contains(got[i].Message, fmt.Sprintf("the file %q of darwin ", f))
+				}
+				for i, c := range refusedCommands {
+					p := got[len(refusedFiles)+i]
+					s.Equal(extensiontest.RuleReads, p.Rule)
+					s.Contains(p.Message, fmt.Sprintf("the command %q of darwin ", c))
+				}
+				s.Equal(
+					`the file "sys/block" of darwin is not a clean absolute path below /, `+
+						"or a path that starts with ~/, with no space and none of the characters "+
+						`"*?[]{}<>^,.`,
+					got[0].Message,
+				)
+				s.Equal(
+					`the command "* --any" of darwin does not start with the name of its program, `+
+						`with no / and none of the characters "*?[]{}<>^,.`,
+					got[len(got)-3].Message,
+				)
+			},
+		},
+		{
+			name: "a ContentReads that panics breaks the reads rule on each platform",
+			exts: func() []collector.Extension {
+				return []collector.Extension{newRaid(
+					"acme.raid",
+					none,
+					collector.ContentReads(func(string) collector.Reads {
+						var r *collector.Reads
+
+						return *r
+					}),
+				)}
+			},
+			validateFunc: func(got []extensiontest.Problem) {
+				s.Equal(
+					[]string{
+						extensiontest.RuleReads,
+						extensiontest.RuleReads,
+						extensiontest.RuleReads,
+					},
+					rules(got),
+				)
+				s.Contains(
+					got[0].Message,
+					"collector.ContentReads panicked on debian: runtime error",
+				)
+			},
+		},
+		{
 			name: "an unexported field is not part of the fact",
 			exts: func() []collector.Extension {
 				return []collector.Extension{
@@ -396,6 +498,7 @@ func (s *RulesPublicTestSuite) TestRules() {
 		extensiontest.RuleCollect,
 		extensiontest.RuleDependency,
 		extensiontest.RulePrivilege,
+		extensiontest.RuleReads,
 		extensiontest.RulePanic,
 		extensiontest.RuleHost,
 		extensiontest.RuleFact,

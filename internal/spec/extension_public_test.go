@@ -52,6 +52,7 @@ func (s *ExtensionPublicTestSuite) TestExtensionChecks() {
 		"collect",
 		"dependency",
 		"privilege",
+		"reads",
 		"panic",
 		"host",
 		"fact",

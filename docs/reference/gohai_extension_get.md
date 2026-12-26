@@ -6,8 +6,10 @@ Show an extension: its fact type, its fields, and what it reads on each platform
 
 ```text
 The reads are what the extension reads on an empty host of each platform:
-the files that it opens or looks at, and the commands that it runs. A fake
-host of its test gives each one.
+the files that it opens or looks at, and the commands that it runs. With
+them are the reads that collector.ContentReads gives for a host with
+content. A fake host of its test gives each one. The network is what
+collector.Network says that the extension reads over the network.
 ```
 
 ## Usage

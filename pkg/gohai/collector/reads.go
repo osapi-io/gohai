@@ -37,7 +37,8 @@ type Reads struct {
 // a program that it runs only after it finds the CPUs. The list adds the
 // ContentReads of each platform to the reads that it measures. A program
 // that builds a policy from the list, such as the agent of osapi, then
-// allows each read.
+// allows each read. The collector of an extension gets them from the
+// option ContentReads.
 type ContentReader interface {
 	// ContentReads are the reads past those of the empty host, on a host
 	// of platform, as family.Detect names it: debian, rhel or darwin.
