@@ -80,6 +80,10 @@ type Field struct {
 	Name string `json:"name"`
 	// Type is its Go type.
 	Type string `json:"type"`
+	// Doc is what it holds, from its doc tag. A field of an extension has
+	// one: gohai extension validate refuses a field with none. A built-in
+	// field has none, and the page of its collector describes it.
+	Doc string `json:"doc,omitempty"`
 }
 
 // Reads are what a collector reads from a host of one platform, when the
@@ -283,8 +287,9 @@ func factFields() map[string][]Field {
 	return out
 }
 
-// fieldsOf is the exported fields of the struct t with their JSON names, or
-// nil when t has none or is not a struct.
+// fieldsOf is the exported fields of the struct t with their JSON names and
+// doc tags, or nil when t has none or is not a struct. The doc is a tag, not
+// the comment of the field, because the binary has no comments.
 func fieldsOf(
 	t reflect.Type,
 ) []Field {
@@ -297,7 +302,11 @@ func fieldsOf(
 		if !sf.IsExported() || jsonName(sf) == "-" {
 			continue
 		}
-		fields = append(fields, Field{Name: jsonName(sf), Type: sf.Type.String()})
+		fields = append(fields, Field{
+			Name: jsonName(sf),
+			Type: sf.Type.String(),
+			Doc:  sf.Tag.Get("doc"),
+		})
 	}
 
 	return fields

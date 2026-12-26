@@ -51,12 +51,12 @@ func TestExtensionPublicTestSuite(t *testing.T) {
 
 // raidFact is the fact of the test extension.
 type raidFact struct {
-	Disks int `json:"disks"`
+	Disks int `json:"disks" doc:"The number of disks."`
 }
 
 // levelFact is a fact of another shape, for a schema file that is stale.
 type levelFact struct {
-	Level string `json:"level"`
+	Level string `json:"level" doc:"The RAID level."`
 }
 
 // raidExt is an extension that keeps each rule.
@@ -303,7 +303,7 @@ func (s *ExtensionPublicTestSuite) TestGet() {
 				s.Zero(code)
 				s.Contains(out, "Collector:    acme.raid")
 				s.Contains(out, "collector.Of[cmd_test.raidFact].NewWith(src)")
-				s.Contains(out, "disks  int")
+				s.Contains(out, "disks  int  The number of disks.")
 			},
 		},
 		{
@@ -315,6 +315,10 @@ func (s *ExtensionPublicTestSuite) TestGet() {
 				var spec catalog.Spec
 				s.Require().NoError(json.Unmarshal([]byte(out), &spec))
 				s.Equal("acme.raid", spec.Name)
+				s.Equal(
+					[]catalog.Field{{Name: "disks", Type: "int", Doc: "The number of disks."}},
+					spec.Fields,
+				)
 			},
 		},
 		{

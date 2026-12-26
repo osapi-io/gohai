@@ -299,7 +299,11 @@ func writeCollector(
 	writePrivilege(&b, c.Privilege)
 	fmt.Fprintf(&b, "\nFields (%d):\n", len(c.Fields))
 	for _, f := range c.Fields {
-		fmt.Fprintf(&b, "  %s  %s\n", f.Name, f.Type)
+		fmt.Fprintf(&b, "  %s  %s", f.Name, f.Type)
+		if f.Doc != "" {
+			fmt.Fprintf(&b, "  %s", f.Doc)
+		}
+		b.WriteString("\n")
 	}
 	for _, r := range c.Reads {
 		fmt.Fprintf(&b, "\nReads on %s:\n", r.Platform)

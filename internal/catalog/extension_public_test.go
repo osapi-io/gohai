@@ -43,9 +43,10 @@ func TestExtensionPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(ExtensionPublicTestSuite))
 }
 
-// raidInfo is the fact of the test extension.
+// raidInfo is the fact of the test extension: a field with a doc tag, and
+// a field with none.
 type raidInfo struct {
-	Disks int    `json:"disks"`
+	Disks int    `json:"disks" doc:"The number of disks."`
 	Level string `json:"level"`
 }
 
@@ -133,7 +134,10 @@ func (s *ExtensionPublicTestSuite) TestExtensionSpecs() {
 				s.Equal("github.com/osapi-io/gohai/internal/catalog_test", c.Package)
 				s.Equal("collector.Of[catalog_test.raidInfo].NewWith(src)", c.Constructor)
 				s.Equal(
-					[]catalog.Field{{Name: "disks", Type: "int"}, {Name: "level", Type: "string"}},
+					[]catalog.Field{
+						{Name: "disks", Type: "int", Doc: "The number of disks."},
+						{Name: "level", Type: "string"},
+					},
 					c.Fields,
 				)
 				s.Require().Len(c.Reads, len(family.Listed()))
