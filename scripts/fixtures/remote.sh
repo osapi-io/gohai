@@ -7,7 +7,9 @@ os=linux
 sudo=(sudo -n)
 if [ "$(uname -s)" = Darwin ]; then
 	os=darwin
-	sudo=()
+	# env runs the command as it is. An empty array is unbound under set -u
+	# in bash 3.2, the bash of macOS, so the capture of a remote Mac stopped.
+	sudo=(env)
 fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
