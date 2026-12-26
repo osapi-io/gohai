@@ -335,3 +335,33 @@ func (s *GPUPublicTestSuite) TestCollect() {
 		})
 	}
 }
+
+func (s *GPUPublicTestSuite) TestContentReads() {
+	tests := []struct {
+		name         string
+		detect       string
+		validateFunc func(collector.Reads)
+	}{
+		{
+			name:   "Linux reads the PCI device of each card and pci.ids",
+			detect: family.Debian,
+			validateFunc: func(r collector.Reads) {
+				s.Equal([]string{
+					"/sys/bus/pci/devices",
+					"/usr/share/hwdata/pci.ids",
+					"/usr/share/hwdata/pci.ids.gz",
+					"/usr/share/misc/pci.ids",
+					"/usr/share/misc/pci.ids.gz",
+				}, r.Files)
+				s.Empty(r.Commands)
+			},
+		},
+	}
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			c, ok := gpu.NewWith(source.Sources{Family: tt.detect}).(collector.ContentReader)
+			s.Require().True(ok)
+			tt.validateFunc(c.ContentReads(tt.detect))
+		})
+	}
+}
