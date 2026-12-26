@@ -722,16 +722,13 @@ func defPaths(
 // JSON schema of the facts and the pages that state its counts, by path:
 //   - a property of a $defs entry with no row of the entry's own struct, a
 //     row whose Collector column is a path of the entry (defPaths) and
-//     whose current or chosen JSON name is the property, that gaps does
-//     not list;
-//   - a listed gap that is not such a property, because it has its row now;
+//     whose current or chosen JSON name is the property;
 //   - a row with no Tier or no Citation;
 //   - a count that a page states and that the rows do not give.
 func mappingProblems(
 	schema []byte,
 	md string,
 	pages map[string]string,
-	gaps []string,
 ) []string {
 	var problems []string
 	var doc struct {
@@ -772,15 +769,6 @@ func mappingProblems(
 			}
 		}
 	}
-	for _, g := range gaps {
-		if !missing[g] {
-			problems = append(
-				problems,
-				"the gap "+g+" is not a property with no row: remove it from the list",
-			)
-		}
-		delete(missing, g)
-	}
 	for _, m := range slices.Sorted(maps.Keys(missing)) {
 		problems = append(problems, "the property "+m+" has no row")
 	}
@@ -802,13 +790,6 @@ func mappingProblems(
 	return problems
 }
 
-// mappingGaps are the properties of the schema that had no row of
-// field-mapping.md before the check of each property. The list only
-// shrinks: a property that gets its row leaves it, and a new property has
-// its row.
-var mappingGaps = []string{
-}
-
 func (s *ConvertPublicTestSuite) TestFieldMappingRows() {
 	repo := osfs.New()
 	// root is the root of the repository, from this package.
@@ -828,15 +809,20 @@ func (s *ConvertPublicTestSuite) TestFieldMappingRows() {
 	schema := []byte(`{"$defs": {"Facts": {"properties": {` +
 		`"foo": {"$ref": "#/$defs/FooInfo"}, "_timings": {"$ref": "#/$defs/Timings"}}},` +
 		`"FooInfo": {"properties": {"a": {}, "b": {}}}, "Timings": {"properties": {"c": {}}}}}`)
-	// nested is a schema whose fact has a struct, FooItem, in an array and in
-	// a map, and nestedRows has a row of FooItem for b only.
-	nested := []byte(`{"$defs": {"Facts": {"properties": {"foo": {"$ref": "#/$defs/FooInfo"}}},` +
+	// inArray is a schema whose fact reaches a struct, FooItem, only as the
+	// item of an array, and inMap only as the value of a map. arrayRows and
+	// mapRows are the rows of FooInfo for each.
+	inArray := []byte(`{"$defs": {"Facts": {"properties": {"foo": {"$ref": "#/$defs/FooInfo"}}},` +
 		`"FooInfo": {"properties": {"a": {},` +
-		`"items": {"type": "array", "items": {"$ref": "#/$defs/FooItem"}},` +
+		`"items": {"type": "array", "items": {"$ref": "#/$defs/FooItem"}}}},` +
+		`"FooItem": {"properties": {"a": {}, "b": {}}}}}`)
+	inMap := []byte(`{"$defs": {"Facts": {"properties": {"foo": {"$ref": "#/$defs/FooInfo"}}},` +
+		`"FooInfo": {"properties": {"a": {},` +
 		`"by_name": {"type": "object", "additionalProperties": {"$ref": "#/$defs/FooItem"}}}},` +
 		`"FooItem": {"properties": {"a": {}, "b": {}}}}}`)
-	nestedRows := "| foo | A | `a` | T3 | `a` | no | src | cit |\n" +
-		"| foo | Items | `items` | T3 | `items` | no | src | cit |\n" +
+	arrayRows := "| foo | A | `a` | T3 | `a` | no | src | cit |\n" +
+		"| foo | Items | `items` | T3 | `items` | no | src | cit |\n"
+	mapRows := "| foo | A | `a` | T3 | `a` | no | src | cit |\n" +
 		"| foo | ByName | `by_name` | T3 | `by_name` | no | src | cit |\n"
 	// noRow are the problems of a property with no row, of got.
 	noRow := func(got []string) []string {
@@ -860,7 +846,6 @@ func (s *ConvertPublicTestSuite) TestFieldMappingRows() {
 		schema       []byte
 		md           string
 		pages        map[string]string
-		gaps         []string
 		validateFunc func([]string)
 	}{
 		{
@@ -868,7 +853,6 @@ func (s *ConvertPublicTestSuite) TestFieldMappingRows() {
 			schema: []byte(read("pkg/gohai/validate/gohai.schema.json")),
 			md:     read("schemas/field-mapping.md"),
 			pages:  pages,
-			gaps:   mappingGaps,
 			validateFunc: func(got []string) {
 				s.Empty(got)
 			},
@@ -884,16 +868,16 @@ func (s *ConvertPublicTestSuite) TestFieldMappingRows() {
 		},
 		{
 			name:   "a property of a nested struct with only a row of the same name in another struct is a problem",
-			schema: nested,
-			md:     table + nestedRows + "| foo.items[] | B | `b` | T3 | `b` | no | src | cit |",
+			schema: inArray,
+			md:     table + arrayRows + "| foo.items[] | B | `b` | T3 | `b` | no | src | cit |",
 			validateFunc: func(got []string) {
 				s.Equal([]string{"the property FooItem.a has no row"}, noRow(got))
 			},
 		},
 		{
-			name:   "a nested struct that a map reaches is matched by its path, and its removed rows are problems",
-			schema: nested,
-			md:     table + nestedRows,
+			name:   "a nested struct with no row of its own path is a problem for each property",
+			schema: inArray,
+			md:     table + arrayRows,
 			validateFunc: func(got []string) {
 				s.Equal([]string{
 					"the property FooItem.a has no row",
@@ -902,23 +886,23 @@ func (s *ConvertPublicTestSuite) TestFieldMappingRows() {
 			},
 		},
 		{
-			name:   "a row of the struct by its map path matches its property",
-			schema: nested,
-			md:     table + nestedRows + "| foo.by_name[] | A | `a` | T3 | `a` | no | src | cit |\n" + "| foo.by_name[] | B | `b` | T3 | `b` | no | src | cit |",
+			name:   "a struct that only a map reaches is matched by the rows of its map path",
+			schema: inMap,
+			md: table + mapRows + "| foo.by_name[] | A | `a` | T3 | `a` | no | src | cit |\n" +
+				"| foo.by_name[] | B | `b` | T3 | `b` | no | src | cit |",
 			validateFunc: func(got []string) {
 				s.Empty(noRow(got))
 			},
 		},
 		{
-			name:   "a listed gap that has its row is a problem",
-			schema: schema,
-			md:     table + row,
-			pages:  onePage,
-			gaps:   []string{"FooInfo.a", "FooInfo.b"},
+			name:   "a struct that only a map reaches is a problem with no rows of its map path",
+			schema: inMap,
+			md:     table + mapRows,
 			validateFunc: func(got []string) {
 				s.Equal([]string{
-					"the gap FooInfo.a is not a property with no row: remove it from the list",
-				}, got)
+					"the property FooItem.a has no row",
+					"the property FooItem.b has no row",
+				}, noRow(got))
 			},
 		},
 		{
@@ -962,7 +946,7 @@ func (s *ConvertPublicTestSuite) TestFieldMappingRows() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			tt.validateFunc(mappingProblems(tt.schema, tt.md, tt.pages, tt.gaps))
+			tt.validateFunc(mappingProblems(tt.schema, tt.md, tt.pages))
 		})
 	}
 }
