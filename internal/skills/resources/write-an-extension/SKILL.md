@@ -55,6 +55,13 @@ Change the read and the fact type of the module to yours. First read the
 what it returns for a host that does not have the fact, how it reads a built-in
 fact, and how it says what it needs privilege for.
 
+Give each exported field of the fact a `json` tag and a `doc` tag, such as
+`json:"disks" doc:"The number of disks in the array."`.
+`go tool gohai extension validate --help` has the `doc` rule, which refuses a
+field with no doc. Write the doc in the tag, not only in a comment: the binary
+has no comments, and `gohai extension get` gives the doc of each field from its
+tag.
+
 Then say what the extension reads on a host with content, more than on an empty
 host. `gohai extension get` lists the reads of a run on an empty host. A program
 that makes a policy from that list, such as the agent of osapi, refuses each

@@ -274,6 +274,11 @@ func (s *XbuildPublicTestSuite) TestXbuildTheExample() {
 	var spec catalog.Spec
 	s.Require().NoError(json.Unmarshal(get, &spec))
 	s.Equal([]string{"platform"}, spec.Dependencies)
+	// The doc of a field is a tag, so the binary has it.
+	s.Equal([]catalog.Field{
+		{Name: "first_line", Type: "string", Doc: "The first line of /etc/motd."},
+		{Name: "platform", Type: "string", Doc: "The name of the platform, such as ubuntu."},
+	}, spec.Fields)
 
 	check, err := exec.CommandContext(context.Background(), bin, "extension", "validate").Output()
 	s.Require().NoError(err)

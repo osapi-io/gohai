@@ -18,10 +18,10 @@ import (
 // read your fact.
 const path = "{{.Path}}"
 
-// Info is the fact of {{.Name}}. Give each exported field a JSON name.
+// Info is the fact of {{.Name}}. Give each exported field a JSON name in a
+// json tag, and its doc in a doc tag: gohai extension get shows the doc.
 type Info struct {
-	// Lines are the lines of the file that are not empty.
-	Lines []string `json:"lines"`
+	Lines []string `json:"lines" doc:"The lines of the file that are not empty."`
 }
 
 // {{.Ident}} is the extension {{.Name}}. Read its fact with {{.Ident}}.From(facts).

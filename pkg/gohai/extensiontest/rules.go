@@ -30,6 +30,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/osapi-io/gohai/internal/jsonfields"
 	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
@@ -51,6 +52,7 @@ const (
 	RuleCollect    = "collect"
 	RuleDependency = "dependency"
 	RuleFact       = "fact"
+	RuleDoc        = "doc"
 	RulePrivilege  = "privilege"
 	RuleReads      = "reads"
 )
@@ -112,6 +114,11 @@ func Rules() []Rule {
 			Requires: "The fact is a struct that has a JSON Schema, and each exported field, also in a nested struct, has a json tag that is not json:\"-\": From gives the fact after a JSON round trip.",
 			Fix:      "Give each exported field of the fact a tag such as json:\"disks\", and keep a value that JSON cannot hold out of the fact.",
 		},
+		{
+			Rule:     RuleDoc,
+			Requires: "Each field of the fact that gohai extension get lists, each key of the JSON of the fact, has a doc tag that tells what it holds. gohai extension get gives the doc of each field, for a program that shows the fields. A field of an embedded struct with no JSON name is a field of the fact. The doc is a tag, not a comment, because the binary has no comments.",
+			Fix:      "Give each exported field of the fact a tag such as doc:\"The number of disks in the array.\", after its json tag.",
+		},
 	}
 }
 
@@ -132,7 +139,7 @@ type Problem struct {
 // collector, one of exts, or an extension that Register got. gohai.New
 // refuses an extension that breaks the name, category, collect or
 // dependency rule. The fact rule finds a fact that From would not give back
-// as it was.
+// as it was, and the doc rule a field of the fact with no doc tag.
 func Problems(
 	exts ...collector.Extension,
 ) []Problem {
@@ -234,6 +241,9 @@ func Problems(
 		}
 		for _, m := range factProblems(e.FactType()) {
 			add(name, RuleFact, "%s", m)
+		}
+		for _, m := range docProblems(e.FactType()) {
+			add(name, RuleDoc, "%s", m)
 		}
 		// gohai validate builds this schema in a binary with the extension.
 		if _, err := factschema.Extension(name, e.FactType()); err != nil {
@@ -383,6 +393,29 @@ func factProblems(
 	}
 
 	return fieldProblems(t, map[reflect.Type]bool{})
+}
+
+// docProblems are the fields of t, the type of a fact, that have no doc tag:
+// each field that gohai extension get lists, the fields of the JSON of t as
+// encoding/json encodes them. A fact that is not a struct has no fields to
+// list.
+func docProblems(
+	t reflect.Type,
+) []string {
+	if t.Kind() != reflect.Struct {
+		return nil
+	}
+	var out []string
+	for _, f := range jsonfields.Of(t) {
+		if strings.TrimSpace(f.Field.Tag.Get("doc")) == "" {
+			out = append(
+				out,
+				fmt.Sprintf("the field %s of %s has no doc tag.", f.Field.Name, f.Struct),
+			)
+		}
+	}
+
+	return out
 }
 
 // marshaler and textMarshaler are the interfaces of a type that makes its

@@ -59,19 +59,19 @@ func (r *recorder) Errorf(
 
 // raidInfo is the fact of the test extensions.
 type raidInfo struct {
-	Disks int `json:"disks"`
+	Disks int `json:"disks" doc:"The number of disks."`
 }
 
 // runInfo has a field that JSON cannot hold, so it has no schema.
 type runInfo struct {
-	Run func() `json:"run"`
+	Run func() `json:"run" doc:"The function that runs."`
 }
 
 // arrayInfo has the field types that have no type name.
 type arrayInfo struct {
-	Lines  []string          `json:"lines"`
-	Labels map[string]string `json:"labels"`
-	Raid   *raidInfo         `json:"raid"`
+	Lines  []string          `json:"lines"  doc:"The lines of the array."`
+	Labels map[string]string `json:"labels" doc:"The labels of the array."`
+	Raid   *raidInfo         `json:"raid"   doc:"The RAID of the array."`
 }
 
 // raid is an extension called name, depending on deps.

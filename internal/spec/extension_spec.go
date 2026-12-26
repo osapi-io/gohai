@@ -63,8 +63,8 @@ func ExtensionSpec() Spec {
 			{
 				Kind: kindWrite,
 				Name: "T, the fact",
-				Does: "A struct whose exported fields each have a JSON name in a json tag. From gives the fact after a JSON round trip.",
-				When: "Always. No json:\"-\" field, and no value that JSON does not keep, such as the monotonic reading of a time.Time.",
+				Does: "A struct whose exported fields each have a JSON name in a json tag and a doc in a doc tag, such as json:\"disks\" doc:\"The number of disks in the array.\" on a field Disks. From gives the fact after a JSON round trip. gohai extension get gives the name, the Go type and the doc of each field.",
+				When: "Always. No json:\"-\" field, and no value that JSON does not keep, such as the monotonic reading of a time.Time. Write the doc in a tag, not only in a comment: the binary has no comments.",
 			},
 			{
 				Kind: kindWrite,

@@ -36,12 +36,10 @@ import (
 )
 
 // Info is the fact: the first line of /etc/motd, and the platform that the
-// host runs.
+// host runs. The doc tag of each field is its doc in gohai extension get.
 type Info struct {
-	// FirstLine is the first line of /etc/motd.
-	FirstLine string `json:"first_line"`
-	// Platform is the name of the platform, such as ubuntu.
-	Platform string `json:"platform,omitempty"`
+	FirstLine string `json:"first_line"         doc:"The first line of /etc/motd."`
+	Platform  string `json:"platform,omitempty" doc:"The name of the platform, such as ubuntu."`
 }
 
 // Motd is the extension, named example.motd: <vendor>.<name>. It runs after

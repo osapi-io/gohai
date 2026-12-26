@@ -115,6 +115,11 @@ of the CLI.
   - `facts.go`. `FactChecks`, the rules of `gohai validate`, and `FactProblems`,
     which gives a problem for each value of a document of facts that breaks the
     schema, with its JSON pointer.
+- **`internal/jsonfields/`.** The fields of a struct as `encoding/json` encodes
+  them. The fields of an embedded struct with no JSON name are fields of the
+  struct, and a shadowed or an ambiguous name is left out. `catalog` lists the
+  fields of a fact with it, and the `doc` rule of `extensiontest` checks the
+  same fields.
 - **`internal/readlog/`.** The empty host that logs each read, which
   `catalog.Specs` runs the collectors on, and `Logged`, which logs each read of
   a host with content, such as a host fixture.
