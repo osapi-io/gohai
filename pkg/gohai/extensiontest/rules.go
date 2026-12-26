@@ -30,6 +30,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/osapi-io/gohai/internal/jsonfields"
 	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/family"
@@ -115,7 +116,7 @@ func Rules() []Rule {
 		},
 		{
 			Rule:     RuleDoc,
-			Requires: "Each field of the fact that gohai extension get lists, an exported field that is not json:\"-\", has a doc tag that tells what it holds. gohai extension get gives it as the doc of the field, for a program that shows the fields. The doc is a tag, not a comment, because the binary has no comments.",
+			Requires: "Each field of the fact that gohai extension get lists, each key of the JSON of the fact, has a doc tag that tells what it holds. gohai extension get gives the doc of each field, for a program that shows the fields. A field of an embedded struct with no JSON name is a field of the fact. The doc is a tag, not a comment, because the binary has no comments.",
 			Fix:      "Give each exported field of the fact a tag such as doc:\"The number of disks in the array.\", after its json tag.",
 		},
 	}
@@ -395,8 +396,9 @@ func factProblems(
 }
 
 // docProblems are the fields of t, the type of a fact, that have no doc tag:
-// each field that gohai extension get lists, an exported field whose JSON
-// name is not "-". A fact that is not a struct has no fields to list.
+// each field that gohai extension get lists, the fields of the JSON of t as
+// encoding/json encodes them. A fact that is not a struct has no fields to
+// list.
 func docProblems(
 	t reflect.Type,
 ) []string {
@@ -404,13 +406,13 @@ func docProblems(
 		return nil
 	}
 	var out []string
-	for i := range t.NumField() {
-		f := t.Field(i)
-		name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
-		if !f.IsExported() || name == "-" || strings.TrimSpace(f.Tag.Get("doc")) != "" {
-			continue
+	for _, f := range jsonfields.Of(t) {
+		if strings.TrimSpace(f.Field.Tag.Get("doc")) == "" {
+			out = append(
+				out,
+				fmt.Sprintf("the field %s of %s has no doc tag.", f.Field.Name, f.Struct),
+			)
 		}
-		out = append(out, fmt.Sprintf("the field %s of %s has no doc tag.", f.Name, t))
 	}
 
 	return out

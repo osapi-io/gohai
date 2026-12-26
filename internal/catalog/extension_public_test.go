@@ -43,11 +43,17 @@ func TestExtensionPublicTestSuite(t *testing.T) {
 	suite.Run(t, new(ExtensionPublicTestSuite))
 }
 
-// raidInfo is the fact of the test extension: a field with a doc tag, and
-// a field with none.
-type raidInfo struct {
-	Disks int    `json:"disks" doc:"The number of disks."`
+// raidLevel is a struct that raidInfo embeds, so its field is a field of
+// the fact, as in its JSON.
+type raidLevel struct {
 	Level string `json:"level"`
+}
+
+// raidInfo is the fact of the test extension: a field with a doc tag, and
+// a field of an embedded struct with none.
+type raidInfo struct {
+	Disks int `json:"disks" doc:"The number of disks."`
+	raidLevel
 }
 
 // raid is an extension that reads /proc/mdstat, after the platform

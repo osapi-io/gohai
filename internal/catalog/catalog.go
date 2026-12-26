@@ -34,6 +34,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/osapi-io/gohai/internal/jsonfields"
 	"github.com/osapi-io/gohai/internal/readlog"
 	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
@@ -287,9 +288,11 @@ func factFields() map[string][]Field {
 	return out
 }
 
-// fieldsOf is the exported fields of the struct t with their JSON names and
-// doc tags, or nil when t has none or is not a struct. The doc is a tag, not
-// the comment of the field, because the binary has no comments.
+// fieldsOf is the fields of the JSON of the struct t, as encoding/json
+// encodes them, with their Go types and doc tags, or nil when t has none or
+// is not a struct. The fields of an embedded struct with no JSON name are
+// fields of t, so each name is a key of the JSON. The doc is a tag, not the
+// comment of the field, because the binary has no comments.
 func fieldsOf(
 	t reflect.Type,
 ) []Field {
@@ -297,15 +300,11 @@ func fieldsOf(
 		return nil
 	}
 	var fields []Field
-	for j := range t.NumField() {
-		sf := t.Field(j)
-		if !sf.IsExported() || jsonName(sf) == "-" {
-			continue
-		}
+	for _, f := range jsonfields.Of(t) {
 		fields = append(fields, Field{
-			Name: jsonName(sf),
-			Type: sf.Type.String(),
-			Doc:  sf.Tag.Get("doc"),
+			Name: f.Name,
+			Type: f.Field.Type.String(),
+			Doc:  f.Field.Tag.Get("doc"),
 		})
 	}
 

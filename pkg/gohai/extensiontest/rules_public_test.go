@@ -94,13 +94,13 @@ type disk struct {
 }
 
 // nested is a fact with an embedded struct, a nested struct, a time and a
-// type that holds itself.
+// type that holds itself. The fields of the embedded struct have no doc tag.
 type nested struct {
-	Emb     `doc:"The slot and the bay of the array."`
-	Disks   []disk           `doc:"The disks of the array."            json:"disks"`
-	ByName  map[string]*disk `doc:"The disks by their name."           json:"by_name"`
-	Checked time.Time        `doc:"When the array was checked."        json:"checked"`
-	Next    *nested          `doc:"The next array."                    json:"next"`
+	Emb
+	Disks   []disk           `json:"disks"   doc:"The disks of the array."`
+	ByName  map[string]*disk `json:"by_name" doc:"The disks by their name."`
+	Checked time.Time        `json:"checked" doc:"When the array was checked."`
+	Next    *nested          `json:"next"    doc:"The next array."`
 }
 
 // private is a fact with a field that JSON does not hold, as a fact may.
@@ -466,7 +466,7 @@ func (s *RulesPublicTestSuite) TestProblems() {
 			},
 		},
 		{
-			name: "the rule reads an embedded struct as the fact, and the structs that fields hold",
+			name: "the rules read an embedded struct as the fact, and the fact rule the structs that fields hold",
 			exts: func() []collector.Extension {
 				return []collector.Extension{
 					collector.New(
@@ -480,7 +480,14 @@ func (s *RulesPublicTestSuite) TestProblems() {
 				}
 			},
 			validateFunc: func(got []extensiontest.Problem) {
-				s.Equal([]string{extensiontest.RuleFact, extensiontest.RuleFact}, rules(got))
+				s.Equal([]string{
+					extensiontest.RuleFact,
+					extensiontest.RuleFact,
+					extensiontest.RuleDoc,
+					extensiontest.RuleDoc,
+				}, rules(got))
+				s.Equal("the field Slot of extensiontest_test.Emb has no doc tag.", got[2].Message)
+				s.Equal("the field Bay of extensiontest_test.Emb has no doc tag.", got[3].Message)
 				s.Equal(
 					"the field Bay of extensiontest_test.Emb has no json tag, "+
 						"so its JSON name is the Go name Bay.",
