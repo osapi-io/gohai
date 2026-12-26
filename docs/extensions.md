@@ -162,6 +162,41 @@ reads this to tell which facts that run cannot have. To find what an extension
 lacks, run it as a user that is not root, and compare the fact with a run as
 root. `gohai extension get` prints what the extension says.
 
+`gohai extension get` also lists what the extension reads. It runs the extension
+on an empty host of each platform, and logs each file and each command. A read
+that the extension makes only on a host with content is not in that log, such as
+`mdadm --detail` for each array that `/proc/mdstat` lists. A program that makes
+a SELinux or an AppArmor policy from the list, such as the agent of osapi,
+refuses a read that the list does not show. Give these reads, and the network,
+with two more options:
+
+```go
+func New() *collector.Of[Info] {
+	return collector.New("acme.raid", collector.CategoryHardware, collect,
+		collector.Unprivileged(),
+		collector.ContentReads(func(platform string) collector.Reads {
+			if platform == family.Darwin {
+				return collector.Reads{}
+			}
+
+			return collector.Reads{
+				Files:    []string{"/sys/block"},
+				Commands: []string{"mdadm --detail <device>"},
+			}
+		}),
+	)
+}
+```
+
+| Option                                                          | What it says                                                                                                                                                                                                                                                               |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `collector.ContentReads(func(platform string) collector.Reads)` | The files and the commands that the extension reads only on a host with content, for each platform: `debian`, `rhel` or `darwin`. A file is a path or the directory that holds the paths. A file that starts with `~/` is in the home of each user, and a socket is a file |
+| `collector.Network(what)`                                       | What the extension reads over the network through `src.HTTP`, such as `"the API of the RAID controller, over HTTPS"`                                                                                                                                                       |
+
+`gohai extension get` adds the declared reads to the reads of each platform, and
+prints the network. `gohai extension validate` checks the declared reads, by the
+`reads` rule of [The parts of an extension](reference/spec-extension.md).
+
 ## Read the host through the sources
 
 The function gets the host as `src`, a `source.Sources`. Read each file through
@@ -332,11 +367,12 @@ rule that `validate` checks, as the binary prints them.
 as a `--with <package>=<dir>`, has the version `(devel)`.
 
 `extensiontest.Problems` does the same checks in Go, and `extensiontest.Rules`
-gives the rules. The rules are the checks of `gohai.New`, and two more: the
-extension gives `collector.Unprivileged` or `collector.Privileged`, and the fact
-is a struct that has a JSON Schema, and each exported field, also in an embedded
-or a nested struct, has a json tag that is not `json:"-"`, because `From` gives
-the fact after a JSON round trip.
+gives the rules. The rules are the checks of `gohai.New`, and three more. The
+extension gives `collector.Unprivileged` or `collector.Privileged`. Each read of
+`collector.ContentReads` is a path or a command that a policy can allow. The
+fact is a struct that has a JSON Schema, and each exported field, also in an
+embedded or a nested struct, has a json tag that is not `json:"-"`, because
+`From` gives the fact after a JSON round trip.
 
 A binary that has the extension also checks its fact with `gohai validate`. It
 validates each extension fact against the schema of the extension of the binary,
