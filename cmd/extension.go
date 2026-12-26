@@ -22,12 +22,15 @@ package cmd
 
 import (
 	"bytes"
+	"cmp"
 	"fmt"
 	"io"
 	"maps"
 	"runtime"
+	"runtime/debug"
 	"slices"
 	"strings"
+	"text/tabwriter"
 
 	"github.com/spf13/cobra"
 
@@ -107,7 +110,12 @@ func newExtensionListCommand(
 ) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   verbList,
-		Short: "List the extensions: category, whether it runs by default, dependencies",
+		Short: "List the extensions: kind, module and module version",
+		Long: `Each extension that the binary has, such as one that gohai xbuild built
+in: its name, its kind, and the module and the version of the module that
+it comes from, from the build information of the binary. A module of a
+directory, such as a --with <package>=<dir> of gohai xbuild, has the
+version (devel). gohai version lists the same extensions.`,
 		Example: "  " + path + " list" + "\n" +
 			"  " + path + " list --json",
 		Args:         cobra.NoArgs,
@@ -116,22 +124,104 @@ func newExtensionListCommand(
 			c *cobra.Command,
 			_ []string,
 		) error {
-			specs, err := extensionSpecsFn(extensionsFn())
-			if err != nil {
-				return fmt.Errorf("list the extensions: %w", err)
+			items := extensionItems(extensionsFn())
+			if cli.WantsJSON(c) {
+				return writeJSON(c.OutOrStdout(), list[extensionItem]{Items: items})
 			}
-			asJSON := cli.WantsJSON(c)
-			if len(specs) == 0 && !asJSON {
+			if len(items) == 0 {
 				cli.Print(c.OutOrStdout(), noExtension(path))
 
 				return nil
 			}
 
-			return writeCollectorList(c.OutOrStdout(), specs, asJSON)
+			return writeExtensionList(c.OutOrStdout(), items)
 		},
 	}
 
 	return cmd
+}
+
+// kindCollector is the kind of each extension of gohai: a collector. osapi
+// lists its own kinds, such as a behavior, with the same shape.
+const kindCollector = "collector"
+
+// extensionItem is an item of gohai extension list, and of the extensions
+// of gohai version: an extension of the binary, its kind, and the module
+// and the module version of its package.
+type extensionItem struct {
+	Name          string `json:"name"`
+	Kind          string `json:"kind"`
+	Module        string `json:"module"`
+	ModuleVersion string `json:"module_version"`
+}
+
+// extensionItems are the items of exts, with the module of the package of
+// each, from the build information of the binary.
+func extensionItems(
+	exts []collector.Extension,
+) []extensionItem {
+	info, _ := readBuildInfo()
+	out := make([]extensionItem, 0, len(exts))
+	for _, e := range exts {
+		module, version := moduleOf(info, e.FactType().PkgPath())
+		out = append(out, extensionItem{
+			Name:          e.Name(),
+			Kind:          kindCollector,
+			Module:        module,
+			ModuleVersion: version,
+		})
+	}
+
+	return out
+}
+
+// moduleOf is the module of the build info that has pkg, the one with the
+// longest path, and its version. A module that a replace directive points
+// to a directory has the version (devel), as go version -m prints it. It
+// is "" and "" when no module has pkg, or there is no build info.
+func moduleOf(
+	info *debug.BuildInfo,
+	pkg string,
+) (string, string) {
+	if info == nil {
+		return "", ""
+	}
+	var best *debug.Module
+	for _, m := range append([]*debug.Module{&info.Main}, info.Deps...) {
+		if m.Path == "" || (pkg != m.Path && !strings.HasPrefix(pkg, m.Path+"/")) {
+			continue
+		}
+		if best == nil || len(m.Path) > len(best.Path) {
+			best = m
+		}
+	}
+	if best == nil {
+		return "", ""
+	}
+	version := best.Version
+	if best.Replace != nil {
+		version = best.Replace.Version
+	}
+	if version == "" {
+		version = "(devel)"
+	}
+
+	return best.Path, version
+}
+
+// writeExtensionList writes items as a table, a row for each extension.
+func writeExtensionList(
+	out io.Writer,
+	items []extensionItem,
+) error {
+	w := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
+	_, _ = fmt.Fprintln(w, "NAME\tKIND\tMODULE\tMODULE VERSION")
+	for _, e := range items {
+		_, _ = fmt.Fprintf(w, "%s\t%s\t%s\t%s\n",
+			e.Name, e.Kind, cmp.Or(e.Module, "none"), cmp.Or(e.ModuleVersion, "none"))
+	}
+
+	return w.Flush()
 }
 
 func newExtensionGetCommand(

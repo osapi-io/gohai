@@ -256,13 +256,20 @@ func (s *XbuildPublicTestSuite) TestXbuildTheExample() {
 		context.Background(), bin, "extension", "list", "--json",
 	).Output()
 	s.Require().NoError(err)
-	var doc struct {
-		Items []catalog.Spec `json:"items"`
-	}
-	s.Require().NoError(json.Unmarshal(list, &doc))
-	s.Require().Len(doc.Items, 1)
-	s.Equal("example.motd", doc.Items[0].Name)
-	s.Equal([]string{"platform"}, doc.Items[0].Dependencies)
+	s.JSONEq(`{"items": [{
+		"name": "example.motd",
+		"kind": "collector",
+		"module": "example.com/extension",
+		"module_version": "(devel)"
+	}]}`, string(list))
+
+	get, err := exec.CommandContext(
+		context.Background(), bin, "extension", "get", "--name", "example.motd", "--json",
+	).Output()
+	s.Require().NoError(err)
+	var spec catalog.Spec
+	s.Require().NoError(json.Unmarshal(get, &spec))
+	s.Equal([]string{"platform"}, spec.Dependencies)
 
 	check, err := exec.CommandContext(context.Background(), bin, "extension", "validate").Output()
 	s.Require().NoError(err)

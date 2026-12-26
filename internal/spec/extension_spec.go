@@ -127,6 +127,12 @@ func ExtensionSpec() Spec {
 			},
 			{
 				Kind: kindCheck,
+				Name: "gohai extension list and gohai version",
+				Does: "Name each extension of the binary with four fields: name, its <vendor>.<name>; kind, collector for each extension of gohai; module, the Go module of its package; and module_version, the version of that module in the build information of the binary, or (devel) for a module of a directory, such as a --with <package>=<dir>. gohai version --json has them as its extensions.",
+				When: "To see which extensions, at which versions, a binary has, such as before a fleet runs it.",
+			},
+			{
+				Kind: kindCheck,
 				Name: "gohai extension validate",
 				Does: "Checks each extension of the binary against the rules, and each schema file of --schema against the extension of its name. It prints the fix of each problem, and exits 1.",
 				When: "After each change, in a binary that gohai xbuild built with the extension.",

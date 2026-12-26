@@ -23,7 +23,8 @@ the next release. In a Go module that has gohai as a tool, run each command as
 | `gohai collector list --json`              | Each collector: its category, whether it runs by default, its dependencies |
 | `gohai collector get --name <name> --json` | Its fields, its constructor, and what it reads on each platform            |
 | `gohai collector spec get --json`          | Each part of a collector                                                   |
-| `gohai extension list --json`              | Each extension of this binary                                              |
+| `gohai extension list --json`              | Each extension of this binary: its kind, module and module version         |
+| `gohai version --json`                     | The build of this binary, and its extensions                               |
 | `gohai collect --help`                     | How to select collectors and the output format                             |
 | `gohai validate --help`                    | How to check facts against the schema                                      |
 | `gohai help <command> --json`              | The flags of a command, which are required, and its subcommands            |

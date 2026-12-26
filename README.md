@@ -121,7 +121,7 @@ gohai collector list                            # each collector, its category a
 gohai collector get --name services             # its constructor, privilege, fields, and what it reads on each platform
 gohai collector spec get                        # the parts of a collector, for an author
 gohai collector validate                        # check each collector against the rules
-gohai version                                   # build info
+gohai version                                   # the build, and each extension of the binary
 gohai help collector get --json                 # the flags of a command, as JSON
 ```
 

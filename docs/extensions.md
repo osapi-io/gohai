@@ -322,11 +322,15 @@ commands with it. Each command takes `--json`:
 
 | Command                                 | What it does                                                                 |
 | --------------------------------------- | ---------------------------------------------------------------------------- |
-| `gohai extension list`                  | Lists the extensions of the binary                                           |
+| `gohai extension list`                  | Lists the extensions of the binary: kind, module and module version          |
 | `gohai extension get --name acme.raid`  | Shows the fact type, the fields, and what it reads on each platform          |
 | `gohai extension spec get`              | Prints each part of an extension                                             |
 | `gohai extension validate`              | Checks each extension against the rules, prints each fix, and exits 1        |
 | `gohai extension validate --schema dir` | Also checks that each schema file is the schema of the extension of its name |
+
+`gohai version` lists the same extensions, after the build of the binary, and
+`gohai version --json` has them as `extensions`. A module of a directory, such
+as a `--with <package>=<dir>`, has the version `(devel)`.
 
 `extensiontest.Problems` does the same checks in Go, and `extensiontest.Rules`
 gives the rules. The rules are the checks of `gohai.New`, and two more: the

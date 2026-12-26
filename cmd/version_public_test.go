@@ -22,6 +22,7 @@ package cmd_test
 
 import (
 	"encoding/json"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/suite"
@@ -38,17 +39,63 @@ func TestVersionPublicTestSuite(t *testing.T) {
 }
 
 func (s *VersionPublicTestSuite) TestBuildVersion() {
+	info := func() func() {
+		return cmd.SetBuildInfo("v1.2.3", "abc123", "clean", "2026-11-26", "goreleaser")
+	}
 	tests := []executeCase{
 		{
-			name: "version prints the build as JSON",
-			args: []string{"version"},
+			name:  "version prints a table of the build, and no extension",
+			args:  []string{"version"},
+			setup: both(info, with()),
 			validateFunc: func(code int, out, errOut string) {
 				s.Zero(code)
 				s.Empty(errOut)
+				s.Contains(out, "VERSION     v1.2.3\n")
+				s.Contains(out, "COMMIT      abc123\n")
+				s.Contains(out, "TREE STATE  clean\n")
+				s.Contains(out, "BUILD DATE  2026-11-26\n")
+				s.Contains(out, "EXTENSIONS  none\n")
+			},
+		},
+		{
+			name:  "version prints a row for each extension",
+			args:  []string{"version"},
+			setup: both(info, both(with(raidExt), buildInfo(gohaiAt("v1.27.0", nil)))),
+			validateFunc: func(code int, out, _ string) {
+				s.Zero(code)
+				s.NotContains(out, "EXTENSIONS")
+				s.Contains(out, "acme.raid  collector  github.com/osapi-io/gohai  v1.27.0")
+			},
+		},
+		{
+			name:  "version --json has the snake_case keys and the extensions",
+			args:  []string{"version", "--json"},
+			setup: both(info, both(with(raidExt), buildInfo(gohaiAt("v1.27.0", nil)))),
+			validateFunc: func(code int, out, _ string) {
+				s.Require().Zero(code)
 				var v map[string]any
 				s.Require().NoError(json.Unmarshal([]byte(out), &v))
-				s.Contains(v, "gitVersion")
-				s.Contains(v, "goVersion")
+				s.Equal("v1.2.3", v["version"])
+				s.Equal("abc123", v["commit"])
+				s.Equal("clean", v["tree_state"])
+				s.Equal("2026-11-26", v["build_date"])
+				s.Equal("goreleaser", v["built_by"])
+				s.Contains(v, "go_version")
+				s.Equal([]any{map[string]any{
+					"name":           "acme.raid",
+					"kind":           "collector",
+					"module":         "github.com/osapi-io/gohai",
+					"module_version": "v1.27.0",
+				}}, v["extensions"])
+			},
+		},
+		{
+			name:  "version --json of a binary with no extension has an empty list",
+			args:  []string{"version", "-j"},
+			setup: with(),
+			validateFunc: func(code int, out, _ string) {
+				s.Require().Zero(code)
+				s.Contains(out, `"extensions": []`)
 			},
 		},
 		{
@@ -61,23 +108,32 @@ func (s *VersionPublicTestSuite) TestBuildVersion() {
 			},
 		},
 		{
-			name: "version prints the build info as JSON",
-			args: []string{"version"},
-			setup: func() func() {
-				return cmd.SetBuildInfo("v1.2.3", "abc123", "clean", "2026-11-26", "goreleaser")
-			},
-			validateFunc: func(code int, out, _ string) {
-				s.Require().Zero(code)
-				var v map[string]any
-				s.Require().NoError(json.Unmarshal([]byte(out), &v))
-				s.Equal("v1.2.3", v["gitVersion"])
-				s.Equal("abc123", v["gitCommit"])
-				s.Equal("clean", v["gitTreeState"])
-				s.Equal("2026-11-26", v["buildDate"])
-				s.Equal("goreleaser", v["builtBy"])
+			name:  "version fails when the table of the extensions fails",
+			args:  []string{"version"},
+			out:   &failAfter{n: 1},
+			setup: both(info, with(raidExt)),
+			validateFunc: func(code int, _, errOut string) {
+				s.Equal(1, code)
+				s.Contains(errOut, "write version")
 			},
 		},
 	}
 
 	runExecute(&s.Suite, tests)
+}
+
+// failAfter writes n times, then fails each write, as a pipe that closes.
+type failAfter struct {
+	n int
+}
+
+func (f *failAfter) Write(
+	p []byte,
+) (int, error) {
+	if f.n == 0 {
+		return 0, errors.New("broken pipe")
+	}
+	f.n--
+
+	return len(p), nil
 }
