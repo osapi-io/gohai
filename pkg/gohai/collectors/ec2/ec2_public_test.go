@@ -89,7 +89,7 @@ var ec2Responses = map[string]string{
 	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/vpc-id":                  "vpc-222",
 	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/security-groups":         "default\nssh",
 	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/local-hostname":          "ip-10-0-0-5.ec2.internal",
-	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/network-card-index":      "0",
+	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/network-card":            "0",
 	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/owner-id":                "111122223333",
 	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/public-hostname":         "ec2-1-2-3-4.compute-1.amazonaws.com",
 	"/2021-07-15/meta-data/network/interfaces/macs/" + macA + "/public-ipv4s":            "1.2.3.4",

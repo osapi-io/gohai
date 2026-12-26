@@ -721,7 +721,7 @@ func fetchENI(
 	iface.InterfaceID = fetch("interface-id")
 	iface.LocalHostname = fetch("local-hostname")
 	iface.LocalIPv4s = fetchList("local-ipv4s")
-	iface.NetworkCardIndex = fetch("network-card-index")
+	iface.NetworkCardIndex = fetch("network-card")
 	iface.OwnerID = fetch("owner-id")
 	iface.PublicHostname = fetch("public-hostname")
 	iface.PublicIPv4s = fetchList("public-ipv4s")
