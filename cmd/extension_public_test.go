@@ -24,7 +24,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"runtime/debug"
 	"testing"
 
 	"github.com/avfs/avfs"
@@ -34,6 +33,7 @@ import (
 	"github.com/osapi-io/gohai/cmd"
 	"github.com/osapi-io/gohai/internal/catalog"
 	"github.com/osapi-io/gohai/internal/spec"
+	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/extensiontest"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
@@ -79,27 +79,24 @@ var badExt = collector.New(
 	collector.Unprivileged(),
 )
 
-// gohaiAt is build information of a program whose dependency gohai, the
-// module of the package of raidExt, is at version, with replace.
-func gohaiAt(
-	version string,
-	replace *debug.Module,
-) (*debug.BuildInfo, bool) {
-	return &debug.BuildInfo{
-		Main: debug.Module{Path: "example.com/program"},
-		Deps: []*debug.Module{
-			{Path: "github.com/osapi-io/gohai", Version: version, Replace: replace},
-		},
-	}, true
+// raidModule is the item of raidExt, at the module version v1.27.0.
+var raidModule = gohai.ExtensionModule{
+	Name:          "acme.raid",
+	Kind:          "collector",
+	Module:        "github.com/osapi-io/gohai",
+	ModuleVersion: "v1.27.0",
 }
 
-// buildInfo makes the binary have info, and returns the restore.
-func buildInfo(
-	info *debug.BuildInfo,
-	ok bool,
+// modules makes items the modules of the extensions of the binary, and
+// returns the restore. pkg/gohai tests how it finds them in the build
+// information.
+func modules(
+	items ...gohai.ExtensionModule,
 ) func() func() {
 	return func() func() {
-		return cmd.SetReadBuildInfo(func() (*debug.BuildInfo, bool) { return info, ok })
+		return cmd.SetExtensionModulesFn(
+			func([]collector.Extension) []gohai.ExtensionModule { return items },
+		)
 	}
 }
 
@@ -196,7 +193,7 @@ func (s *ExtensionPublicTestSuite) TestList() {
 		{
 			name:  "each extension of the binary is a row, with its module and version",
 			args:  []string{"extension", "list"},
-			setup: both(with(raidExt), buildInfo(gohaiAt("v1.27.0", nil))),
+			setup: both(with(raidExt), modules(raidModule)),
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
 				s.Contains(out, "NAME       KIND       MODULE                     MODULE VERSION")
@@ -206,7 +203,7 @@ func (s *ExtensionPublicTestSuite) TestList() {
 		{
 			name:  "list --json has the name, kind, module and module version of each",
 			args:  []string{"extension", "list", "--json"},
-			setup: both(with(raidExt), buildInfo(gohaiAt("v1.27.0", nil))),
+			setup: both(with(raidExt), modules(raidModule)),
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
 				s.JSONEq(`{"items": [{
@@ -218,74 +215,14 @@ func (s *ExtensionPublicTestSuite) TestList() {
 			},
 		},
 		{
-			name: "a module of a directory has the version (devel)",
-			args: []string{"extension", "list", "--json"},
-			setup: both(with(raidExt), buildInfo(gohaiAt("v0.0.0", &debug.Module{
-				Path: "/src/gohai",
-			}))),
-			validateFunc: func(code int, out, _ string) {
-				s.Zero(code)
-				s.Contains(out, `"module_version": "(devel)"`)
-			},
-		},
-		{
-			name: "a module that a replace gives a version has that version",
-			args: []string{"extension", "list", "--json"},
-			setup: both(with(raidExt), buildInfo(gohaiAt("v1.27.0", &debug.Module{
-				Path: "github.com/fork/gohai", Version: "v1.27.1",
-			}))),
-			validateFunc: func(code int, out, _ string) {
-				s.Zero(code)
-				s.Contains(out, `"module_version": "v1.27.1"`)
-			},
-		},
-		{
-			name: "the module of the package is the main module when it has the package",
-			args: []string{"extension", "list", "--json"},
-			setup: both(with(raidExt), buildInfo(&debug.BuildInfo{
-				Main: debug.Module{Path: "github.com/osapi-io/gohai", Version: "(devel)"},
-				Deps: []*debug.Module{{Path: "github.com/osapi-io", Version: "v9.9.9"}},
-			}, true)),
-			validateFunc: func(code int, out, _ string) {
-				s.Zero(code)
-				s.Contains(out, `"module": "github.com/osapi-io/gohai"`)
-				s.Contains(out, `"module_version": "(devel)"`)
-			},
-		},
-		{
-			name: "the module of the package is the longest that has it, also after a shorter one",
-			args: []string{"extension", "list", "--json"},
-			setup: both(with(raidExt), buildInfo(&debug.BuildInfo{
-				Main: debug.Module{Path: "example.com/program"},
-				Deps: []*debug.Module{
-					{Path: "github.com/osapi-io", Version: "v9.9.9"},
-					{Path: "github.com/osapi-io/gohai", Version: "v1.27.0"},
-				},
-			}, true)),
-			validateFunc: func(code int, out, _ string) {
-				s.Zero(code)
-				s.Contains(out, `"module": "github.com/osapi-io/gohai"`)
-				s.Contains(out, `"module_version": "v1.27.0"`)
-			},
-		},
-		{
-			name:  "with no build information, the module is none",
-			args:  []string{"extension", "list"},
-			setup: both(with(raidExt), buildInfo(nil, false)),
+			name: "an extension with no module has the module none",
+			args: []string{"extension", "list"},
+			setup: both(with(raidExt), modules(gohai.ExtensionModule{
+				Name: "acme.raid", Kind: "collector",
+			})),
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
 				s.Contains(out, "acme.raid  collector  none    none")
-			},
-		},
-		{
-			name: "a package that no module has has no module",
-			args: []string{"extension", "list", "--json"},
-			setup: both(with(raidExt), buildInfo(&debug.BuildInfo{
-				Main: debug.Module{Path: "example.com/other"},
-			}, true)),
-			validateFunc: func(code int, out, _ string) {
-				s.Zero(code)
-				s.Contains(out, `"module": ""`)
 			},
 		},
 	}

@@ -174,6 +174,11 @@ type Facts struct {
 	CollectTime     time.Time     `json:"collect_time"`
 	CollectDuration time.Duration `json:"collect_duration_ns"`
 
+	// Gohai is the gohai that collected the facts, and each extension that
+	// it had. Collect sets it. Facts read back from JSON with no _gohai have
+	// none.
+	Gohai *Build `json:"_gohai,omitempty" jsonschema_description:"The gohai that collected the facts, and each extension that it had. A reader of stored facts reads which schemas the facts need from it."`
+
 	// Errors is the error of each collector that failed, by its name. A
 	// failed collector has no typed field above, the same as one that was
 	// not selected, so this is how a caller tells the two apart.

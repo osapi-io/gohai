@@ -22,7 +22,6 @@ package cmd
 
 import (
 	"fmt"
-	"runtime/debug"
 
 	"github.com/spf13/cobra"
 
@@ -64,9 +63,6 @@ type built struct {
 // xbuildRunner is the runner of the go command for gohai xbuild, which a
 // test replaces.
 var xbuildRunner = xbuild.Toolchain()
-
-// readBuildInfo is debug.ReadBuildInfo, which a test replaces.
-var readBuildInfo = debug.ReadBuildInfo
 
 // gohaiVersionFn is gohaiVersion, which a test replaces.
 var gohaiVersionFn = gohaiVersion
@@ -165,33 +161,11 @@ or --with github.com/osapi-io/gohai@<version> for a release.`,
 	return cmd
 }
 
-// gohaiVersion is the module version of the gohai that runs: the version of
-// a release, or of the gohai module in the build information of a binary
-// that go install or gohai xbuild built. It is "" for a development build,
-// and for a gohai that a replace directive points to a directory.
+// gohaiVersion is the version of the gohai that runs, as the version of a
+// release that go get can fetch, such as v1.21.0. It is "" for a
+// development build: a version that is devel, a snapshot, a pre-release or
+// a pseudo-version, which go get cannot fetch or is a commit that may not
+// be pushed.
 func gohaiVersion() string {
-	if v := xbuild.Version(version); v != "" {
-		return v
-	}
-	info, ok := readBuildInfo()
-	if !ok {
-		return ""
-	}
-	if info.Main.Path == skeleton.Module {
-		// go tool gohai in a module that replaces gohai with a directory
-		// gives the version of its require, such as v0.0.0, which go get
-		// cannot fetch.
-		if info.Main.Replace != nil {
-			return ""
-		}
-
-		return xbuild.Version(info.Main.Version)
-	}
-	for _, d := range info.Deps {
-		if d.Path == skeleton.Module && d.Replace == nil {
-			return xbuild.Version(d.Version)
-		}
-	}
-
-	return ""
+	return xbuild.Version(versionFn())
 }

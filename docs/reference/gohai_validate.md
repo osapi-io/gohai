@@ -14,14 +14,16 @@ The facts of an extension (a key such as acme.raid) pass with any value,
 unless the binary has an extension, such as one that gohai xbuild built, or
 --schema gives the schema of an extension. Then each extension
 fact is checked against its schema, and an extension fact with no schema
-fails. A --schema file replaces the schema of the extension of
+fails. The error names the file that it needs, <vendor>.<name>.schema.json,
+and the module and the module version of the extension that _gohai of the
+document lists. A --schema file replaces the schema of the extension of
 its name in the binary. A program writes the schema of its extension with
 validate.WriteExtensionSchema.
 
 The rules:
 
-- `schema`: Each fact agrees with the JSON Schema of this gohai, and each extension fact with the schema of its extension. Fix: Collect the facts again with this gohai. For an extension fact, give the schema of the version of the extension that collected it.
-- `extension_schema`: When the binary has an extension, or --schema gives a schema, each extension fact has a schema. Fix: Give the <vendor>.<name>.schema.json of the extension with --schema, or validate with a gohai that gohai xbuild built with the extension.
+- `schema`: Each fact agrees with the JSON Schema of this gohai, and each extension fact with the schema of its extension. Fix: Validate with the gohai of the version that _gohai.version names, or collect the facts again with this gohai. For an extension fact, give the schema of the module version that _gohai.extensions names.
+- `extension_schema`: When the binary has an extension, or --schema gives a schema, each extension fact has a schema. Fix: Give the <vendor>.<name>.schema.json of the extension, of the module version that _gohai.extensions names, with --schema. Or validate with a gohai that gohai xbuild built with the extension.
 ```
 
 ## Usage

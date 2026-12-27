@@ -22,11 +22,11 @@ package cmd
 
 import (
 	"io/fs"
-	"runtime/debug"
 
 	"github.com/avfs/avfs"
 
 	"github.com/osapi-io/gohai/internal/catalog"
+	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
 )
@@ -35,8 +35,8 @@ import (
 // collectors break no rule, so the CLI never reaches one.
 var WriteProblems = writeProblems
 
-// SetBuildInfo sets the build's ldflags variables, and returns a func that
-// puts them back.
+// SetBuildInfo makes the build have the version v and the ldflags
+// variables, and returns a func that puts them back.
 func SetBuildInfo(
 	v string,
 	c string,
@@ -44,11 +44,14 @@ func SetBuildInfo(
 	d string,
 	by string,
 ) func() {
-	old := []string{version, commit, treestate, date, builtBy}
-	version, commit, treestate, date, builtBy = v, c, tree, d, by
+	oldVersion := versionFn
+	old := []string{commit, treestate, date, builtBy}
+	versionFn = func() string { return v }
+	commit, treestate, date, builtBy = c, tree, d, by
 
 	return func() {
-		version, commit, treestate, date, builtBy = old[0], old[1], old[2], old[3], old[4]
+		versionFn = oldVersion
+		commit, treestate, date, builtBy = old[0], old[1], old[2], old[3]
 	}
 }
 
@@ -92,15 +95,15 @@ func SetXbuildRunner(
 	return func() { xbuildRunner = old }
 }
 
-// SetReadBuildInfo replaces how gohai reads its build information, and
-// returns a func that puts it back.
-func SetReadBuildInfo(
-	fn func() (*debug.BuildInfo, bool),
+// SetExtensionModulesFn replaces how the extension commands and version get
+// the module of each extension, and returns a func that puts it back.
+func SetExtensionModulesFn(
+	fn func([]collector.Extension) []gohai.ExtensionModule,
 ) func() {
-	old := readBuildInfo
-	readBuildInfo = fn
+	old := extensionModulesFn
+	extensionModulesFn = fn
 
-	return func() { readBuildInfo = old }
+	return func() { extensionModulesFn = old }
 }
 
 // GohaiVersion exposes gohaiVersion, whose sources of the version are its

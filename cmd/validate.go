@@ -58,7 +58,9 @@ The facts of an extension (a key such as acme.raid) pass with any value,
 unless the binary has an extension, such as one that gohai xbuild built, or
 --schema gives the schema of an extension. Then each extension
 fact is checked against its schema, and an extension fact with no schema
-fails. A --schema file replaces the schema of the extension of
+fails. The error names the file that it needs, <vendor>.<name>.schema.json,
+and the module and the module version of the extension that _gohai of the
+document lists. A --schema file replaces the schema of the extension of
 its name in the binary. A program writes the schema of its extension with
 validate.WriteExtensionSchema.
 

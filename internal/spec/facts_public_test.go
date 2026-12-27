@@ -126,6 +126,7 @@ func (s *FactsPublicTestSuite) TestFactProblems() {
 				s.Equal(spec.RuleFactSchema, byFact["/acme.raid"].Rule)
 				s.Contains(byFact["/acme.raid"].Message, "missing property 'level'")
 				s.Equal(spec.RuleExtensionSchema, byFact["/acme.disk"].Rule)
+				s.Equal("no extension schema: acme.disk.schema.json.", byFact["/acme.disk"].Message)
 			},
 		},
 		{

@@ -27,7 +27,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime/debug"
 	"testing"
 
 	"github.com/avfs/avfs/vfs/memfs"
@@ -66,7 +65,7 @@ func (s *XbuildPublicTestSuite) xbuildHost() func() {
 	}
 	restoreFS := cmd.SetHostFS(fs)
 	restoreRunner := cmd.SetXbuildRunner(sourcetest.Commands{Out: lines}.Runner(s.T()))
-	restoreVersion := cmd.SetBuildInfo("1.21.0", "", "", "", "")
+	restoreVersion := cmd.SetBuildInfo("v1.21.0", "", "", "", "")
 
 	return func() {
 		restoreVersion()
@@ -148,82 +147,38 @@ func (s *XbuildPublicTestSuite) TestXbuild() {
 }
 
 func (s *XbuildPublicTestSuite) TestGohaiVersion() {
-	gohaiDep := func(version string, replace *debug.Module) *debug.Module {
-		return &debug.Module{Path: "github.com/osapi-io/gohai", Version: version, Replace: replace}
-	}
 	tests := []struct {
-		name    string
-		ldflags string
-		info    *debug.BuildInfo
-		want    string
+		name         string
+		version      string
+		validateFunc func(string)
 	}{
 		{
-			name:    "a release has the version of goreleaser",
-			ldflags: "1.21.0",
-			want:    "v1.21.0",
-		},
-		{
-			name: "go install of gohai has the version of the main module",
-			info: &debug.BuildInfo{
-				Main: debug.Module{Path: "github.com/osapi-io/gohai", Version: "v1.21.0"},
+			name:    "a release has its version",
+			version: "v1.21.0",
+			validateFunc: func(got string) {
+				s.Equal("v1.21.0", got)
 			},
-			want: "v1.21.0",
 		},
 		{
-			name: "go tool gohai in a module that replaces gohai with a directory is a development build",
-			info: &debug.BuildInfo{
-				Main: debug.Module{
-					Path:    "github.com/osapi-io/gohai",
-					Version: "v0.0.0",
-					Replace: &debug.Module{Path: "../gohai", Version: "(devel)"},
-				},
+			name:    "a development build has no version that go get can fetch",
+			version: "devel",
+			validateFunc: func(got string) {
+				s.Empty(got)
 			},
-			want: "",
 		},
 		{
-			name: "a build from a checkout is a development build",
-			info: &debug.BuildInfo{
-				Main: debug.Module{Path: "github.com/osapi-io/gohai", Version: "(devel)"},
+			name:    "a build from a checkout has a pseudo-version, which is no release",
+			version: "v1.32.1-0.20261226235621-f71392731dd4+dirty",
+			validateFunc: func(got string) {
+				s.Empty(got)
 			},
-			want: "",
-		},
-		{
-			name: "a binary of gohai xbuild has the version of its gohai module",
-			info: &debug.BuildInfo{
-				Main: debug.Module{Path: "gohai-xbuild", Version: "(devel)"},
-				Deps: []*debug.Module{
-					{Path: "github.com/acme/gohai-raid", Version: "v1.2.0"},
-					gohaiDep("v1.21.0", nil),
-				},
-			},
-			want: "v1.21.0",
-		},
-		{
-			name: "a gohai module from a directory is a development build",
-			info: &debug.BuildInfo{
-				Main: debug.Module{Path: "gohai-xbuild"},
-				Deps: []*debug.Module{gohaiDep("v0.0.0", &debug.Module{Path: "/src/gohai"})},
-			},
-			want: "",
-		},
-		{
-			name: "a program with no gohai module has no version",
-			info: &debug.BuildInfo{Main: debug.Module{Path: "example.com/other"}},
-			want: "",
-		},
-		{
-			name: "no build information is a development build",
-			want: "",
 		},
 	}
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			defer cmd.SetBuildInfo(tt.ldflags, "", "", "", "")()
-			defer cmd.SetReadBuildInfo(func() (*debug.BuildInfo, bool) {
-				return tt.info, tt.info != nil
-			})()
-			s.Equal(tt.want, cmd.GohaiVersion())
+			defer cmd.SetBuildInfo(tt.version, "", "", "", "")()
+			tt.validateFunc(cmd.GohaiVersion())
 		})
 	}
 }

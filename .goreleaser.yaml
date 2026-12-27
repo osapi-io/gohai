@@ -14,7 +14,7 @@ builds:
     ldflags:
       - -s -w -X {{ .ModulePath }}/cmd.date={{ .CommitDate }}
       - -X {{ .ModulePath }}/cmd.commit={{ .Commit }}
-      - -X {{ .ModulePath }}/cmd.version={{ .Version }}
+      - -X {{ .ModulePath }}/pkg/gohai/internal/buildinfo.Version=v{{ .Version }}
       - -X {{ .ModulePath }}/cmd.builtBy=goreleaser
       - -X {{ .ModulePath }}/cmd.treestate={{ .IsGitDirty }}
     main: .

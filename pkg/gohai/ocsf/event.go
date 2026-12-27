@@ -56,7 +56,8 @@ type Metadata struct {
 	Product *Product `json:"product"`
 }
 
-// Product identifies the tool that produced the event.
+// Product identifies the tool that produced the event. Version is the
+// version of gohai that collected the facts, from their _gohai.
 type Product struct {
 	Name       string `json:"name"`
 	VendorName string `json:"vendor_name"`
