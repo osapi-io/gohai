@@ -26,6 +26,7 @@ import (
 
 	"github.com/avfs/avfs"
 
+	"github.com/osapi-io/gohai/internal/buildinfo"
 	"github.com/osapi-io/gohai/internal/catalog"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
 	"github.com/osapi-io/gohai/pkg/gohai/source"
@@ -35,8 +36,8 @@ import (
 // collectors break no rule, so the CLI never reaches one.
 var WriteProblems = writeProblems
 
-// SetBuildInfo sets the build's ldflags variables, and returns a func that
-// puts them back.
+// SetBuildInfo sets the build's ldflags variables, the version of
+// internal/buildinfo with them, and returns a func that puts them back.
 func SetBuildInfo(
 	v string,
 	c string,
@@ -44,11 +45,11 @@ func SetBuildInfo(
 	d string,
 	by string,
 ) func() {
-	old := []string{version, commit, treestate, date, builtBy}
-	version, commit, treestate, date, builtBy = v, c, tree, d, by
+	old := []string{buildinfo.Version, commit, treestate, date, builtBy}
+	buildinfo.Version, commit, treestate, date, builtBy = v, c, tree, d, by
 
 	return func() {
-		version, commit, treestate, date, builtBy = old[0], old[1], old[2], old[3], old[4]
+		buildinfo.Version, commit, treestate, date, builtBy = old[0], old[1], old[2], old[3], old[4]
 	}
 }
 
@@ -97,10 +98,10 @@ func SetXbuildRunner(
 func SetReadBuildInfo(
 	fn func() (*debug.BuildInfo, bool),
 ) func() {
-	old := readBuildInfo
-	readBuildInfo = fn
+	old := buildinfo.Read
+	buildinfo.Read = fn
 
-	return func() { readBuildInfo = old }
+	return func() { buildinfo.Read = old }
 }
 
 // GohaiVersion exposes gohaiVersion, whose sources of the version are its

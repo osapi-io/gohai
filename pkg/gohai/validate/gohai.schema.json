@@ -764,6 +764,27 @@
         "devices"
       ]
     },
+    "Build": {
+      "properties": {
+        "version": {
+          "type": "string",
+          "description": "The version of gohai that collected the facts, as gohai version prints it. devel is a development build."
+        },
+        "extensions": {
+          "items": {
+            "$ref": "#/$defs/ExtensionModule"
+          },
+          "type": "array",
+          "description": "Each extension of the gohai that collected the facts, as gohai extension list --json lists it. An extension fact needs the \u003cname\u003e.schema.json of its module version."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "version",
+        "extensions"
+      ]
+    },
     "CacertificatesCertificate": {
       "properties": {
         "name": {
@@ -1857,6 +1878,34 @@
       "additionalProperties": false,
       "type": "object"
     },
+    "ExtensionModule": {
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name of the extension, \u003cvendor\u003e.\u003cname\u003e, which is also its key in the facts."
+        },
+        "kind": {
+          "type": "string",
+          "description": "The kind of the extension: collector."
+        },
+        "module": {
+          "type": "string",
+          "description": "The Go module of the package of the extension. It is empty when the build information has no module for the package."
+        },
+        "module_version": {
+          "type": "string",
+          "description": "The version of the module. (devel) is a module that a replace directive points to a directory."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "name",
+        "kind",
+        "module",
+        "module_version"
+      ]
+    },
     "Facts": {
       "properties": {
         "platform": {
@@ -2060,6 +2109,10 @@
         },
         "collect_duration_ns": {
           "type": "integer"
+        },
+        "_gohai": {
+          "$ref": "#/$defs/Build",
+          "description": "The gohai that collected the facts, and each extension that it had. A reader of stored facts reads which schemas the facts need from it."
         },
         "_errors": {
           "additionalProperties": {

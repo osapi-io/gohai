@@ -68,6 +68,12 @@ if err != nil {
 }
 ```
 
+The facts have `_gohai`: the version of the gohai that collected them, and each
+extension of that gohai, with its module and module version. A fact under a
+`<vendor>.<name>` key is the fact of an extension. To check it, give
+`gohai validate --schema` the `<vendor>.<name>.schema.json` of the module
+version that `_gohai` lists.
+
 `gohai collector get --name <name> --json` gives the constructor of a collector.
 A program can read one fact on a host of its own, such as a fake host in a test.
 It reads the fact with the key of its collector, for example

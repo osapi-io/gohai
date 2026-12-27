@@ -139,6 +139,33 @@ func (s *ValidatePublicTestSuite) TestJSON() {
 				s.Error(err)
 			},
 		},
+		{
+			name: "facts with the _gohai of their run match the embedded schema",
+			data: mustMarshal(s.T(), &gohai.Facts{
+				CollectTime: time.Now(),
+				Gohai: &gohai.Build{
+					Version: "v1.21.0",
+					Extensions: []gohai.ExtensionModule{{
+						Name:          "acme.raid",
+						Kind:          "collector",
+						Module:        "github.com/acme/gohai-raid",
+						ModuleVersion: "v1.2.0",
+					}},
+				},
+			}),
+			validateFunc: func(err error) {
+				s.NoError(err)
+			},
+		},
+		{
+			name: "a _gohai with no version breaks the embedded schema",
+			data: []byte(
+				`{"collect_time": "2026-01-01T00:00:00Z", "collect_duration_ns": 1, "_gohai": {"extensions": []}}`,
+			),
+			validateFunc: func(err error) {
+				s.ErrorContains(err, "/_gohai")
+			},
+		},
 	}
 
 	for _, tc := range tests {

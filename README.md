@@ -205,6 +205,31 @@ cancelled context stops the run with an error. `Collect` then returns the Facts
 of the collectors that finished with that error, so a caller with a deadline
 keeps what it collected.
 
+`Facts.Gohai` (`_gohai` in the JSON) tells which gohai collected the facts, and
+each extension that it had. Thus a reader of stored facts knows which schemas
+the facts need. These are the schema of that gohai, and the
+`<vendor>.<name>.schema.json` of each extension at its module version:
+
+```json
+"_gohai": {
+  "version": "v1.32.0",
+  "extensions": [
+    {
+      "name": "acme.raid",
+      "kind": "collector",
+      "module": "github.com/acme/gohai-raid",
+      "module_version": "v1.2.0"
+    }
+  ]
+}
+```
+
+The version is what `gohai version` prints, and each extension is an item of
+`gohai extension list`. `gohai.Version()` and
+`gohai.ExtensionModules(gohai.Extensions())` give them in a program. A program
+that imports gohai has the version of the gohai module in its build information.
+A development build has the version `devel`.
+
 `Facts.Err(name)` returns the error value of a collector, not only its text. For
 a collector that panicked, it is a `*collector.PanicError`, whose `Stack` has
 the stack at the panic. For a collector that did not run because a collector

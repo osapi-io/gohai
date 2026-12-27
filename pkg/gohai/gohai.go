@@ -40,6 +40,7 @@ type Gohai struct {
 	selected    []collector.Collector
 	withTimings bool
 	extensions  map[string]bool
+	build       Build
 }
 
 // New constructs a Gohai instance with the given options.
@@ -69,11 +70,13 @@ func newWith(
 	if err := checkRegistered(Extensions()); err != nil {
 		return nil, err
 	}
-	extensions, err := registerExtensions(g.registry, extensionsOf(cfg), cfg.sources)
+	exts := extensionsOf(cfg)
+	extensions, err := registerExtensions(g.registry, exts, cfg.sources)
 	if err != nil {
 		return nil, err
 	}
 	g.extensions = extensions
+	g.build = Build{Version: Version(), Extensions: ExtensionModules(exts)}
 
 	sel, err := selectCollectors(g.registry, cfg)
 	if err != nil {
@@ -89,7 +92,8 @@ func newWith(
 // is not selected, or that failed with no fact, leaves its field nil. A
 // partial collector keeps the fact it read. Facts.Status has the status of
 // each collector that ran, and Facts.Errors has the error of each that has
-// one. A cancelled ctx is an error, and Collect then returns the Facts of
+// one. Facts.Gohai has the version of gohai and each extension of g. A
+// cancelled ctx is an error, and Collect then returns the Facts of
 // the collectors that finished with it, so a caller with a deadline keeps
 // what was collected. Any other error returns nil Facts. When the instance
 // was built with WithTimings, per-collector durations are embedded in
@@ -140,9 +144,13 @@ func (g *Gohai) Collect(
 		return nil, fmt.Errorf("run collectors: %w", runErr)
 	}
 
+	// Each Facts gets its own copy, so a change to one does not reach another.
+	build := g.build
+	build.Extensions = slices.Clone(build.Extensions)
 	facts := &Facts{
 		CollectTime:     start,
 		CollectDuration: time.Since(start),
+		Gohai:           &build,
 		Errors:          errs,
 		Status:          status,
 		errs:            errValues,

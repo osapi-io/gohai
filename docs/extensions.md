@@ -354,9 +354,25 @@ built-ins:
 {
   "platform": { "name": "ubuntu" },
   "acme.raid": { "disks": 2 },
-  "collect_time": "2026-04-11T12:00:00Z"
+  "collect_time": "2026-04-11T12:00:00Z",
+  "_gohai": {
+    "version": "v1.32.0",
+    "extensions": [
+      {
+        "name": "acme.raid",
+        "kind": "collector",
+        "module": "github.com/acme/gohai-raid",
+        "module_version": "v1.2.0"
+      }
+    ]
+  }
 }
 ```
+
+`_gohai` lists each extension of the gohai that collected the facts, as
+`gohai extension list` does, also an extension that gave no fact. A reader of
+stored facts reads from it which `acme.raid.schema.json` the fact needs: the one
+of `github.com/acme/gohai-raid` at `v1.2.0`.
 
 `From` also reads facts that come back from JSON. It decodes the value into `T`,
 as `encoding/json` does. A field that `T` does not have is ignored, and a field

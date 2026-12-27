@@ -407,9 +407,11 @@ func (s *GohaiPublicTestSuite) TestBuiltinCollectors() {
 			validateFunc: func(cs []collector.Collector) {
 				have := names(cs)
 				for name, field := range byName {
+					// A name that starts with "_" is the run's own data, such
+					// as _timings and _gohai, not a collector.
 					if field.Type.Kind() != reflect.Pointer ||
 						field.Type.Elem().Kind() != reflect.Struct ||
-						field.Type.Elem() == reflect.TypeFor[gohai.Timings]() {
+						strings.HasPrefix(name, "_") {
 						continue
 					}
 					s.Run(name, func() {
