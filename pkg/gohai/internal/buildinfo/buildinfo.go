@@ -20,8 +20,8 @@
 
 // Package buildinfo is the build information of the gohai that runs: the
 // version that a release links in, and how gohai reads the build
-// information of the program. pkg/gohai reads them, and the tests of the
-// CLI replace them.
+// information of the program. pkg/gohai reads them, and its tests replace
+// them.
 package buildinfo
 
 import "runtime/debug"

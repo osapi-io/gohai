@@ -52,6 +52,9 @@ var errExtensionProblems = cli.Reported("an extension breaks a rule")
 // extensionsFn is gohai.Extensions, which a test replaces.
 var extensionsFn = gohai.Extensions
 
+// extensionModulesFn is gohai.ExtensionModules, which a test replaces.
+var extensionModulesFn = gohai.ExtensionModules
+
 // extensionSpecsFn is catalog.ExtensionSpecs, which a test replaces.
 var extensionSpecsFn = catalog.ExtensionSpecs
 
@@ -132,7 +135,7 @@ version (devel). gohai version lists the same extensions.`,
 			c *cobra.Command,
 			_ []string,
 		) error {
-			items := gohai.ExtensionModules(extensionsFn())
+			items := extensionModulesFn(extensionsFn())
 			if cli.WantsJSON(c) {
 				return writeJSON(c.OutOrStdout(), list[gohai.ExtensionModule]{Items: items})
 			}

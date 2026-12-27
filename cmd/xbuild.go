@@ -27,7 +27,6 @@ import (
 
 	"github.com/osapi-io/gohai/internal/cli"
 	"github.com/osapi-io/gohai/internal/skeleton"
-	"github.com/osapi-io/gohai/pkg/gohai"
 	"github.com/osapi-io/gohai/pkg/gohai/xbuild"
 )
 
@@ -168,5 +167,5 @@ or --with github.com/osapi-io/gohai@<version> for a release.`,
 // a pseudo-version, which go get cannot fetch or is a commit that may not
 // be pushed.
 func gohaiVersion() string {
-	return xbuild.Version(gohai.Version())
+	return xbuild.Version(versionFn())
 }

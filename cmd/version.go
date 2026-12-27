@@ -39,6 +39,9 @@ var (
 	builtBy   = ""
 )
 
+// versionFn is gohai.Version, which a test replaces.
+var versionFn = gohai.Version
+
 func buildVersion() goversion.Info {
 	return goversion.GetVersionInfo(
 		goversion.WithAppDetails(
@@ -56,7 +59,7 @@ func buildVersion() goversion.Info {
 			if date != "" {
 				i.BuildDate = date
 			}
-			i.GitVersion = gohai.Version()
+			i.GitVersion = versionFn()
 			if builtBy != "" {
 				i.BuiltBy = builtBy
 			}
@@ -111,7 +114,7 @@ collect writes the same version and extensions under _gohai.`,
 				Platform:   v.Platform,
 				Compiler:   v.Compiler,
 				ModuleSum:  v.ModuleSum,
-				Extensions: gohai.ExtensionModules(extensionsFn()),
+				Extensions: extensionModulesFn(extensionsFn()),
 			}
 			if err := writeVersion(c.OutOrStdout(), info, cli.WantsJSON(c)); err != nil {
 				return fmt.Errorf("write version: %w", err)

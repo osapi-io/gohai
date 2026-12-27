@@ -25,8 +25,8 @@ import (
 	"runtime/debug"
 	"strings"
 
-	"github.com/osapi-io/gohai/internal/buildinfo"
 	"github.com/osapi-io/gohai/pkg/gohai/collector"
+	"github.com/osapi-io/gohai/pkg/gohai/internal/buildinfo"
 )
 
 // kindCollector is the kind of each extension of gohai: a collector. osapi

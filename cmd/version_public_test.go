@@ -60,7 +60,7 @@ func (s *VersionPublicTestSuite) TestBuildVersion() {
 		{
 			name:  "version prints a row for each extension",
 			args:  []string{"version"},
-			setup: both(info, both(with(raidExt), buildInfo(gohaiAt("v1.27.0", nil)))),
+			setup: both(info, both(with(raidExt), modules(raidModule))),
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
 				s.NotContains(out, "EXTENSIONS")
@@ -70,7 +70,7 @@ func (s *VersionPublicTestSuite) TestBuildVersion() {
 		{
 			name:  "version --json has the snake_case keys and the extensions",
 			args:  []string{"version", "--json"},
-			setup: both(info, both(with(raidExt), buildInfo(gohaiAt("v1.27.0", nil)))),
+			setup: both(info, both(with(raidExt), modules(raidModule))),
 			validateFunc: func(code int, out, _ string) {
 				s.Require().Zero(code)
 				var v map[string]any
