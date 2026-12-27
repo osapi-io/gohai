@@ -217,6 +217,10 @@ func (s *ValidatePublicTestSuite) TestRunValidateExtensionSchemas() {
 		[]byte(`{`+base+`, "acme.raid": {}}`), 0o600))
 	s.Require().NoError(fs.WriteFile("/unknown.json",
 		[]byte(`{`+base+`, "acme.disk": {}}`), 0o600))
+	s.Require().NoError(fs.WriteFile("/listed.json",
+		[]byte(`{`+base+`, "acme.disk": {}, "_gohai": {"version": "v1.21.0", "extensions": [`+
+			`{"name": "acme.disk", "kind": "collector", "module": "github.com/acme/gohai-disk", "module_version": "v0.3.0"}]}}`),
+		0o600))
 	s.Require().NoError(fs.WriteFile("/notjson.json", []byte(`{`), 0o600))
 
 	tests := []executeCase{
@@ -263,6 +267,17 @@ func (s *ValidatePublicTestSuite) TestRunValidateExtensionSchemas() {
 			},
 		},
 		{
+			name: "an extension fact with no schema names the file and the module version that _gohai lists",
+			args: []string{"validate", "--file", "/listed.json", "--schema", "/schemas"},
+			validateFunc: func(code int, _, errOut string) {
+				s.Equal(1, code)
+				s.Contains(
+					errOut,
+					"acme.disk: no extension schema: acme.disk.schema.json of github.com/acme/gohai-disk v0.3.0",
+				)
+			},
+		},
+		{
 			name: "with --json, an extension fact that breaks its schema is a problem at its key",
 			args: []string{
 				"validate", "--file", "/bad.json", "--json",
@@ -290,7 +305,7 @@ func (s *ValidatePublicTestSuite) TestRunValidateExtensionSchemas() {
 				s.Equal([]spec.FactProblem{{
 					Fact:    "/acme.disk",
 					Rule:    spec.RuleExtensionSchema,
-					Message: "The extension fact has no schema.",
+					Message: "no extension schema: acme.disk.schema.json.",
 					Fix:     spec.FactChecks().Fix(spec.RuleExtensionSchema),
 				}}, doc.Problems)
 			},

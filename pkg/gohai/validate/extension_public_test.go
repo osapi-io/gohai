@@ -429,10 +429,31 @@ func (s *ExtensionPublicTestSuite) TestWithExtensionSchemas() {
 			},
 			validateFunc: func(err error) {
 				s.ErrorIs(err, validate.ErrNoExtensionSchema)
-				s.ErrorContains(err, "acme.disk: no extension schema")
+				s.ErrorContains(err, "acme.disk: no extension schema: acme.disk.schema.json")
 				var ee *validate.ExtensionError
 				s.Require().ErrorAs(err, &ee)
 				s.Equal("acme.disk", ee.Name)
+			},
+		},
+		{
+			name: "an extension fact with no schema names the module version that _gohai lists",
+			data: []byte(
+				`{"acme.disk": {}, "acme.tape": {}, "_gohai": {"version": "v1.21.0", "extensions": [` +
+					`{"name": "acme.raid", "kind": "collector", "module": "github.com/acme/gohai-raid", "module_version": "v1.2.0"},` +
+					`{"name": "acme.disk", "kind": "collector", "module": "github.com/acme/gohai-disk", "module_version": "v0.3.0"},` +
+					`{"name": "acme.tape", "kind": "collector", "module": "", "module_version": ""}]}}`,
+			),
+			opts: []validate.Option{
+				validate.WithExtensionSchemas(map[string][]byte{"acme.raid": raidSchema}),
+			},
+			validateFunc: func(err error) {
+				s.ErrorIs(err, validate.ErrNoExtensionSchema)
+				s.ErrorContains(
+					err,
+					"acme.disk: no extension schema: acme.disk.schema.json of github.com/acme/gohai-disk v0.3.0",
+				)
+				s.ErrorContains(err, "acme.tape: no extension schema: acme.tape.schema.json")
+				s.NotContains(err.Error(), "acme.tape.schema.json of")
 			},
 		},
 		{

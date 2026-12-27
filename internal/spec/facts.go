@@ -44,12 +44,12 @@ func FactChecks() Checks {
 		{
 			Rule:     RuleFactSchema,
 			Requires: "Each fact agrees with the JSON Schema of this gohai, and each extension fact with the schema of its extension.",
-			Fix:      "Collect the facts again with this gohai. For an extension fact, give the schema of the version of the extension that collected it.",
+			Fix:      "Validate with the gohai of the version that _gohai.version names, or collect the facts again with this gohai. For an extension fact, give the schema of the module version that _gohai.extensions names.",
 		},
 		{
 			Rule:     RuleExtensionSchema,
 			Requires: "When the binary has an extension, or --schema gives a schema, each extension fact has a schema.",
-			Fix:      "Give the <vendor>.<name>.schema.json of the extension with --schema, or validate with a gohai that gohai xbuild built with the extension.",
+			Fix:      "Give the <vendor>.<name>.schema.json of the extension, of the module version that _gohai.extensions names, with --schema. Or validate with a gohai that gohai xbuild built with the extension.",
 		},
 	}
 }
@@ -92,7 +92,7 @@ func FactProblems(
 				out = append(out, FactProblem{
 					Fact:    prefix,
 					Rule:    RuleExtensionSchema,
-					Message: "The extension fact has no schema.",
+					Message: ext.Err.Error() + ".",
 					Fix:     checks.Fix(RuleExtensionSchema),
 				})
 

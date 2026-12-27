@@ -468,7 +468,12 @@ With the flag, or with `WithExtensionSchemas`, the check is strict:
 
 - Each extension fact must agree with the schema that has its name.
 - An extension fact that has no schema is an error,
-  `validate.ErrNoExtensionSchema`.
+  `validate.ErrNoExtensionSchema`. The error names the file that the fact needs,
+  and the module and the module version that `_gohai` lists:
+
+```text
+acme.raid: no extension schema: acme.raid.schema.json of github.com/acme/gohai-raid v1.2.0
+```
 
 Without the flag, in a binary that has no extension, an extension fact passes
 with each value. A file of the flag replaces the schema of the extension of its

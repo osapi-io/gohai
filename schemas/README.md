@@ -52,8 +52,10 @@ gohai validate --file facts.json
 gohai validate --file facts.json --schema ./schemas/
 ```
 
-`--schema` checks the facts of extensions against their schema files.
-[Extensions](../docs/extensions.md) tells how a program writes them.
+`--schema` checks the facts of extensions against their schema files. An
+extension fact with no schema file fails, and the error names the file and the
+module version that `_gohai` lists. [Extensions](../docs/extensions.md) tells
+how a program writes them.
 
 The `validate` package embeds the schema, and `validate.Schema` returns it. Thus
 the validate command works without the source tree.

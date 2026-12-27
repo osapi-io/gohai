@@ -38,7 +38,9 @@ import (
 const schemaFileSuffix = ".schema.json"
 
 // ErrNoExtensionSchema is the error for the fact of an extension that has
-// no schema, when WithExtensionSchemas is given.
+// no schema, when WithExtensionSchemas is given. The error that wraps it
+// names the schema file that the fact needs, and the module and the module
+// version of the extension when the _gohai of the facts lists it.
 var ErrNoExtensionSchema = errors.New("no extension schema")
 
 // ExtensionError is the error of the fact of one extension: its name, and
@@ -237,7 +239,10 @@ func validateExtensions(
 	for _, name := range names {
 		schema, ok := schemas[name]
 		if !ok {
-			errs = append(errs, &ExtensionError{Name: name, Err: ErrNoExtensionSchema})
+			errs = append(errs, &ExtensionError{
+				Name: name,
+				Err:  fmt.Errorf("%w: %s", ErrNoExtensionSchema, wantSchema(facts, name)),
+			})
 
 			continue
 		}
@@ -253,4 +258,27 @@ func validateExtensions(
 	}
 
 	return errs
+}
+
+// wantSchema is the schema file that the fact of the extension name needs:
+// <name>.schema.json, and the module and the module version of the
+// extension when the _gohai of facts lists it, such as
+// "acme.raid.schema.json of github.com/acme/gohai-raid v1.2.0".
+func wantSchema(
+	facts map[string]any,
+	name string,
+) string {
+	file := SchemaFileName(name)
+	run, _ := facts["_gohai"].(map[string]any)
+	exts, _ := run["extensions"].([]any)
+	for _, e := range exts {
+		ext, _ := e.(map[string]any)
+		module, _ := ext["module"].(string)
+		version, _ := ext["module_version"].(string)
+		if ext["name"] == name && module != "" {
+			return file + " of " + strings.TrimSpace(module+" "+version)
+		}
+	}
+
+	return file
 }
