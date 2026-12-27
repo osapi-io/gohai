@@ -32,8 +32,8 @@ that OCSF has no name for, as candidates for upstream contributions.
 
 [`invopop/jsonschema`](https://github.com/invopop/jsonschema) generates
 [`pkg/gohai/validate/gohai.schema.json`](../pkg/gohai/validate/gohai.schema.json)
-from `gohai.Facts`. It contains 157 `$defs`. They cover the `Info` types of all
-63 collectors and their nested structs.
+from `gohai.Facts`. Its `$defs` cover the `Info` type of each collector, their
+nested structs, and the types of `_timings`.
 
 To generate the schema again:
 
