@@ -208,21 +208,8 @@ keeps what it collected.
 `Facts.Gohai` (`_gohai` in the JSON) tells which gohai collected the facts, and
 each extension that it had. Thus a reader of stored facts knows which schemas
 the facts need. These are the schema of that gohai, and the
-`<vendor>.<name>.schema.json` of each extension at its module version:
-
-```json
-"_gohai": {
-  "version": "v1.32.0",
-  "extensions": [
-    {
-      "name": "acme.raid",
-      "kind": "collector",
-      "module": "github.com/acme/gohai-raid",
-      "module_version": "v1.2.0"
-    }
-  ]
-}
-```
+`<vendor>.<name>.schema.json` of each extension at its module version.
+[The fact in JSON](docs/extensions.md#the-fact-in-json) shows `_gohai`.
 
 The version is what `gohai version` prints, and each extension is an item of
 `gohai extension list`. `gohai.Version()` and

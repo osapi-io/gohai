@@ -10,8 +10,8 @@ collectors that the flags select. gohai collector list shows each
 collector, and whether it runs by default.
 
 The JSON of --format ohai also has _gohai: the version of gohai and each
-extension of the binary, as gohai version --json lists them. A reader of stored facts reads
-from it which schemas the facts need.
+extension of the binary, as gohai version --json lists them. A reader of
+stored facts reads from it which schemas the facts need.
 
 Output formats:
   --format ohai    Collector-centric JSON (default)
