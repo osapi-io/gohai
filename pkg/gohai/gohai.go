@@ -40,7 +40,7 @@ type Gohai struct {
 	selected    []collector.Collector
 	withTimings bool
 	extensions  map[string]bool
-	build       Build
+	exts        []collector.Extension
 }
 
 // New constructs a Gohai instance with the given options.
@@ -76,7 +76,7 @@ func newWith(
 		return nil, err
 	}
 	g.extensions = extensions
-	g.build = Build{Version: Version(), Extensions: ExtensionModules(exts)}
+	g.exts = exts
 
 	sel, err := selectCollectors(g.registry, cfg)
 	if err != nil {
@@ -144,13 +144,10 @@ func (g *Gohai) Collect(
 		return nil, fmt.Errorf("run collectors: %w", runErr)
 	}
 
-	// Each Facts gets its own copy, so a change to one does not reach another.
-	build := g.build
-	build.Extensions = slices.Clone(build.Extensions)
 	facts := &Facts{
 		CollectTime:     start,
 		CollectDuration: time.Since(start),
-		Gohai:           &build,
+		Gohai:           &Build{Version: Version(), Extensions: ExtensionModules(g.exts)},
 		Errors:          errs,
 		Status:          status,
 		errs:            errValues,

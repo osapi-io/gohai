@@ -102,6 +102,24 @@ func (s *FactsPublicTestSuite) TestJSON() {
 				s.Contains(string(b), "{\n  \"platform\": {\n    \"os\": \"linux\",")
 			},
 		},
+		{
+			name: "facts with no _gohai have no _gohai key",
+			fn:   s.facts.JSON,
+			validateFunc: func(b []byte, err error) {
+				s.Require().NoError(err)
+				s.NotContains(string(b), "_gohai")
+			},
+		},
+		{
+			name: "the _gohai of the facts has its version and an empty list",
+			fn: (&gohai.Facts{
+				Gohai: &gohai.Build{Version: "devel", Extensions: []gohai.ExtensionModule{}},
+			}).JSON,
+			validateFunc: func(b []byte, err error) {
+				s.Require().NoError(err)
+				s.Contains(string(b), `"_gohai":{"version":"devel","extensions":[]}`)
+			},
+		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
@@ -144,7 +162,18 @@ func (s *FactsPublicTestSuite) TestUnmarshalStoredBlob() {
     "role": "guest"
   },
   "collect_time": "2026-04-12T00:00:00Z",
-  "collect_duration_ns": 12345
+  "collect_duration_ns": 12345,
+  "_gohai": {
+    "version": "v1.32.0",
+    "extensions": [
+      {
+        "name": "acme.raid",
+        "kind": "collector",
+        "module": "github.com/acme/gohai-raid",
+        "module_version": "v1.2.0"
+      }
+    ]
+  }
 }`
 
 	tests := []struct {
@@ -202,6 +231,20 @@ func (s *FactsPublicTestSuite) TestUnmarshalStoredBlob() {
 			validateFunc: func(f *gohai.Facts) {
 				s.Equal(time.Date(2026, 4, 12, 0, 0, 0, 0, time.UTC), f.CollectTime)
 				s.Equal(12345*time.Nanosecond, f.CollectDuration)
+			},
+		},
+		{
+			name: "the gohai that collected the facts, and its extensions",
+			validateFunc: func(f *gohai.Facts) {
+				s.Equal(&gohai.Build{
+					Version: "v1.32.0",
+					Extensions: []gohai.ExtensionModule{{
+						Name:          "acme.raid",
+						Kind:          "collector",
+						Module:        "github.com/acme/gohai-raid",
+						ModuleVersion: "v1.2.0",
+					}},
+				}, f.Gohai)
 			},
 		},
 		{

@@ -21,8 +21,6 @@
 package gohai_test
 
 import (
-	"context"
-	"encoding/json"
 	"runtime/debug"
 	"testing"
 
@@ -70,60 +68,76 @@ func gohaiDep(
 
 func (s *BuildPublicTestSuite) TestVersion() {
 	tests := []struct {
-		name    string
-		release string
-		info    *debug.BuildInfo
-		want    string
+		name         string
+		release      string
+		info         *debug.BuildInfo
+		validateFunc func(string)
 	}{
 		{
 			name:    "a release has the version that goreleaser links in",
 			release: "v1.21.0",
 			info:    gohaiDep("v1.20.0", nil),
-			want:    "v1.21.0",
+			validateFunc: func(got string) {
+				s.Equal("v1.21.0", got)
+			},
 		},
 		{
 			name: "go install of gohai has the version of the main module",
 			info: &debug.BuildInfo{
 				Main: debug.Module{Path: "github.com/osapi-io/gohai", Version: "v1.21.0"},
 			},
-			want: "v1.21.0",
+			validateFunc: func(got string) {
+				s.Equal("v1.21.0", got)
+			},
 		},
 		{
 			name: "a program that imports gohai has the version of its gohai module",
 			info: gohaiDep("v1.21.0", nil),
-			want: "v1.21.0",
+			validateFunc: func(got string) {
+				s.Equal("v1.21.0", got)
+			},
 		},
 		{
 			name: "a gohai that a replace points to a version has that version",
 			info: gohaiDep("v1.21.0", &debug.Module{Path: "example.com/fork", Version: "v1.22.0"}),
-			want: "v1.22.0",
+			validateFunc: func(got string) {
+				s.Equal("v1.22.0", got)
+			},
 		},
 		{
 			name: "go run in a checkout is devel",
 			info: &debug.BuildInfo{
 				Main: debug.Module{Path: "github.com/osapi-io/gohai", Version: "(devel)"},
 			},
-			want: "devel",
+			validateFunc: func(got string) {
+				s.Equal("devel", got)
+			},
 		},
 		{
 			name: "a gohai that a replace points to a directory is devel",
 			info: gohaiDep("v0.0.0", &debug.Module{Path: "../gohai"}),
-			want: "devel",
+			validateFunc: func(got string) {
+				s.Equal("devel", got)
+			},
 		},
 		{
 			name: "a program with no gohai module is devel",
 			info: &debug.BuildInfo{Main: debug.Module{Path: "example.com/other"}},
-			want: "devel",
+			validateFunc: func(got string) {
+				s.Equal("devel", got)
+			},
 		},
 		{
 			name: "no build information is devel",
-			want: "devel",
+			validateFunc: func(got string) {
+				s.Equal("devel", got)
+			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			defer withBuild(tt.release, tt.info)()
-			s.Equal(tt.want, gohai.Version())
+			tt.validateFunc(gohai.Version())
 		})
 	}
 }
@@ -132,173 +146,101 @@ func (s *BuildPublicTestSuite) TestExtensionModules() {
 	// The fact of raid is a type of this test package, which is in the
 	// gohai module.
 	raid := newRaid("acme.raid", giving(nil, nil))
+	// in is the item of raid in module at version.
+	in := func(module, version string) []gohai.ExtensionModule {
+		return []gohai.ExtensionModule{{
+			Name:          "acme.raid",
+			Kind:          "collector",
+			Module:        module,
+			ModuleVersion: version,
+		}}
+	}
 	tests := []struct {
-		name string
-		exts []collector.Extension
-		info *debug.BuildInfo
-		want []gohai.ExtensionModule
+		name         string
+		exts         []collector.Extension
+		info         *debug.BuildInfo
+		validateFunc func([]gohai.ExtensionModule)
 	}{
 		{
 			name: "an extension has the module of its package, and its version",
 			exts: []collector.Extension{raid},
 			info: gohaiDep("v1.27.0", nil),
-			want: []gohai.ExtensionModule{{
-				Name:          "acme.raid",
-				Kind:          "collector",
-				Module:        "github.com/osapi-io/gohai",
-				ModuleVersion: "v1.27.0",
-			}},
+			validateFunc: func(got []gohai.ExtensionModule) {
+				s.Equal(in("github.com/osapi-io/gohai", "v1.27.0"), got)
+			},
 		},
 		{
 			name: "a module that a replace points to a directory has the version (devel)",
 			exts: []collector.Extension{raid},
 			info: gohaiDep("v0.0.0", &debug.Module{Path: "../gohai"}),
-			want: []gohai.ExtensionModule{{
-				Name:          "acme.raid",
-				Kind:          "collector",
-				Module:        "github.com/osapi-io/gohai",
-				ModuleVersion: "(devel)",
-			}},
+			validateFunc: func(got []gohai.ExtensionModule) {
+				s.Equal(in("github.com/osapi-io/gohai", "(devel)"), got)
+			},
 		},
 		{
-			name: "the module with the longest path that has the package is its module",
+			name: "a module that a replace gives a version has that version",
+			exts: []collector.Extension{raid},
+			info: gohaiDep(
+				"v1.27.0",
+				&debug.Module{Path: "github.com/fork/gohai", Version: "v1.27.1"},
+			),
+			validateFunc: func(got []gohai.ExtensionModule) {
+				s.Equal(in("github.com/osapi-io/gohai", "v1.27.1"), got)
+			},
+		},
+		{
+			name: "the main module has the package when it is the longest that has it",
 			exts: []collector.Extension{raid},
 			info: &debug.BuildInfo{
 				Main: debug.Module{Path: "github.com/osapi-io/gohai", Version: "(devel)"},
 				Deps: []*debug.Module{{Path: "github.com/osapi-io", Version: "v9.9.9"}},
 			},
-			want: []gohai.ExtensionModule{{
-				Name:          "acme.raid",
-				Kind:          "collector",
-				Module:        "github.com/osapi-io/gohai",
-				ModuleVersion: "(devel)",
-			}},
+			validateFunc: func(got []gohai.ExtensionModule) {
+				s.Equal(in("github.com/osapi-io/gohai", "(devel)"), got)
+			},
+		},
+		{
+			name: "the module is the longest that has the package, also after a shorter one",
+			exts: []collector.Extension{raid},
+			info: &debug.BuildInfo{
+				Main: debug.Module{Path: "example.com/program"},
+				Deps: []*debug.Module{
+					{Path: "github.com/osapi-io", Version: "v9.9.9"},
+					{Path: "github.com/osapi-io/gohai", Version: "v1.27.0"},
+				},
+			},
+			validateFunc: func(got []gohai.ExtensionModule) {
+				s.Equal(in("github.com/osapi-io/gohai", "v1.27.0"), got)
+			},
 		},
 		{
 			name: "a package that no module has has no module",
 			exts: []collector.Extension{raid},
 			info: &debug.BuildInfo{Main: debug.Module{Path: "example.com/other"}},
-			want: []gohai.ExtensionModule{{Name: "acme.raid", Kind: "collector"}},
+			validateFunc: func(got []gohai.ExtensionModule) {
+				s.Equal(in("", ""), got)
+			},
 		},
 		{
 			name: "no build information gives no module",
 			exts: []collector.Extension{raid},
-			want: []gohai.ExtensionModule{{Name: "acme.raid", Kind: "collector"}},
+			validateFunc: func(got []gohai.ExtensionModule) {
+				s.Equal(in("", ""), got)
+			},
 		},
 		{
 			name: "no extension is an empty list, not nil",
 			info: gohaiDep("v1.27.0", nil),
-			want: []gohai.ExtensionModule{},
+			validateFunc: func(got []gohai.ExtensionModule) {
+				s.NotNil(got)
+				s.Empty(got)
+			},
 		},
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			defer withBuild("", tt.info)()
-			s.Equal(tt.want, gohai.ExtensionModules(tt.exts))
-		})
-	}
-}
-
-// TestCollect checks the _gohai of the facts that Collect gives.
-func (s *BuildPublicTestSuite) TestCollect() {
-	tests := []struct {
-		name         string
-		register     []collector.Extension
-		opts         []gohai.Option
-		validateFunc func(g *gohai.Gohai, f *gohai.Facts)
-	}{
-		{
-			name: "the facts of a Gohai with no extension have the version and an empty list",
-			validateFunc: func(_ *gohai.Gohai, f *gohai.Facts) {
-				s.Equal(&gohai.Build{
-					Version:    "v1.21.0",
-					Extensions: []gohai.ExtensionModule{},
-				}, f.Gohai)
-				b, err := f.JSON()
-				s.Require().NoError(err)
-				s.Contains(string(b), `"_gohai":{"version":"v1.21.0","extensions":[]}`)
-			},
-		},
-		{
-			name: "the facts list each extension, the registered ones first",
-			register: []collector.Extension{
-				newRaid("acme.raid", giving(&raidInfo{Disks: 1}, nil)),
-			},
-			opts: []gohai.Option{
-				gohai.WithExtension(newRaid("acme.cache", giving(nil, nil))),
-			},
-			validateFunc: func(_ *gohai.Gohai, f *gohai.Facts) {
-				module := func(name string) gohai.ExtensionModule {
-					return gohai.ExtensionModule{
-						Name:          name,
-						Kind:          "collector",
-						Module:        "github.com/osapi-io/gohai",
-						ModuleVersion: "v1.21.0",
-					}
-				}
-				s.Equal(&gohai.Build{
-					Version:    "v1.21.0",
-					Extensions: []gohai.ExtensionModule{module("acme.raid"), module("acme.cache")},
-				}, f.Gohai)
-			},
-		},
-		{
-			name:     "each Facts has its own list",
-			register: []collector.Extension{newRaid("acme.raid", giving(nil, nil))},
-			validateFunc: func(g *gohai.Gohai, f *gohai.Facts) {
-				f.Gohai.Extensions[0].Name = "changed"
-				again, err := g.Collect(context.Background())
-				s.Require().NoError(err)
-				s.Equal("acme.raid", again.Gohai.Extensions[0].Name)
-			},
-		},
-	}
-	for _, tt := range tests {
-		s.Run(tt.name, func() {
-			defer withBuild("", gohaiDep("v1.21.0", nil))()
-			defer gohai.SetRegistered(tt.register...)()
-			g, err := gohai.New(tt.opts...)
-			s.Require().NoError(err)
-			f, err := g.Collect(context.Background())
-			s.Require().NoError(err)
-			tt.validateFunc(g, f)
-		})
-	}
-}
-
-// TestJSON checks that the _gohai of facts reads back from their JSON.
-func (s *BuildPublicTestSuite) TestJSON() {
-	tests := []struct {
-		name  string
-		build *gohai.Build
-	}{
-		{
-			name: "a _gohai with an extension reads back",
-			build: &gohai.Build{
-				Version: "v1.21.0",
-				Extensions: []gohai.ExtensionModule{{
-					Name:          "acme.raid",
-					Kind:          "collector",
-					Module:        "github.com/acme/gohai-raid",
-					ModuleVersion: "v1.2.0",
-				}},
-			},
-		},
-		{
-			name:  "a _gohai with no extension reads back with an empty list",
-			build: &gohai.Build{Version: "devel", Extensions: []gohai.ExtensionModule{}},
-		},
-		{
-			name: "facts with no _gohai read back with none",
-		},
-	}
-	for _, tt := range tests {
-		s.Run(tt.name, func() {
-			b, err := json.Marshal(&gohai.Facts{Gohai: tt.build})
-			s.Require().NoError(err)
-			var got gohai.Facts
-			s.Require().NoError(json.Unmarshal(b, &got))
-			s.Equal(tt.build, got.Gohai)
+			tt.validateFunc(gohai.ExtensionModules(tt.exts))
 		})
 	}
 }

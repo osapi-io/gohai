@@ -565,10 +565,43 @@ func (s *GohaiPublicTestSuite) TestCollect() {
 		injectCancel  bool
 		injectCycle   bool
 		preCancel     bool
+		register      []collector.Extension
 		inject        func(*gomock.Controller) []collector.Collector
 		builtins      func(source.Sources) []collector.Collector
 		validateFunc  func(*gohai.Facts, error)
 	}{
+		{
+			name: "the facts have the version of gohai, and an empty list with no extension",
+			validateFunc: func(facts *gohai.Facts, err error) {
+				s.Require().NoError(err)
+				s.Equal(&gohai.Build{
+					Version:    "v1.21.0",
+					Extensions: []gohai.ExtensionModule{},
+				}, facts.Gohai)
+			},
+		},
+		{
+			name:     "the facts list each extension, the registered ones first",
+			register: []collector.Extension{newRaid("acme.raid", giving(&raidInfo{Disks: 1}, nil))},
+			opts: []gohai.Option{
+				gohai.WithExtension(newRaid("acme.cache", giving(nil, nil))),
+			},
+			validateFunc: func(facts *gohai.Facts, err error) {
+				s.Require().NoError(err)
+				module := func(name string) gohai.ExtensionModule {
+					return gohai.ExtensionModule{
+						Name:          name,
+						Kind:          "collector",
+						Module:        "github.com/osapi-io/gohai",
+						ModuleVersion: "v1.21.0",
+					}
+				}
+				s.Equal(&gohai.Build{
+					Version:    "v1.21.0",
+					Extensions: []gohai.ExtensionModule{module("acme.raid"), module("acme.cache")},
+				}, facts.Gohai)
+			},
+		},
 		{
 			name: "no opts collects nothing",
 			opts: nil,
@@ -780,6 +813,9 @@ func (s *GohaiPublicTestSuite) TestCollect() {
 	}
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
+			// The program has gohai v1.21.0, which _gohai of the facts names.
+			defer withBuild("", gohaiDep("v1.21.0", nil))()
+			defer gohai.SetRegistered(tt.register...)()
 			g, err := gohai.New(tt.opts...)
 			if tt.builtins != nil {
 				g, err = gohai.NewWith(tt.builtins, tt.opts...)
