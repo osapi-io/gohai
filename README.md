@@ -228,7 +228,8 @@ The version is what `gohai version` prints, and each extension is an item of
 `gohai extension list`. `gohai.Version()` and
 `gohai.ExtensionModules(gohai.Extensions())` give them in a program. A program
 that imports gohai has the version of the gohai module in its build information.
-A development build has the version `devel`.
+A development build has the version `devel`. `--format ocsf` puts the version in
+`metadata.product.version` of the event.
 
 `Facts.Err(name)` returns the error value of a collector, not only its text. For
 a collector that panicked, it is a `*collector.PanicError`, whose `Stack` has

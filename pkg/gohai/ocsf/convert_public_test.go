@@ -101,8 +101,22 @@ func (s *ConvertPublicTestSuite) TestFromFacts() {
 				s.Equal("1.8.0", event.Metadata.Version)
 				s.Equal("gohai", event.Metadata.Product.Name)
 				s.Equal("osapi-io", event.Metadata.Product.VendorName)
+				s.Empty(event.Metadata.Product.Version)
 				s.NotNil(event.Device)
 				s.Nil(event.Cloud)
+			},
+		},
+		{
+			name: "the version of gohai in _gohai is the version of the product",
+			facts: &gohai.Facts{
+				CollectTime: collected,
+				Gohai: &gohai.Build{
+					Version:    "v1.32.0",
+					Extensions: []gohai.ExtensionModule{},
+				},
+			},
+			validateFunc: func(event *ocsf.InventoryInfo) {
+				s.Equal("v1.32.0", event.Metadata.Product.Version)
 			},
 		},
 		{

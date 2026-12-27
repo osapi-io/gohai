@@ -32,7 +32,8 @@ const schemaVersion = "1.8.0"
 // FromFacts converts collector-centric Facts into an OCSF
 // inventory_info event (class_uid 5001). Standard OCSF attributes
 // map directly; gohai extension (uid 1337) attributes carry fields
-// OCSF doesn't yet cover. Nil Facts give a nil event.
+// OCSF doesn't yet cover. metadata.product.version is the version of
+// gohai in the _gohai of f, when f has one. Nil Facts give a nil event.
 func FromFacts(
 	f *gohai.Facts,
 ) *InventoryInfo {
@@ -56,6 +57,9 @@ func FromFacts(
 		},
 		Device: buildDevice(f),
 		Cloud:  buildCloud(f),
+	}
+	if f.Gohai != nil {
+		event.Metadata.Product.Version = f.Gohai.Version
 	}
 
 	return event
