@@ -60,6 +60,11 @@ skill.
 rule here and a design page do not agree, obey the design page. Say that they do
 not agree. Do not use the code to decide.
 
+The decisions of the organization are ADRs in
+[adr/ of specs](https://github.com/osapi-io/specs/tree/main/adr). Read the ADRs
+of an area before you change or review it. An accepted ADR is settled. If you do
+not agree with it, write a note that proposes a new ADR.
+
 ## Track work in issues
 
 Work that you agree to do later is an issue in the repository where the change
