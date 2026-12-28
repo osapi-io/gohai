@@ -99,8 +99,8 @@ func newSkillGetCommand() *cobra.Command {
 		Use:   verbGet,
 		Short: "Print a skill, or one of its reference files",
 		Long:  "It prints the file as it is. --json has the name, the reference and the content.",
-		Example: "  gohai skill get --name write-an-extension\n" +
-			"  gohai skill get --name write-an-extension --json",
+		Example: "  gohai skill get --name gohai-extension\n" +
+			"  gohai skill get --name gohai-extension --json",
 		Args:         cobra.NoArgs,
 		SilenceUsage: true,
 		RunE: func(

@@ -49,10 +49,10 @@ skill sends the agent to the commands of the binary, such as
 `gohai extension spec get --json`. Do not copy the output of a command into a
 skill.
 
-| Skill                                                                       | Use it to                                                         |
-| --------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| [gohai](internal/skills/resources/gohai/SKILL.md)                           | Read the facts of a host, and validate them                       |
-| [write-an-extension](internal/skills/resources/write-an-extension/SKILL.md) | Write a collector outside gohai, test it, and build gohai with it |
+| Skill                                                                 | Use it to                                                         |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| [gohai](internal/skills/resources/gohai/SKILL.md)                     | Read the facts of a host, and validate them                       |
+| [gohai-extension](internal/skills/resources/gohai-extension/SKILL.md) | Write a collector outside gohai, test it, and build gohai with it |
 
 ## Where the rules come from
 

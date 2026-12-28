@@ -10,7 +10,7 @@ rules are in the commands and the skills, so do not copy them here.
 
 - Read the facts of a host: the gohai skill, and
   `go tool gohai collector spec get`.
-- Write an extension: the write-an-extension skill,
+- Write an extension: the gohai-extension skill,
   `go tool gohai extension spec get`, and
   `go tool gohai extension validate --help` for its rules and their fixes.
 - Check an extension: `go test ./...`. Its `extensiontest.Check` checks the

@@ -1,5 +1,5 @@
 ---
-name: write-an-extension
+name: gohai-extension
 description: Write a gohai extension, a collector of a fact that only one program needs, in a Go module outside gohai, test it on a fake host, and build gohai with it. Use when asked to add a fact to a program that uses gohai, to write a collector outside gohai, to start an extension module, to build gohai with an extension, or when gohai.New, gohai extension validate or gohai validate refuses an extension.
 license: MIT
 metadata:

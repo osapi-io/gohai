@@ -82,7 +82,7 @@ It reads the fact with the key of its collector, for example
 ## A fact that gohai does not have
 
 A fact that each host has is a new built-in collector in gohai. A fact that only
-one program needs is an extension: use the write-an-extension skill.
+one program needs is an extension: use the gohai-extension skill.
 
 ## The pages of the commands
 

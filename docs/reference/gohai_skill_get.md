@@ -17,8 +17,8 @@ gohai skill get [flags]
 ## Examples
 
 ```bash
-gohai skill get --name write-an-extension
-gohai skill get --name write-an-extension --json
+gohai skill get --name gohai-extension
+gohai skill get --name gohai-extension --json
 ```
 
 ## Flags

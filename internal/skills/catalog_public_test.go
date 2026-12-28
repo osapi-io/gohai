@@ -23,6 +23,7 @@ package skills_test
 import (
 	"errors"
 	"io/fs"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -98,7 +99,22 @@ func (s *CatalogPublicTestSuite) TestCatalog() {
 					names = append(names, sk.Name)
 					s.NotEmpty(sk.Description)
 				}
-				s.Equal([]string{"gohai", "write-an-extension"}, names)
+				s.Equal([]string{"gohai", "gohai-extension"}, names)
+			},
+		},
+		{
+			// osapi skill install writes to the same directory, so a name
+			// without the prefix can replace a skill of osapi.
+			name: "the name of each skill of the binary starts with gohai",
+			src:  skills.Embedded(),
+			validateFunc: func(got []skills.Skill, err error) {
+				s.Require().NoError(err)
+				for _, sk := range got {
+					s.True(strings.HasPrefix(sk.Name, "gohai"), sk.Name)
+					data, err := skills.Read(skills.Embedded(), sk.Name, "")
+					s.Require().NoError(err)
+					s.Contains(string(data), "\nname: "+sk.Name+"\n")
+				}
 			},
 		},
 		{
