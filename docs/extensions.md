@@ -101,8 +101,8 @@ with the name, the module and the package of the extension.
 `go tool gohai extension spec get` prints each part of an extension, what it
 does and when to use it, as
 [The parts of an extension](reference/spec-extension.md) does.
-`go tool gohai skill get --name write-an-extension` prints the skill that
-teaches an agent the steps.
+`go tool gohai skill get --name gohai-extension` prints the skill that teaches
+an agent the steps.
 
 ## Write the extension
 

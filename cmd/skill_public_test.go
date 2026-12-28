@@ -59,7 +59,7 @@ func (s *SkillPublicTestSuite) TestList() {
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
 				s.Contains(out, "gohai ")
-				s.Contains(out, "write-an-extension")
+				s.Contains(out, "gohai-extension")
 			},
 		},
 		{
@@ -103,10 +103,10 @@ func (s *SkillPublicTestSuite) TestGet() {
 	tests := []executeCase{
 		{
 			name: "get prints the skill as it is",
-			args: []string{"skill", "get", "--name", "write-an-extension"},
+			args: []string{"skill", "get", "--name", "gohai-extension"},
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
-				s.Contains(out, "name: write-an-extension\n")
+				s.Contains(out, "name: gohai-extension\n")
 				s.Contains(out, "gohai extension spec get --json")
 			},
 		},
@@ -188,7 +188,7 @@ func (s *SkillPublicTestSuite) TestInstall() {
 			validateFunc: func(code int, out, _ string) {
 				s.Zero(code)
 				s.Contains(out, "gohai v1.21.0: 4 files changed")
-				s.Contains(out, ".claude/skills/write-an-extension/SKILL.md")
+				s.Contains(out, ".claude/skills/gohai-extension/SKILL.md")
 				s.Contains(out, "AGENTS.md")
 				s.Contains(out, "CLAUDE.md")
 				s.Contains(out, "Next:\n  commit the files that changed\n"+
@@ -273,7 +273,7 @@ func (s *SkillPublicTestSuite) TestInstall() {
 			setup: host(
 				"v1.21.0",
 				"/repo/.agents/skills/gohai/SKILL.md", skillFile("gohai"),
-				"/repo/.agents/skills/write-an-extension/SKILL.md", skillFile("write-an-extension"),
+				"/repo/.agents/skills/gohai-extension/SKILL.md", skillFile("gohai-extension"),
 				"/repo/AGENTS.md", skills.Section,
 			),
 			validateFunc: func(code int, out, _ string) {

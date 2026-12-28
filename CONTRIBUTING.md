@@ -825,8 +825,8 @@ extension: `collector.New` makes it from its name, its category and its read, as
 it makes each built-in, and its package registers it with `gohai.Register` from
 `init`. `gohai xbuild` builds a gohai binary with it.
 [docs/extensions.md](docs/extensions.md) has the steps, and the
-`write-an-extension` skill teaches them to an agent. A fact that each host has
-goes into gohai as a built-in.
+`gohai-extension` skill teaches them to an agent. A fact that each host has goes
+into gohai as a built-in.
 
 ### Done-definition (every collector, every time)
 
