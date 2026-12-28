@@ -23,7 +23,7 @@ package skills_test
 import (
 	"errors"
 	"io/fs"
-	"strings"
+	"regexp"
 	"testing"
 	"testing/fstest"
 
@@ -109,12 +109,17 @@ func (s *CatalogPublicTestSuite) TestCatalog() {
 			src:  skills.Embedded(),
 			validateFunc: func(got []skills.Skill, err error) {
 				s.Require().NoError(err)
+				prefixed := regexp.MustCompile(`^gohai(-|$)`)
+				var unprefixed []string
 				for _, sk := range got {
-					s.True(strings.HasPrefix(sk.Name, "gohai"), sk.Name)
+					if !prefixed.MatchString(sk.Name) {
+						unprefixed = append(unprefixed, sk.Name)
+					}
 					data, err := skills.Read(skills.Embedded(), sk.Name, "")
 					s.Require().NoError(err)
 					s.Contains(string(data), "\nname: "+sk.Name+"\n")
 				}
+				s.Empty(unprefixed)
 			},
 		},
 		{

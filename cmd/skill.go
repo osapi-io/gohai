@@ -184,9 +184,11 @@ writes a section in CLAUDE.md that imports AGENTS.md, unless CLAUDE.md
 already imports it. It does not change the text outside the gohai sections.
 
 Run it again after you upgrade gohai. It writes the skills again to agree with
-the binary, and removes the files that an older gohai installed. In a module
-that has gohai as a tool, run it as go tool gohai skill install, so the skills
-agree with the gohai of go.mod.
+the binary. In the directory of each skill that it writes, it removes the files
+that this binary does not have. A skill that an older gohai installed with a
+different name stays: remove its directory by hand. In a module that has gohai
+as a tool, run it as go tool gohai skill install, so the skills agree with the
+gohai of go.mod.
 
 With --check, it changes no file. It lists each file that is not current, and
 exits 1 when there is one: run it in CI after a change of the version of gohai.
