@@ -23,6 +23,7 @@ package cgroup_test
 import (
 	"context"
 	"errors"
+	"syscall"
 	"testing"
 
 	"github.com/stretchr/testify/suite"
@@ -88,9 +89,10 @@ func (s *CgroupPublicTestSuite) TestContentReads() {
 		validateFunc func(collector.Reads)
 	}{
 		{
-			name:   "Linux runs systemctl, which the empty host with no cgroups does not",
+			name:   "Linux runs systemctl and reads the pressure, which the empty host with no cgroups does not",
 			detect: "debian",
 			validateFunc: func(r collector.Reads) {
+				s.Equal([]string{"/proc/pressure"}, r.Files)
 				s.Equal([]string{"systemctl --version"}, r.Commands)
 			},
 		},
@@ -112,7 +114,12 @@ func (s *CgroupPublicTestSuite) TestContentReads() {
 }
 
 func (s *CgroupPublicTestSuite) TestCollect() {
+	stall := func(avg10, avg60, avg300 float64, total uint64) *cgroup.Stall {
+		return &cgroup.Stall{Avg10: avg10, Avg60: avg60, Avg300: avg300, Total: total}
+	}
 	v1 := map[string]string{"/proc/cgroups": rhel8Cgroups}
+	psi := "some avg10=1.50 avg60=0.75 avg300=0.25 total=1200\n" +
+		"full avg10=0.50 avg60=0.25 avg300=0.10 total=400\n"
 	systemd239 := sourcetest.Commands{Out: map[string]string{"systemctl --version": rhel8Systemctl}}
 	tests := []struct {
 		name         string
@@ -120,6 +127,7 @@ func (s *CgroupPublicTestSuite) TestCollect() {
 		host         string            // a real host, as sourcetest.Host reads it
 		files        map[string]string // the files of a fake host, by path
 		failRead     []string          // paths whose read fails
+		notSupported []string          // paths whose read fails with EOPNOTSUPP
 		commands     sourcetest.Commands
 		validateFunc func(any, error)
 	}{
@@ -135,6 +143,20 @@ func (s *CgroupPublicTestSuite) TestCollect() {
 						"cpuset", "cpu", "io", "memory", "hugetlb", "pids", "rdma", "misc", "dmem",
 					},
 					SystemdVersion: 255,
+					Pressure: &cgroup.Pressure{
+						CPU: &cgroup.PressureResource{
+							Some: stall(0.34, 0.28, 0.29, 23383106),
+							Full: stall(0, 0, 0, 0),
+						},
+						Memory: &cgroup.PressureResource{
+							Some: stall(0, 0, 0, 1),
+							Full: stall(0, 0, 0, 1),
+						},
+						IO: &cgroup.PressureResource{
+							Some: stall(0, 0, 0, 2140678),
+							Full: stall(0, 0, 0, 1642135),
+						},
+					},
 				}, got)
 			},
 		},
@@ -157,6 +179,20 @@ func (s *CgroupPublicTestSuite) TestCollect() {
 						"misc",
 					},
 					SystemdVersion: 257,
+					Pressure: &cgroup.Pressure{
+						CPU: &cgroup.PressureResource{
+							Some: stall(0.11, 0.16, 0.20, 30230915),
+							Full: stall(0, 0, 0, 0),
+						},
+						Memory: &cgroup.PressureResource{
+							Some: stall(0, 0, 0, 6),
+							Full: stall(0, 0, 0, 6),
+						},
+						IO: &cgroup.PressureResource{
+							Some: stall(0, 0, 0, 7691448),
+							Full: stall(0, 0, 0, 7247630),
+						},
+					},
 				}, got)
 			},
 		},
@@ -179,11 +215,25 @@ func (s *CgroupPublicTestSuite) TestCollect() {
 						"dmem",
 					},
 					SystemdVersion: 257,
+					Pressure: &cgroup.Pressure{
+						CPU: &cgroup.PressureResource{
+							Some: stall(0.13, 0.20, 0.25, 17717339),
+							Full: stall(0, 0, 0, 0),
+						},
+						Memory: &cgroup.PressureResource{
+							Some: stall(0, 0, 0, 230),
+							Full: stall(0, 0, 0, 1),
+						},
+						IO: &cgroup.PressureResource{
+							Some: stall(0, 0, 0, 2054972),
+							Full: stall(0, 0, 0, 1783414),
+						},
+					},
 				}, got)
 			},
 		},
 		{
-			name:    "opensuse-leap-16.0: v2, with the controllers of the root",
+			name:    "opensuse-leap-16.0: v2, and no pressure, because its kernel turns PSI off",
 			variant: "host",
 			host:    "testdata/opensuse-leap-16.0",
 			validateFunc: func(got any, err error) {
@@ -321,6 +371,82 @@ func (s *CgroupPublicTestSuite) TestCollect() {
 			},
 		},
 		{
+			name:    "linux: the pressure of each resource, and no full line for the CPU before 5.13",
+			variant: "linux",
+			files: map[string]string{
+				"/proc/cgroups":         rhel8Cgroups,
+				"/proc/pressure/cpu":    "some avg10=2.00 avg60=1.00 avg300=0.50 total=900\n",
+				"/proc/pressure/memory": psi,
+				"/proc/pressure/io":     psi,
+			},
+			commands: systemd239,
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				resource := &cgroup.PressureResource{
+					Some: stall(1.5, 0.75, 0.25, 1200),
+					Full: stall(0.5, 0.25, 0.1, 400),
+				}
+				s.Equal(&cgroup.Pressure{
+					CPU:    &cgroup.PressureResource{Some: stall(2, 1, 0.5, 900)},
+					Memory: resource,
+					IO:     resource,
+				}, got.(*cgroup.Info).Pressure)
+			},
+		},
+		{
+			name:    "linux: a kernel with psi=0 fails each read with EOPNOTSUPP, and has no pressure",
+			variant: "linux",
+			files: map[string]string{
+				"/proc/cgroups":      rhel8Cgroups,
+				"/proc/pressure/cpu": psi,
+			},
+			notSupported: []string{"/proc/pressure/cpu"},
+			commands:     systemd239,
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Nil(got.(*cgroup.Info).Pressure)
+			},
+		},
+		{
+			name:     "linux: a pressure file that cannot be read keeps the others, with the error",
+			variant:  "linux",
+			files:    map[string]string{"/proc/cgroups": rhel8Cgroups, "/proc/pressure/io": psi},
+			failRead: []string{"/proc/pressure/cpu"},
+			commands: systemd239,
+			validateFunc: func(got any, err error) {
+				s.Require().ErrorContains(err, "read /proc/pressure/cpu")
+				p := got.(*cgroup.Info).Pressure
+				s.Nil(p.CPU)
+				s.Equal(stall(1.5, 0.75, 0.25, 1200), p.IO.Some)
+			},
+		},
+		{
+			name:    "linux: a pressure file that does not parse is an error, and gives no pressure",
+			variant: "linux",
+			files: map[string]string{
+				"/proc/cgroups":      rhel8Cgroups,
+				"/proc/pressure/cpu": "some avg10=x avg60=0.00 avg300=0.00 total=0\n",
+			},
+			commands: systemd239,
+			validateFunc: func(got any, err error) {
+				s.Require().ErrorContains(err, "parse /proc/pressure/cpu: avg10=x")
+				s.Nil(got.(*cgroup.Info).Pressure)
+			},
+		},
+		{
+			name:    "linux: a total that is not a number is an error",
+			variant: "linux",
+			files: map[string]string{
+				"/proc/cgroups":      rhel8Cgroups,
+				"/proc/pressure/cpu": "some avg10=0.00 avg60=0.00 avg300=0.00 total=-1\n\n",
+			},
+			commands: systemd239,
+			validateFunc: func(got any, err error) {
+				s.Require().ErrorContains(err, "total=-1")
+				s.Nil(got.(*cgroup.Info).Pressure)
+			},
+		},
+		{
 			name:     "linux: a cgroup.controllers that cannot be read is an error",
 			variant:  "linux",
 			failRead: []string{"/sys/fs/cgroup/cgroup.controllers"},
@@ -368,7 +494,7 @@ func (s *CgroupPublicTestSuite) TestCollect() {
 				sourcetest.FailRead(s.T(), f, tt.failRead...)
 				c = cgroup.Key.NewWith(source.Sources{
 					Family: family.Debian,
-					FS:     f,
+					FS:     sourcetest.ReadError(f, syscall.EOPNOTSUPP, tt.notSupported...),
 					Exec:   tt.commands.Runner(s.T()),
 				})
 			case "darwin":

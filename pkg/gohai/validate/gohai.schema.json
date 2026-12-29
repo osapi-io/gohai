@@ -849,6 +849,9 @@
         },
         "systemd_version": {
           "type": "integer"
+        },
+        "pressure": {
+          "$ref": "#/$defs/CgroupPressure"
         }
       },
       "additionalProperties": false,
@@ -856,6 +859,57 @@
       "required": [
         "version",
         "controllers"
+      ]
+    },
+    "CgroupPressure": {
+      "properties": {
+        "cpu": {
+          "$ref": "#/$defs/CgroupPressureResource"
+        },
+        "memory": {
+          "$ref": "#/$defs/CgroupPressureResource"
+        },
+        "io": {
+          "$ref": "#/$defs/CgroupPressureResource"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "CgroupPressureResource": {
+      "properties": {
+        "some": {
+          "$ref": "#/$defs/CgroupStall"
+        },
+        "full": {
+          "$ref": "#/$defs/CgroupStall"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "CgroupStall": {
+      "properties": {
+        "avg10": {
+          "type": "number"
+        },
+        "avg60": {
+          "type": "number"
+        },
+        "avg300": {
+          "type": "number"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "avg10",
+        "avg60",
+        "avg300",
+        "total"
       ]
     },
     "CollectorTiming": {

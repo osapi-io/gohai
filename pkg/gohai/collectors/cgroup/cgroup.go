@@ -35,9 +35,37 @@ import (
 
 // Info holds the cgroup facts of the host.
 type Info struct {
-	Version        string   `json:"version"                   doc:"The cgroup version of the host: v1, v2 or hybrid. A hybrid host has the v1 controllers and an empty v2 hierarchy."`
-	Controllers    []string `json:"controllers"               doc:"The controllers that a limit can use: on v2 those of /sys/fs/cgroup/cgroup.controllers, on v1 and hybrid those that /proc/cgroups gives a v1 hierarchy."`
-	SystemdVersion int      `json:"systemd_version,omitempty" doc:"The version of systemd, such as 255, from systemctl --version. It is absent on a host with no systemctl."`
+	Version        string    `json:"version"                   doc:"The cgroup version of the host: v1, v2 or hybrid. A hybrid host has the v1 controllers and an empty v2 hierarchy."`
+	Controllers    []string  `json:"controllers"               doc:"The controllers that a limit can use: on v2 those of /sys/fs/cgroup/cgroup.controllers, on v1 and hybrid those that /proc/cgroups gives a v1 hierarchy."`
+	SystemdVersion int       `json:"systemd_version,omitempty" doc:"The version of systemd, such as 255, from systemctl --version. It is absent on a host with no systemctl."`
+	Pressure       *Pressure `json:"pressure,omitempty"        doc:"The pressure stall information of the host, from /proc/pressure. It is absent when the kernel has no PSI."`
+}
+
+// Pressure is the pressure stall information (PSI) of the host, for each
+// resource. A resource that the kernel does not report is nil.
+type Pressure struct {
+	CPU    *PressureResource `json:"cpu,omitempty"`
+	Memory *PressureResource `json:"memory,omitempty"`
+	IO     *PressureResource `json:"io,omitempty"`
+}
+
+// PressureResource is the pressure of one resource. Some is the time in
+// which at least one task stalled on the resource, and full the time in
+// which each task that is not idle stalled. A kernel before 5.13 has no
+// full line for the CPU.
+type PressureResource struct {
+	Some *Stall `json:"some,omitempty"`
+	Full *Stall `json:"full,omitempty"`
+}
+
+// Stall is one line of a pressure file: the percent of the time that
+// tasks stalled in the last 10, 60 and 300 seconds, and the total time of
+// the stalls in microseconds.
+type Stall struct {
+	Avg10  float64 `json:"avg10"`
+	Avg60  float64 `json:"avg60"`
+	Avg300 float64 `json:"avg300"`
+	Total  uint64  `json:"total"`
 }
 
 // Key is the cgroup collector. A collector that depends on it reads its
@@ -74,5 +102,8 @@ func contentReads(
 		return collector.Reads{}
 	}
 
-	return collector.Reads{Commands: []string{"systemctl --version"}}
+	return collector.Reads{
+		Files:    []string{"/proc/pressure"},
+		Commands: []string{"systemctl --version"},
+	}
 }

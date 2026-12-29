@@ -26,6 +26,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"syscall"
 
 	"github.com/avfs/avfs"
 	"github.com/avfs/avfs/vfs/osfs"
@@ -50,8 +51,8 @@ func newLinux() *linux {
 }
 
 // Collect gives the cgroup version and its controllers, then the version
-// of systemd. A host with no cgroups gives no fact. A failed read of the
-// systemd version keeps the cgroup facts, with the error.
+// of systemd and the pressure. A host with no cgroups gives no fact. A
+// failed read after the cgroup version keeps the facts, with the error.
 func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.FactReader,
@@ -62,6 +63,9 @@ func (l *linux) Collect(
 	}
 	var errs []error
 	if info.SystemdVersion, err = l.systemdVersion(ctx); err != nil {
+		errs = append(errs, err)
+	}
+	if info.Pressure, err = l.pressure(); err != nil {
 		errs = append(errs, err)
 	}
 
@@ -142,4 +146,72 @@ func (l *linux) systemdVersion(
 	}
 
 	return v, nil
+}
+
+// pressure reads /proc/pressure. A kernel with no PSI has no files, and
+// a kernel that boots with psi=0 can fail each read with EOPNOTSUPP. Thus
+// such a kernel gives nil, not zeros.
+func (l *linux) pressure() (*Pressure, error) {
+	p := &Pressure{}
+	var errs []error
+	for _, r := range []struct {
+		name string
+		dst  **PressureResource
+	}{{"cpu", &p.CPU}, {"memory", &p.Memory}, {"io", &p.IO}} {
+		path := "/proc/pressure/" + r.name
+		b, err := l.FS.ReadFile(path)
+		if collector.Absent(err) || errors.Is(err, syscall.EOPNOTSUPP) {
+			continue
+		}
+		if err != nil {
+			errs = append(errs, fmt.Errorf("read %s: %w", path, err))
+
+			continue
+		}
+		if *r.dst, err = parsePressure(string(b)); err != nil {
+			errs = append(errs, fmt.Errorf("parse %s: %w", path, err))
+		}
+	}
+	if *p == (Pressure{}) {
+		return nil, errors.Join(errs...)
+	}
+
+	return p, errors.Join(errs...)
+}
+
+// parsePressure parses the lines of a pressure file, such as "some
+// avg10=0.34 avg60=0.28 avg300=0.29 total=23383106".
+func parsePressure(
+	s string,
+) (*PressureResource, error) {
+	r := &PressureResource{}
+	for line := range strings.Lines(s) {
+		kind, rest, _ := strings.Cut(strings.TrimSpace(line), " ")
+		st := &Stall{}
+		for _, kv := range strings.Fields(rest) {
+			k, v, _ := strings.Cut(kv, "=")
+			var err error
+			switch k {
+			case "avg10":
+				st.Avg10, err = strconv.ParseFloat(v, 64)
+			case "avg60":
+				st.Avg60, err = strconv.ParseFloat(v, 64)
+			case "avg300":
+				st.Avg300, err = strconv.ParseFloat(v, 64)
+			case "total":
+				st.Total, err = strconv.ParseUint(v, 10, 64)
+			}
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", kv, err)
+			}
+		}
+		switch kind {
+		case "some":
+			r.Some = st
+		case "full":
+			r.Full = st
+		}
+	}
+
+	return r, nil
 }

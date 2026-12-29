@@ -117,6 +117,9 @@ cgroup linux file /proc/cgroups
 cgroup linux file /sys/fs/cgroup/cgroup.controllers
 cgroup linux file /sys/fs/cgroup/unified/cgroup.controllers
 cgroup linux exec systemctl --version
+cgroup linux file /proc/pressure/cpu
+cgroup linux file /proc/pressure/memory
+cgroup linux file /proc/pressure/io
 
 systemdpaths linux exec systemd-path
 
