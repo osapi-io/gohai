@@ -85,6 +85,7 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 				"/sys/devices/block/sda/queue/rotational":          "1\n",
 				"/sys/devices/block/sda/queue/physical_block_size": "512\n",
 				"/sys/devices/block/sda/queue/logical_block_size":  "512\n",
+				"/sys/devices/block/sda/queue/scheduler":           "mq-deadline [bfq] none\n",
 				"/sys/devices/block/sda/device/model":              "WDC WD5000AAKX\n",
 				"/sys/devices/block/sda/device/vendor":             "ATA     \n",
 				"/sys/devices/block/sda/device/rev":                "1H15\n",
@@ -107,6 +108,7 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 						Rotational:        "1",
 						PhysicalBlockSize: "512",
 						LogicalBlockSize:  "512",
+						Scheduler:         "bfq",
 						Model:             "WDC WD5000AAKX",
 						Vendor:            "ATA",
 						Rev:               "1H15",
@@ -124,6 +126,7 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 				"/sys/devices/block/nvme0n1/size":             "1000215216\n",
 				"/sys/devices/block/nvme0n1/removable":        "0\n",
 				"/sys/devices/block/nvme0n1/queue/rotational": "0\n",
+				"/sys/devices/block/nvme0n1/queue/scheduler":  "none\n",
 				"/sys/devices/block/sda/size":                 "500107862\n",
 			},
 			dirs: []string{"/sys/devices/block/sda/queue"},
@@ -141,6 +144,7 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 						Size:       "1000215216",
 						Removable:  "0",
 						Rotational: "0",
+						Scheduler:  "none",
 					},
 					{
 						Name: "sda",
@@ -323,6 +327,7 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 							Rotational:        "1",
 							PhysicalBlockSize: "512",
 							LogicalBlockSize:  "512",
+							Scheduler:         "none",
 						},
 						{
 							Name:              "loop1",
@@ -331,6 +336,7 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 							Rotational:        "0",
 							PhysicalBlockSize: "512",
 							LogicalBlockSize:  "512",
+							Scheduler:         "none",
 						},
 						{
 							Name:              "loop2",
@@ -339,6 +345,7 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 							Rotational:        "0",
 							PhysicalBlockSize: "512",
 							LogicalBlockSize:  "512",
+							Scheduler:         "none",
 						},
 						{
 							Name:              "loop3",
@@ -347,6 +354,7 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 							Rotational:        "0",
 							PhysicalBlockSize: "512",
 							LogicalBlockSize:  "512",
+							Scheduler:         "none",
 						},
 						{
 							Name:              "loop4",
@@ -355,6 +363,7 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 							Rotational:        "0",
 							PhysicalBlockSize: "512",
 							LogicalBlockSize:  "512",
+							Scheduler:         "none",
 						},
 						{
 							Name:              "loop5",
@@ -363,6 +372,7 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 							Rotational:        "0",
 							PhysicalBlockSize: "512",
 							LogicalBlockSize:  "512",
+							Scheduler:         "none",
 						},
 						{
 							Name:              "loop6",
@@ -371,6 +381,7 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 							Rotational:        "0",
 							PhysicalBlockSize: "512",
 							LogicalBlockSize:  "512",
+							Scheduler:         "none",
 						},
 						{
 							Name:              "loop7",
@@ -379,6 +390,7 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 							Rotational:        "0",
 							PhysicalBlockSize: "512",
 							LogicalBlockSize:  "512",
+							Scheduler:         "none",
 						},
 						{
 							Name:              "vda",
@@ -387,6 +399,7 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 							Rotational:        "1",
 							PhysicalBlockSize: "512",
 							LogicalBlockSize:  "512",
+							Scheduler:         "mq-deadline",
 							Vendor:            "0x1af4",
 						},
 					},
@@ -408,6 +421,7 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 							Rotational:        "1",
 							PhysicalBlockSize: "512",
 							LogicalBlockSize:  "512",
+							Scheduler:         "mq-deadline",
 							Vendor:            "0x1af4",
 						},
 					},
@@ -429,6 +443,7 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 							Rotational:        "1",
 							PhysicalBlockSize: "512",
 							LogicalBlockSize:  "512",
+							Scheduler:         "mq-deadline",
 							Vendor:            "0x1af4",
 						},
 						{
@@ -458,6 +473,7 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 							Rotational:        "1",
 							PhysicalBlockSize: "512",
 							LogicalBlockSize:  "512",
+							Scheduler:         "mq-deadline",
 							Vendor:            "0x1af4",
 						},
 					},

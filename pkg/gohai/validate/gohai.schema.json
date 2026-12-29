@@ -721,6 +721,9 @@
         "logical_block_size": {
           "type": "string"
         },
+        "scheduler": {
+          "type": "string"
+        },
         "model": {
           "type": "string"
         },

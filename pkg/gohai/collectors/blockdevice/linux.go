@@ -97,6 +97,7 @@ func (l *linux) Collect(
 			Rotational:        r.read(filepath.Join(queue, "rotational")),
 			PhysicalBlockSize: r.read(filepath.Join(queue, "physical_block_size")),
 			LogicalBlockSize:  r.read(filepath.Join(queue, "logical_block_size")),
+			Scheduler:         scheduler(r.read(filepath.Join(queue, "scheduler"))),
 			Model:             r.read(filepath.Join(dev, "model")),
 			Vendor:            r.read(filepath.Join(dev, "vendor")),
 			Rev:               r.read(filepath.Join(dev, "rev")),

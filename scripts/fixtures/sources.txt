@@ -206,6 +206,7 @@ blockdevice linux glob /sys/block/*/removable
 blockdevice linux glob /sys/block/*/queue/rotational
 blockdevice linux glob /sys/block/*/queue/physical_block_size
 blockdevice linux glob /sys/block/*/queue/logical_block_size
+blockdevice linux glob /sys/block/*/queue/scheduler
 blockdevice linux glob /sys/block/*/device/model
 blockdevice linux glob /sys/block/*/device/vendor
 blockdevice linux glob /sys/block/*/device/rev

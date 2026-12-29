@@ -52,6 +52,9 @@ type BlockDevice struct {
 	// LogicalBlockSize is the logical sector size in bytes from
 	// /sys/block/<dev>/queue/logical_block_size.
 	LogicalBlockSize string `json:"logical_block_size,omitempty"`
+	// Scheduler is the IO scheduler of the device, the name in brackets
+	// of /sys/block/<dev>/queue/scheduler, such as mq-deadline.
+	Scheduler string `json:"scheduler,omitempty"`
 	// Model is the device model string from /sys/block/<dev>/device/model.
 	Model string `json:"model,omitempty"`
 	// Vendor is the device vendor string from /sys/block/<dev>/device/vendor.
@@ -123,4 +126,19 @@ func (r *sysReader) read(
 		return ""
 	}
 	return strings.TrimSpace(string(b))
+}
+
+// scheduler is the IO scheduler of a queue/scheduler file: the name in
+// brackets of "none [mq-deadline] kyber", or the one name of a queue
+// that has no choice of scheduler, "none".
+func scheduler(
+	s string,
+) string {
+	if _, rest, ok := strings.Cut(s, "["); ok {
+		name, _, _ := strings.Cut(rest, "]")
+
+		return name
+	}
+
+	return s
 }
