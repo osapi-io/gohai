@@ -494,6 +494,18 @@ func (s *CgroupPublicTestSuite) TestCollect() {
 			},
 		},
 		{
+			name:    "linux: a cancelled systemctl gives no fact",
+			variant: "linux",
+			files:   v1,
+			commands: sourcetest.Commands{
+				Err: map[string]error{"systemctl --version": context.Canceled},
+			},
+			validateFunc: func(got any, err error) {
+				s.ErrorIs(err, context.Canceled)
+				s.Nil(got)
+			},
+		},
+		{
 			name:    "linux: systemctl output with no version is an error",
 			variant: "linux",
 			files:   v1,
