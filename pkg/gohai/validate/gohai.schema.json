@@ -833,6 +833,28 @@
         "certificates"
       ]
     },
+    "CgroupInfo": {
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "controllers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "systemd_version": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "version",
+        "controllers"
+      ]
+    },
     "CollectorTiming": {
       "properties": {
         "duration_ns": {
@@ -2030,6 +2052,9 @@
         },
         "block_device": {
           "$ref": "#/$defs/BlockdeviceInfo"
+        },
+        "cgroup": {
+          "$ref": "#/$defs/CgroupInfo"
         },
         "command": {
           "$ref": "#/$defs/CommandInfo"

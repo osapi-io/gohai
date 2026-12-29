@@ -113,6 +113,11 @@ machineid darwin execgrep IOPlatformUUID ioreg -rd1 -c IOPlatformExpertDevice
 
 mdadm linux file /proc/mdstat
 
+cgroup linux file /proc/cgroups
+cgroup linux file /sys/fs/cgroup/cgroup.controllers
+cgroup linux file /sys/fs/cgroup/unified/cgroup.controllers
+cgroup linux exec systemctl --version
+
 systemdpaths linux exec systemd-path
 
 tc linux exec tc -s qdisc show

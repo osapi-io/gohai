@@ -38,6 +38,7 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/azure"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/blockdevice"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/cacertificates"
+	"github.com/osapi-io/gohai/pkg/gohai/collectors/cgroup"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/command"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/cpu"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/digitalocean"
@@ -146,6 +147,7 @@ type Facts struct {
 	SCSI           *scsi.Info           `json:"scsi,omitempty"`
 	Hardware       *hardware.Info       `json:"hardware,omitempty"`
 	BlockDevice    *blockdevice.Info    `json:"block_device,omitempty"`
+	Cgroup         *cgroup.Info         `json:"cgroup,omitempty"`
 	Command        *command.Info        `json:"command,omitempty"`
 	Docker         *docker.Info         `json:"docker,omitempty"`
 	Grub2          *grub2.Info          `json:"grub2,omitempty"`
