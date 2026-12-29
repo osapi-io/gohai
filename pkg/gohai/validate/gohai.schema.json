@@ -836,6 +836,36 @@
         "certificates"
       ]
     },
+    "CgroupIOStat": {
+      "properties": {
+        "rbytes": {
+          "type": "integer"
+        },
+        "wbytes": {
+          "type": "integer"
+        },
+        "rios": {
+          "type": "integer"
+        },
+        "wios": {
+          "type": "integer"
+        },
+        "dbytes": {
+          "type": "integer"
+        },
+        "dios": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "rbytes",
+        "wbytes",
+        "rios",
+        "wios"
+      ]
+    },
     "CgroupInfo": {
       "properties": {
         "version": {
@@ -852,13 +882,20 @@
         },
         "pressure": {
           "$ref": "#/$defs/CgroupPressure"
+        },
+        "slices": {
+          "additionalProperties": {
+            "$ref": "#/$defs/CgroupSlice"
+          },
+          "type": "object"
         }
       },
       "additionalProperties": false,
       "type": "object",
       "required": [
         "version",
-        "controllers"
+        "controllers",
+        "slices"
       ]
     },
     "CgroupPressure": {
@@ -883,6 +920,27 @@
         },
         "full": {
           "$ref": "#/$defs/CgroupStall"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "CgroupSlice": {
+      "properties": {
+        "memory_current": {
+          "type": "integer"
+        },
+        "memory_peak": {
+          "type": "integer"
+        },
+        "cpu_usage_usec": {
+          "type": "integer"
+        },
+        "io": {
+          "additionalProperties": {
+            "$ref": "#/$defs/CgroupIOStat"
+          },
+          "type": "object"
         }
       },
       "additionalProperties": false,

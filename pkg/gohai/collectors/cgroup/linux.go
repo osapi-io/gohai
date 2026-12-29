@@ -24,6 +24,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -51,7 +52,7 @@ func newLinux() *linux {
 }
 
 // Collect gives the cgroup version and its controllers, then the version
-// of systemd and the pressure. A host with no cgroups gives no fact. A
+// of systemd, the pressure and the use of each slice. A host with no cgroups gives no fact. A
 // failed read after the cgroup version keeps the facts, with the error.
 func (l *linux) Collect(
 	ctx context.Context,
@@ -66,6 +67,9 @@ func (l *linux) Collect(
 		errs = append(errs, err)
 	}
 	if info.Pressure, err = l.pressure(); err != nil {
+		errs = append(errs, err)
+	}
+	if info.Slices, err = l.slices(info.Version); err != nil {
 		errs = append(errs, err)
 	}
 
@@ -214,4 +218,240 @@ func parsePressure(
 	}
 
 	return r, nil
+}
+
+// slices gives the use of each *.slice directory directly under the
+// cgroup root. On v2 its files are in its own directory. On v1 and hybrid
+// the named hierarchy of systemd lists the slices, and the memory, cpuacct
+// and blkio hierarchies have the files of each one.
+func (l *linux) slices(
+	version string,
+) (map[string]Slice, error) {
+	base, read := root, sliceV2
+	if version != "v2" {
+		base, read = root+"/systemd", sliceV1
+	}
+	out := map[string]Slice{}
+	entries, err := l.FS.ReadDir(base)
+	if collector.Absent(err) {
+		return out, nil
+	}
+	if err != nil {
+		return out, fmt.Errorf("read %s: %w", base, err)
+	}
+	r := &reader{fs: l.FS}
+	for _, e := range entries {
+		if e.IsDir() && strings.HasSuffix(e.Name(), ".slice") {
+			out[e.Name()] = read(r, e.Name())
+		}
+	}
+
+	return out, errors.Join(r.errs...)
+}
+
+// sliceV2 reads a slice of the v2 hierarchy.
+func sliceV2(
+	r *reader,
+	name string,
+) Slice {
+	dir := root + "/" + name
+
+	return Slice{
+		MemoryCurrent: r.number(dir + "/memory.current"),
+		MemoryPeak:    r.number(dir + "/memory.peak"),
+		CPUUsageUsec:  r.field(dir+"/cpu.stat", "usage_usec"),
+		IO:            r.ioStat(dir + "/io.stat"),
+	}
+}
+
+// sliceV1 reads a slice of the v1 hierarchies. cpuacct.usage is in
+// nanoseconds, and the blkio files that end in _recursive count the groups
+// under the slice, as the files of v2 do.
+func sliceV1(
+	r *reader,
+	name string,
+) Slice {
+	sl := Slice{
+		MemoryCurrent: r.number(root + "/memory/" + name + "/memory.usage_in_bytes"),
+		MemoryPeak:    r.number(root + "/memory/" + name + "/memory.max_usage_in_bytes"),
+		IO:            r.blkio(root + "/blkio/" + name),
+	}
+	if ns := r.number(root + "/cpuacct/" + name + "/cpuacct.usage"); ns != nil {
+		usec := *ns / 1000
+		sl.CPUUsageUsec = &usec
+	}
+
+	return sl
+}
+
+// reader reads the files of the slices. An absent file gives nil, and
+// each other failure adds its error to errs.
+type reader struct {
+	fs   avfs.VFS
+	errs []error
+}
+
+// read gives the content of path, and false when it is absent or fails.
+func (r *reader) read(
+	path string,
+) (string, bool) {
+	b, err := r.fs.ReadFile(path)
+	if collector.Absent(err) {
+		return "", false
+	}
+	if err != nil {
+		r.errs = append(r.errs, fmt.Errorf("read %s: %w", path, err))
+
+		return "", false
+	}
+
+	return string(b), true
+}
+
+// parse gives the number s of the file path.
+func (r *reader) parse(
+	path string,
+	s string,
+) *uint64 {
+	v, err := strconv.ParseUint(strings.TrimSpace(s), 10, 64)
+	if err != nil {
+		r.errs = append(r.errs, fmt.Errorf("parse %s: %w", path, err))
+
+		return nil
+	}
+
+	return &v
+}
+
+// number is the number of a file of one number, such as memory.current.
+func (r *reader) number(
+	path string,
+) *uint64 {
+	s, ok := r.read(path)
+	if !ok {
+		return nil
+	}
+
+	return r.parse(path, s)
+}
+
+// field is the number of the line of path that starts with key, such as
+// "usage_usec 92118203" of cpu.stat.
+func (r *reader) field(
+	path string,
+	key string,
+) *uint64 {
+	s, ok := r.read(path)
+	if !ok {
+		return nil
+	}
+	for line := range strings.Lines(s) {
+		if k, v, _ := strings.Cut(strings.TrimSpace(line), " "); k == key {
+			return r.parse(path, v)
+		}
+	}
+
+	return nil
+}
+
+// ioStat parses an io.stat of v2. Each line is a device and its counts,
+// "253:0 rbytes=622656512 wbytes=41793536 rios=5445 wios=3706 dbytes=0
+// dios=0". A count that this collector does not give, such as the
+// cost.usage of iocost, is left out.
+func (r *reader) ioStat(
+	path string,
+) map[string]IOStat {
+	s, ok := r.read(path)
+	if !ok {
+		return nil
+	}
+	counts := map[string]map[string]uint64{}
+	for line := range strings.Lines(s) {
+		dev, rest, _ := strings.Cut(strings.TrimSpace(line), " ")
+		for _, kv := range strings.Fields(rest) {
+			k, v, _ := strings.Cut(kv, "=")
+			if slices.Contains(ioKeys, k) {
+				r.count(counts, path, dev, k, v)
+			}
+		}
+	}
+
+	return newIOStats(counts)
+}
+
+// blkio reads the blkio.throttle.io_service_bytes_recursive and
+// blkio.throttle.io_serviced_recursive of v1 in dir. Each line is a
+// device, an operation and a count, "8:0 Read 1024". A line of a
+// different operation, such as Sync, or the Total line, is left out.
+func (r *reader) blkio(
+	dir string,
+) map[string]IOStat {
+	counts := map[string]map[string]uint64{}
+	found := false
+	for file, prefix := range map[string]string{
+		"blkio.throttle.io_service_bytes_recursive": "bytes",
+		"blkio.throttle.io_serviced_recursive":      "ios",
+	} {
+		path := dir + "/" + file
+		s, ok := r.read(path)
+		if !ok {
+			continue
+		}
+		found = true
+		for line := range strings.Lines(s) {
+			f := strings.Fields(line)
+			if len(f) == 3 && blkioOps[f[1]] != "" {
+				r.count(counts, path, f[0], blkioOps[f[1]]+prefix, f[2])
+			}
+		}
+	}
+	if !found {
+		return nil
+	}
+
+	return newIOStats(counts)
+}
+
+// ioKeys are the counts of io.stat that IOStat gives.
+var ioKeys = []string{"rbytes", "wbytes", "rios", "wios", "dbytes", "dios"}
+
+// blkioOps are the operations of a blkio file that IOStat gives, with the
+// first letter of their key in io.stat.
+var blkioOps = map[string]string{"Read": "r", "Write": "w", "Discard": "d"}
+
+// count adds the count v, of key and the device dev, to counts.
+func (r *reader) count(
+	counts map[string]map[string]uint64,
+	path string,
+	dev string,
+	key string,
+	v string,
+) {
+	n := r.parse(path, v)
+	if n == nil {
+		return
+	}
+	if counts[dev] == nil {
+		counts[dev] = map[string]uint64{}
+	}
+	counts[dev][key] = *n
+}
+
+// newIOStats gives the IOStat of each device of counts.
+func newIOStats(
+	counts map[string]map[string]uint64,
+) map[string]IOStat {
+	stats := make(map[string]IOStat, len(counts))
+	for dev, c := range counts {
+		st := IOStat{RBytes: c["rbytes"], WBytes: c["wbytes"], RIOs: c["rios"], WIOs: c["wios"]}
+		if d, ok := c["dbytes"]; ok {
+			st.DBytes = &d
+		}
+		if d, ok := c["dios"]; ok {
+			st.DIOs = &d
+		}
+		stats[dev] = st
+	}
+
+	return stats
 }

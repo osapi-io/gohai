@@ -120,6 +120,16 @@ cgroup linux exec systemctl --version
 cgroup linux file /proc/pressure/cpu
 cgroup linux file /proc/pressure/memory
 cgroup linux file /proc/pressure/io
+cgroup linux glob /sys/fs/cgroup/*.slice/memory.current
+cgroup linux glob /sys/fs/cgroup/*.slice/memory.peak
+cgroup linux glob /sys/fs/cgroup/*.slice/cpu.stat
+cgroup linux glob /sys/fs/cgroup/*.slice/io.stat
+cgroup linux exists /sys/fs/cgroup/systemd/*.slice
+cgroup linux glob /sys/fs/cgroup/memory/*.slice/memory.usage_in_bytes
+cgroup linux glob /sys/fs/cgroup/memory/*.slice/memory.max_usage_in_bytes
+cgroup linux glob /sys/fs/cgroup/cpuacct/*.slice/cpuacct.usage
+cgroup linux glob /sys/fs/cgroup/blkio/*.slice/blkio.throttle.io_service_bytes_recursive
+cgroup linux glob /sys/fs/cgroup/blkio/*.slice/blkio.throttle.io_serviced_recursive
 
 systemdpaths linux exec systemd-path
 

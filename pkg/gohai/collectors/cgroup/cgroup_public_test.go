@@ -89,10 +89,10 @@ func (s *CgroupPublicTestSuite) TestContentReads() {
 		validateFunc func(collector.Reads)
 	}{
 		{
-			name:   "Linux runs systemctl and reads the pressure, which the empty host with no cgroups does not",
+			name:   "Linux runs systemctl, and reads the pressure and the slices, which the empty host with no cgroups does not",
 			detect: "debian",
 			validateFunc: func(r collector.Reads) {
-				s.Equal([]string{"/proc/pressure"}, r.Files)
+				s.Equal([]string{"/proc/pressure", "/sys/fs/cgroup"}, r.Files)
 				s.Equal([]string{"systemctl --version"}, r.Commands)
 			},
 		},
@@ -114,6 +114,7 @@ func (s *CgroupPublicTestSuite) TestContentReads() {
 }
 
 func (s *CgroupPublicTestSuite) TestCollect() {
+	u := func(v uint64) *uint64 { return &v }
 	stall := func(avg10, avg60, avg300 float64, total uint64) *cgroup.Stall {
 		return &cgroup.Stall{Avg10: avg10, Avg60: avg60, Avg300: avg300, Total: total}
 	}
@@ -157,6 +158,46 @@ func (s *CgroupPublicTestSuite) TestCollect() {
 							Full: stall(0, 0, 0, 1642135),
 						},
 					},
+					Slices: map[string]cgroup.Slice{
+						"system.slice": {
+							MemoryCurrent: u(865480704),
+							MemoryPeak:    u(1160081408),
+							CPUUsageUsec:  u(92118203),
+							IO: map[string]cgroup.IOStat{
+								"7:0": {
+									RBytes: 10240,
+									WBytes: 0,
+									RIOs:   10,
+									WIOs:   0,
+									DBytes: u(0),
+									DIOs:   u(0),
+								},
+								"253:0": {
+									RBytes: 622656512,
+									WBytes: 41793536,
+									RIOs:   5445,
+									WIOs:   3706,
+									DBytes: u(0),
+									DIOs:   u(0),
+								},
+							},
+						},
+						"user.slice": {
+							MemoryCurrent: u(19939328),
+							MemoryPeak:    u(264101888),
+							CPUUsageUsec:  u(4268555),
+							IO: map[string]cgroup.IOStat{
+								"253:0": {
+									RBytes: 11747328,
+									WBytes: 57344,
+									RIOs:   661,
+									WIOs:   12,
+									DBytes: u(0),
+									DIOs:   u(0),
+								},
+							},
+						},
+					},
 				}, got)
 			},
 		},
@@ -191,6 +232,38 @@ func (s *CgroupPublicTestSuite) TestCollect() {
 						IO: &cgroup.PressureResource{
 							Some: stall(0, 0, 0, 7691448),
 							Full: stall(0, 0, 0, 7247630),
+						},
+					},
+					Slices: map[string]cgroup.Slice{
+						"system.slice": {
+							MemoryCurrent: u(509767680),
+							MemoryPeak:    u(827068416),
+							CPUUsageUsec:  u(122469319),
+							IO: map[string]cgroup.IOStat{
+								"254:0": {
+									RBytes: 407075840,
+									WBytes: 59650560,
+									RIOs:   6588,
+									WIOs:   11579,
+									DBytes: u(0),
+									DIOs:   u(0),
+								},
+							},
+						},
+						"user.slice": {
+							MemoryCurrent: u(88047616),
+							MemoryPeak:    u(338235392),
+							CPUUsageUsec:  u(6749827),
+							IO: map[string]cgroup.IOStat{
+								"254:0": {
+									RBytes: 4165632,
+									WBytes: 70733824,
+									RIOs:   149,
+									WIOs:   93,
+									DBytes: u(0),
+									DIOs:   u(0),
+								},
+							},
 						},
 					},
 				}, got)
@@ -229,6 +302,46 @@ func (s *CgroupPublicTestSuite) TestCollect() {
 							Full: stall(0, 0, 0, 1783414),
 						},
 					},
+					Slices: map[string]cgroup.Slice{
+						"system.slice": {
+							MemoryCurrent: u(778158080),
+							MemoryPeak:    u(1079316480),
+							CPUUsageUsec:  u(62765885),
+							IO: map[string]cgroup.IOStat{
+								"251:0": {
+									RBytes: 2277376,
+									WBytes: 4096,
+									RIOs:   105,
+									WIOs:   1,
+									DBytes: u(2041573376),
+									DIOs:   u(1),
+								},
+								"253:0": {
+									RBytes: 345781760,
+									WBytes: 64586240,
+									RIOs:   4857,
+									WIOs:   9089,
+									DBytes: u(0),
+									DIOs:   u(0),
+								},
+							},
+						},
+						"user.slice": {
+							MemoryCurrent: u(104275968),
+							MemoryPeak:    u(349519872),
+							CPUUsageUsec:  u(4578152),
+							IO: map[string]cgroup.IOStat{
+								"253:0": {
+									RBytes: 33558528,
+									WBytes: 925696,
+									RIOs:   2500,
+									WIOs:   64,
+									DBytes: u(0),
+									DIOs:   u(0),
+								},
+							},
+						},
+					},
 				}, got)
 			},
 		},
@@ -251,6 +364,38 @@ func (s *CgroupPublicTestSuite) TestCollect() {
 						"misc",
 					},
 					SystemdVersion: 257,
+					Slices: map[string]cgroup.Slice{
+						"system.slice": {
+							MemoryCurrent: u(516349952),
+							MemoryPeak:    u(997818368),
+							CPUUsageUsec:  u(118421616),
+							IO: map[string]cgroup.IOStat{
+								"253:0": {
+									RBytes: 381119488,
+									WBytes: 252491776,
+									RIOs:   2383,
+									WIOs:   2810,
+									DBytes: u(0),
+									DIOs:   u(0),
+								},
+							},
+						},
+						"user.slice": {
+							MemoryCurrent: u(164323328),
+							MemoryPeak:    u(682541056),
+							CPUUsageUsec:  u(12510196),
+							IO: map[string]cgroup.IOStat{
+								"253:0": {
+									RBytes: 48961536,
+									WBytes: 110192128,
+									RIOs:   2876,
+									WIOs:   1467,
+									DBytes: u(0),
+									DIOs:   u(0),
+								},
+							},
+						},
+					},
 				}, got)
 			},
 		},
@@ -273,6 +418,7 @@ func (s *CgroupPublicTestSuite) TestCollect() {
 						"pids",
 					},
 					SystemdVersion: 239,
+					Slices:         map[string]cgroup.Slice{},
 				}, got)
 			},
 		},
@@ -298,6 +444,7 @@ func (s *CgroupPublicTestSuite) TestCollect() {
 						"pids",
 					},
 					SystemdVersion: 239,
+					Slices:         map[string]cgroup.Slice{},
 				}, got)
 			},
 		},
@@ -444,6 +591,117 @@ func (s *CgroupPublicTestSuite) TestCollect() {
 			validateFunc: func(got any, err error) {
 				s.Require().ErrorContains(err, "total=-1")
 				s.Nil(got.(*cgroup.Info).Pressure)
+			},
+		},
+		{
+			name:    "linux: v2, the use of each slice directly under the root, and nil for what the host does not give",
+			variant: "linux",
+			files: map[string]string{
+				"/sys/fs/cgroup/cgroup.controllers":         "cpu io memory pids\n",
+				"/sys/fs/cgroup/cgroup.procs":               "",
+				"/sys/fs/cgroup/init.scope/cpu.stat":        "usage_usec 1\n",
+				"/sys/fs/cgroup/osapi.slice/cpu.stat":       "user_usec 40\nusage_usec 42\n",
+				"/sys/fs/cgroup/osapi.slice/memory.current": "4096\n",
+				"/sys/fs/cgroup/osapi.slice/io.stat":        "8:0 rbytes=1 wbytes=2 rios=3 wios=4 cost.usage=5\n\n",
+				"/sys/fs/cgroup/system.slice/cpu.stat":      "user_usec 1\n",
+				"/sys/fs/cgroup/user.slice/memory.current":  "1\n",
+			},
+			commands: systemd239,
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(map[string]cgroup.Slice{
+					"osapi.slice": {
+						MemoryCurrent: u(4096),
+						CPUUsageUsec:  u(42),
+						IO: map[string]cgroup.IOStat{
+							"8:0": {RBytes: 1, WBytes: 2, RIOs: 3, WIOs: 4},
+						},
+					},
+					"system.slice": {},
+					"user.slice":   {MemoryCurrent: u(1)},
+				}, got.(*cgroup.Info).Slices)
+			},
+		},
+		{
+			name:    "linux: v2, a file of a slice that cannot be read or parsed keeps the rest, with the error",
+			variant: "linux",
+			files: map[string]string{
+				"/sys/fs/cgroup/cgroup.controllers":          "cpu io memory\n",
+				"/sys/fs/cgroup/system.slice/memory.current": "many\n",
+				"/sys/fs/cgroup/system.slice/io.stat":        "8:0 rbytes=x wbytes=2\n",
+				"/sys/fs/cgroup/system.slice/cpu.stat":       "usage_usec 7\n",
+			},
+			failRead: []string{"/sys/fs/cgroup/system.slice/memory.peak"},
+			commands: systemd239,
+			validateFunc: func(got any, err error) {
+				s.Require().ErrorContains(err, "parse /sys/fs/cgroup/system.slice/memory.current")
+				s.Require().ErrorContains(err, "read /sys/fs/cgroup/system.slice/memory.peak")
+				s.Require().ErrorContains(err, "parse /sys/fs/cgroup/system.slice/io.stat")
+				s.Equal(map[string]cgroup.Slice{
+					"system.slice": {
+						CPUUsageUsec: u(7),
+						IO:           map[string]cgroup.IOStat{"8:0": {WBytes: 2}},
+					},
+				}, got.(*cgroup.Info).Slices)
+			},
+		},
+		{
+			name:    "linux: v1, the slices of the systemd hierarchy, with the memory, cpuacct and blkio of each",
+			variant: "linux",
+			files: map[string]string{
+				"/proc/cgroups":                                                          rhel8Cgroups,
+				"/sys/fs/cgroup/systemd/release_agent":                                   "",
+				"/sys/fs/cgroup/systemd/init.scope/cgroup.procs":                         "1\n",
+				"/sys/fs/cgroup/systemd/system.slice/cgroup.procs":                       "",
+				"/sys/fs/cgroup/systemd/user.slice/cgroup.procs":                         "",
+				"/sys/fs/cgroup/systemd/machine.slice/cgroup.procs":                      "",
+				"/sys/fs/cgroup/memory/system.slice/memory.usage_in_bytes":               "1048576\n",
+				"/sys/fs/cgroup/memory/system.slice/memory.max_usage_in_bytes":           "2097152\n",
+				"/sys/fs/cgroup/cpuacct/system.slice/cpuacct.usage":                      "5000000\n",
+				"/sys/fs/cgroup/cpuacct/user.slice/cpuacct.usage":                        "1999\n",
+				"/sys/fs/cgroup/blkio/system.slice/blkio.throttle.io_serviced_recursive": "8:0 Read 1\n8:0 Write 2\n8:0 Sync 3\n8:0 Async 0\n8:0 Discard 0\n8:0 Total 3\nTotal 3\n",
+				"/sys/fs/cgroup/blkio/system.slice/blkio.throttle.io_service_bytes_recursive": "8:0 Read 4096\n8:0 Write 8192\n" +
+					"8:0 Sync 12288\n8:0 Async 0\n8:0 Discard 0\n8:0 Total 12288\nTotal 12288\n",
+				"/sys/fs/cgroup/blkio/user.slice/blkio.throttle.io_service_bytes_recursive": "8:0 Read 0\n8:0 Write 0\nTotal 0\n",
+			},
+			commands: systemd239,
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal(map[string]cgroup.Slice{
+					"machine.slice": {},
+					"system.slice": {
+						MemoryCurrent: u(1048576),
+						MemoryPeak:    u(2097152),
+						CPUUsageUsec:  u(5000),
+						IO: map[string]cgroup.IOStat{
+							"8:0": {
+								RBytes: 4096,
+								WBytes: 8192,
+								RIOs:   1,
+								WIOs:   2,
+								DBytes: u(0),
+								DIOs:   u(0),
+							},
+						},
+					},
+					"user.slice": {
+						CPUUsageUsec: u(1),
+						IO:           map[string]cgroup.IOStat{"8:0": {}},
+					},
+				}, got.(*cgroup.Info).Slices)
+			},
+		},
+		{
+			name:    "linux: v1, a systemd hierarchy that cannot be read is an error, with no slices",
+			variant: "linux",
+			files: map[string]string{
+				"/proc/cgroups":          rhel8Cgroups,
+				"/sys/fs/cgroup/systemd": "",
+			},
+			commands: systemd239,
+			validateFunc: func(got any, err error) {
+				s.Require().ErrorContains(err, "read /sys/fs/cgroup/systemd")
+				s.Empty(got.(*cgroup.Info).Slices)
 			},
 		},
 		{

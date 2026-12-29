@@ -35,10 +35,33 @@ import (
 
 // Info holds the cgroup facts of the host.
 type Info struct {
-	Version        string    `json:"version"                   doc:"The cgroup version of the host: v1, v2 or hybrid. A hybrid host has the v1 controllers and an empty v2 hierarchy."`
-	Controllers    []string  `json:"controllers"               doc:"The controllers that a limit can use: on v2 those of /sys/fs/cgroup/cgroup.controllers, on v1 and hybrid those that /proc/cgroups gives a v1 hierarchy."`
-	SystemdVersion int       `json:"systemd_version,omitempty" doc:"The version of systemd, such as 255, from systemctl --version. It is absent on a host with no systemctl."`
-	Pressure       *Pressure `json:"pressure,omitempty"        doc:"The pressure stall information of the host, from /proc/pressure. It is absent when the kernel has no PSI."`
+	Version        string           `json:"version"                   doc:"The cgroup version of the host: v1, v2 or hybrid. A hybrid host has the v1 controllers and an empty v2 hierarchy."`
+	Controllers    []string         `json:"controllers"               doc:"The controllers that a limit can use: on v2 those of /sys/fs/cgroup/cgroup.controllers, on v1 and hybrid those that /proc/cgroups gives a v1 hierarchy."`
+	SystemdVersion int              `json:"systemd_version,omitempty" doc:"The version of systemd, such as 255, from systemctl --version. It is absent on a host with no systemctl."`
+	Pressure       *Pressure        `json:"pressure,omitempty"        doc:"The pressure stall information of the host, from /proc/pressure. It is absent when the kernel has no PSI."`
+	Slices         map[string]Slice `json:"slices"                    doc:"The use of each top-level systemd slice, such as system.slice, by its name: its memory, its CPU time and its IO on each device."`
+}
+
+// Slice is the use of one systemd slice directly under the cgroup root,
+// with each group under it. A value that the host does not give, such as
+// the memory of a slice when the memory controller is not on, is nil.
+type Slice struct {
+	MemoryCurrent *uint64           `json:"memory_current,omitempty"`
+	MemoryPeak    *uint64           `json:"memory_peak,omitempty"`
+	CPUUsageUsec  *uint64           `json:"cpu_usage_usec,omitempty"`
+	IO            map[string]IOStat `json:"io,omitempty"`
+}
+
+// IOStat is the IO of a slice on one device, by the major:minor of the
+// device, such as 253:0: the bytes and the operations that it read,
+// wrote and discarded. A kernel before 4.19 has no discard.
+type IOStat struct {
+	RBytes uint64  `json:"rbytes"`
+	WBytes uint64  `json:"wbytes"`
+	RIOs   uint64  `json:"rios"`
+	WIOs   uint64  `json:"wios"`
+	DBytes *uint64 `json:"dbytes,omitempty"`
+	DIOs   *uint64 `json:"dios,omitempty"`
 }
 
 // Pressure is the pressure stall information (PSI) of the host, for each
@@ -94,7 +117,8 @@ func collect(
 }
 
 // contentReads are the reads of the variant for platform on a host with
-// content, past what it reads on the empty host, which has no cgroups.
+// content, past what it reads on the empty host, which has no cgroups:
+// the pressure, the version of systemd, and the files of each slice.
 func contentReads(
 	platform string,
 ) collector.Reads {
@@ -103,7 +127,7 @@ func contentReads(
 	}
 
 	return collector.Reads{
-		Files:    []string{"/proc/pressure"},
+		Files:    []string{"/proc/pressure", root},
 		Commands: []string{"systemctl --version"},
 	}
 }
