@@ -52,8 +52,9 @@ func newLinux() *linux {
 }
 
 // Collect gives the cgroup version and its controllers, then the version
-// of systemd, the pressure and the use of each slice. A host with no cgroups gives no fact. A
-// failed read after the cgroup version keeps the facts, with the error.
+// of systemd, the pressure and the use of each slice. A host with no
+// cgroups gives no fact. A failed read after the cgroup version keeps the
+// facts, with the error.
 func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.FactReader,
