@@ -1,9 +1,10 @@
 # Collectors
 
-gohai collects system facts with 63 collectors in 10 categories. You can enable
-or disable each collector. This catalogue has 66 entries. The other three are
-deprecated and gohai will not implement them. The tables mark them with 🪦. Each
-collector gathers one category of information and returns a typed Go struct.
+gohai collects system facts with collectors in 10 categories, and
+`gohai collector list` lists each one. You can enable or disable each collector.
+This catalogue also has three entries that are deprecated, and gohai will not
+implement them. The tables mark them with 🪦. Each collector gathers one category
+of information and returns a typed Go struct.
 
 You enable or disable each collector with a flag in the node_exporter style:
 
@@ -176,6 +177,7 @@ There is no `cloud` collector. gohai has no aggregator for all cloud providers.
 | [zpools](zpools.md)               | `zpools`        | ZFS pool status               | ❌      | ✅          | None       |
 | [rpm](rpm.md)                     | `rpm`           | RPM macros and config         | ❌      | ✅          | None       |
 | [block_device](block_device.md)   | `block_device`  | Block device sysfs attributes | ❌      | ✅          | None       |
+| [cgroup](cgroup.md)               | `cgroup`        | Cgroups, PSI and slice use    | ❌      | ✅          | None       |
 
 ## Miscellaneous
 

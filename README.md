@@ -84,11 +84,10 @@ go build -o gohai .
 
 ## 🧰 Collectors
 
-63 collectors in 10 categories. The
-[Collectors reference](docs/collectors/README.md) has the full catalog, the
+The collectors are in 10 categories, and `gohai collector list` lists each one.
+The [Collectors reference](docs/collectors/README.md) has the full catalog, the
 implementation status, the default set, the schema mappings, and a page for each
-collector. It lists 65 entries. The other three entries are deprecated and have
-no implementation.
+collector. It also lists three deprecated entries, which have no implementation.
 
 You enable or disable each collector with flags in the node_exporter style.
 `--collector.<name>` enables a collector. `--no-collector.<name>` disables it.
