@@ -9,6 +9,7 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/azure"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/blockdevice"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/cacertificates"
+	"github.com/osapi-io/gohai/pkg/gohai/collectors/cgroup"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/command"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/cpu"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/digitalocean"
@@ -120,6 +121,7 @@ func builtinCollectors(
 		scsi.Key.NewWith(src),
 		hardware.Key.NewWith(src),
 		blockdevice.Key.NewWith(src),
+		cgroup.Key.NewWith(src),
 		command.Key.NewWith(src),
 		docker.Key.NewWith(src),
 		grub2.Key.NewWith(src),
@@ -235,6 +237,8 @@ func (f *Facts) builtin(
 		return f.Hardware, f.Hardware != nil
 	case "block_device":
 		return f.BlockDevice, f.BlockDevice != nil
+	case "cgroup":
+		return f.Cgroup, f.Cgroup != nil
 	case "command":
 		return f.Command, f.Command != nil
 	case "docker":
@@ -498,6 +502,11 @@ func (f *Facts) set(
 	case "block_device":
 		if v, ok := result.(*blockdevice.Info); ok {
 			f.BlockDevice = v
+			return true
+		}
+	case "cgroup":
+		if v, ok := result.(*cgroup.Info); ok {
+			f.Cgroup = v
 			return true
 		}
 	case "command":

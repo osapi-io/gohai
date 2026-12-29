@@ -9,6 +9,7 @@ import (
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/azure"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/blockdevice"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/cacertificates"
+	"github.com/osapi-io/gohai/pkg/gohai/collectors/cgroup"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/command"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/cpu"
 	"github.com/osapi-io/gohai/pkg/gohai/collectors/digitalocean"
@@ -116,6 +117,7 @@ func builtins() []collector.Extension {
 		scsi.Key,
 		hardware.Key,
 		blockdevice.Key,
+		cgroup.Key,
 		command.Key,
 		docker.Key,
 		grub2.Key,

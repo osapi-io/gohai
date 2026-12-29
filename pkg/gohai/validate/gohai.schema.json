@@ -721,6 +721,9 @@
         "logical_block_size": {
           "type": "string"
         },
+        "scheduler": {
+          "type": "string"
+        },
         "model": {
           "type": "string"
         },
@@ -831,6 +834,140 @@
       "type": "object",
       "required": [
         "certificates"
+      ]
+    },
+    "CgroupIOStat": {
+      "properties": {
+        "rbytes": {
+          "type": "integer"
+        },
+        "wbytes": {
+          "type": "integer"
+        },
+        "rios": {
+          "type": "integer"
+        },
+        "wios": {
+          "type": "integer"
+        },
+        "dbytes": {
+          "type": "integer"
+        },
+        "dios": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "rbytes",
+        "wbytes",
+        "rios",
+        "wios"
+      ]
+    },
+    "CgroupInfo": {
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "controllers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "systemd_version": {
+          "type": "integer"
+        },
+        "pressure": {
+          "$ref": "#/$defs/CgroupPressure"
+        },
+        "slices": {
+          "additionalProperties": {
+            "$ref": "#/$defs/CgroupSlice"
+          },
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "version",
+        "controllers",
+        "slices"
+      ]
+    },
+    "CgroupPressure": {
+      "properties": {
+        "cpu": {
+          "$ref": "#/$defs/CgroupPressureResource"
+        },
+        "memory": {
+          "$ref": "#/$defs/CgroupPressureResource"
+        },
+        "io": {
+          "$ref": "#/$defs/CgroupPressureResource"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "CgroupPressureResource": {
+      "properties": {
+        "some": {
+          "$ref": "#/$defs/CgroupStall"
+        },
+        "full": {
+          "$ref": "#/$defs/CgroupStall"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "CgroupSlice": {
+      "properties": {
+        "memory_current": {
+          "type": "integer"
+        },
+        "memory_peak": {
+          "type": "integer"
+        },
+        "cpu_usage_usec": {
+          "type": "integer"
+        },
+        "io": {
+          "additionalProperties": {
+            "$ref": "#/$defs/CgroupIOStat"
+          },
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "CgroupStall": {
+      "properties": {
+        "avg10": {
+          "type": "number"
+        },
+        "avg60": {
+          "type": "number"
+        },
+        "avg300": {
+          "type": "number"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "avg10",
+        "avg60",
+        "avg300",
+        "total"
       ]
     },
     "CollectorTiming": {
@@ -2030,6 +2167,9 @@
         },
         "block_device": {
           "$ref": "#/$defs/BlockdeviceInfo"
+        },
+        "cgroup": {
+          "$ref": "#/$defs/CgroupInfo"
         },
         "command": {
           "$ref": "#/$defs/CommandInfo"

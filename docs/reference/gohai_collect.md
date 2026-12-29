@@ -43,6 +43,7 @@ gohai collect --pretty | gohai validate
 | `--collector.azure` | bool |  | Enable the azure collector |
 | `--collector.block_device` | bool |  | Enable the block_device collector |
 | `--collector.ca_certificates` | bool |  | Enable the ca_certificates collector |
+| `--collector.cgroup` | bool |  | Enable the cgroup collector |
 | `--collector.command` | bool |  | Enable the command collector |
 | `--collector.cpu` | bool |  | Enable the cpu collector |
 | `--collector.digital_ocean` | bool |  | Enable the digital_ocean collector |
@@ -111,6 +112,7 @@ gohai collect --pretty | gohai validate
 | `--no-collector.azure` | bool |  | Disable the azure collector |
 | `--no-collector.block_device` | bool |  | Disable the block_device collector |
 | `--no-collector.ca_certificates` | bool |  | Disable the ca_certificates collector |
+| `--no-collector.cgroup` | bool |  | Disable the cgroup collector |
 | `--no-collector.command` | bool |  | Disable the command collector |
 | `--no-collector.cpu` | bool |  | Disable the cpu collector |
 | `--no-collector.digital_ocean` | bool |  | Disable the digital_ocean collector |
