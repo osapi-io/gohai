@@ -201,7 +201,7 @@ On Linux:
 
 A file that is there and cannot be read is an error. When the cgroup facts are
 read and a later read fails, the collector keeps the facts that it read, and its
-status is `partial`.
+status is `partial`. A cancelled context gives no fact.
 
 On macOS, the collector gives no fact, with the status `unsupported`.
 
