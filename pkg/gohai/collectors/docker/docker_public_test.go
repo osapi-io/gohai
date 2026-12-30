@@ -105,20 +105,26 @@ func inspect(
 
 // inspectOut is docker inspect of the two containers of containersOut: web
 // publishes a port, mounts a volume, has a health check, labels and a restart
-// policy, runs privileged and holds a secret in its environment; db has no
-// command, health check or label and publishes nothing.
+// policy, runs privileged with resource limits, was stopped by an OOM kill,
+// and holds a secret in its environment; db has no command, health check,
+// label or limit, with -1, docker's no limit of tasks, and publishes
+// nothing.
 const inspectOut = `[
   {
     "Id": "abc123",
     "Created": "2026-11-22T10:00:00.123456789Z",
     "Path": "nginx",
     "Args": ["-g", "daemon off;"],
-    "State": {"StartedAt": "2026-11-22T10:00:01Z", "Health": {"Status": "healthy"}},
+    "State": {"StartedAt": "2026-11-22T10:00:01Z", "OOMKilled": true, "Health": {"Status": "healthy"}},
     "Config": {
       "Env": ["PATH=/usr/bin", "DB_PASSWORD=hunter2", "EMPTY"],
       "Labels": {"role": "web"}
     },
-    "HostConfig": {"Privileged": true, "RestartPolicy": {"Name": "unless-stopped"}},
+    "HostConfig": {
+      "Privileged": true, "RestartPolicy": {"Name": "unless-stopped"},
+      "Memory": 536870912, "MemoryReservation": 268435456, "NanoCpus": 1500000000,
+      "CpuShares": 2048, "PidsLimit": 64, "BlkioWeight": 250
+    },
     "Mounts": [
       {"Name": "data", "Type": "volume", "Source": "/var/lib/docker/volumes/data/_data", "Destination": "/data", "RW": true},
       {"Type": "bind", "Source": "/etc/nginx", "Destination": "/etc/nginx", "RW": false}
@@ -139,6 +145,7 @@ const inspectOut = `[
     "Created": "2026-11-21T09:00:00Z",
     "State": {},
     "Config": {"Env": []},
+    "HostConfig": {"PidsLimit": -1},
     "Mounts": [],
     "NetworkSettings": {"Ports": {}, "Networks": {}}
   },
@@ -221,6 +228,15 @@ func (s *DockerPublicTestSuite) TestCollect() {
 				s.Equal(map[string]string{"role": "web"}, web.Labels)
 				s.Equal(new(true), web.Privileged)
 				s.Equal("unless-stopped", web.RestartPolicy)
+				s.Equal(&docker.Resources{
+					Memory:            536870912,
+					MemoryReservation: 268435456,
+					NanoCPUs:          1500000000,
+					CPUShares:         2048,
+					PidsLimit:         64,
+					BlkioWeight:       250,
+				}, web.Resources)
+				s.True(web.OOMKilled)
 				s.Equal("healthy", web.Health)
 				s.Equal([]string{"PATH", "DB_PASSWORD", "EMPTY"}, web.EnvNames)
 				for _, n := range web.EnvNames {
@@ -250,6 +266,8 @@ func (s *DockerPublicTestSuite) TestCollect() {
 				s.Nil(db.Command)
 				s.Nil(db.Labels)
 				s.Equal(new(false), db.Privileged)
+				s.Equal(&docker.Resources{}, db.Resources)
+				s.False(db.OOMKilled)
 				s.Empty(db.Health)
 				s.Nil(db.Ports)
 				s.Nil(db.Mounts)
