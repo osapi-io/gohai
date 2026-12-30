@@ -706,6 +706,9 @@
         "name": {
           "type": "string"
         },
+        "dev": {
+          "type": "string"
+        },
         "size": {
           "type": "string"
         },
@@ -888,6 +891,12 @@
             "$ref": "#/$defs/CgroupSlice"
           },
           "type": "object"
+        },
+        "io_cost": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         }
       },
       "additionalProperties": false,
@@ -931,6 +940,9 @@
           "type": "integer"
         },
         "memory_peak": {
+          "type": "integer"
+        },
+        "pids_current": {
           "type": "integer"
         },
         "cpu_usage_usec": {

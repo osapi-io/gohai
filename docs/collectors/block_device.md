@@ -9,7 +9,9 @@ The collector reports the sysfs attributes of each block device under
 `sda`, `nvme0n1`, `vda` or `loop0`. The attributes come from three sysfs
 subtrees of each device:
 
-- `/sys/block/<dev>/`. The top-level attributes: `size`, `removable`.
+- `/sys/block/<dev>/`. The top-level attributes: `dev`, `size`, `removable`.
+  `dev` is the `major:minor` of the device, such as `253:0`, which the cgroup
+  fact uses for a device.
 - `/sys/block/<dev>/queue/`. The I/O scheduler and the geometry: `rotational`,
   `physical_block_size`, `logical_block_size`, `scheduler`.
 - `/sys/block/<dev>/device/`. The SCSI or NVMe device attributes: `model`,
@@ -159,8 +161,8 @@ Ohai's `linux/block_device.rb` reads the same `/sys/block/` tree. It reads
 `size` and `removable` at the top level. It reads `rotational`,
 `physical_block_size` and `logical_block_size` from `queue/`. It reads `model`,
 `rev`, `state`, `timeout`, `vendor`, `queue_depth` and `firmware_rev` from
-`device/`. gohai reads the same sysfs paths in the same order. The method is the
-same as Ohai's.
+`device/`. gohai reads the same sysfs paths in the same order, and `dev`. The
+method is the same as Ohai's.
 
 On Linux:
 
@@ -172,7 +174,8 @@ On Linux:
 2. For each device subdirectory, the collector reads the sysfs attributes in
    this layout. It skips regular files. The read order is the same as in Ohai's
    `block_device` plugin:
-   - `/sys/block/<dev>/size` and `/sys/block/<dev>/removable`, at the top level.
+   - `/sys/block/<dev>/dev`, `/sys/block/<dev>/size` and
+     `/sys/block/<dev>/removable`, at the top level. Ohai does not read `dev`.
    - `/sys/block/<dev>/queue/rotational`, `physical_block_size` and
      `logical_block_size`, in the queue subtree. Then
      `/sys/block/<dev>/queue/scheduler`, which Ohai does not read. The file

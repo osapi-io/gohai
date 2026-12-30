@@ -20,18 +20,21 @@ caller reads this collector before it sets a limit:
 - `slices` tells how much each top-level systemd slice uses, such as
   `system.slice`, `user.slice` and `osapi.slice`. A limit of a slice is then a
   value that the slice can keep.
+- `io_cost` tells on which devices an I/O weight has an effect with each
+  scheduler. With no `io_cost`, an I/O weight needs the BFQ scheduler.
 
 ## Collected fields
 
 <!-- BEGIN fields: just docs-generate writes this table from the doc tags. -->
 
-| Field             | Type                      | Description                                                                                                                                             |
-| ----------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `version`         | `string`                  | The cgroup version of the host: v1, v2 or hybrid. A hybrid host has the v1 controllers and an empty v2 hierarchy.                                       |
-| `controllers`     | `[]string`                | The controllers that a limit can use: on v2 those of /sys/fs/cgroup/cgroup.controllers, on v1 and hybrid those that /proc/cgroups gives a v1 hierarchy. |
-| `systemd_version` | `int`                     | The version of systemd, such as 255, from systemctl --version. It is absent on a host with no systemctl.                                                |
-| `pressure`        | `*cgroup.Pressure`        | The pressure stall information of the host, from /proc/pressure. It is absent when the kernel has no PSI.                                               |
-| `slices`          | `map[string]cgroup.Slice` | The use of each top-level systemd slice, such as system.slice, by its name: its memory, its CPU time and its IO on each device.                         |
+| Field             | Type                      | Description                                                                                                                                                                                                                                                    |
+| ----------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`         | `string`                  | The cgroup version of the host: v1, v2 or hybrid. A hybrid host has the v1 controllers and an empty v2 hierarchy.                                                                                                                                              |
+| `controllers`     | `[]string`                | The controllers that a limit can use: on v2 those of /sys/fs/cgroup/cgroup.controllers, on v1 and hybrid those that /proc/cgroups gives a v1 hierarchy.                                                                                                        |
+| `systemd_version` | `int`                     | The version of systemd, such as 255, from systemctl --version. It is absent on a host with no systemctl.                                                                                                                                                       |
+| `pressure`        | `*cgroup.Pressure`        | The pressure stall information of the host, from /proc/pressure. It is absent when the kernel has no PSI.                                                                                                                                                      |
+| `slices`          | `map[string]cgroup.Slice` | The use of each top-level systemd slice, such as system.slice, by its name: its memory, its tasks, its CPU time and its IO on each device.                                                                                                                     |
+| `io_cost`         | `[]string`                | Each device, by its major:minor such as 253:0, on which io.cost of the root is on, from /sys/fs/cgroup/io.cost.qos. With io.cost, the IO weight of a group has an effect with each scheduler. Absent on cgroup v1 and hybrid, and on a kernel with no io.cost. |
 
 <!-- END fields -->
 
@@ -53,6 +56,7 @@ the memory controller is not on.
 | `pressure.cpu.some.total`        | `uint64`            | The total time of the stalls since the boot, in microseconds.                                                                                   |
 | `slices[].memory_current`        | `*uint64`           | The memory of the slice and the groups under it, in bytes, from `memory.current`, or `memory.usage_in_bytes` on v1.                             |
 | `slices[].memory_peak`           | `*uint64`           | The largest memory of the slice, in bytes, from `memory.peak`, or `memory.max_usage_in_bytes` on v1. A kernel before 5.19 has no `memory.peak`. |
+| `slices[].pids_current`          | `*uint64`           | The tasks of the slice and the groups under it, from `pids.current`. It is absent when the `pids` controller is not on.                         |
 | `slices[].cpu_usage_usec`        | `*uint64`           | The CPU time of the slice, in microseconds, from `usage_usec` of `cpu.stat`, or `cpuacct.usage` on v1.                                          |
 | `slices[].io`                    | `map[string]IOStat` | The I/O of the slice on each device, by the `major:minor` of the device, such as `253:0`.                                                       |
 | `slices[].io[].rbytes`, `wbytes` | `uint64`            | The bytes that the slice read and wrote.                                                                                                        |
@@ -189,15 +193,19 @@ On Linux:
 
 6. The collector lists each `*.slice` directory directly under the cgroup root.
    On v2 it is `/sys/fs/cgroup`, and the slice has its files: `memory.current`,
-   `memory.peak`, `usage_usec` of `cpu.stat`, and `io.stat`. On v1 and hybrid,
-   the named hierarchy of systemd, `/sys/fs/cgroup/systemd`, lists the slices,
-   and the files of each slice are in the hierarchy of each controller:
-   `memory.usage_in_bytes` and `memory.max_usage_in_bytes` of `memory`,
-   `cpuacct.usage` of `cpuacct` in nanoseconds, and
-   `blkio.throttle.io_service_bytes_recursive` and
+   `memory.peak`, `pids.current`, `usage_usec` of `cpu.stat`, and `io.stat`. On
+   v1 and hybrid, the named hierarchy of systemd, `/sys/fs/cgroup/systemd`,
+   lists the slices, and the files of each slice are in the hierarchy of each
+   controller: `memory.usage_in_bytes` and `memory.max_usage_in_bytes` of
+   `memory`, `pids.current` of `pids`, `cpuacct.usage` of `cpuacct` in
+   nanoseconds, and `blkio.throttle.io_service_bytes_recursive` and
    `blkio.throttle.io_serviced_recursive` of `blkio`. The files that end in
    `_recursive` count the groups under the slice, as the files of v2 do. A file
    that is not there gives no value.
+
+7. On v2, the collector reads `/sys/fs/cgroup/io.cost.qos`. Each line is a
+   device and its settings, such as `253:0 enable=1 ctrl=auto`. Each device with
+   `enable=1` is in `io_cost`. A kernel with no io.cost has no such file.
 
 A file that is there and cannot be read is an error. When the cgroup facts are
 read and a later read fails, the collector keeps the facts that it read, and its
