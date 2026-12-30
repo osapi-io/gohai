@@ -13,11 +13,12 @@ the state of each unit file. `list-units --all` lists only the units that
 systemd has loaded, and a unit that is stopped and disabled is usually not
 loaded. Thus each unit of `list-unit-files` that `list-units` did not give is in
 the list too, with the state `dead`. One `systemctl show` reads the description
-of these units, because `show` loads a unit to read it. A template, such as
-`getty@`, is not a unit that runs, and an alias is a second name of a unit, so
-the list has neither. A socket unit, such as `ssh.socket`, starts its service
-when a connection comes. Thus a service and its socket are two items with the
-same name, and `kind` tells them apart. The state of a socket that waits for a
+of these units, and the result of each unit that failed, such as `oom-kill`,
+because `show` loads a unit to read it. A template, such as `getty@`, is not a
+unit that runs, and an alias is a second name of a unit, so the list has
+neither. A socket unit, such as `ssh.socket`, starts its service when a
+connection comes. Thus a service and its socket are two items with the same
+name, and `kind` tells them apart. The state of a socket that waits for a
 connection is `listening`. On macOS, it runs `launchctl print system`. Its
 `services` block gives the PID, the last exit and the label of each daemon that
 launchd has loaded in the system domain, where `/Library/LaunchDaemons` loads.
@@ -63,6 +64,7 @@ Each row of the next table is a field inside a field of the table above.
 | `services[].loaded`          | `bool`   | `true` when the init system has the service loaded: systemd's `LOAD` column is `loaded`, or launchd's `services` block has the label. A unit that has only a unit file, or a label that has only an override, is `false` | No direct OCSF/OTel mapping |
 | `services[].unit_file_state` | `string` | The state of the unit file: `enabled`, `enabled-runtime`, `disabled`, `static`, `masked` and the others. Empty when `list-unit-files` failed                                                                             | No direct OCSF/OTel mapping |
 | `services[].description`     | `string` | The unit's `Description=`, for example `OpenSSH server daemon`. A unit with no `Description=` gives its name. Empty on macOS, and for a unit that systemd has not loaded when `systemctl show` failed                    | No direct OCSF/OTel mapping |
+| `services[].result`          | `string` | How the last run of a failed unit ended, as `systemctl show` prints `Result=`: `oom-kill` when the kernel stopped it for memory, or `exit-code`. Empty for a unit that did not fail, and on macOS                        | No direct OCSF/OTel mapping |
 | `services[].type`            | `string` | `launchd` on macOS. Empty on Linux                                                                                                                                                                                       | No direct OCSF/OTel mapping |
 
 ## Platform support
@@ -181,13 +183,14 @@ On Linux:
    services from `list-units` with the error, so the status is `partial`. Each
    service then has no unit-file state and reads as `enabled: false`.
 7. A unit that only `list-unit-files` gives has no description, because systemd
-   has not loaded it. The collector runs one
-   `systemctl show --property=Id,Description --no-pager -- <unit>...` for each
-   unit that has no description. `show` loads a unit to read it, and prints a
-   block of `Id=` and `Description=` lines for each unit. A unit with no
-   `Description=` gives its name. When this command fails, these units have no
-   description, and the collector returns the list with the error, so the status
-   is `partial`.
+   has not loaded it. A unit in the state `failed` has a result. The collector
+   runs one
+   `systemctl show --property=Id,Description,Result --no-pager -- <unit>...` for
+   each unit that has no description or that failed. `show` loads a unit to read
+   it, and prints a block of `Id=`, `Description=` and `Result=` lines for each
+   unit. A unit with no `Description=` gives its name. When this command fails,
+   these units have no description and no result, and the collector returns the
+   list with the error, so the status is `partial`.
 8. A host that systemd did not boot, that is, one with no `/run/systemd/system`,
    such as most containers, has an empty list and no error. A missing
    `systemctl` is also an empty list. On a host that systemd booted, a

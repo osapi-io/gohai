@@ -53,7 +53,7 @@ func linuxContentReads() collector.Reads {
 		Commands: []string{
 			"systemctl list-unit-files --type=service,socket,timer --no-legend --no-pager",
 			"systemctl list-units --type=service,socket,timer --all --no-pager --plain",
-			"systemctl show --property=Id,Description --no-pager -- <unit>...",
+			"systemctl show --property=Id,Description,Result --no-pager -- <unit>...",
 		},
 	}
 }
@@ -111,17 +111,18 @@ func (l *linux) Collect(
 	return info, l.describe(ctx, info)
 }
 
-// describe sets the description of each unit of info that has none: a unit
-// that only list-unit-files gave, because systemd has not loaded it. One
-// systemctl show reads them all, because show loads a unit to read it. When
-// show fails, the units keep no description, and the error says so.
+// describe sets the description of each unit of info that has none, a unit
+// that only list-unit-files gave because systemd has not loaded it, and the
+// result of each unit that failed. One systemctl show reads them all, because
+// show loads a unit to read it. When show fails, the units keep no
+// description and no result, and the error says so.
 func (l *linux) describe(
 	ctx context.Context,
 	info *Info,
 ) error {
 	var units []string
 	for _, s := range info.Services {
-		if s.Description == "" {
+		if s.Description == "" || s.State == stateFailed {
 			units = append(units, s.Name+"."+s.Kind)
 		}
 	}
@@ -132,15 +133,22 @@ func (l *linux) describe(
 		ctx,
 		"systemctl",
 		// -- ends the options: a unit name can start with -.
-		append([]string{"show", "--property=Id,Description", "--no-pager", "--"}, units...)...,
+		append(
+			[]string{"show", "--property=Id,Description,Result", "--no-pager", "--"},
+			units...,
+		)...,
 	)
 	if err != nil {
 		return fmt.Errorf("systemctl show: %w", err)
 	}
-	desc := parseShow(string(out))
+	shows := parseShow(string(out))
 	for i, s := range info.Services {
+		u := shows[s.Name+"."+s.Kind]
 		if s.Description == "" {
-			info.Services[i].Description = desc[s.Name+"."+s.Kind]
+			info.Services[i].Description = u.description
+		}
+		if s.State == stateFailed {
+			info.Services[i].Result = u.result
 		}
 	}
 

@@ -68,7 +68,7 @@ const (
 	unitFilesLine = "systemctl list-unit-files --type=service,socket,timer --no-legend --no-pager"
 	// showLine is systemctl show without its units: a row adds each unit
 	// that only list-unit-files gave.
-	showLine      = "systemctl show --property=Id,Description --no-pager --"
+	showLine      = "systemctl show --property=Id,Description,Result --no-pager --"
 	launchctlLine = "launchctl print system"
 )
 
@@ -496,6 +496,48 @@ func (s *ServicesPublicTestSuite) TestCollect() {
 				info, ok := got.(*services.Info)
 				s.Require().True(ok)
 				s.Equal([]services.Service{}, info.Services)
+			},
+		},
+		{
+			name:    "linux: a unit that failed has the result of its last run",
+			variant: "linux",
+			exec: sourcetest.Commands{
+				Out: map[string]string{
+					unitsLine: "osapi-app.service loaded failed failed osapi app\n" +
+						"ssh.service loaded active running OpenSSH server daemon\n",
+					unitFilesLine: "osapi-app.service enabled enabled\n" +
+						"ssh.service enabled enabled\n",
+					showLine + " osapi-app.service": "Id=osapi-app.service\nDescription=osapi app\n" +
+						"Result=oom-kill\n",
+				},
+			}.Runner(
+				s.T(),
+			),
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				info, ok := got.(*services.Info)
+				s.Require().True(ok)
+				s.Equal([]services.Service{
+					{
+						Name:          "osapi-app",
+						Kind:          "service",
+						State:         "failed",
+						Enabled:       true,
+						Loaded:        true,
+						UnitFileState: "enabled",
+						Description:   "osapi app",
+						Result:        "oom-kill",
+					},
+					{
+						Name:          "ssh",
+						Kind:          "service",
+						State:         "running",
+						Enabled:       true,
+						Loaded:        true,
+						UnitFileState: "enabled",
+						Description:   "OpenSSH server daemon",
+					},
+				}, info.Services)
 			},
 		},
 		{
@@ -1023,7 +1065,7 @@ func (s *ServicesPublicTestSuite) TestContentReads() {
 			validateFunc: func(r collector.Reads) {
 				s.Contains(
 					r.Commands,
-					"systemctl show --property=Id,Description --no-pager -- <unit>...",
+					"systemctl show --property=Id,Description,Result --no-pager -- <unit>...",
 				)
 			},
 		},

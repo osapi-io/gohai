@@ -5300,6 +5300,9 @@
         },
         "description": {
           "type": "string"
+        },
+        "result": {
+          "type": "string"
         }
       },
       "additionalProperties": false,
