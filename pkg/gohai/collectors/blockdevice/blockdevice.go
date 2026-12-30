@@ -38,6 +38,9 @@ import (
 type BlockDevice struct {
 	// Name is the kernel device name (e.g. sda, nvme0n1, vda).
 	Name string `json:"name"`
+	// Dev is the major:minor of the device, such as 253:0, from
+	// /sys/block/<dev>/dev. The cgroup fact names a device by it.
+	Dev string `json:"dev,omitempty"`
 	// Size is the device capacity in 512-byte sectors as reported by
 	// /sys/block/<dev>/size.
 	Size string `json:"size,omitempty"`

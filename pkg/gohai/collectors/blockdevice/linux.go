@@ -92,6 +92,7 @@ func (l *linux) Collect(
 		r := sysReader{fs: l.FS}
 		bd := BlockDevice{
 			Name:              name,
+			Dev:               r.read(filepath.Join(dir, "dev")),
 			Size:              r.read(filepath.Join(dir, "size")),
 			Removable:         r.read(filepath.Join(dir, "removable")),
 			Rotational:        r.read(filepath.Join(queue, "rotational")),

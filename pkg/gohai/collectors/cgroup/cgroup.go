@@ -39,15 +39,18 @@ type Info struct {
 	Controllers    []string         `json:"controllers"               doc:"The controllers that a limit can use: on v2 those of /sys/fs/cgroup/cgroup.controllers, on v1 and hybrid those that /proc/cgroups gives a v1 hierarchy."`
 	SystemdVersion int              `json:"systemd_version,omitempty" doc:"The version of systemd, such as 255, from systemctl --version. It is absent on a host with no systemctl."`
 	Pressure       *Pressure        `json:"pressure,omitempty"        doc:"The pressure stall information of the host, from /proc/pressure. It is absent when the kernel has no PSI."`
-	Slices         map[string]Slice `json:"slices"                    doc:"The use of each top-level systemd slice, such as system.slice, by its name: its memory, its CPU time and its IO on each device."`
+	Slices         map[string]Slice `json:"slices"                    doc:"The use of each top-level systemd slice, such as system.slice, by its name: its memory, its tasks, its CPU time and its IO on each device."`
+	IOCost         []string         `json:"io_cost,omitempty"         doc:"Each device, by its major:minor such as 253:0, on which io.cost of the root is on, from /sys/fs/cgroup/io.cost.qos. With io.cost, the IO weight of a group has an effect with each scheduler. Absent on cgroup v1 and hybrid, and on a kernel with no io.cost."`
 }
 
 // Slice is the use of one systemd slice directly under the cgroup root,
-// with each group under it. A value that the host does not give, such as
-// the memory of a slice when the memory controller is not on, is nil.
+// with each group under it. PidsCurrent is the count of its tasks. A value
+// that the host does not give, such as the memory of a slice when the
+// memory controller is not on, is nil.
 type Slice struct {
 	MemoryCurrent *uint64           `json:"memory_current,omitempty"`
 	MemoryPeak    *uint64           `json:"memory_peak,omitempty"`
+	PidsCurrent   *uint64           `json:"pids_current,omitempty"`
 	CPUUsageUsec  *uint64           `json:"cpu_usage_usec,omitempty"`
 	IO            map[string]IOStat `json:"io,omitempty"`
 }
@@ -118,7 +121,8 @@ func collect(
 
 // contentReads are the reads of the variant for platform on a host with
 // content, past what it reads on the empty host, which has no cgroups:
-// the pressure, the version of systemd, and the files of each slice.
+// the pressure, the version of systemd, io.cost, and the files of each
+// slice.
 func contentReads(
 	platform string,
 ) collector.Reads {

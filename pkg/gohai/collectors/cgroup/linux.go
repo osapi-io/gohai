@@ -52,9 +52,9 @@ func newLinux() *linux {
 }
 
 // Collect gives the cgroup version and its controllers, then the version
-// of systemd, the pressure and the use of each slice. A host with no
-// cgroups gives no fact. A failed read after the cgroup version keeps the
-// facts, with the error. A cancelled run gives no fact.
+// of systemd, the pressure, the use of each slice and, on v2, io.cost. A
+// host with no cgroups gives no fact. A failed read after the cgroup
+// version keeps the facts, with the error. A cancelled run gives no fact.
 func (l *linux) Collect(
 	ctx context.Context,
 	_ collector.FactReader,
@@ -75,6 +75,11 @@ func (l *linux) Collect(
 	}
 	if info.Slices, err = l.slices(info.Version); err != nil {
 		errs = append(errs, err)
+	}
+	if info.Version == "v2" {
+		if info.IOCost, err = l.ioCost(); err != nil {
+			errs = append(errs, err)
+		}
 	}
 
 	return info, errors.Join(errs...)
@@ -253,6 +258,29 @@ func (l *linux) slices(
 	return out, errors.Join(r.errs...)
 }
 
+// ioCost is each device on which io.cost is on. Each line of io.cost.qos
+// is a device and its settings, such as "253:0 enable=1 ctrl=auto ...". A
+// kernel with no io.cost has no such file, and gives nil.
+func (l *linux) ioCost() ([]string, error) {
+	path := root + "/io.cost.qos"
+	b, err := l.FS.ReadFile(path)
+	if collector.Absent(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", path, err)
+	}
+	var on []string
+	for line := range strings.Lines(string(b)) {
+		f := strings.Fields(line)
+		if len(f) > 1 && slices.Contains(f[1:], "enable=1") {
+			on = append(on, f[0])
+		}
+	}
+
+	return on, nil
+}
+
 // sliceV2 reads a slice of the v2 hierarchy.
 func sliceV2(
 	r *reader,
@@ -263,6 +291,7 @@ func sliceV2(
 	return Slice{
 		MemoryCurrent: r.number(dir + "/memory.current"),
 		MemoryPeak:    r.number(dir + "/memory.peak"),
+		PidsCurrent:   r.number(dir + "/pids.current"),
 		CPUUsageUsec:  r.field(dir+"/cpu.stat", "usage_usec"),
 		IO:            r.ioStat(dir + "/io.stat"),
 	}
@@ -278,6 +307,7 @@ func sliceV1(
 	sl := Slice{
 		MemoryCurrent: r.number(root + "/memory/" + name + "/memory.usage_in_bytes"),
 		MemoryPeak:    r.number(root + "/memory/" + name + "/memory.max_usage_in_bytes"),
+		PidsCurrent:   r.number(root + "/pids/" + name + "/pids.current"),
 		IO:            r.blkio(root + "/blkio/" + name),
 	}
 	if ns := r.number(root + "/cpuacct/" + name + "/cpuacct.usage"); ns != nil {

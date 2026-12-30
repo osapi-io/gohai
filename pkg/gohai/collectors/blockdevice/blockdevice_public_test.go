@@ -80,6 +80,7 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 			name:    "linux: single disk with full sysfs tree",
 			variant: "linux",
 			files: map[string]string{
+				"/sys/devices/block/sda/dev":                       "8:0\n",
 				"/sys/devices/block/sda/size":                      "976773168\n",
 				"/sys/devices/block/sda/removable":                 "0\n",
 				"/sys/devices/block/sda/queue/rotational":          "1\n",
@@ -103,6 +104,7 @@ func (s *BlockDevicePublicTestSuite) TestCollect() {
 				s.Equal([]blockdevice.BlockDevice{
 					{
 						Name:              "sda",
+						Dev:               "8:0",
 						Size:              "976773168",
 						Removable:         "0",
 						Rotational:        "1",

@@ -614,6 +614,7 @@ func (s *CgroupPublicTestSuite) TestCollect() {
 				"/sys/fs/cgroup/init.scope/cpu.stat":        "usage_usec 1\n",
 				"/sys/fs/cgroup/osapi.slice/cpu.stat":       "user_usec 40\nusage_usec 42\n",
 				"/sys/fs/cgroup/osapi.slice/memory.current": "4096\n",
+				"/sys/fs/cgroup/osapi.slice/pids.current":   "37\n",
 				"/sys/fs/cgroup/osapi.slice/io.stat":        "8:0 rbytes=1 wbytes=2 rios=3 wios=4 cost.usage=5\n\n",
 				"/sys/fs/cgroup/system.slice/cpu.stat":      "user_usec 1\n",
 				"/sys/fs/cgroup/user.slice/memory.current":  "1\n",
@@ -624,6 +625,7 @@ func (s *CgroupPublicTestSuite) TestCollect() {
 				s.Equal(map[string]cgroup.Slice{
 					"osapi.slice": {
 						MemoryCurrent: u(4096),
+						PidsCurrent:   u(37),
 						CPUUsageUsec:  u(42),
 						IO: map[string]cgroup.IOStat{
 							"8:0": {RBytes: 1, WBytes: 2, RIOs: 3, WIOs: 4},
@@ -632,6 +634,32 @@ func (s *CgroupPublicTestSuite) TestCollect() {
 					"system.slice": {},
 					"user.slice":   {MemoryCurrent: u(1)},
 				}, got.(*cgroup.Info).Slices)
+			},
+		},
+		{
+			name:    "linux: v2, each device on which io.cost is on, and not one with io.cost off",
+			variant: "linux",
+			files: map[string]string{
+				"/sys/fs/cgroup/cgroup.controllers": "cpu io memory\n",
+				"/sys/fs/cgroup/io.cost.qos": "253:0 enable=1 ctrl=auto rpct=0.00 rlat=250000\n" +
+					"8:0 enable=0 ctrl=auto rpct=0.00 rlat=250000\n\n",
+			},
+			commands: systemd239,
+			validateFunc: func(got any, err error) {
+				s.Require().NoError(err)
+				s.Equal([]string{"253:0"}, got.(*cgroup.Info).IOCost)
+			},
+		},
+		{
+			name:     "linux: v2, an io.cost.qos that cannot be read keeps the facts, with the error",
+			variant:  "linux",
+			files:    map[string]string{"/sys/fs/cgroup/cgroup.controllers": "cpu io memory\n"},
+			failRead: []string{"/sys/fs/cgroup/io.cost.qos"},
+			commands: systemd239,
+			validateFunc: func(got any, err error) {
+				s.Require().ErrorContains(err, "read /sys/fs/cgroup/io.cost.qos")
+				s.Equal("v2", got.(*cgroup.Info).Version)
+				s.Nil(got.(*cgroup.Info).IOCost)
 			},
 		},
 		{
@@ -669,6 +697,7 @@ func (s *CgroupPublicTestSuite) TestCollect() {
 				"/sys/fs/cgroup/systemd/machine.slice/cgroup.procs":                      "",
 				"/sys/fs/cgroup/memory/system.slice/memory.usage_in_bytes":               "1048576\n",
 				"/sys/fs/cgroup/memory/system.slice/memory.max_usage_in_bytes":           "2097152\n",
+				"/sys/fs/cgroup/pids/system.slice/pids.current":                          "120\n",
 				"/sys/fs/cgroup/cpuacct/system.slice/cpuacct.usage":                      "5000000\n",
 				"/sys/fs/cgroup/cpuacct/user.slice/cpuacct.usage":                        "1999\n",
 				"/sys/fs/cgroup/blkio/system.slice/blkio.throttle.io_serviced_recursive": "8:0 Read 1\n8:0 Write 2\n8:0 Sync 3\n8:0 Async 0\n8:0 Discard 0\n8:0 Total 3\nTotal 3\n",
@@ -684,6 +713,7 @@ func (s *CgroupPublicTestSuite) TestCollect() {
 					"system.slice": {
 						MemoryCurrent: u(1048576),
 						MemoryPeak:    u(2097152),
+						PidsCurrent:   u(120),
 						CPUUsageUsec:  u(5000),
 						IO: map[string]cgroup.IOStat{
 							"8:0": {
