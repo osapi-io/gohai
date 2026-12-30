@@ -1585,6 +1585,12 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "resources": {
+          "$ref": "#/$defs/DockerResources"
+        },
+        "oom_killed": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false,
@@ -1594,7 +1600,8 @@
         "name",
         "image",
         "state",
-        "status"
+        "status",
+        "oom_killed"
       ]
     },
     "DockerImage": {
@@ -1717,6 +1724,30 @@
       "required": [
         "container_port"
       ]
+    },
+    "DockerResources": {
+      "properties": {
+        "memory": {
+          "type": "integer"
+        },
+        "memory_reservation": {
+          "type": "integer"
+        },
+        "nano_cpus": {
+          "type": "integer"
+        },
+        "cpu_shares": {
+          "type": "integer"
+        },
+        "pids_limit": {
+          "type": "integer"
+        },
+        "blkio_weight": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
     },
     "Ec2IAMInstanceInfo": {
       "properties": {
@@ -5268,6 +5299,9 @@
           "type": "string"
         },
         "description": {
+          "type": "string"
+        },
+        "result": {
           "type": "string"
         }
       },

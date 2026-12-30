@@ -39,8 +39,13 @@ const (
 	kindTimer   = "timer"
 )
 
-// stateDead is the state of a service that does not run.
-const stateDead = "dead"
+// The states of a unit that the collector reads past list-units.
+const (
+	// stateDead is the state of a service that does not run.
+	stateDead = "dead"
+	// stateFailed is the state of a unit whose last run failed.
+	stateFailed = "failed"
+)
 
 // Service holds metadata for a single systemd service, socket or timer unit,
 // or a launchd daemon.
@@ -66,6 +71,11 @@ type Service struct {
 	// Description is the unit's Description=, as systemctl list-units
 	// prints it, or systemctl show for a unit that systemd has not loaded.
 	Description string `json:"description,omitempty"`
+	// Result is how the last run of a failed unit ended, as systemctl show
+	// prints Result=, such as oom-kill when the kernel stopped it because it
+	// used more memory than it can have, or exit-code. Empty for a unit that
+	// did not fail, and for a launchd daemon.
+	Result string `json:"result,omitempty"`
 }
 
 // Info holds the list of systemd services.
@@ -216,28 +226,38 @@ func parseUnitFiles(
 	return files
 }
 
-// parseShow parses `systemctl show --property=Id,Description`: a block of
-// KEY=value lines for each unit, with a blank line between the blocks. It
-// returns the description of each unit, by its Id, the unit with its suffix.
+// shown is what systemctl show gives for one unit.
+type shown struct {
+	description string
+	result      string
+}
+
+// parseShow parses `systemctl show --property=Id,Description,Result`: a
+// block of KEY=value lines for each unit, with a blank line between the
+// blocks. It returns what it shows of each unit, by its Id, the unit with its
+// suffix.
 func parseShow(
 	output string,
-) map[string]string {
-	desc := map[string]string{}
+) map[string]shown {
+	units := map[string]shown{}
 	for block := range strings.SplitSeq(output, "\n\n") {
-		var id, d string
+		var id string
+		var u shown
 		for line := range strings.Lines(block) {
 			key, value, _ := strings.Cut(strings.TrimSuffix(line, "\n"), "=")
 			switch key {
 			case "Id":
 				id = value
 			case "Description":
-				d = value
+				u.description = value
+			case "Result":
+				u.result = value
 			}
 		}
-		desc[id] = d
+		units[id] = u
 	}
 
-	return desc
+	return units
 }
 
 // unitFileState returns the state of the file of the unit name of kind. An

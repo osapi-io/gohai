@@ -73,6 +73,35 @@ type Container struct {
 	// EnvNames are the names of the container's environment variables. The
 	// values are left out: they often hold secrets, such as a password.
 	EnvNames []string `json:"env_names,omitempty"`
+	// Resources are the resource limits of the container, from its
+	// HostConfig. They are unset when docker inspect has no details of the
+	// container.
+	Resources *Resources `json:"resources,omitempty"`
+	// OOMKilled is whether the kernel stopped the container because it
+	// used more memory than it can have (an OOM kill), the last time that
+	// the container stopped.
+	OOMKilled bool `json:"oom_killed"`
+}
+
+// Resources are the resource limits of a container, as the flags of docker
+// create set them. A field of 0 sets no limit.
+type Resources struct {
+	// Memory is the most memory, in bytes, from --memory.
+	Memory int64 `json:"memory,omitempty"`
+	// MemoryReservation is the memory that the kernel keeps for the
+	// container when the host is short of memory, in bytes, from
+	// --memory-reservation.
+	MemoryReservation int64 `json:"memory_reservation,omitempty"`
+	// NanoCPUs is the most CPU time, in billionths of one CPU, from --cpus.
+	NanoCPUs int64 `json:"nano_cpus,omitempty"`
+	// CPUShares is the share of the CPU against the other containers, from
+	// --cpu-shares.
+	CPUShares int64 `json:"cpu_shares,omitempty"`
+	// PidsLimit is the most processes and threads, from --pids-limit.
+	PidsLimit int64 `json:"pids_limit,omitempty"`
+	// BlkioWeight is the share of the disks, from 10 to 1000, from
+	// --blkio-weight.
+	BlkioWeight int `json:"blkio_weight,omitempty"`
 }
 
 // Port is a port of a container, and the host address it is published on.
@@ -169,6 +198,7 @@ type dockerInspect struct {
 	Args    []string `json:"Args"`
 	State   struct {
 		StartedAt string `json:"StartedAt"`
+		OOMKilled bool   `json:"OOMKilled"`
 		Health    *struct {
 			Status string `json:"Status"`
 		} `json:"Health"`
@@ -178,8 +208,14 @@ type dockerInspect struct {
 		Labels map[string]string `json:"Labels"`
 	} `json:"Config"`
 	HostConfig struct {
-		Privileged    bool `json:"Privileged"`
-		RestartPolicy struct {
+		Privileged        bool   `json:"Privileged"`
+		Memory            int64  `json:"Memory"`
+		MemoryReservation int64  `json:"MemoryReservation"`
+		NanoCPUs          int64  `json:"NanoCpus"`
+		CPUShares         int64  `json:"CpuShares"`
+		PidsLimit         *int64 `json:"PidsLimit"`
+		BlkioWeight       int    `json:"BlkioWeight"`
+		RestartPolicy     struct {
 			Name string `json:"Name"`
 		} `json:"RestartPolicy"`
 	} `json:"HostConfig"`
@@ -359,6 +395,19 @@ func applyInspect(
 	c.Labels = d.Config.Labels
 	c.Privileged = &d.HostConfig.Privileged
 	c.RestartPolicy = d.HostConfig.RestartPolicy.Name
+	h := d.HostConfig
+	c.Resources = &Resources{
+		Memory:            h.Memory,
+		MemoryReservation: h.MemoryReservation,
+		NanoCPUs:          h.NanoCPUs,
+		CPUShares:         h.CPUShares,
+		BlkioWeight:       h.BlkioWeight,
+	}
+	// docker gives no limit of tasks as null, 0 or -1.
+	if h.PidsLimit != nil && *h.PidsLimit > 0 {
+		c.Resources.PidsLimit = *h.PidsLimit
+	}
+	c.OOMKilled = d.State.OOMKilled
 	if d.State.Health != nil {
 		c.Health = d.State.Health.Status
 	}
