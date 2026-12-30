@@ -53,7 +53,7 @@ The "Implemented" column shows the status of the collector:
    gives the names of 112 fields.
 2. [OpenTelemetry Resource Semantic Conventions][otel-semconv] give the name
    when OCSF has no name. This applies to 92 fields.
-3. A documented gohai convention gives the names of the other 959 fields. The
+3. A documented gohai convention gives the names of the other 967 fields. The
    Tier column of `schemas/field-mapping.md` gives these counts.
 
 To see the canonical names, read [schema.ocsf.io][ocsf-schema] and the
