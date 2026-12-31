@@ -123,7 +123,6 @@ func newSkillGetCommand() *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&name, "name", "", "The skill, from gohai skill list")
-	//nolint:errcheck // the flag is declared above
 	_ = cmd.MarkFlagRequired("name")
 	cmd.Flags().
 		StringVar(&reference, "reference", "", "A reference file of the skill, relative to its directory")

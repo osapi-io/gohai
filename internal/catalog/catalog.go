@@ -245,7 +245,7 @@ func readsOf(
 			err = fmt.Errorf("collector %s panicked: %v", c.Name(), r)
 		}
 	}()
-	_, _ = c.Collect(context.Background(), nil) //nolint:errcheck
+	_, _ = c.Collect(context.Background(), nil)
 	if cr, ok := c.(collector.ContentReader); ok {
 		more = cr.ContentReads(platform)
 	}

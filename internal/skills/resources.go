@@ -38,7 +38,7 @@ var resources embed.FS
 // Embedded returns the skills of the binary, one directory for each skill.
 func Embedded() fs.FS {
 	// resources is a directory of the embed, so Sub cannot fail.
-	sub, _ := fs.Sub(resources, "resources") //nolint:errcheck
+	sub, _ := fs.Sub(resources, "resources")
 
 	return sub
 }

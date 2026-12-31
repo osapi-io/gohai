@@ -110,9 +110,12 @@ func ExtensionSchema(
 	}
 	s.ID = jsonschema.ID("https://gohai.dev/schemas/extensions/" + SchemaFileName(name))
 	s.Title = name
-	// A Schema of reflected types has only strings, maps and slices, so it
-	// always encodes.
-	b, _ := json.MarshalIndent(s, "", "  ") //nolint:errcheck,errchkjson
+	// The type of the fact can set a value of its schema, such as a
+	// default, that JSON cannot hold.
+	b, err := json.MarshalIndent(s, "", "  ")
+	if err != nil {
+		return nil, fmt.Errorf("extension %q: encode the schema: %w", name, err)
+	}
 
 	return append(b, '\n'), nil
 }

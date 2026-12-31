@@ -94,7 +94,7 @@ func runExecute(
 			if w == nil {
 				w = &out
 			}
-			code := cmd.Execute(ctx, tt.args, in, w, &errOut)
+			code := cmd.Execute(ctx, cmd.New(), tt.args, in, w, &errOut)
 			tt.validateFunc(code, out.String(), errOut.String())
 		})
 	}
@@ -222,7 +222,7 @@ func (s *RootPublicTestSuite) helpCommands() []cli.HelpCommand {
 		var b bytes.Buffer
 		args := append(append([]string{"help"}, path...), "--json")
 		s.Require().
-			Zero(cmd.Execute(context.Background(), args, strings.NewReader(""), &b, io.Discard))
+			Zero(cmd.Execute(context.Background(), cmd.New(), args, strings.NewReader(""), &b, io.Discard))
 		var doc cli.HelpDocument
 		s.Require().NoError(json.Unmarshal(b.Bytes(), &doc))
 		out = append(out, doc.Command)

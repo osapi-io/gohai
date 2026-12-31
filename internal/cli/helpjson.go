@@ -201,7 +201,6 @@ func WriteErrorJSON(
 	w io.Writer,
 	doc ErrorDocument,
 ) {
-	//nolint:errcheck // two strings always marshal
 	out, _ := json.Marshal(doc)
 	_, _ = fmt.Fprintln(w, string(out))
 }

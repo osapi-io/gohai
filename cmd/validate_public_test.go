@@ -59,7 +59,7 @@ func factsFiles(
 	valid := fs.Join(dir, "valid.json")
 	invalid := fs.Join(dir, "invalid.json")
 	var facts bytes.Buffer
-	s.Require().Zero(cmd.Execute(context.Background(),
+	s.Require().Zero(cmd.Execute(context.Background(), cmd.New(),
 		[]string{"collect", "--no-defaults", "--collector.uptime"},
 		strings.NewReader(""), &facts, io.Discard))
 	s.Require().NoError(fs.WriteFile(valid, facts.Bytes(), 0o600))
@@ -222,6 +222,9 @@ func (s *ValidatePublicTestSuite) TestRunValidateExtensionSchemas() {
 			`{"name": "acme.disk", "kind": "collector", "module": "github.com/acme/gohai-disk", "module_version": "v0.3.0"}]}}`),
 		0o600))
 	s.Require().NoError(fs.WriteFile("/notjson.json", []byte(`{`), 0o600))
+	s.Require().NoError(fs.MkdirAll("/broken", 0o700))
+	s.Require().NoError(fs.WriteFile("/broken/acme.raid.schema.json",
+		[]byte(`{"type": 7}`), 0o600))
 
 	tests := []executeCase{
 		{
@@ -318,6 +321,16 @@ func (s *ValidatePublicTestSuite) TestRunValidateExtensionSchemas() {
 				s.Empty(out)
 				s.Contains(errOut, `"reason":"error"`)
 				s.Contains(errOut, "parse JSON")
+			},
+		},
+		{
+			name: "with --json, a schema that does not compile is a JSON error",
+			args: []string{"validate", "--file", "/good.json", "--schema", "/broken", "--json"},
+			validateFunc: func(code int, out, errOut string) {
+				s.Equal(1, code)
+				s.Empty(out)
+				s.Contains(errOut, `"reason":"error"`)
+				s.Contains(errOut, "acme.raid.schema.json")
 			},
 		},
 		{

@@ -24,11 +24,13 @@ import (
 	"context"
 	"encoding/json"
 	iofs "io/fs"
+	"math"
 	"testing"
 
 	"github.com/avfs/avfs"
 	"github.com/avfs/avfs/vfs/failfs"
 	"github.com/avfs/avfs/vfs/memfs"
+	"github.com/invopop/jsonschema"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/osapi-io/gohai/pkg/gohai"
@@ -65,6 +67,18 @@ type arrayInfo struct {
 	Spare  struct {
 		Slot int `json:"slot"`
 	} `json:"spare"`
+}
+
+// nanInfo is a fact whose schema has a default that JSON cannot hold.
+type nanInfo struct {
+	Level float64 `json:"level"`
+}
+
+// JSONSchemaExtend gives the schema of nanInfo a default of NaN.
+func (nanInfo) JSONSchemaExtend(
+	schema *jsonschema.Schema,
+) {
+	schema.Default = math.NaN()
 }
 
 type ExtensionPublicTestSuite struct {
@@ -146,6 +160,21 @@ func (s *ExtensionPublicTestSuite) TestExtensionSchema() {
 				s.Nil(b)
 				s.ErrorContains(err, `extension "acme.run": the fact`)
 				s.ErrorContains(err, "unsupported type func()")
+			},
+		},
+		{
+			name: "a schema that JSON cannot hold is an error",
+			ext: collector.New(
+				"acme.nan",
+				collector.CategoryMisc,
+				func(context.Context, source.Sources, collector.FactReader) (*nanInfo, error) {
+					return &nanInfo{}, nil
+				},
+			),
+			validateFunc: func(b []byte, err error) {
+				s.Nil(b)
+				s.ErrorContains(err, `extension "acme.nan": encode the schema`)
+				s.ErrorContains(err, "unsupported value: NaN")
 			},
 		},
 		{

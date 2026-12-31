@@ -32,14 +32,18 @@ import (
 	"github.com/osapi-io/gohai/internal/cli"
 )
 
-// Execute runs the gohai CLI with args, the words after the binary's name,
-// and returns the exit code: 0, 1 after it prints the error to errOut, or 2
-// for an error in how the command was run. With --json, the error is one
-// JSON document. main.go gives it the process's arguments and streams, and a
-// ctx that a signal cancels. A stream takes color when it is a terminal and
-// NO_COLOR is unset.
+// Execute runs cmd, the command tree of New, with args, the words after the
+// binary's name, and returns the exit code: 0, 1 after it prints the error
+// to errOut, or 2 for an error in how the command was run. With --json, the
+// error is one JSON document. main.go gives it the command tree, the
+// process's arguments and streams, and a ctx that a signal cancels. A
+// stream takes color when it is a terminal and NO_COLOR is unset. Each
+// command reads ctx from cobra. The caller makes the tree, because
+// contextcheck does not follow ctx from ExecuteContextC into the RunE of a
+// command.
 func Execute(
 	ctx context.Context,
+	cmd *cobra.Command,
 	args []string,
 	in io.Reader,
 	out io.Writer,
@@ -47,8 +51,6 @@ func Execute(
 ) int {
 	out = cli.Colored(out, colorFor(out, os.Getenv, terminal))
 	errOut = cli.Colored(errOut, colorFor(errOut, os.Getenv, terminal))
-	//nolint:contextcheck // each command reads ctx from cobra, and ExecuteContextC sets it
-	cmd := newRootCommand()
 	cmd.SetArgs(args)
 	cmd.SetIn(in)
 	cmd.SetOut(out)
@@ -70,7 +72,8 @@ const (
 	verbCreate   = "create"
 )
 
-func newRootCommand() *cobra.Command {
+// New is the command tree of gohai, which Execute runs.
+func New() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "gohai",
 		Short: "Collect system facts",

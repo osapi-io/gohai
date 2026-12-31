@@ -331,7 +331,7 @@ func (s *GohaiPublicTestSuite) TestBuiltinCollectors() {
 			ctx := context.Background()
 			for _, c := range cs {
 				// Only the wiring counts, not the fact or the error.
-				_, _ = c.Collect(ctx, nil) //nolint:errcheck
+				_, _ = c.Collect(ctx, nil)
 			}
 			s.Len(wired, len(cs))
 			for _, v := range wired {

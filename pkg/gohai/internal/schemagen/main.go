@@ -39,7 +39,11 @@ func main() {
 	out := flag.String("out", "gohai.schema.json", "output file path")
 	flag.Parse()
 
-	data := schema()
+	data, err := schema()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "encode the schema: %v\n", err)
+		os.Exit(1)
+	}
 
 	if err := osfs.NewWithNoIdm().WriteFile(*out, data, 0o644); err != nil {
 		fmt.Fprintf(os.Stderr, "write %s: %v\n", *out, err)
@@ -53,7 +57,7 @@ func main() {
 // It has each built-in collector. Any key of the form <vendor>.<name> is
 // open, so the facts of an extension pass; validate.WithExtensionSchemas
 // checks them against the schema of each extension.
-func schema() []byte {
+func schema() ([]byte, error) {
 	r := &jsonschema.Reflector{Namer: builtinNamer}
 	s := r.Reflect(&gohai.Facts{})
 	s.ID = "https://gohai.dev/schemas/gohai.schema.json"
@@ -62,11 +66,12 @@ func schema() []byte {
 	s.Definitions["Facts"].PatternProperties = map[string]*jsonschema.Schema{
 		collector.ExtensionPattern: {},
 	}
-	// A Schema of reflected types has only strings, maps and slices, so it
-	// always encodes.
-	b, _ := json.MarshalIndent(s, "", "  ") //nolint:errcheck,errchkjson
+	b, err := json.MarshalIndent(s, "", "  ")
+	if err != nil {
+		return nil, err
+	}
 
-	return append(b, '\n')
+	return append(b, '\n'), nil
 }
 
 // builtinNamer names the schema type of t. A type of a collector package

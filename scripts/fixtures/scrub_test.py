@@ -2,17 +2,21 @@
 
 import base64
 import contextlib
+import importlib.util
 import io
 import pathlib
-import sys
 import tempfile
 import unittest
 import unittest.mock
 import urllib.parse
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-
-import scrub  # noqa: E402
+# python3 -I does not put the directory of the test on the path, so the
+# test loads scrub.py from that directory by its path.
+_SPEC = importlib.util.spec_from_file_location(
+    "scrub", pathlib.Path(__file__).resolve().parent / "scrub.py"
+)
+scrub = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(scrub)
 
 
 class SoftwareTest(unittest.TestCase):

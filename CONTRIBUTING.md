@@ -59,8 +59,8 @@ The library is `pkg/gohai`. Its private support is in `pkg/gohai/internal/`. The
 CLI is a consumer of the library, and the top-level `internal/` holds only code
 of the CLI.
 
-- **`main.go`.** The entry point at the repo root. It only calls
-  `cmd.Execute()`.
+- **`main.go`.** The entry point at the repo root. It makes the command tree
+  with `cmd.New()`, and runs it with `cmd.Execute()`.
 - **`cmd/`.** The Cobra CLI subcommands.
   - `root.go`. The root command, the banner, the context setup and the
     `AddCommand` calls.

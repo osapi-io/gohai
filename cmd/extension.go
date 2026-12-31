@@ -205,7 +205,6 @@ collector.Network says that the extension reads over the network.`,
 		},
 	}
 	cmd.Flags().StringVar(&name, "name", "", "The extension, from "+path+" list")
-	//nolint:errcheck // the flag is declared above
 	_ = cmd.MarkFlagRequired("name")
 
 	return cmd
@@ -514,7 +513,6 @@ checkout of gohai, or --gohai-version for a release, such as v1.21.0.`,
 	}
 	cmd.Flags().
 		StringVar(&name, "name", "", "The name of the extension, <vendor>.<name>, such as acme.raid")
-	//nolint:errcheck // the flag is declared above
 	_ = cmd.MarkFlagRequired("name")
 	cmd.Flags().
 		StringVar(&dir, "dir", "", "The directory to write, new or a repository with no go.mod (default: <vendor>-<name>)")
