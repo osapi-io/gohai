@@ -94,7 +94,6 @@ func ApplyHelp(
 	) {
 		if WantsJSON(c) {
 			// The document is structs and strings, so it always marshals.
-			//nolint:errcheck // the document is structs and strings
 			out, _ := HelpJSON(c, version)
 			_, _ = fmt.Fprintln(c.OutOrStdout(), string(out))
 

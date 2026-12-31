@@ -24,6 +24,8 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"go/ast"
+	"go/token"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -605,6 +607,56 @@ func (s *SkeletonPublicTestSuite) TestWriteChecksTheNames() {
 	}
 }
 
+func (s *SkeletonPublicTestSuite) TestCheckImports() {
+	imports := func(paths ...string) *ast.File {
+		file := &ast.File{}
+		for _, p := range paths {
+			file.Imports = append(file.Imports, &ast.ImportSpec{
+				Path: &ast.BasicLit{Kind: token.STRING, Value: p},
+			})
+		}
+
+		return file
+	}
+	d := skeleton.Data{Name: "acme.raid", Module: "example.com/raid", Package: "raid"}
+	tests := []struct {
+		name         string
+		file         *ast.File
+		validateFunc func(error)
+	}{
+		{
+			name: "an import of the name of the package, with the package, is a clash",
+			file: imports(`"example.com/raid"`, `"example.com/other/raid"`),
+			validateFunc: func(err error) {
+				s.ErrorContains(
+					err,
+					"which is the name of example.com/other/raid, which raid.go imports",
+				)
+			},
+		},
+		{
+			name: "an import of the name of the package, without the package, is no clash",
+			file: imports(`"example.com/other/raid"`),
+			validateFunc: func(err error) {
+				s.NoError(err)
+			},
+		},
+		{
+			name: "an import path that is not a quoted string is an error",
+			file: imports(`example.com/raid`),
+			validateFunc: func(err error) {
+				s.ErrorContains(err, "read the import example.com/raid of raid.go")
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			tt.validateFunc(skeleton.CheckImports(tt.file, "raid.go", d))
+		})
+	}
+}
+
 func (s *SkeletonPublicTestSuite) TestRender() {
 	data := skeleton.Data{
 		Name: "acme.raid", Module: "example.com/raid", Package: "raid", Ident: "Raid",
@@ -747,7 +799,14 @@ func (s *SkeletonPublicTestSuite) TestCreateBuildsAndTests() {
 	s.T().Setenv("GOWORK", "off")
 	gohai := func(args ...string) string {
 		var out, errOut bytes.Buffer
-		code := gohaicmd.Execute(context.Background(), args, bytes.NewReader(nil), &out, &errOut)
+		code := gohaicmd.Execute(
+			context.Background(),
+			gohaicmd.New(),
+			args,
+			bytes.NewReader(nil),
+			&out,
+			&errOut,
+		)
 		s.T().Log(out.String(), errOut.String())
 		s.Require().Zero(code, "gohai %v", args)
 

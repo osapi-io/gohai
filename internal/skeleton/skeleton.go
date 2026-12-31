@@ -63,7 +63,7 @@ var templates embed.FS
 // Template is the template directory of the skeleton.
 func Template() fs.FS {
 	// template is a directory of the embed, so Sub cannot fail.
-	sub, _ := fs.Sub(templates, "template") //nolint:errcheck
+	sub, _ := fs.Sub(templates, "template")
 
 	return sub
 }
@@ -339,7 +339,7 @@ func render(
 	}
 	// The directory is a temporary copy, so a failure to remove it loses
 	// nothing of the author.
-	defer func() { _ = host.RemoveAll(tmp) }() //nolint:errcheck
+	defer func() { _ = host.RemoveAll(tmp) }()
 	if err := gosod.New(tmpl).Extract(tmp, d); err != nil {
 		return nil, fmt.Errorf("render the skeleton: %w", err)
 	}
@@ -436,12 +436,8 @@ func checkNames(
 		if err != nil {
 			return fmt.Errorf("read the code of the skeleton: %w", err)
 		}
-		if clash := importClash(file, d); clash != "" {
-			return nameError(
-				d.Name,
-				"makes the package "+d.Package+", which is the name of "+clash+
-					", which "+n+" imports with it",
-			)
+		if err := checkImports(file, n, d); err != nil {
+			return err
 		}
 		if !strings.HasSuffix(n, "_test.go") {
 			declared += countDeclared(file, d.Ident)
@@ -454,19 +450,23 @@ func checkNames(
 	return nil
 }
 
-// importClash is the import path of file whose name is the package of d,
-// when file imports the package of d too, or "". Two imports of one name
-// do not build. The package of d itself may import a package of its own
-// name.
-func importClash(
+// checkImports refuses file, the rendered file n, when it imports the
+// package of d and another package whose name is the package of d. Two
+// imports of one name do not build. The package of d itself may import a
+// package of its own name. An import path that is not a quoted string is
+// the error too.
+func checkImports(
 	file *ast.File,
+	n string,
 	d Data,
-) string {
+) error {
 	var mod bool
 	var clash string
 	for _, imp := range file.Imports {
-		// ParseFile checks that each import path is a quoted string.
-		importPath, _ := strconv.Unquote(imp.Path.Value) //nolint:errcheck
+		importPath, err := strconv.Unquote(imp.Path.Value)
+		if err != nil {
+			return fmt.Errorf("read the import %s of %s: %w", imp.Path.Value, n, err)
+		}
 		switch {
 		case importPath == d.Module:
 			mod = true
@@ -474,11 +474,15 @@ func importClash(
 			clash = importPath
 		}
 	}
-	if !mod {
-		return ""
+	if !mod || clash == "" {
+		return nil
 	}
 
-	return clash
+	return nameError(
+		d.Name,
+		"makes the package "+d.Package+", which is the name of "+clash+
+			", which "+n+" imports with it",
+	)
 }
 
 // countDeclared is how many names that file declares at the top are name.

@@ -143,7 +143,6 @@ one, and a fact that no collector reads is a change to gohai first.`,
 		},
 	}
 	cmd.Flags().StringVar(&name, "name", "", "The collector, from "+path+" list")
-	//nolint:errcheck // the flag is declared above
 	_ = cmd.MarkFlagRequired("name")
 
 	return cmd

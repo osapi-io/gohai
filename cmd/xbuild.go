@@ -46,7 +46,7 @@ import (
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	code := cmd.Execute(ctx, os.Args[1:], os.Stdin, os.Stdout, os.Stderr)
+	code := cmd.Execute(ctx, cmd.New(), os.Args[1:], os.Stdin, os.Stdout, os.Stderr)
 	stop()
 	os.Exit(code)
 }
@@ -147,7 +147,6 @@ or --with github.com/osapi-io/gohai@<version> for a release.`,
 		nil,
 		"A package whose init registers an extension: <package>, <package>@<version> or <package>=<dir> (repeatable)",
 	)
-	//nolint:errcheck // the flag is declared above
 	_ = cmd.MarkFlagRequired("with")
 	cmd.Flags().
 		StringVarP(&output, "output", "o", "gohai", "The path of the binary to write, which xbuild replaces when it is there")

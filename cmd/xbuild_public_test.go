@@ -201,7 +201,7 @@ func (s *XbuildPublicTestSuite) TestXbuildTheExample() {
 	bin := filepath.Join(s.T().TempDir(), "gohai")
 
 	var out, errOut bytes.Buffer
-	code := cmd.Execute(context.Background(), []string{
+	code := cmd.Execute(context.Background(), cmd.New(), []string{
 		"xbuild",
 		"--with", "github.com/osapi-io/gohai=" + root,
 		"--with", "example.com/extension/motd=" + filepath.Join(root, "examples", "extension"),

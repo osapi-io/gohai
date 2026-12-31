@@ -21,6 +21,7 @@
 package skeleton
 
 import (
+	"go/ast"
 	"io/fs"
 
 	"github.com/avfs/avfs"
@@ -45,4 +46,14 @@ func SetRender(
 	renderFn = fn
 
 	return func() { renderFn = old }
+}
+
+// CheckImports exposes checkImports, so that a test gives it an import path
+// that ParseFile does not make.
+func CheckImports(
+	file *ast.File,
+	n string,
+	d Data,
+) error {
+	return checkImports(file, n, d)
 }

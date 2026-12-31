@@ -44,7 +44,7 @@ const generated = "<!-- gohai writes this page from the binary: run just docs-ge
 func WriteDocs(
 	dir string,
 ) error {
-	pages := docPages(newRootCommand())
+	pages := docPages(New())
 	if err := hostFS.RemoveAll(dir); err != nil {
 		return fmt.Errorf("remove %s: %w", dir, err)
 	}

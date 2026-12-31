@@ -169,14 +169,16 @@ func writeFactValidation(
 	input []byte,
 	err error,
 ) error {
+	// A document that is not an object has no facts.
+	var doc any
+	if err := json.Unmarshal(input, &doc); err != nil {
+		return fmt.Errorf("parse JSON: %w", err)
+	}
+	facts, _ := doc.(map[string]any)
 	problems, err := spec.FactProblems(err)
 	if err != nil {
 		return err
 	}
-	// validate.JSON parsed input, so it is a JSON document, and a document
-	// that is not an object has no facts.
-	var facts map[string]json.RawMessage
-	_ = json.Unmarshal(input, &facts) //nolint:errcheck // validate.JSON parsed it
 	// A fact is the key of a collector: a built-in or an extension, and not
 	// collect_time or _errors.
 	builtins := gohai.BuiltinNames()
