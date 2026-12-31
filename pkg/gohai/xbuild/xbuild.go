@@ -31,6 +31,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"path"
 	"slices"
 	"strings"
@@ -239,6 +240,14 @@ func Build(
 	}{{"main.go", o.Main}, {"extensions.go", extensionsFile(exts)}} {
 		if err := fs.WriteFile(fs.Join(dir, f.name), f.data, 0o644); err != nil {
 			return fmt.Errorf("write %s: %w", f.name, err)
+		}
+	}
+
+	// A run before this one in the same Dir left its go.mod and go.sum, and
+	// go mod init refuses a go.mod: the build starts again from no module.
+	for _, f := range []string{"go.mod", "go.sum"} {
+		if err := fs.Remove(fs.Join(dir, f)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("remove the %s of an earlier build: %w", f, err)
 		}
 	}
 

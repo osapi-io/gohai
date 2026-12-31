@@ -258,6 +258,16 @@ func (f failFS) WriteFile(
 	return f.VFS.WriteFile(name, data, perm)
 }
 
+func (f failFS) Remove(
+	path string,
+) error {
+	if err := f.fail["Remove "+path]; err != nil {
+		return err
+	}
+
+	return f.VFS.Remove(path)
+}
+
 func (f failFS) RemoveAll(
 	path string,
 ) error {
@@ -307,6 +317,34 @@ func (s *XbuildPublicTestSuite) TestBuild() {
 				s.Require().NoError(err)
 				s.Contains(string(b), "package main\n")
 				s.Contains(string(b), "\t_ \"github.com/acme/gohai-raid\"\n")
+			},
+		},
+		{
+			name: "a Dir of an earlier build loses its go.mod and go.sum before mod init",
+			opts: good,
+			files: map[string]string{
+				"/src/raid/go.mod": "module github.com/acme/gohai-raid\n",
+				"/build/go.mod":    "module gohai.invalid/xbuild\n",
+				"/build/go.sum":    "example.com/old v1.0.0 h1:x=\n",
+			},
+			out: buildLines(),
+			validateFunc: func(fs avfs.VFS, err error) {
+				s.Require().NoError(err)
+				for _, f := range []string{"/build/go.mod", "/build/go.sum"} {
+					_, err := fs.Stat(f)
+					s.ErrorIs(err, os.ErrNotExist)
+				}
+			},
+		},
+		{
+			name:   "a go.mod of an earlier build that cannot be removed is an error",
+			opts:   good,
+			files:  map[string]string{"/src/raid/go.mod": "module github.com/acme/gohai-raid\n"},
+			out:    map[string]string{"go version": ""},
+			fsFail: map[string]error{"Remove /build/go.mod": boom},
+			validateFunc: func(_ avfs.VFS, err error) {
+				s.ErrorIs(err, boom)
+				s.ErrorContains(err, "remove the go.mod of an earlier build")
 			},
 		},
 		{
