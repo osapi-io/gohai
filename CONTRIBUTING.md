@@ -14,13 +14,20 @@ Thank you for your contribution to gohai.
   difference.
 - **Examine the work that exists.** Look for a pull request or an issue about
   the change. If you find one, use what it says in your work.
-- **No backward compatibility while the initial version is built.** When a
-  change makes something old or inconsistent, change it or delete it everywhere,
-  in the same change. Do not add a deprecated flag, a field for old callers, or
-  a shim for an old setup. For a change to the API, open an issue first. Then
-  the maintainers can discuss it before you do the work. This rule is temporary.
-  When the maintainers say that the initial version is complete, a rule that
-  keeps backward compatibility replaces it in each repository.
+- **Keep each release compatible.** From v0.4.0, a release of osapi keeps what
+  the last minor release gives its users, because a team builds its platform on
+  a release
+  ([ADR 0082](https://github.com/osapi-io/specs/blob/main/adr/0082-each-release-is-compatible-with-the-last-minor.md)).
+  The rule covers the API, the SDK and the CLI commands with their flags and
+  their `--json` output. It also covers the config keys, the cluster file, the
+  join string, the NATS subjects and KV keys that components share, and the
+  stored state. A form that a change removes or renames keeps working, with a
+  warning, for one minor release. The next minor release removes it. A
+  controller works with the agents of the last minor release. Stored state moves
+  only through a migration. A form that no release has, such as a form that only
+  `main` has, changes everywhere in one change, with no deprecated flag and no
+  field for old callers. For a change to the API, open an issue first. Then the
+  maintainers can discuss it before you do the work.
 
 ## Prerequisites
 
