@@ -513,6 +513,14 @@ Never let raw error types of a library go out through the public API. Wrap them.
 Then callers do not need these packages in their module graph to handle an
 error.
 
+### The module stays on v1
+
+gohai stays on v1.x, and does not move to a v2 module path. A minor release can
+change the API of `pkg/gohai`, and no CI check, such as apidiff or gorelease,
+guards the API. Only osapi depends on gohai, and osapi takes each change of the
+API with its bump of gohai. A reviewer does not ask for a v2 or for a check of
+the API.
+
 ## Tests
 
 ```bash
